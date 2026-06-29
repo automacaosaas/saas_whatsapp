@@ -1,0 +1,380 @@
+[
+  {
+    "id": "simple_001",
+    "input": "Me lembre amanhã às 9h de tomar o remédio",
+    "category": "simple_datetime",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "tomar o remédio",
+    "expected_needs_clarification": false,
+    "supported_now": true
+  },
+  {
+    "id": "simple_002",
+    "input": "Hoje às 18h pagar conta de luz",
+    "category": "simple_datetime",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "pagar conta de luz",
+    "expected_needs_clarification": false,
+    "supported_now": true
+  },
+  {
+    "id": "simple_003",
+    "input": "Tenho consulta segunda às 14h",
+    "category": "simple_datetime",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "consulta",
+    "expected_needs_clarification": false,
+    "supported_now": true
+  },
+  {
+    "id": "simple_004",
+    "input": "Me avise dia 10 às 8h para pagar a conta",
+    "category": "simple_datetime",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "pagar a conta",
+    "expected_needs_clarification": false,
+    "supported_now": true
+  },
+  {
+    "id": "simple_005",
+    "input": "Quarta às 7h exame de sangue",
+    "category": "simple_datetime",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "exame de sangue",
+    "expected_needs_clarification": false,
+    "supported_now": true
+  },
+  {
+    "id": "simple_006",
+    "input": "Sexta às 20h ligar para minha filha",
+    "category": "simple_datetime",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "ligar para minha filha",
+    "expected_needs_clarification": false,
+    "supported_now": true
+  },
+  {
+    "id": "simple_007",
+    "input": "Dia 25 às 6h tomar remédio",
+    "category": "simple_datetime",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "tomar remédio",
+    "expected_needs_clarification": false,
+    "supported_now": true
+  },
+  {
+    "id": "simple_008",
+    "input": "Tenho dentista terça às 11h",
+    "category": "simple_datetime",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "dentista",
+    "expected_needs_clarification": false,
+    "supported_now": true
+  },
+  {
+    "id": "clarify_001",
+    "input": "Me lembre de tomar o remédio",
+    "category": "needs_clarification",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "tomar o remédio",
+    "expected_needs_clarification": true,
+    "supported_now": true
+  },
+  {
+    "id": "clarify_002",
+    "input": "Tenho médico amanhã",
+    "category": "needs_clarification",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "médico",
+    "expected_needs_clarification": true,
+    "supported_now": true
+  },
+  {
+    "id": "clarify_003",
+    "input": "Preciso pagar a conta de luz",
+    "category": "needs_clarification",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "Preciso pagar a conta de luz",
+    "expected_needs_clarification": true,
+    "supported_now": true
+  },
+  {
+    "id": "clarify_004",
+    "input": "Me lembra de ligar para minha filha",
+    "category": "needs_clarification",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "Me lembra de ligar para minha filha",
+    "expected_needs_clarification": true,
+    "supported_now": false
+  },
+  {
+    "id": "clarify_005",
+    "input": "Consulta dia 12",
+    "category": "needs_clarification",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "Consulta",
+    "expected_needs_clarification": true,
+    "supported_now": false
+  },
+  {
+    "id": "natural_001",
+    "input": "Me lembra amanhã cedo de tomar remédio",
+    "category": "natural_brazilian",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "tomar remédio",
+    "expected_needs_clarification": false,
+    "supported_now": true
+  },
+  {
+    "id": "natural_002",
+    "input": "Me avisa hoje à noite",
+    "category": "natural_brazilian",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "Me avisa hoje à noite",
+    "expected_needs_clarification": false,
+    "supported_now": false
+  },
+  {
+    "id": "natural_003",
+    "input": "Sexta que vem tenho médico",
+    "category": "natural_brazilian",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "médico",
+    "expected_needs_clarification": false,
+    "supported_now": false
+  },
+  {
+    "id": "natural_004",
+    "input": "Daqui a duas horas me lembra de beber água",
+    "category": "natural_brazilian",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "beber água",
+    "expected_needs_clarification": false,
+    "supported_now": true
+  },
+  {
+    "id": "natural_005",
+    "input": "Depois do almoço me lembra do remédio",
+    "category": "natural_brazilian",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "remédio",
+    "expected_needs_clarification": false,
+    "supported_now": false
+  },
+  {
+    "id": "natural_006",
+    "input": "Hoje de tardezinha me lembra de fechar a janela",
+    "category": "natural_brazilian",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "fechar a janela",
+    "expected_needs_clarification": false,
+    "supported_now": false
+  },
+  {
+    "id": "recurring_001",
+    "input": "Toda segunda às 7h me lembra de caminhar",
+    "category": "future_recurring",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "caminhar",
+    "expected_needs_clarification": false,
+    "supported_now": false
+  },
+  {
+    "id": "recurring_002",
+    "input": "Todo dia às 8h me lembra do remédio",
+    "category": "future_recurring",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "remédio",
+    "expected_needs_clarification": false,
+    "supported_now": false
+  },
+  {
+    "id": "recurring_003",
+    "input": "Toda sexta me lembra de comprar frutas",
+    "category": "future_recurring",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "comprar frutas",
+    "expected_needs_clarification": false,
+    "supported_now": false
+  },
+  {
+    "id": "recurring_004",
+    "input": "Todo mês dia 5 pagar aluguel",
+    "category": "future_recurring",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "pagar aluguel",
+    "expected_needs_clarification": false,
+    "supported_now": false
+  },
+  {
+    "id": "cancel_001",
+    "input": "Cancela o lembrete do remédio",
+    "category": "future_cancel",
+    "expected_intent": "cancel_reminder",
+    "expected_description_contains": "remédio",
+    "expected_needs_clarification": false,
+    "supported_now": false
+  },
+  {
+    "id": "cancel_002",
+    "input": "Apaga minha consulta de amanhã",
+    "category": "future_cancel",
+    "expected_intent": "cancel_reminder",
+    "expected_description_contains": "consulta",
+    "expected_needs_clarification": false,
+    "supported_now": false
+  },
+  {
+    "id": "cancel_003",
+    "input": "Não precisa mais me lembrar da conta",
+    "category": "future_cancel",
+    "expected_intent": "cancel_reminder",
+    "expected_description_contains": "conta",
+    "expected_needs_clarification": false,
+    "supported_now": false
+  },
+  {
+    "id": "cancel_004",
+    "input": "Cancela o lembrete das 18h",
+    "category": "future_cancel",
+    "expected_intent": "cancel_reminder",
+    "expected_description_contains": "18h",
+    "expected_needs_clarification": false,
+    "supported_now": false
+  },
+  {
+    "id": "list_001",
+    "input": "Quais são meus lembretes?",
+    "category": "future_list",
+    "expected_intent": "list_reminders",
+    "expected_description_contains": null,
+    "expected_needs_clarification": false,
+    "supported_now": false
+  },
+  {
+    "id": "list_002",
+    "input": "O que tenho marcado para amanhã?",
+    "category": "future_list",
+    "expected_intent": "list_reminders",
+    "expected_description_contains": null,
+    "expected_needs_clarification": false,
+    "supported_now": false
+  },
+  {
+    "id": "list_003",
+    "input": "Me mostra meus lembretes",
+    "category": "future_list",
+    "expected_intent": "list_reminders",
+    "expected_description_contains": null,
+    "expected_needs_clarification": false,
+    "supported_now": false
+  },
+  {
+    "id": "list_004",
+    "input": "Tem alguma coisa para hoje?",
+    "category": "future_list",
+    "expected_intent": "list_reminders",
+    "expected_description_contains": null,
+    "expected_needs_clarification": false,
+    "supported_now": false
+  },
+  {
+    "id": "ambiguous_001",
+    "input": "Me lembra disso amanhã",
+    "category": "ambiguous",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "disso",
+    "expected_needs_clarification": true,
+    "supported_now": false
+  },
+  {
+    "id": "ambiguous_002",
+    "input": "Aquele negócio da consulta",
+    "category": "ambiguous",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "consulta",
+    "expected_needs_clarification": true,
+    "supported_now": false
+  },
+  {
+    "id": "ambiguous_003",
+    "input": "Não deixa eu esquecer",
+    "category": "ambiguous",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "Não deixa eu esquecer",
+    "expected_needs_clarification": true,
+    "supported_now": false
+  },
+  {
+    "id": "ambiguous_004",
+    "input": "Me avisa mais tarde",
+    "category": "ambiguous",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "mais tarde",
+    "expected_needs_clarification": true,
+    "supported_now": false
+  },
+  {
+    "id": "ambiguous_005",
+    "input": "Depois eu vejo, mas me lembra",
+    "category": "ambiguous",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "Depois eu vejo",
+    "expected_needs_clarification": true,
+    "supported_now": false
+  },
+  {
+    "id": "natural_007",
+    "input": "Me lembre amanhã de manhã de tomar o remédio",
+    "category": "natural_brazilian",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "tomar o remédio",
+    "expected_needs_clarification": false,
+    "supported_now": true
+  },
+  {
+    "id": "natural_008",
+    "input": "Me avise hoje à noite de ligar para minha filha",
+    "category": "natural_brazilian",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "ligar para minha filha",
+    "expected_needs_clarification": false,
+    "supported_now": true
+  },
+  {
+    "id": "natural_009",
+    "input": "Daqui 30 minutos me lembra de olhar o forno",
+    "category": "natural_brazilian",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "olhar o forno",
+    "expected_needs_clarification": false,
+    "supported_now": true
+  },
+  {
+    "id": "natural_010",
+    "input": "Sexta que vem ?s 14h tenho consulta",
+    "category": "natural_brazilian",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "consulta",
+    "expected_needs_clarification": false,
+    "supported_now": true
+  },
+  {
+    "id": "natural_011",
+    "input": "Semana que vem tenho consulta",
+    "category": "natural_brazilian",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "consulta",
+    "expected_needs_clarification": true,
+    "supported_now": true
+  },
+  {
+    "id": "natural_012",
+    "input": "Daqui 2 horas me lembra de beber água",
+    "category": "natural_brazilian",
+    "expected_intent": "create_reminder",
+    "expected_description_contains": "beber água",
+    "expected_needs_clarification": false,
+    "supported_now": true
+  }
+]

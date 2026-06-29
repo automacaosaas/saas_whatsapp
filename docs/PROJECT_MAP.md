@@ -1,0 +1,291 @@
+# PROJECT_MAP
+
+## Visão geral
+
+O projeto `saas_whatsapp` é um MVP de lembretes por WhatsApp com foco no fluxo de texto. Hoje a base já consegue:
+
+- subir uma API FastAPI;
+- verificar o webhook da Meta;
+- receber mensagens de texto simuladas do WhatsApp;
+- interpretar alguns formatos simples de compromisso;
+- salvar usuário, lembrete e logs no banco;
+- gerar mensagem de confirmação;
+- executar um scheduler em processo para enviar lembretes vencidos.
+
+O fluxo real de envio para a Meta existe, mas o uso padrão no desenvolvimento é o modo mock.
+
+## Estrutura de pastas atual
+
+```text
+saas_whatsapp/
+├── app/
+│   ├── api/
+│   ├── core/
+│   ├── models/
+│   ├── repositories/
+│   ├── schemas/
+│   ├── services/
+│   ├── tests/
+│   ├── utils/
+│   └── main.py
+├── alembic/
+│   └── versions/
+├── docs/
+├── .env.example
+├── alembic.ini
+├── docker-compose.yml
+├── Dockerfile
+├── pytest.ini
+├── README.md
+└── requirements.txt
+```
+
+## Função de cada pasta
+
+### `app/`
+
+Contém a aplicação principal.
+
+### `app/api/`
+
+Define os endpoints HTTP expostos pelo FastAPI.
+
+- `health.py`: endpoint simples de verificação da API.
+- `webhook.py`: endpoints de verificação e recebimento do webhook do WhatsApp.
+
+### `app/core/`
+
+Infraestrutura básica da aplicação.
+
+- `config.py`: leitura de variáveis de ambiente com `pydantic-settings`.
+- `database.py`: engine, sessão e bootstrap controlado do banco.
+- `logging.py`: configuração básica de logs.
+- `types.py`: tipo customizado para normalizar `datetime` em UTC.
+
+### `app/models/`
+
+Modelos ORM do SQLAlchemy.
+
+- `user.py`: usuário identificado pelo `whatsapp_id`.
+- `reminder.py`: lembretes agendados.
+- `message_log.py`: histórico de mensagens inbound/outbound.
+
+### `app/repositories/`
+
+Camada simples de acesso a dados.
+
+- `user_repository.py`: busca e upsert de usuários.
+- `reminder_repository.py`: criação de lembretes e busca de pendências.
+
+### `app/schemas/`
+
+Schemas Pydantic usados na aplicação.
+
+- `reminder.py`: `ParsedReminder` e `ReminderCreate`.
+- `whatsapp.py`: payload mínimo do webhook.
+
+### `app/services/`
+
+Regras de negócio e integrações.
+
+- `parser_service.py`: parser inicial baseado em regras.
+- `reminder_service.py`: criação, marcação e composição de mensagens.
+- `scheduler_service.py`: scheduler em processo via APScheduler.
+- `whatsapp_service.py`: envio de mensagem via Cloud API ou mock.
+- `media_service.py`: placeholder para áudio e OCR.
+
+### `app/utils/`
+
+Funções utilitárias.
+
+- `datetime_utils.py`: timezone, UTC e formatação de data.
+- `text_utils.py`: normalização de texto.
+
+### `app/tests/`
+
+Testes automatizados do MVP.
+
+- `test_parser_service.py`: parser de texto.
+- `test_reminder_service.py`: criação de lembrete e scheduler.
+- `test_api_integration.py`: smoke flow da API com `TestClient`.
+
+### `alembic/`
+
+Migrações de banco.
+
+- `env.py`: configuração do Alembic.
+- `versions/0001_initial.py`: migração inicial das tabelas.
+- `versions/0002_message_logs_unique_direction_whatsapp_message_id.py`: índice único para reforçar idempotência inbound no banco.
+
+### `docs/`
+
+Documentação de produto, arquitetura e backlog técnico.
+
+## Principais arquivos da raiz
+
+- `app/main.py`: cria a aplicação FastAPI e inicia o scheduler no `lifespan`.
+- `.env.example`: exemplo de configuração local.
+- `requirements.txt`: dependências Python.
+- `Dockerfile`: imagem da aplicação.
+- `docker-compose.yml`: execução local com Docker.
+- `README.md`: onboarding de desenvolvimento.
+- `pytest.ini`: configuração do Pytest.
+- `alembic.ini`: configuração do Alembic.
+
+## Artefatos locais observados na base
+
+Esses itens existem hoje no diretório e não fazem parte do código-fonte principal:
+
+- `.venv/`: ambiente virtual local;
+- `.pytest_cache/`: cache do Pytest;
+- `app.db`: banco SQLite local.
+
+Eles são úteis no desenvolvimento, mas devem ser tratados como artefatos de ambiente.
+
+## Estratégia atual de bootstrap do banco
+
+- Alembic é a fonte oficial das migrações.
+- `app/core/database.py` mantém `init_db()` apenas como conveniência controlada.
+- `init_db()` só chama `create_all()` quando `DB_AUTO_CREATE_TABLES=true`.
+- Em produção, o comportamento esperado é:
+  1. configurar `.env`;
+  2. rodar `alembic upgrade head`;
+  3. subir a API.
+
+## Fluxo atual do webhook
+
+### `GET /webhook`
+
+1. Recebe `hub.mode`, `hub.verify_token` e `hub.challenge`.
+2. Compara `hub.verify_token` com `WHATSAPP_VERIFY_TOKEN`.
+3. Se o token bater, devolve `hub.challenge` como texto puro.
+4. Se não bater, responde `403`.
+
+### `POST /webhook`
+
+1. Recebe o payload do webhook.
+2. Itera por `entry -> changes -> value -> messages`.
+3. Ignora eventos que não sejam `type == "text"`.
+4. Usa o número remetente como `whatsapp_id` e `phone_number`.
+5. Cria ou atualiza o usuário.
+6. Salva um `MessageLog` inbound.
+7. Envia o texto para o `ParserService`.
+8. Se a intenção não for `create_reminder`, responde com mensagem genérica.
+9. Se o evento for de status, mensagem não-texto, mensagem sem `id`, mensagem sem `from`, texto vazio ou estrutura não processável, o webhook ignora com segurança e contabiliza `ignored`.
+10. Se o `whatsapp_message_id` inbound já existir em `message_logs` com `direction="inbound"`, ignora a duplicata e responde `200`.
+11. A idempotência usa duas camadas:
+    - checagem prévia em aplicação com `exists_inbound_message()`;
+    - índice único no banco em `message_logs(direction, whatsapp_message_id)` para fechar janela de corrida.
+12. Dentro de uma unidade transacional do banco:
+    - cria ou atualiza usuário;
+    - salva inbound log;
+    - parseia a mensagem;
+    - salva o lembrete quando aplicável;
+    - monta a resposta a ser enviada depois.
+13. Faz commit da transação do inbound.
+14. Se houver `IntegrityError` de duplicidade no `flush` ou no commit, a mensagem é tratada como duplicata e não como erro funcional.
+15. Só depois do commit tenta enviar a confirmação via `WhatsAppService`.
+16. Salva o log outbound após a tentativa de envio.
+17. Se o envio outbound falhar, o inbound e o lembrete permanecem salvos e o erro é contabilizado.
+
+## Fluxo atual de criação de lembrete
+
+1. O webhook recebe uma mensagem de texto.
+2. `ParserService.parse()` tenta identificar:
+   - intenção;
+   - descrição;
+   - data/hora;
+   - necessidade de esclarecimento.
+3. Se o parser retornar `needs_clarification=True`, o lembrete ainda não é salvo.
+4. Se o parser retornar dados completos:
+   - o endpoint monta `ReminderCreate`;
+   - `ReminderService.create_reminder()` converte a data para UTC;
+   - `ReminderRepository.create()` persiste o lembrete;
+   - o status inicial fica como `scheduled`.
+5. `ReminderService.build_confirmation_message()` monta a resposta amigável.
+
+## Fluxo atual do scheduler
+
+1. `app/main.py` inicia o scheduler no `lifespan` quando `SCHEDULER_ENABLED=true`.
+2. `SchedulerService.start()` agenda `process_due_reminders()` a cada 60 segundos.
+3. A rotina busca lembretes com:
+   - `status == "scheduled"`
+   - `remind_at <= agora em UTC`
+4. Para cada lembrete vencido:
+   - monta a mensagem final;
+   - tenta enviar com `WhatsAppService`;
+   - salva log outbound;
+   - marca como `sent` em caso de sucesso;
+   - marca como `failed` em caso de exceção.
+
+## Serviços existentes
+
+### Implementados
+
+- `ParserService`: parser inicial de português baseado em regras.
+- `ReminderService`: criação, atualização de status e mensagens.
+- `SchedulerService`: busca e envio de lembretes vencidos.
+- `WhatsAppService`: envio real ou mock.
+
+### Mock ou placeholder
+
+- `WhatsAppService`: funciona em modo mock quando `WHATSAPP_MOCK_MODE=true` ou quando não há token.
+- `MediaService`: placeholder; hoje lança `NotImplementedError` para áudio e imagem.
+
+## Estado funcional atual
+
+### Já existe no MVP
+
+- health check;
+- verificação do webhook;
+- recebimento de texto;
+- parser simples para alguns padrões;
+- persistência em SQLite/PostgreSQL via SQLAlchemy;
+- confirmação de criação do lembrete;
+- scheduler em processo;
+- testes automatizados do fluxo principal em modo mock.
+
+### Ainda não existe
+
+- confirmação explícita antes de salvar em mensagens ambíguas porém completas;
+- fluxo de múltiplos turnos para completar contexto;
+- listar lembretes;
+- cancelar lembretes;
+- tratamento de áudio;
+- OCR de imagem;
+- validação de assinatura do webhook da Meta;
+- estratégia robusta para produção com múltiplas instâncias.
+
+## Atualiza��o Sprint 2.2 � Confirma��o antes de salvar
+
+### Novo modelo persistido
+
+- `pending_reminder.py`: guarda lembretes aguardando confirma��o do usu�rio.
+
+### Novo fluxo de confirma��o
+
+1. mensagem clara cria `PendingReminder`, n�o `Reminder`;
+2. o bot responde com pergunta de confirma��o;
+3. resposta positiva cria o `Reminder` definitivo e marca o pendente como `confirmed`;
+4. resposta negativa marca o pendente como `cancelled`;
+5. pendente expirado responde sem confirmar e passa para `expired`;
+6. neste MVP, cada usu�rio mant�m apenas um pendente ativo por vez; um novo pedido substitui o anterior.
+
+
+## Atualizacao Sprint 2.3 - Multiplos turnos simples
+
+### Campos e estados de `pending_reminders`
+
+- `state`: controla `awaiting_datetime`, `awaiting_time`, `awaiting_date` e `awaiting_confirmation`.
+- `pending_date`: guarda a data parcial quando ela ja foi inferida.
+- `pending_time`: guarda o horario parcial quando ele ja foi inferido.
+
+### Fluxo atualizado do webhook para mensagens incompletas
+
+1. se a mensagem tem descricao, mas falta data e horario, cria `PendingReminder` incompleto e pergunta dia + horario;
+2. se falta so horario, preserva `pending_date` e pergunta o horario;
+3. se falta so data, preserva `pending_time` e pergunta o dia;
+4. quando a resposta completa o pendente, o estado muda para `awaiting_confirmation`;
+5. so depois de `sim` o `Reminder` definitivo e criado;
+6. `sim` em pendente incompleto responde que ainda falta informacao;
+7. `nao` cancela tanto pendente incompleto quanto pendente aguardando confirmacao.

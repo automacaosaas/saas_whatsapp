@@ -1,0 +1,336 @@
+﻿# RISKS_AND_DECISIONS
+
+## Estado da auditoria
+
+- o fluxo principal de texto estÃ¡ funcional em modo mock;
+- a base tem testes automatizados para parser, service e smoke flow da API;
+- nÃ£o foram encontrados bugs crÃ­ticos bloqueando o fluxo mock jÃ¡ coberto pelos testes;
+- hÃ¡ riscos tÃ©cnicos e de produto que precisam ser tratados antes de produÃ§Ã£o.
+
+## Riscos tÃ©cnicos
+
+- **Bootstrap de banco duplicado:** a aplicaÃ§Ã£o usa `create_all()` no startup e tambÃ©m mantÃ©m Alembic, o que pode causar drift de schema ao longo do tempo.
+- **Scheduler em processo:** o APScheduler roda dentro da prÃ³pria API; em mÃºltiplas instÃ¢ncias isso pode duplicar envios.
+- **Retry outbound ainda sem worker dedicado:** a idempotÃªncia inbound ficou protegida em aplicaÃ§Ã£o e banco, e o outbound agora tem retry controlado no scheduler, mas ainda sem lock distribuÃ­do, fila externa ou reconciliaÃ§Ã£o completa.
+- **TransaÃ§Ã£o ainda parcial entre banco e envio externo:** inbound e lembrete agora ficam consistentes entre si, mas o envio outbound continua necessariamente fora da transaÃ§Ã£o do banco.
+- **Cobertura de teste concentrada no caminho feliz:** o projeto estÃ¡ bem coberto para o fluxo mock principal, mas ainda pouco coberto para erros reais de rede e payloads inesperados.
+- **Versionamento ausente no workspace atual:** o diretÃ³rio possui uma pasta `.git`, mas nÃ£o estÃ¡ operando como repositÃ³rio Git funcional nesta mÃ¡quina.
+- **Artefatos locais no workspace:** `.venv/`, `.pytest_cache/` e `app.db` existem na raiz e podem confundir onboarding ou automaÃ§Ã£o.
+
+## Riscos de produto
+
+- **Fluxo multi-turno ainda heuristico:** respostas muito livres ainda podem cair em ambiguidade.
+- **Contexto conversacional ainda simples:** o MVP segue limitado a um pendente ativo por usuario.
+- **Listagem e cancelamento dependem de historico recente:** a experiencia ainda pode falhar em casos muito ambiguos.
+- **Parser ainda limitado:** frases mais naturais ou menos estruturadas podem falhar.
+
+## Riscos com WhatsApp
+
+- **Assinatura ainda depende de disciplina operacional:** a validacao existe, mas precisa ficar obrigatoria fora do local.
+- **Modo mock pode mascarar problemas reais:** o desenvolvimento local nÃ£o exercita erros de autenticaÃ§Ã£o, rate limit ou payload real da Cloud API.
+- **Retry ainda simples:** falhas temporÃ¡rias agora entram em retry controlado, mas ainda sem classificaÃ§Ã£o de erro permanente, jitter ou worker dedicado.
+- **Sem reconciliaÃ§Ã£o completa de status:** o MVP jÃ¡ ignora duplicatas inbound, mas ainda nÃ£o reconcilia entrega, erro, retry e status detalhados da Meta.
+
+## Riscos de privacidade / LGPD
+
+- **Dados pessoais persistidos:** nÃºmero de telefone, nome e texto original da mensagem ficam salvos.
+- **Raw payload armazenado:** `message_logs.raw_payload` pode guardar mais dados do que o estritamente necessÃ¡rio.
+- **Sem consentimento explÃ­cito implementado:** ainda nÃ£o existe fluxo de aceite do usuÃ¡rio.
+- **Sem exclusÃ£o de dados:** o projeto ainda nÃ£o tem rotina de apagar lembretes, logs e dados pessoais sob solicitaÃ§Ã£o.
+- **Sem polÃ­tica de retenÃ§Ã£o:** nÃ£o hÃ¡ prazo definido para manter logs e lembretes antigos.
+
+## DecisÃµes tÃ©cnicas jÃ¡ tomadas
+
+- usar **Python + FastAPI** como base da API;
+- usar **SQLAlchemy** para persistÃªncia;
+- usar **SQLite** por padrÃ£o no desenvolvimento local;
+- preparar **PostgreSQL** para produÃ§Ã£o;
+- usar **APScheduler** para o MVP;
+- normalizar `datetime` em **UTC** no armazenamento;
+- usar **America/Sao_Paulo** como timezone padrÃ£o de negÃ³cio;
+- separar responsabilidades em **api / services / repositories / models / schemas / utils**;
+- concentrar integraÃ§Ã£o com WhatsApp em um serviÃ§o dedicado;
+- permitir **modo mock** de envio sem token real.
+- considerar **Alembic como fonte oficial do schema**;
+- manter `create_all()` apenas como conveniÃªncia controlada por `DB_AUTO_CREATE_TABLES`.
+- aplicar idempotÃªncia inbound em **duas camadas**: checagem prÃ©via em aplicaÃ§Ã£o e Ã­ndice Ãºnico no banco por `direction + whatsapp_message_id`.
+- registrar contexto operacional mÃ­nimo no outbound com `source`, `kind`, `event`, `error`, `reminder_id` e `whatsapp_message_id` em logs e `message_logs.raw_payload`.
+
+## DecisÃµes ainda pendentes
+
+- como guardar contexto conversacional entre mensagens?
+- a identificaÃ§Ã£o do lembrete serÃ¡ por id, Ã­ndice, texto ou combinaÃ§Ã£o?
+- o scheduler seguirÃ¡ em processo ou migrarÃ¡ para worker separado?
+- como serÃ¡ feita a retenÃ§Ã£o e exclusÃ£o de dados para LGPD?
+- o projeto continuarÃ¡ com ids inteiros ou migrarÃ¡ para UUID futuramente?
+
+## Pontos que precisam de validaÃ§Ã£o antes de produÃ§Ã£o
+
+- payload real do webhook da Meta em ambiente de teste;
+- envio real via Cloud API com `WHATSAPP_ACCESS_TOKEN` e `WHATSAPP_PHONE_NUMBER_ID`;
+- assinatura e autenticaÃ§Ã£o do webhook;
+- comportamento com duplicatas inbound jÃ¡ estÃ¡ coberto; ainda falta validar status, retries e reentregas outbound;
+- estratÃ©gia de outbox/retry automÃ¡tico para outbound;
+- comportamento com mÃºltiplas instÃ¢ncias da API;
+- migraÃ§Ã£o e operaÃ§Ã£o em PostgreSQL;
+- polÃ­tica de logs sensÃ­veis;
+- consentimento, retenÃ§Ã£o e exclusÃ£o de dados;
+- observabilidade mÃ­nima: logs, alertas e rastreio de falhas.
+
+## Atualização Sprint 2.2 — Decisões e riscos
+
+- o MVP agora exige confirmação antes de salvar lembrete claro;
+- cada usuário pode ter apenas um `pending_reminder` ativo por vez;
+- um novo lembrete claro substitui o pendente anterior;
+- confirmação continua limitada a respostas simples; ainda não há edição nem múltiplos turnos completos.
+
+
+## Atualizacao Sprint 2.3 - Decisoes e riscos
+
+- o MVP agora usa `PendingReminder` tambem para lembretes incompletos;
+- os estados conversacionais ficam limitados a quatro valores simples em `state`;
+- continua existindo no maximo um pendente ativo por usuario;
+- a deduplicacao continua ancorada em `whatsapp_message_id` inbound;
+- risco restante: respostas livres muito ambiguas ainda podem ser tratadas como novo lembrete em vez de complemento.
+
+
+## Atualizacao Sprint 2.3.1 - Decisoes e riscos
+
+- decisao adotada: pendente incompleto tem prioridade sobre interpretacao de novo lembrete;
+- excecao adotada: so ha substituicao automatica quando a mensagem comeca com intencao forte, como `me lembre` ou `me avise`;
+- risco restante: respostas muito curtas ainda dependem de heuristica de data/hora e podem exigir repeticao do usuario.
+
+
+## Atualizacao Sprint 2.3.2 - Decisoes e riscos
+
+- `awaiting_confirmation` agora trata respostas ambiguas como nao-decisao;
+- o sistema mantem o pendente ativo ate receber confirmacao ou cancelamento claro;
+- edicao de pendente continua fora de escopo e recebe fallback;
+- risco restante: usuarios podem esperar edicao inline quando respondem `nao, as 10h`.
+
+
+## Atualizacao Sprint 2.5 - Decisoes e riscos
+
+- a ultima listagem recente fica ancorada em `MessageLog.raw_payload` com `listed_reminder_ids`;
+- a sessao de cancelamento expira em 30 minutos;
+- cancelamento segue protegido por usuario, status atual do reminder e idempotencia do webhook;
+- risco restante: o usuario ainda depende de listar antes de cancelar.
+
+## Atualizacao Voice 0 - Decisao e riscos de ligacao
+
+- decisao atual: ligacao e um diferencial estrategico, mas ainda nao esta implementada;
+- o canal oficial do MVP permanece WhatsApp por mensagem;
+- implementacao de voz so entra depois de consolidar o fluxo atual e validar WhatsApp real.
+
+### Riscos tecnicos e de privacidade
+
+- custo operacional por ligacao pode inviabilizar o canal em larga escala;
+- chamadas outbound exigem cuidado maior com consentimento e LGPD;
+- fallback entre voz e mensagem aumenta a complexidade operacional;
+- callbacks de status de chamadas podem variar bastante entre provedores;
+- regras de disponibilidade e permissao podem mudar por pais ou por provedor;
+- ligacao excessiva pode gerar incomodo e risco de abuso percebido;
+- idosos podem se beneficiar do canal, mas tambem exigem politicas claras de frequencia e opt-out.
+
+## Atualizacao Sprint 2.6 - Decisoes e riscos
+
+- decisao adotada: cancelamento natural so ocorre com exatamente 1 match futuro `scheduled` do proprio usuario;
+- casos ambiguos continuam sem cancelamento automatico;
+- a busca atual e simples, baseada em substring normalizada de `title` e `description`.
+
+### Riscos restantes
+
+- termos muito genericos como `consulta` podem produzir ambiguidade frequente;
+- a busca ainda nao considera sinonimos nem fuzzy matching;
+- frases mais livres de cancelamento ainda dependem de backlog futuro.
+
+## Atualizacao Sprint 2.7 - Decisoes e riscos
+
+- a sessao de desambiguacao fica registrada em outbound log com `candidate_reminder_ids` no `raw_payload`;
+- a ordem mostrada ao usuario passa a ser a mesma ordem usada para mapear numero para `reminder_id`;
+- o sistema continua sem expor IDs internos.
+
+### Riscos restantes
+
+- frases muito vagas ainda podem gerar lista com varios candidatos;
+- a sessao depende do historico recente de outbound logs;
+- a escolha numerica fora de contexto continua exigindo orientacao adicional ao usuario.
+
+## Atualizacao WhatsApp Real 0 - Decisoes e riscos
+
+- decisao atual: o MVP continua oficialmente em modo mock ate validacao controlada da Cloud API;
+- nenhuma credencial real deve ser versionada;
+- qualquer teste real deve usar numero de teste e URL publica controlada.
+
+### Riscos adicionais
+
+- credenciais expostas em `.env` local ou logs;
+- webhook publico mal configurado ou exposto sem endurecimento;
+- regras da Meta para janela de atendimento e templates;
+- custo operacional e rate limit;
+- envio indevido para usuarios reais;
+- LGPD e consentimento antes de trafego real.
+
+## Atualizacao WhatsApp Real 1 - Decisoes e riscos
+
+- decisao atual: assinatura pode ficar desativada no local, mas deve ser exigida em staging ou ambiente real;
+- a validacao usa o corpo bruto da requisicao para evitar divergencia entre payload recebido e payload parseado;
+- nenhum secret ou assinatura completa deve aparecer em logs.
+
+### Riscos adicionais
+
+- endpoint publico sem assinatura em ambiente real;
+- `WHATSAPP_APP_SECRET` e tokens fora de secret manager;
+- proxies ou middlewares alterando o corpo bruto e quebrando a assinatura.
+
+## Atualizacao WhatsApp Real 2 - Decisoes e riscos
+
+- decisao adotada: envio real agora exige `WHATSAPP_MOCK_MODE=false` e `WHATSAPP_REAL_SEND_ENABLED=true` ao mesmo tempo;
+- a versao da API continua configuravel por `WHATSAPP_API_VERSION`, sem hardcode adicional no fluxo;
+- erros HTTP, timeout e falhas de transporte agora recebem mensagens controladas sem expor token.
+
+### Riscos adicionais
+
+- envio acidental se a trava for habilitada fora de ambiente controlado;
+- token exposto em `.env` local fora de secret manager;
+- versao da API desatualizada na configuracao;
+- custo e bloqueios por mensagens fora da janela de atendimento;
+- ausencia de retry/backoff real ainda pode causar perda de envio em falhas temporarias.
+
+
+## Atualizacao WhatsApp Real 3 - Decisoes e riscos
+
+- decisao adotada: a janela de atendimento usa o ultimo `message_logs` inbound do usuario como referencia;
+- decisao adotada: texto livre continua sendo o padrao dentro da janela;
+- decisao adotada: fora da janela, o sistema usa `WHATSAPP_TEMPLATE_REMINDER_NAME` quando configurado;
+- decisao adotada: `WHATSAPP_ALLOW_FREEFORM_OUTSIDE_WINDOW` existe apenas como escape controlado para validacao.
+
+### Riscos adicionais
+
+- o template aprovado na Meta pode nao bater com os `components` enviados pelo MVP;
+- usuarios sem historico inbound recente dependem de template para receber lembrete outbound;
+- ainda nao existe conciliacao automatica entre erro da Meta e nova tentativa futura;
+- a janela baseada em log local exige relogio e persistencia coerentes entre instancias.
+
+
+## Atualizacao WhatsApp Real Checkpoint 0 - Decisao de parada antes de trafego real
+
+- decisao adotada: o projeto nao deve iniciar trafego real sem checkpoint, ambiente controlado, credenciais seguras e plano de callbacks e status;
+- decisao adotada: modo mock continua sendo o padrao operacional ate a fase de teste real controlado;
+- decisao adotada: checklist e revisao de risco passam a ser pre-condicao para qualquer envio real.
+
+### Riscos reforcados
+
+- envio acidental por configuracao indevida de WHATSAPP_REAL_SEND_ENABLED;
+- segredo exposto em .env, log ou ambiente compartilhado;
+- template ausente ou nao aprovado quando a janela estiver fechada;
+- callback nao registrado, impedindo conciliacao minima de status;
+- ausencia de retry ou outbox em falhas temporarias;
+- pendencias de LGPD e consentimento antes de trafego real.
+
+
+## Atualizacao WhatsApp Real 4 - Status callbacks da Meta
+
+- decisao adotada: status callbacks serao observados primeiro, sem retry automatico;
+- decisao adotada: o webhook registra status sem responder ao usuario;
+- decisao adotada: callbacks nao criam `Reminder`, `PendingReminder` ou `User` novo por si so.
+
+### Riscos adicionais
+
+- status duplicado pode chegar mais de uma vez;
+- status pode chegar fora de ordem;
+- callback pode nao ter correlacao perfeita com outbound local;
+- o schema atual ainda nao modela estado completo de entrega.
+
+## Atualizacao WhatsApp Real 5A - Outbox/retry foundation
+
+- decisao adotada: a outbox passa a ser usada primeiro para lembretes disparados pelo scheduler;
+- decisao adotada: nao implementar retry automatico ate a fundacao estar coberta por testes;
+- decisao adotada: respostas imediatas do webhook continuam fora da outbox nesta etapa.
+- decisao adotada: a fundacao de outbox deve ser consolidada antes de qualquer worker de retry.
+
+### Riscos adicionais
+
+- envio duplicado se o `idempotency_key` nao for estavel;
+- status callback pode chegar fora de ordem em relacao ao estado local da outbox;
+- outbox `sent` pode receber callback `failed` posterior;
+- scheduler concorrente em multiplas instancias ainda exige coordenacao futura.
+
+## Atualizacao WhatsApp Real 5B - Retry worker e backoff
+
+- decisao adotada: o retry fica exposto em metodo chamavel e testavel, sem Celery, Redis ou fila externa;
+- decisao adotada: o scheduler atual chama o processamento de retries elegiveis no mesmo processo;
+- decisao adotada: o backoff inicial e deterministico em 1, 5 e 15 minutos;
+- decisao adotada: o limite continua sendo `max_attempts`, com padrao `3`;
+- decisao adotada: reminder `failed` continua compativel com retry nesta fase;
+- decisao adotada: reminder `cancelled` ou `sent` encerra a outbox em `cancelled`;
+- decisao adotada: `sent`, `sending` e `cancelled` nunca entram em retry.
+
+### Riscos adicionais
+
+- multiplas instancias ainda podem competir sem lock transacional dedicado;
+- se o provider aceitar o envio e a persistencia local falhar depois, ainda existe risco de duplicidade futura;
+- mensagens podem ficar presas em `sending` se o processo morrer entre o commit de `sending` e a gravacao do resultado final;
+- erros permanentes ainda usam a mesma politica simples de retry, sem classificacao por tipo de falha;
+- callback `failed` ainda pode chegar depois de uma outbox local `sent`, exigindo reconciliacao futura.
+
+## Atualizacao WhatsApp Real 5B.1 - Recuperacao de outbox presa em `sending`
+
+- decisao adotada: `sending` antiga passa por recuperacao conservadora antes do retry normal;
+- decisao adotada: a deteccao usa `updated_at` e `OUTBOX_SENDING_STALE_AFTER_MINUTES`;
+- decisao adotada: a recuperacao nao chama envio nem cria outbox nova;
+- decisao adotada: `attempt_count` nao e incrementado na recuperacao, porque a tentativa ja foi contabilizada ao marcar `sending`;
+- decisao adotada: o fluxo reaproveita o backoff existente para definir `next_attempt_at`.
+
+### Riscos adicionais
+
+- o provider pode ter recebido a mensagem antes da queda do processo;
+- um retry posterior ainda pode duplicar a mensagem em casos de confirmacao perdida;
+- sem callback correlacionado, a recuperacao continua sendo heuristica e conservadora.
+
+## Atualizacao WhatsApp Real 5C - Correlacionar status callbacks com outbox
+
+- decisao adotada: callbacks atualizam metadados de entrega da outbox por `provider_message_id`;
+- decisao adotada: `delivery_status` fica em `OutboundMessage.raw_payload`;
+- decisao adotada: callbacks fora de ordem nao regridem `delivery_status`;
+- decisao adotada: callback `failed` nao dispara retry automatico agressivo;
+- decisao adotada: outbox `cancelled` preserva o status local e recebe apenas historico/metadados.
+
+### Riscos adicionais
+
+- callback orfao continua possivel quando o `provider_message_id` nao bate com nenhuma outbox local;
+- callback pode chegar sem `provider_message_id`, impedindo correlacao;
+- callback `failed` pode chegar depois de `sent`, `delivered` ou `read`;
+- callbacks duplicados e fora de ordem continuam sendo caracteristica normal da plataforma;
+- sem reconciliacao completa com o provider, ainda existe risco de estado local incompleto.
+
+## Atualizacao WhatsApp Real 6A - Preparacao de staging sem deploy
+
+- decisao adotada: staging deve ser preparado antes de qualquer trafego real;
+- decisao adotada: assinatura deve ser obrigatoria em URL publica;
+- decisao adotada: envio real continua protegido por `WHATSAPP_REAL_SEND_ENABLED`;
+- decisao adotada: `.env.example` permanece seguro, com mock ligado e tokens vazios.
+
+### Riscos adicionais
+
+- segredo exposto por configuracao manual incorreta;
+- envio acidental se `WHATSAPP_REAL_SEND_ENABLED=true` ficar ligado fora da janela controlada;
+- URL publica recebendo payload invalido ou assinatura ausente;
+- template nao aprovado no momento do teste;
+- falta de rollback claro para modo mock apos tentativa de validacao.
+
+## Atualizacao WhatsApp Real 6B - Pacote de deploy staging
+
+- decisao adotada: staging deve usar banco separado de local e producao;
+- decisao adotada: segredos ficam fora do Git e fora de exemplos committed;
+- decisao adotada: `WHATSAPP_REAL_SEND_ENABLED=false` continua padrao em staging;
+- decisao adotada: deploy real so acontece depois de escolher plataforma explicitamente;
+- decisao adotada: Docker e Compose atuais seguem como base local, nao como padrao definitivo de plataforma.
+
+### Riscos adicionais
+
+- migration executada no banco errado;
+- token real colocado em ambiente inseguro;
+- webhook publico exposto sem assinatura;
+- scheduler disparar envio inesperado por configuracao incorreta;
+- rollback nao testado no provider final.

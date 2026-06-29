@@ -1,0 +1,658 @@
+﻿# TECHNICAL_BACKLOG
+
+## Sprint 1 â€” Estabilizar fluxo de texto
+
+**Objetivo:**  
+Reduzir riscos operacionais do fluxo atual sem mudar a arquitetura principal.
+
+**Arquivos envolvidos:**  
+`app/main.py`, `app/core/database.py`, `alembic/env.py`, `alembic/versions/0001_initial.py`, `docker-compose.yml`, `README.md`, futuro `.gitignore`
+
+**Tarefas:**  
+- garantir que o workspace esteja sob versionamento Git funcional;  
+- definir estratÃ©gia Ãºnica de schema local: `create_all` temporÃ¡rio ou Alembic como fonte principal;  
+- remover dependÃªncia de artefatos locais do workspace (`app.db`, `.venv`, `.pytest_cache`);  
+- padronizar bootstrap local e bootstrap com Docker;  
+- documentar smoke test oficial para health e webhook;  
+- revisar logs mÃ­nimos do fluxo inbound/outbound.
+
+**CritÃ©rios de aceite:**  
+- projeto sobe em mÃ¡quina limpa seguindo o README;  
+- fluxo de texto continua funcionando em modo mock;  
+- banco local Ã© criado de forma previsÃ­vel;  
+- nÃ£o depende de arquivos locais jÃ¡ existentes no diretÃ³rio.
+
+**Testes necessÃ¡rios:**  
+- `pytest -q`;  
+- subir a API localmente;  
+- `GET /health`;  
+- `GET /webhook` com token vÃ¡lido;  
+- `POST /webhook` com mensagem de texto simulada.
+
+## Sprint 2 â€” Melhorar parser de compromissos
+
+**Objetivo:**  
+Ampliar a cobertura do parser mantendo a implementaÃ§Ã£o baseada em regras.
+
+**Arquivos envolvidos:**  
+`app/services/parser_service.py`, `app/utils/datetime_utils.py`, `app/tests/test_parser_service.py`, possivelmente `app/tests/test_api_integration.py`
+
+**Tarefas:**  
+- suportar mais variaÃ§Ãµes comuns de portuguÃªs;  
+- separar melhor casos de â€œfalta dataâ€ vs â€œfalta horaâ€;  
+- melhorar extraÃ§Ã£o da descriÃ§Ã£o em frases maiores;  
+- reduzir falso positivo em datas relativas e horÃ¡rios;  
+- expandir a suÃ­te de testes do parser.
+
+**CritÃ©rios de aceite:**  
+- parser entende mais exemplos reais sem quebrar os jÃ¡ existentes;  
+- mensagens incompletas geram pergunta coerente;  
+- confianÃ§a e intenÃ§Ã£o permanecem consistentes.
+
+**Testes necessÃ¡rios:**  
+- testes unitÃ¡rios do parser para frases curtas e longas;  
+- smoke test do webhook com mensagens variadas;  
+- regressÃ£o dos cenÃ¡rios jÃ¡ cobertos.
+
+## Sprint 3 â€” ConfirmaÃ§Ã£o antes de salvar
+
+**Objetivo:**  
+Adicionar confirmaÃ§Ã£o explÃ­cita antes de persistir lembretes ambÃ­guos ou de baixa confianÃ§a.
+
+**Arquivos envolvidos:**  
+`app/api/webhook.py`, `app/services/parser_service.py`, `app/services/reminder_service.py`, `app/models/message_log.py`, possivelmente novo mecanismo leve de estado conversacional
+
+**Tarefas:**  
+- definir o que Ã© â€œambÃ­guoâ€ no MVP;  
+- criar estratÃ©gia mÃ­nima para guardar contexto pendente;  
+- enviar pergunta de confirmaÃ§Ã£o antes de salvar;  
+- tratar resposta do usuÃ¡rio como continuaÃ§Ã£o do fluxo;  
+- documentar casos suportados e nÃ£o suportados.
+
+**CritÃ©rios de aceite:**  
+- mensagens ambÃ­guas nÃ£o sÃ£o salvas imediatamente;  
+- o usuÃ¡rio consegue confirmar ou complementar o lembrete;  
+- mensagens claras continuam sendo salvas sem regressÃ£o.
+
+**Testes necessÃ¡rios:**  
+- teste de integraÃ§Ã£o com dois turnos;  
+- teste de nÃ£o criaÃ§Ã£o quando a confirmaÃ§Ã£o nÃ£o chega;  
+- regressÃ£o do fluxo atual de texto.
+
+## Sprint 4 â€” Listar e cancelar lembretes
+
+**Objetivo:**  
+Cobrir intents jÃ¡ previstas no parser para consulta e cancelamento.
+
+**Arquivos envolvidos:**  
+`app/api/webhook.py`, `app/services/parser_service.py`, `app/services/reminder_service.py`, `app/repositories/reminder_repository.py`, `app/tests/test_api_integration.py`
+
+**Tarefas:**  
+- implementar listagem dos lembretes ativos do usuÃ¡rio;  
+- implementar cancelamento simples por id, Ã­ndice ou texto guiado;  
+- ajustar respostas do bot para esses fluxos;  
+- registrar logs outbound desses comandos;  
+- definir como identificar o lembrete alvo.
+
+**CritÃ©rios de aceite:**  
+- `listar lembretes` retorna itens Ãºteis ao usuÃ¡rio;  
+- `cancelar` nÃ£o cria novos lembretes por engano;  
+- lembrete cancelado nÃ£o Ã© mais enviado pelo scheduler.
+
+**Testes necessÃ¡rios:**  
+- teste de listagem com 0, 1 e vÃ¡rios lembretes;  
+- teste de cancelamento;  
+- teste do scheduler ignorando lembrete cancelado.
+
+## Sprint 5 â€” Suporte a Ã¡udio
+
+**Objetivo:**  
+Trocar o placeholder de Ã¡udio por um fluxo mÃ­nimo funcional.
+
+**Arquivos envolvidos:**  
+`app/services/media_service.py`, `app/api/webhook.py`, `app/services/whatsapp_service.py`, novos testes de mÃ­dia
+
+**Tarefas:**  
+- receber mensagens `audio` no webhook;  
+- baixar ou resolver a mÃ­dia recebida;  
+- transcrever Ã¡udio com serviÃ§o definido;  
+- reaproveitar o parser de texto sobre a transcriÃ§Ã£o;  
+- registrar limites, falhas e mensagens de fallback.
+
+**CritÃ©rios de aceite:**  
+- Ã¡udio simples vira texto e entra no fluxo atual;  
+- falhas de transcriÃ§Ã£o retornam resposta compreensÃ­vel;  
+- o fluxo de texto existente continua intacto.
+
+**Testes necessÃ¡rios:**  
+- testes unitÃ¡rios do `MediaService`;  
+- teste de integraÃ§Ã£o com payload simulado de Ã¡udio;  
+- teste de fallback quando a transcriÃ§Ã£o falhar.
+
+## Sprint 6 â€” Suporte a imagem/OCR
+
+**Objetivo:**  
+Adicionar leitura de texto em imagens como entrada alternativa do lembrete.
+
+**Arquivos envolvidos:**  
+`app/services/media_service.py`, `app/api/webhook.py`, `app/services/parser_service.py`, novos testes de OCR
+
+**Tarefas:**  
+- receber mensagens `image` no webhook;  
+- baixar ou resolver a imagem;  
+- extrair texto com OCR;  
+- enviar o texto extraÃ­do para o parser;  
+- tratar imagens sem texto Ãºtil.
+
+**CritÃ©rios de aceite:**  
+- imagem com texto simples entra no fluxo de lembrete;  
+- imagem sem texto nÃ£o quebra o webhook;  
+- o bot responde de forma clara quando nÃ£o conseguir interpretar.
+
+**Testes necessÃ¡rios:**  
+- testes unitÃ¡rios do OCR mock/adapter;  
+- teste de integraÃ§Ã£o com payload simulado de imagem;  
+- regressÃ£o do fluxo de texto e Ã¡udio.
+
+## Sprint 7 â€” ProduÃ§Ã£o e WhatsApp real
+
+**Objetivo:**  
+Preparar o MVP para uso controlado com Cloud API real e ambiente de produÃ§Ã£o.
+
+**Arquivos envolvidos:**  
+`app/services/whatsapp_service.py`, `app/api/webhook.py`, `app/core/config.py`, `docker-compose.yml`, `Dockerfile`, `README.md`, infraestrutura de deploy
+
+**Tarefas:**  
+- validar assinatura do webhook da Meta;  
+- revisar variÃ¡veis de ambiente e segredos;  
+- preparar banco PostgreSQL de produÃ§Ã£o;  
+- decidir estratÃ©gia do scheduler em ambiente com mÃºltiplas instÃ¢ncias;  
+- validar envio real com nÃºmero de teste da Meta;  
+- definir logging, monitoramento e polÃ­tica de retries.
+
+**CritÃ©rios de aceite:**  
+- webhook real validado na Meta;  
+- envio real de mensagem funcionando em sandbox/produÃ§Ã£o controlada;  
+- banco e deploy documentados;  
+- riscos principais de operaÃ§Ã£o mapeados.
+
+**Testes necessÃ¡rios:**  
+- smoke test com Cloud API real;  
+- teste de deploy em ambiente controlado;  
+- regressÃ£o automatizada do fluxo mock;  
+- checklist manual de observabilidade e LGPD.
+
+## Sprint 2.1 — Melhorar parser para linguagem natural brasileira
+
+**Objetivo:**  
+Expandir o parser com base no catálogo real de frases para suportar expressões comuns do português brasileiro.
+
+**Arquivos envolvidos:**  
+`app/services/parser_service.py`, `app/tests/fixtures/reminder_phrases.json`, `app/tests/test_parser_phrase_catalog.py`, `docs/USER_PHRASES_CATALOG.md`
+
+**Tarefas:**  
+- suportar expressões como `amanhã cedo`, `hoje à noite`, `mais tarde` e `depois do almoço`;  
+- tratar melhor descrições iniciadas por `me lembra`, `preciso`, `tenho` e frases sem verbo padrão;  
+- revisar falso positivo em frases que parecem lembrete mas ainda dependem de contexto;  
+- promover casos `supported_now: false` para `supported_now: true` conforme forem cobertos.
+
+**Critérios de aceite:**  
+- parser entende mais frases do catálogo sem regressão dos casos já estáveis;  
+- os testes da fixture aumentam a cobertura dos casos `supported_now: true`;  
+- não surgem falsos positivos graves em cancelamento, listagem ou recorrência.
+
+**Testes necessários:**  
+- `test_parser_phrase_catalog.py`;  
+- regressão de `test_parser_service.py`;  
+- smoke test do webhook com frases variadas.
+
+## Sprint 2.2 — Confirmação antes de salvar
+
+**Objetivo:**  
+Pedir confirmação quando o parser identificar um possível lembrete com dados incompletos ou ambíguos.
+
+**Arquivos envolvidos:**  
+`app/api/webhook.py`, `app/services/parser_service.py`, `app/services/reminder_service.py`, possível mecanismo leve de contexto conversacional, `docs/USER_PHRASES_CATALOG.md`
+
+**Tarefas:**  
+- definir limiar mínimo para salvar automaticamente vs pedir confirmação;  
+- separar casos `falta horário`, `falta data` e `descrição ambígua`;  
+- evitar salvar frases como `me lembra disso amanhã` sem confirmação extra;  
+- documentar mensagens esperadas do bot.
+
+**Critérios de aceite:**  
+- casos ambíguos não viram lembrete imediatamente;  
+- casos claros continuam passando direto;  
+- a experiência do usuário fica previsível e auditável.
+
+**Testes necessários:**  
+- testes de integração com resposta de confirmação;  
+- regressão dos cenários já cobertos;  
+- validação de não criação indevida.
+
+## Sprint 2.3 — Fluxo de múltiplos turnos
+
+**Objetivo:**  
+Permitir que o usuário complete o lembrete em mais de uma mensagem.
+
+**Arquivos envolvidos:**  
+`app/api/webhook.py`, `app/models/message_log.py`, possível estado conversacional, `app/services/parser_service.py`, `app/tests/test_api_integration.py`
+
+**Tarefas:**  
+- guardar contexto pendente por usuário;  
+- permitir respostas como `às 9h` ou `amanhã` após uma pergunta do bot;  
+- definir validade e limpeza do contexto;  
+- registrar o fluxo para observabilidade.
+
+**Critérios de aceite:**  
+- o usuário consegue completar um lembrete em 2 ou mais turnos;  
+- o sistema não mistura contexto entre mensagens diferentes;  
+- o webhook continua idempotente e consistente.
+
+**Testes necessários:**  
+- testes de integração com dois turnos e três turnos;  
+- regressão do fluxo atual de uma mensagem;  
+- cobertura de timeout/expiração de contexto, se implementado.
+
+
+## Sprint 2.3.1 - Robustecer complemento multi-turno
+
+**Objetivo:**  
+Aprimorar o fluxo novo de complemento sem ampliar escopo funcional.
+
+**Arquivos envolvidos:**  
+`app/services/parser_service.py`, `app/services/reminder_service.py`, `app/api/webhook.py`, `app/tests/test_api_integration.py`
+
+**Tarefas:**  
+- reduzir ambiguidades entre complemento e novo lembrete;  
+- revisar expiracao e mensagens de ajuda;  
+- ampliar cobertura de respostas curtas fora do catalogo principal.
+
+**Criterios de aceite:**  
+- complemento continua estavel em dois e tres turnos;  
+- duplicatas continuam ignoradas;  
+- respostas fora do fluxo nao criam lembretes indevidos com frequencia alta.
+
+**Testes necessarios:**  
+- `pytest -q`;  
+- regressao dos cenarios multi-turno;  
+- casos de expiracao e duplicidade.
+
+
+## Sprint 2.5 - Cancelar lembretes
+
+**Objetivo:**  
+Permitir que o usuario cancele lembretes definitivos ja salvos pelo WhatsApp.
+
+**Arquivos envolvidos:**  
+`app/services/parser_service.py`, `app/services/reminder_service.py`, `app/repositories/reminder_repository.py`, `app/api/webhook.py`, `app/tests/test_api_integration.py`
+
+**Tarefas:**  
+- detectar intencao de cancelamento;  
+- decidir como identificar o lembrete alvo sem expor IDs tecnicos;  
+- cancelar apenas lembretes `scheduled`;  
+- manter logs outbound e idempotencia do webhook.
+
+**Criterios de aceite:**  
+- usuario consegue cancelar um lembrete futuro salvo;  
+- lembrete cancelado nao aparece mais na listagem nem no scheduler;  
+- fluxos de criacao e confirmacao nao quebram.
+
+**Testes necessarios:**  
+- cancelamento com 1 lembrete;  
+- cancelamento com varios lembretes;  
+- regressao de criacao, confirmacao e listagem.
+
+
+## Sprint 2.6 - Cancelamento por linguagem natural
+
+**Objetivo:**  
+Permitir cancelar lembretes sem depender apenas do numero da ultima listagem.
+
+**Arquivos envolvidos:**  
+`app/services/parser_service.py`, `app/services/reminder_service.py`, `app/repositories/reminder_repository.py`, `app/api/webhook.py`, `app/tests/test_api_integration.py`
+
+**Tarefas:**  
+- reconhecer descricoes como `cancela o remedio`;  
+- definir estrategia para desambiguar varios lembretes parecidos;  
+- manter seguranca por usuario e por status.
+
+**Criterios de aceite:**  
+- usuario consegue cancelar por texto quando houver alvo unico;  
+- casos ambiguos pedem esclarecimento;  
+- listagem e cancelamento numerado continuam funcionando.
+
+**Testes necessarios:**  
+- cancelamento por descricao unica;  
+- cancelamento ambiguo;  
+- regressao de criacao, listagem e cancelamento por numero.
+
+## Roadmap Voice / Lembretes por ligacao
+
+## Voice 0 - Roadmap e validacao conceitual
+
+**Objetivo:** documentar canais, riscos e decisoes.  
+**Status:** esta sprint.
+
+## Voice 1 - Modelagem de canal de entrega
+
+**Objetivo:** adicionar futuramente um campo como `delivery_channel`, sem integrar provedor real.
+
+**Possiveis valores:**
+
+- `whatsapp_message`
+- `phone_call`
+- `whatsapp_call`
+- `message_and_call`
+
+## Voice 2 - Mock de ligacao
+
+**Objetivo:** simular chamada no scheduler sem provedor real.
+
+## Voice 3 - Escolha de canal pelo usuario
+
+**Objetivo:** parser entender frases como `me lembre por ligacao`, `me liga amanha as 8h` e `me avisa por mensagem e ligacao`.
+
+## Voice 4 - Avaliacao de provedores
+
+**Objetivo:** comparar WhatsApp Business Calling API, Twilio Voice e provedores brasileiros.
+
+**Criterios:**
+
+- custo;
+- disponibilidade no Brasil;
+- chamadas outbound;
+- status callbacks;
+- gravacao ou nao;
+- privacidade;
+- complexidade;
+- compatibilidade com WhatsApp.
+
+## Voice 5 - Integracao real com provedor escolhido
+
+**Objetivo:** criar um `CallService` real depois de validar custos, permissoes e regras.
+
+## Voice 6 - Fallback e retry de chamadas
+
+**Objetivo:** se a chamada falhar, enviar mensagem WhatsApp como backup.
+
+## Voice 7 - Preferencias do usuario
+
+**Objetivo:** permitir canal padrao por usuario:
+
+- so mensagem;
+- so ligacao;
+- mensagem e ligacao.
+
+## Sprint 2.7 - Desambiguacao de cancelamento natural
+
+**Objetivo:** melhorar a experiencia quando o usuario pede cancelamento por texto e existem varios lembretes parecidos.
+
+**Arquivos envolvidos:**  
+`app/services/parser_service.py`, `app/services/reminder_service.py`, `app/api/webhook.py`, `app/tests/test_api_integration.py`
+
+**Tarefas:**  
+- pedir esclarecimento guiado quando houver mais de 1 match natural;  
+- avaliar heuristicas simples por data e horario;  
+- manter cancelamento por numero como fallback seguro.
+
+**Criterios de aceite:**  
+- casos ambiguos continuam sem cancelamento indevido;  
+- o usuario recebe orientacao mais objetiva para concluir o cancelamento.
+
+**Testes necessarios:**  
+- ambiguo com dois lembretes parecidos;  
+- esclarecimento seguido de cancelamento correto;  
+- regressao do cancelamento por numero.
+
+## Sprint 2.8 - Cancelamento natural por data e horario
+
+**Objetivo:** melhorar a desambiguacao de cancelamento natural usando pistas simples como data e horario, sem fuzzy matching avancado.
+
+**Arquivos envolvidos:**  
+`app/services/parser_service.py`, `app/services/reminder_service.py`, `app/api/webhook.py`, `app/tests/test_api_integration.py`
+
+**Tarefas:**  
+- reconhecer frases como `cancela o remedio de amanha`;  
+- usar filtros simples por dia e horario antes de pedir escolha numerada;  
+- manter fallback seguro para listagem numerada.
+
+**Criterios de aceite:**  
+- casos com pista temporal unica cancelam direto;  
+- casos ainda ambiguos continuam pedindo selecao por numero.
+
+**Testes necessarios:**  
+- cancelamento por termo + dia;  
+- cancelamento por termo + horario;  
+- regressao de listagem, cancelamento numerado e desambiguacao.
+
+## WhatsApp Real
+
+## WhatsApp Real 0 - Preparacao para Cloud API
+
+**Objetivo:** documentar setup seguro, variaveis, checklist Meta e teste controlado sem credenciais versionadas.
+
+## WhatsApp Real 1 - Validacao de webhook real
+
+**Objetivo:** validar `GET /webhook` e recebimento real com URL publica controlada.
+
+## WhatsApp Real 2 - Envio real de mensagem
+
+**Objetivo:** validar envio real para numero de teste com credenciais controladas.
+
+## WhatsApp Real 3 - Templates e janela de atendimento
+
+**Objetivo:** mapear restricoes da Meta para mensagens fora da janela.
+
+## WhatsApp Real 4 - Validacao de assinatura do webhook
+
+**Objetivo:** adicionar validacao criptografica do webhook da Meta.
+
+## WhatsApp Real 5 - Observabilidade e status callbacks
+
+**Objetivo:** tratar status detalhados de entrega, erro e retry.
+
+## WhatsApp Real 6 - Deploy staging
+
+**Objetivo:** subir ambiente publico controlado para validacao pre-producao.
+
+## WhatsApp Real 1 - Validacao de webhook real e assinatura
+
+**Objetivo:** validar `GET /webhook`, preparar assinatura opcional no `POST /webhook` e manter o modo mock intacto.
+
+## WhatsApp Real 2 - Envio real de mensagem controlado
+
+**Objetivo:** validar envio real para numero de teste em ambiente controlado.
+
+## WhatsApp Real 3 - Templates e janela de atendimento
+
+**Objetivo:** tratar regras da Meta fora da janela de atendimento.
+
+## WhatsApp Real 4 - Status callbacks
+
+**Objetivo:** tratar callbacks de entrega, erro e reconciliacao basica.
+
+## WhatsApp Real 5 - Deploy staging
+
+**Objetivo:** publicar ambiente HTTPS controlado com seguranca minima.
+
+## WhatsApp Real 2 - Envio real de mensagem controlado
+
+**Objetivo:** validar montagem da requisicao da Cloud API, trava de envio real e tratamento claro de sucesso e erro sem chamar a API nos testes automatizados.
+
+## WhatsApp Real 3 - Templates e janela de atendimento
+
+**Objetivo:** mapear restricoes da Meta fora da janela de atendimento.
+
+## WhatsApp Real 4 - Status callbacks
+
+**Objetivo:** tratar callbacks de entrega, erro e conciliacao basica.
+
+## WhatsApp Real 5 - Deploy staging
+
+**Objetivo:** publicar ambiente HTTPS controlado para validacao pre-producao.
+
+## WhatsApp Real 6 - Observabilidade e retry real
+
+**Objetivo:** endurecer logs, alertas e estrategia de retry/backoff para trafego real.
+
+
+## Sprint 7.3 - Templates e janela de atendimento
+
+**Objetivo:**  
+Endurecer o envio real para respeitar a janela de atendimento do WhatsApp e preparar fallback por template aprovado.
+
+**Arquivos envolvidos:**  
+`app/services/whatsapp_service.py`, `app/services/reminder_service.py`, `app/services/scheduler_service.py`, `app/repositories/message_log_repository.py`, `docs/WHATSAPP_REAL_SETUP.md`, `docs/TROUBLESHOOTING.md`
+
+**Tarefas:**  
+- decidir texto livre vs template com base no ultimo inbound do usuario;  
+- usar template aprovado quando a janela estiver fechada;  
+- falhar de forma controlada quando a janela estiver fechada e nao houver template;  
+- preservar modo mock sem trafego externo;  
+- registrar contexto minimo de entrega no outbound log.
+
+**Critérios de aceite:**  
+- webhook continua respondendo em texto livre dentro da janela;  
+- scheduler consegue usar template fora da janela quando configurado;  
+- sem template, a falha fica explicita em log e teste;  
+- nenhum teste depende de envio real.
+
+**Testes necessários:**  
+- unitarios do `WhatsAppService` para `send_template_message()`;  
+- unitarios do `ReminderService` para a decisao de janela;  
+- regressao do scheduler e do webhook em modo mock.
+
+
+## Checkpoint de encerramento da fase atual
+
+**Objetivo:**  
+Consolidar o MVP local e bloquear inicio de trafego real antes de checklist, ambiente controlado e callbacks.
+
+**Saida esperada:**  
+- docs/REAL_TRAFFIC_CHECKPOINT.md;  
+- README apontando o checkpoint;  
+- riscos e proximas frentes separados por tema.
+
+## Proximas sprints WhatsApp Real
+
+- WhatsApp Real 4 - Status callbacks da Meta;
+- WhatsApp Real 5 - Outbox e retry;
+- WhatsApp Real 6 - Deploy staging;
+- WhatsApp Real 7 - Primeiro teste real controlado.
+
+## Proximas sprints Voice
+
+- Voice 1 - Modelagem de canal de entrega.
+
+## Proximas sprints IA
+
+- IA 0 - Planejamento de parser com IA.
+
+## Proximas sprints LGPD e Produto
+
+- LGPD 0 - Consentimento e politica de dados;
+- Produto 1 - Revisao de consentimento, onboarding e limites operacionais antes de producao.
+
+
+## WhatsApp Real 4 - Status callbacks da Meta
+
+**Objetivo:** observar e registrar `sent`, `delivered`, `read`, `failed` e status desconhecidos sem retry automatico.
+
+**Proximos passos apos esta sprint:**
+- WhatsApp Real 5 - Outbox e retry;
+- WhatsApp Real 6 - Deploy staging;
+- WhatsApp Real 7 - Primeiro teste real controlado.
+
+## WhatsApp Real 5A - Outbox/retry foundation
+
+**Objetivo:** criar a base persistente de outbox para lembretes disparados pelo scheduler, sem worker automatico nesta etapa.
+
+**Escopo desta fase:**
+- criar tabela de outbox com `idempotency_key` unico;
+- registrar mensagens de lembrete do scheduler antes do envio;
+- marcar `pending`, `sending`, `sent`, `failed` e `cancelled`;
+- evitar duplicidade de row e de envio para o mesmo lembrete.
+
+**Status:** concluido como fundacao da fase atual.
+
+## WhatsApp Real 5B - Retry worker e backoff
+
+**Objetivo:** processar outbox `pending` e `failed` com retry/backoff controlado, sem fila externa nesta etapa.
+
+**Escopo implementado nesta fase:**
+- processar retries elegiveis via service chamavel e testavel;
+- integrar retries ao scheduler atual sem criar worker externo;
+- aplicar backoff deterministico de 1, 5 e 15 minutos;
+- respeitar `max_attempts` por registro;
+- bloquear reenvio de outbox `sent`, `sending` e `cancelled`;
+- encerrar outbox quando o reminder associado ja estiver `cancelled` ou `sent`.
+
+**Status:** concluido como retry controlado no processo atual; worker dedicado continua pendente por decisao de escopo.
+
+## WhatsApp Real 5B.1 - Recuperacao de outbox presa em `sending`
+
+**Objetivo:** recuperar `sending` stale de forma conservadora, sem reenvio imediato.
+
+**Escopo implementado nesta fase:**
+- detectar `sending` antiga por `updated_at`;
+- marcar stale como `failed` com erro explicito;
+- reutilizar o backoff existente sem criar novo envio na recuperacao;
+- integrar a recuperacao antes do retry normal do scheduler.
+
+**Status:** concluido.
+
+## WhatsApp Real 5C - Correlacionar status callbacks com outbox
+
+**Objetivo:** ligar callbacks `sent`, `delivered`, `read` e `failed` ao estado persistido da outbox.
+
+**Escopo implementado nesta fase:**
+- localizar outbox por `provider_message_id`;
+- registrar `outbox_correlation` em `MessageLog.raw_payload`;
+- atualizar `raw_payload.delivery_status` e `status_history` da outbox;
+- impedir regressao de `delivery_status` em callbacks fora de ordem;
+- preservar `cancelled` e evitar retry agressivo por callback `failed`.
+
+**Status:** concluido como correlacao conservadora de callbacks com outbox.
+
+## WhatsApp Real 6A - Preparacao de staging sem deploy
+
+**Objetivo:** preparar variaveis, checklist e rollback para um futuro staging sem fazer deploy nesta fase.
+
+**Escopo implementado nesta fase:**
+- documentar staging em guia proprio;
+- listar variaveis obrigatorias;
+- definir checklist de seguranca;
+- definir checklist de validacao;
+- definir rollback para modo mock;
+- manter `.env.example` seguro e conservador.
+
+**Status:** concluido.
+
+**Proximos passos apos 6A:**
+- WhatsApp Real 6B - Pacote de deploy staging;
+- WhatsApp Real 6C - Deploy staging na plataforma escolhida;
+- WhatsApp Real 7 - Primeiro teste real controlado.
+- WhatsApp Real 8 - Observabilidade operacional.
+
+## WhatsApp Real 6B - Pacote de deploy staging
+
+**Objetivo:** consolidar o pacote de deploy staging sem executar deploy real e sem escolher plataforma automaticamente.
+
+**Escopo implementado nesta fase:**
+- documentar requisitos comuns de staging;
+- documentar checklist de variaveis e de seguranca;
+- documentar ordem correta de migrations e startup;
+- documentar health check, rollback e anti-acidente;
+- revisar Docker e Compose apenas como base local, sem acoplar o projeto a um provider.
+
+**Status:** concluido.
+
+**Proximos passos apos 6B:**
+- WhatsApp Real 6C - Deploy staging na plataforma escolhida;
+- WhatsApp Real 7 - Primeiro teste real controlado;
+- WhatsApp Real 8 - Observabilidade operacional.
+
+## WhatsApp Real 6C - Deploy staging na plataforma escolhida
+
+**Objetivo:** publicar o ambiente de staging no provider decidido, com banco separado, segredos externos e webhook publico assinado.
