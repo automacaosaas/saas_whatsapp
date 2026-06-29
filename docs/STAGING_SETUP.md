@@ -5,6 +5,7 @@
 O staging existe para validar o comportamento real do projeto em ambiente controlado antes de qualquer tentativa de producao.
 
 Para o pacote de deploy, requisitos comuns de infraestrutura e rollback operacional, consulte tambem `docs/STAGING_DEPLOYMENT.md`.
+Para o primeiro staging no Render, consulte `docs/RENDER_STAGING.md`.
 
 Regras desta fase:
 

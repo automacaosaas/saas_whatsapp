@@ -23,7 +23,7 @@ O projeto pode ser publicado futuramente em plataformas como:
 - AWS / GCP / Azure;
 - VPS simples.
 
-Nesta sprint, nenhuma plataforma e escolhida automaticamente. O foco fica apenas nos requisitos comuns de staging.
+O primeiro staging escolhido para esta fase e Render. O guia especifico fica em `docs/RENDER_STAGING.md`.
 
 ## Requisitos minimos do ambiente
 
@@ -178,6 +178,7 @@ Estado atual dos arquivos do projeto:
 Consulte tambem:
 
 - `docs/GIT_AND_SECRETS.md`
+- `docs/RENDER_STAGING.md`
 - `docs/STAGING_SETUP.md`
 - `docs/WHATSAPP_REAL_SETUP.md`
 - `docs/REAL_TRAFFIC_CHECKPOINT.md`

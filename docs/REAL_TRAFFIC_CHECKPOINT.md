@@ -15,6 +15,7 @@
 - outbox `sending` antiga agora entra em recuperacao conservadora antes do retry normal;
 - a preparacao de staging sem deploy agora esta documentada;
 - o pacote de deploy staging agora esta documentado sem escolher plataforma nem executar deploy;
+- o primeiro staging foi direcionado para Render, ainda sem trafego real;
 - nenhum envio real foi executado nesta etapa.
 
 ## Status tecnico
@@ -87,7 +88,7 @@
 - WhatsApp Real 5C - Correlacionar status callbacks com outbox;
 - WhatsApp Real 6A - Preparacao de staging sem deploy;
 - WhatsApp Real 6B - Pacote de deploy staging;
-- WhatsApp Real 6C - Deploy staging na plataforma escolhida;
+- WhatsApp Real 6C - Deploy staging no Render;
 - WhatsApp Real 7 - Primeiro teste real controlado.
 
 ### Voice
@@ -173,4 +174,12 @@
 - o projeto agora tem guia proprio para Git/GitHub seguro antes do staging;
 - `.env.example` continua versionavel e sem credenciais reais;
 - `.gitignore` cobre `.env`, bancos locais, backups, caches, logs e ambiente virtual;
-- o workspace ainda precisa virar repositorio Git funcional antes do push e do deploy por provider.
+- o repositorio GitHub privado ja esta conectado e a branch `main` rastreia `origin/main`.
+
+## Atualizacao de capacidade - Deploy staging no Render
+
+- Render foi escolhido como primeiro provider de staging;
+- o runtime recomendado e Python nativo;
+- o start command recomendado roda `alembic upgrade head` antes de `uvicorn app.main:app`;
+- `WHATSAPP_REAL_SEND_ENABLED=false` permanece obrigatorio por padrao;
+- nenhum teste real com numero da Meta foi executado nesta fase.

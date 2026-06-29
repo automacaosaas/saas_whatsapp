@@ -126,6 +126,7 @@ Se faltar credencial, o `WhatsAppService` agora falha com erro claro em vez de c
 Consulte tambem `docs/WHATSAPP_REAL_SETUP.md`.
 Para staging sem deploy, consulte `docs/STAGING_SETUP.md`.
 Para pacote de deploy e rollback de staging, consulte `docs/STAGING_DEPLOYMENT.md`.
+Para staging no Render, consulte `docs/RENDER_STAGING.md`.
 
 ## Erros de assinatura do webhook
 
@@ -353,6 +354,56 @@ Se `window_open=false` e nao houver template configurado:
 - reiniciar a app;
 - validar `GET /health`;
 - reenviar payload mockado local para confirmar retorno ao modo seguro.
+
+## Problemas comuns no Render
+
+### Erro de build
+
+- confirmar que o Build Command e `pip install -r requirements.txt`;
+- confirmar que o repositorio esta na branch `main`;
+- revisar logs do Render sem expor segredos.
+
+### Erro de start command
+
+- confirmar que o Start Command e `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT`;
+- confirmar que o modulo FastAPI e `app.main:app`;
+- confirmar que `alembic.ini` esta no diretorio raiz.
+
+### Erro de `$PORT`
+
+- no Render, usar `$PORT` no Start Command;
+- nao fixar `8000` em staging Render;
+- validar que o Health Check Path esta em `/health`.
+
+### Erro de `DATABASE_URL`
+
+- confirmar se a URL do Render Postgres foi copiada para `DATABASE_URL`;
+- preferir a Internal Database URL quando o banco e o Web Service estiverem no Render;
+- manter `DB_AUTO_CREATE_TABLES=false`.
+
+### Erro de migration
+
+- revisar logs de `alembic upgrade head`;
+- confirmar que o banco e o staging correto;
+- confirmar que o schema esperado permanece em `0005_outbound_messages (head)`.
+
+### Erro de health check
+
+- validar `/health` diretamente no navegador;
+- conferir se a aplicacao subiu depois das migrations;
+- revisar se o Start Command usa `$PORT`.
+
+### Env var ausente
+
+- revisar a lista em `docs/RENDER_STAGING.md`;
+- confirmar `WHATSAPP_REQUIRE_SIGNATURE=true`;
+- confirmar `WHATSAPP_REAL_SEND_ENABLED=false`.
+
+### Erro de assinatura webhook
+
+- confirmar `WHATSAPP_APP_SECRET` no dashboard do Render;
+- confirmar que o corpo bruto da requisicao nao foi alterado por intermediarios;
+- confirmar que o header `X-Hub-Signature-256` chega ao app.
 
 ### Estado esperado apos retry/backoff controlado
 

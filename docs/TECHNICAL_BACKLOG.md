@@ -653,6 +653,20 @@ Consolidar o MVP local e bloquear inicio de trafego real antes de checklist, amb
 - WhatsApp Real 7 - Primeiro teste real controlado;
 - WhatsApp Real 8 - Observabilidade operacional.
 
-## WhatsApp Real 6C - Deploy staging na plataforma escolhida
+## WhatsApp Real 6C - Deploy staging no Render
 
-**Objetivo:** publicar o ambiente de staging no provider decidido, com banco separado, segredos externos e webhook publico assinado.
+**Objetivo:** preparar o primeiro staging no Render com banco separado, segredos externos e webhook publico assinado.
+
+**Escopo desta fase:**
+- documentar Render Web Service com runtime Python nativo;
+- documentar Render Postgres para staging;
+- definir build command e start command;
+- manter `WHATSAPP_REAL_SEND_ENABLED=false`;
+- documentar validacao sem trafego real.
+
+**Status:** concluido como preparacao documental e checklist de deploy, sem executar deploy real.
+
+**Proximos passos apos 6C:**
+- WhatsApp Real 7 - Primeiro teste real controlado;
+- WhatsApp Real 8 - Observabilidade operacional;
+- Voice 1 - Modelagem de canal de entrega.

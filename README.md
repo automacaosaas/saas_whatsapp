@@ -23,6 +23,7 @@ MVP de um assistente de lembretes pelo WhatsApp. O foco atual é o fluxo de text
 - `docs/TROUBLESHOOTING.md`
 - `docs/STAGING_SETUP.md`
 - `docs/STAGING_DEPLOYMENT.md`
+- `docs/RENDER_STAGING.md`
 - `docs/GIT_AND_SECRETS.md`
 
 ## Stack atual
@@ -403,6 +404,8 @@ Antes de qualquer deploy real, use `docs/STAGING_DEPLOYMENT.md` como referencia 
 - rollback para modo seguro.
 
 Antes do primeiro push para GitHub ou do primeiro deploy em provider, revise tambem `docs/GIT_AND_SECRETS.md`.
+
+Para o primeiro staging no Render, use `docs/RENDER_STAGING.md`. O guia define runtime Python nativo, build/start command, variaveis obrigatorias e rollback sem ativar envio real.
 
 ## Validacao de assinatura do webhook
 

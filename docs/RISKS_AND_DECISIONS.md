@@ -14,7 +14,7 @@
 - **Retry outbound ainda sem worker dedicado:** a idempotÃªncia inbound ficou protegida em aplicaÃ§Ã£o e banco, e o outbound agora tem retry controlado no scheduler, mas ainda sem lock distribuÃ­do, fila externa ou reconciliaÃ§Ã£o completa.
 - **TransaÃ§Ã£o ainda parcial entre banco e envio externo:** inbound e lembrete agora ficam consistentes entre si, mas o envio outbound continua necessariamente fora da transaÃ§Ã£o do banco.
 - **Cobertura de teste concentrada no caminho feliz:** o projeto estÃ¡ bem coberto para o fluxo mock principal, mas ainda pouco coberto para erros reais de rede e payloads inesperados.
-- **Versionamento ausente no workspace atual:** o diretÃ³rio possui uma pasta `.git`, mas nÃ£o estÃ¡ operando como repositÃ³rio Git funcional nesta mÃ¡quina.
+- **Versionamento recente:** o repositorio Git local e o GitHub privado ja estao conectados, mas ainda exigem disciplina para nao versionar segredos antes do staging.
 - **Artefatos locais no workspace:** `.venv/`, `.pytest_cache/` e `app.db` existem na raiz e podem confundir onboarding ou automaÃ§Ã£o.
 
 ## Riscos de produto
@@ -334,3 +334,19 @@
 - webhook publico exposto sem assinatura;
 - scheduler disparar envio inesperado por configuracao incorreta;
 - rollback nao testado no provider final.
+
+## Atualizacao WhatsApp Real 6C - Deploy staging no Render
+
+- decisao adotada: o primeiro staging sera no Render;
+- decisao adotada: o runtime recomendado e Python nativo;
+- decisao adotada: segredos ficam somente no dashboard/env vars do Render;
+- decisao adotada: `WHATSAPP_REAL_SEND_ENABLED=false` permanece padrao;
+- decisao adotada: nao criar `render.yaml` nesta fase para evitar blueprint operacional antes da revisao manual.
+
+### Riscos adicionais
+
+- migration executada contra banco errado;
+- variavel obrigatoria ausente no dashboard;
+- app publico sem `WHATSAPP_REQUIRE_SIGNATURE=true`;
+- auto deploy com configuracao insegura;
+- scheduler disparar envio se flags forem configuradas incorretamente.
