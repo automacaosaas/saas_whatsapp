@@ -670,3 +670,76 @@ Consolidar o MVP local e bloquear inicio de trafego real antes de checklist, amb
 - WhatsApp Real 7 - Primeiro teste real controlado;
 - WhatsApp Real 8 - Observabilidade operacional;
 - Voice 1 - Modelagem de canal de entrega.
+
+## Domain Evolution - Event Engine
+
+Objetivo geral: evoluir o produto de lembrete pessoal para "alguem cria um evento para alguem ser avisado", preservando compatibilidade com o MVP atual.
+
+## Domain 0 - Diagnostico e plano de evolucao
+
+**Objetivo:** documentar estado atual, modelo futuro, compatibilidade, nicho inicial e riscos.
+
+**Arquivos envolvidos:**  
+`docs/DOMAIN_CURRENT_STATE.md`, `docs/DOMAIN_EVOLUTION_PLAN.md`, `docs/LEGACY_COMPATIBILITY_MAP.md`, `docs/NICHE_AND_POSITIONING.md`, `docs/PRODUCT_SPEC.md`, `docs/RISKS_AND_DECISIONS.md`
+
+**Status:** concluido nesta sprint documental.
+
+## Domain 1 - Workspace e Contact foundation
+
+**Objetivo:** criar base de workspace e contato sem alterar o fluxo pessoal.
+
+**Criterios de aceite:** fluxo atual continua passando; usuario atual pode ser associado a workspace pessoal e contact self.
+
+## Domain 2 - Compatibility layer para lembrete pessoal
+
+**Objetivo:** criar adaptadores para mapear `User`/`Reminder` atuais para workspace/contact/event sem migrar dados ainda.
+
+**Criterios de aceite:** camada nova consegue representar lembrete pessoal atual sem mudar scheduler.
+
+## Domain 3 - Event model em paralelo ao Reminder
+
+**Objetivo:** introduzir `Event` como modelo paralelo, sem substituir `Reminder`.
+
+**Criterios de aceite:** eventos pessoais podem ser criados em modo controlado e comparados com reminders.
+
+## Domain 4 - NotificationRecipient e ReminderRule foundation
+
+**Objetivo:** separar destinatarios e regras de notificacao do evento.
+
+**Criterios de aceite:** um evento pode ter destinatario e regra sem disparo real novo.
+
+## Domain 5 - ReminderJob alinhado com OutboundMessage
+
+**Objetivo:** alinhar execucao de notificacao com outbox existente.
+
+**Criterios de aceite:** `OutboundMessage` continua idempotente e pode ser relacionado ao job futuro.
+
+## Domain 6 - Fluxo clinica minimo em modo interno/mock
+
+**Objetivo:** validar criacao interna de consulta para paciente sem trafego real.
+
+**Criterios de aceite:** fluxo mock cobre criador, paciente, evento e status inicial.
+
+## Domain 7 - Respostas do paciente: confirmar/cancelar/remarcar
+
+**Objetivo:** interpretar resposta do paciente dentro do contexto de evento.
+
+**Criterios de aceite:** respostas nao quebram fluxo pessoal e geram status de evento.
+
+## Domain 8 - EscalationRule para recepcao/cuidador
+
+**Objetivo:** avisar responsavel quando paciente/destinatario nao responde ou falha.
+
+**Criterios de aceite:** escalacao roda em mock e respeita regras configuradas.
+
+## Domain 9 - ConsentLog e LGPD foundation
+
+**Objetivo:** registrar consentimento e base legal para contatos e mensagens.
+
+**Criterios de aceite:** nenhum contato operacional fica sem estado minimo de consentimento.
+
+## Domain 10 - Painel/admin futuro
+
+**Objetivo:** planejar interface administrativa para clinicas e cuidadores.
+
+**Criterios de aceite:** escopo de painel fica separado do motor de eventos.

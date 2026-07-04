@@ -350,3 +350,22 @@
 - app publico sem `WHATSAPP_REQUIRE_SIGNATURE=true`;
 - auto deploy com configuracao insegura;
 - scheduler disparar envio se flags forem configuradas incorretamente.
+
+## Atualizacao Domain 0 - Event Engine
+
+- decisao adotada: nao refazer o projeto do zero;
+- decisao adotada: preservar o fluxo pessoal atual;
+- decisao adotada: implementar a nova arquitetura em paralelo e por compatibilidade;
+- decisao adotada: nao apagar nem renomear `Reminder` agora;
+- decisao adotada: o nicho inicial recomendado e clinicas, consultorios e pequenos negocios de atendimento agendado;
+- decisao adotada: cuidadores e familia entram como expansao posterior.
+
+### Riscos adicionais
+
+- criar muitas tabelas de uma vez e aumentar retrabalho;
+- quebrar o fluxo atual de lembrete pessoal;
+- misturar logica de clinica no fluxo pessoal antes de existir workspace/contact;
+- falhar em LGPD e consentimento em contexto de pacientes;
+- implementar multi-tenant com isolamento fraco;
+- migrar dados existentes antes de validar o modelo futuro;
+- duplicar outbox/job sem idempotencia equivalente.

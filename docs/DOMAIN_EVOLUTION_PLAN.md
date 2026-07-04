@@ -1,0 +1,240 @@
+# DOMAIN_EVOLUTION_PLAN
+
+## Visao central
+
+A evolucao de dominio deve seguir a frase:
+
+"Alguem cria um evento para alguem ser avisado."
+
+Essa visao separa quatro responsabilidades que hoje estao compactadas em `Reminder`:
+
+- quem cria;
+- qual evento existe;
+- quem deve ser avisado;
+- como, quando e para quem escalar.
+
+## Entidades futuras
+
+### `Workspace`
+
+Agrupa contexto operacional.
+
+Exemplos:
+
+- workspace pessoal;
+- clinica;
+- consultorio;
+- pequeno negocio;
+- familia/cuidador.
+
+### `WorkspaceMember`
+
+Liga usuarios internos ao workspace.
+
+Exemplos:
+
+- dono;
+- recepcao;
+- profissional;
+- cuidador;
+- admin.
+
+### `Contact`
+
+Representa a pessoa que pode receber aviso.
+
+Exemplos:
+
+- o proprio usuario;
+- paciente;
+- cliente;
+- familiar;
+- cuidador.
+
+### `Event`
+
+Representa o compromisso/tarefa em si.
+
+Exemplos:
+
+- lembrete pessoal;
+- consulta;
+- retorno;
+- procedimento;
+- medicamento;
+- tarefa de cuidado.
+
+### `NotificationRecipient`
+
+Define quem sera avisado sobre um evento e em qual papel.
+
+Exemplos:
+
+- paciente como destinatario principal;
+- recepcao como responsavel por escalonamento;
+- cuidador como responsavel secundario.
+
+### `ReminderRule`
+
+Define quando avisar.
+
+Exemplos:
+
+- 24 horas antes;
+- 2 horas antes;
+- no horario do evento;
+- recorrencia futura.
+
+### `ReminderJob`
+
+Instancia executavel de uma regra.
+
+Exemplos:
+
+- enviar WhatsApp ao paciente hoje as 8h;
+- reenviar se falhou;
+- registrar status de entrega.
+
+### `MessageTemplate`
+
+Define texto aprovado por canal e caso de uso.
+
+Exemplos:
+
+- lembrete de consulta;
+- confirmacao;
+- remarcacao;
+- aviso ao cuidador.
+
+### `MessageLog` evoluido
+
+Mantem historico de mensagens com referencias estruturadas.
+
+Campos futuros provaveis:
+
+- `workspace_id`;
+- `event_id`;
+- `contact_id`;
+- `recipient_id`;
+- `inbound_message_id`;
+- `delivery_job_id`.
+
+### `InboundMessage`
+
+Representa mensagem recebida antes de virar intent ou acao.
+
+Ajuda a separar entrada bruta, idempotencia e interpretacao.
+
+### `ResponseIntent`
+
+Representa intencao extraida de uma resposta.
+
+Exemplos:
+
+- confirmar;
+- cancelar;
+- pedir remarcacao;
+- tirar duvida;
+- mensagem fora de contexto.
+
+### `EscalationRule`
+
+Define o que fazer quando o destinatario nao responde ou falha.
+
+Exemplos:
+
+- avisar recepcao apos 2 horas sem resposta;
+- avisar cuidador se medicamento nao foi confirmado;
+- criar tarefa interna.
+
+### `Escalation`
+
+Registro concreto de uma escalacao executada ou pendente.
+
+### `AuditLog`
+
+Registro de acao administrativa.
+
+Exemplos:
+
+- recepcao criou evento;
+- usuario cancelou consulta;
+- cuidador alterou regra.
+
+### `ConsentLog`
+
+Registro de consentimento e base legal.
+
+Essencial para pacientes, familiares e comunicacoes por WhatsApp.
+
+## Como o fluxo pessoal atual se encaixa
+
+O fluxo atual deve continuar funcionando como caso especial:
+
+- `User` atual vira usuario autenticado/identificado;
+- `Workspace personal` e criado para o usuario;
+- `Contact self` representa a propria pessoa;
+- `Event personal_reminder` representa o lembrete;
+- `NotificationRecipient target` aponta para `Contact self`;
+- `ReminderRule` representa o horario unico;
+- `ReminderJob` representa a entrega concreta;
+- `OutboundMessage` continua como outbox enquanto a camada nova amadurece.
+
+## Como clinica se encaixa
+
+Modelo alvo:
+
+- `Workspace clinic`;
+- `WorkspaceMember` para recepcao, profissional e admin;
+- `Contact patient`;
+- `Event appointment`;
+- `NotificationRecipient` para paciente;
+- `ReminderRule` para avisos antes da consulta;
+- `ResponseIntent` para confirmar, cancelar ou pedir remarcacao;
+- `EscalationRule` para avisar recepcao se paciente nao responder.
+
+Fluxo esperado:
+
+1. recepcao cria consulta;
+2. paciente recebe aviso;
+3. paciente responde confirmando, cancelando ou pedindo remarcacao;
+4. clinica acompanha status;
+5. se nao houver resposta, recepcao recebe escalacao.
+
+## Como cuidador/familia se encaixa
+
+Modelo alvo:
+
+- `Workspace caregiver`;
+- `WorkspaceMember` para cuidador/responsavel;
+- `Contact family_member` para pessoa assistida;
+- `Event medication` ou `Event task`;
+- `NotificationRecipient` para pessoa assistida;
+- `EscalationRule` para cuidador/familiar.
+
+Fluxo esperado:
+
+1. responsavel cria evento;
+2. pessoa assistida recebe lembrete;
+3. pessoa confirma ou ignora;
+4. cuidador e avisado em caso de falha ou ausencia de resposta.
+
+## Ordem incremental de implementacao
+
+1. Documentar dominio e compatibilidade.
+2. Criar `Workspace` e `Contact` sem mudar fluxo atual.
+3. Criar camada de compatibilidade para mapear lembrete pessoal.
+4. Criar `Event` em paralelo ao `Reminder`.
+5. Criar `NotificationRecipient` e `ReminderRule`.
+6. Alinhar `ReminderJob` com `OutboundMessage`.
+7. Criar fluxo minimo de clinica em modo interno/mock.
+8. Suportar respostas de paciente.
+9. Criar escalacao para recepcao/cuidador.
+10. Adicionar consentimento e auditoria.
+11. Evoluir painel/admin.
+
+## Principio de migracao
+
+Nao apagar `Reminder` agora.
+
+A evolucao deve ser paralela, com camada de compatibilidade, ate o fluxo novo provar estabilidade em testes e uso controlado.

@@ -267,3 +267,49 @@ Quando o cancelamento natural encontra mais de 1 lembrete futuro parecido, o bot
 - a sessao de escolha expira em 30 minutos;
 - se o numero for invalido, nada e cancelado;
 - se o lembrete deixar de estar `scheduled`, nada e cancelado.
+
+## Atualizacao Domain 0 - Visao de eventos
+
+A nova visao estrategica do produto e: "alguem cria um evento para alguem ser avisado".
+
+Essa visao amplia o MVP atual sem descartar o fluxo pessoal. O produto deve evoluir de lembrete individual para uma camada de eventos, destinatarios, regras de notificacao, status de resposta e escalacao.
+
+### Uso pessoal
+
+- usuario cria lembrete para si mesmo;
+- continua sendo o fluxo do MVP atual;
+- futuramente se encaixa como `Workspace personal`, `Contact self`, `Event personal_reminder` e `NotificationRecipient target`.
+
+### Uso clinica
+
+- recepcao ou empresa cria evento para paciente/cliente;
+- paciente recebe lembrete;
+- paciente confirma, cancela ou pede remarcacao;
+- equipe acompanha status;
+- recepcao pode ser avisada se nao houver resposta.
+
+### Uso cuidador/familia
+
+- responsavel cria evento para outra pessoa;
+- pessoa recebe lembrete;
+- cuidador ou familiar pode ser avisado se nao houver resposta.
+
+### Nicho inicial recomendado
+
+O nicho inicial recomendado e clinicas, consultorios e pequenos negocios de atendimento agendado.
+
+Tese do produto:
+
+- a recepcao cria o compromisso;
+- o paciente recebe aviso pelo WhatsApp;
+- o paciente pode confirmar, cancelar ou pedir remarcacao;
+- a equipe acompanha status;
+- se nao houver resposta, a recepcao pode ser avisada.
+
+### MVP atual
+
+O MVP atual continua centrado no lembrete pessoal pelo WhatsApp. Ele ja cobre criacao com confirmacao, multiplos turnos, listagem, cancelamento, scheduler, outbox, retry/backoff e preparacao para WhatsApp real.
+
+### Evolucao futura
+
+A evolucao futura deve introduzir `Workspace`, `Contact`, `Event`, `NotificationRecipient`, `ReminderRule`, `ReminderJob`, `EscalationRule`, `AuditLog` e `ConsentLog` em paralelo ao fluxo atual, preservando compatibilidade com `Reminder` ate o novo modelo estar validado.

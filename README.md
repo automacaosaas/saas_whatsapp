@@ -25,6 +25,10 @@ MVP de um assistente de lembretes pelo WhatsApp. O foco atual é o fluxo de text
 - `docs/STAGING_DEPLOYMENT.md`
 - `docs/RENDER_STAGING.md`
 - `docs/GIT_AND_SECRETS.md`
+- `docs/DOMAIN_CURRENT_STATE.md`
+- `docs/DOMAIN_EVOLUTION_PLAN.md`
+- `docs/LEGACY_COMPATIBILITY_MAP.md`
+- `docs/NICHE_AND_POSITIONING.md`
 
 ## Stack atual
 
