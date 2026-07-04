@@ -743,3 +743,16 @@ Objetivo geral: evoluir o produto de lembrete pessoal para "alguem cria um event
 **Objetivo:** planejar interface administrativa para clinicas e cuidadores.
 
 **Criterios de aceite:** escopo de painel fica separado do motor de eventos.
+
+## Handoff 0 - Documentacao mestre para continuidade entre contas Codex
+
+**Objetivo:** criar documentacao mestre para qualquer nova sessao Codex entender estado, decisoes, riscos e proximos passos.
+
+**Arquivos envolvidos:**  
+`docs/AI_HANDOFF.md`, `docs/CODEX_PLAYBOOK.md`, `docs/SPRINT_LOG.md`, `README.md`, `docs/TECHNICAL_BACKLOG.md`, `docs/RISKS_AND_DECISIONS.md`
+
+**Status:** concluido como documentacao operacional.
+
+**Proximos passos recomendados:**
+- Domain 1A - Workspace e Contact foundation;
+- Render 7A - Criar staging real no Render sem trafego real.

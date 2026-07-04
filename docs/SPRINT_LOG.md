@@ -1,0 +1,75 @@
+# SPRINT_LOG
+
+## Base MVP
+
+- API FastAPI criada com `GET /health`, `GET /webhook` e `POST /webhook`.
+- Modelos iniciais de usuario, lembrete e logs foram criados.
+- WhatsApp funciona em modo mock para desenvolvimento local.
+
+## Idempotencia e banco
+
+- Webhook inbound passou a ignorar duplicatas por `whatsapp_message_id`.
+- Alembic virou fonte oficial do schema.
+- Banco local legado foi documentado e alinhado.
+- `.gitignore` passou a proteger `.env`, `.venv`, bancos, caches e logs.
+
+## Parser e conversa
+
+- Parser PT-BR foi ampliado para frases comuns.
+- `PendingReminder` passou a existir para confirmacao antes de salvar.
+- Fluxo multi-turno permite completar data/hora.
+- Respostas ambiguas em confirmacao nao salvam nem cancelam.
+
+## Listagem e cancelamento
+
+- Usuario pode listar lembretes futuros.
+- Cancelamento por numero da ultima lista foi adicionado.
+- Cancelamento natural conservador foi adicionado.
+- Desambiguacao de cancelamento mostra candidatos numerados.
+
+## Voice roadmap
+
+- Ligacoes foram documentadas como diferencial futuro.
+- Nenhuma voz real foi implementada.
+
+## WhatsApp Real 0 a 6C
+
+- Setup seguro para Cloud API foi documentado.
+- Validacao de assinatura do webhook foi preparada.
+- Envio real passou a exigir trava explicita.
+- Janela de atendimento e templates foram documentados/tratados.
+- Status callbacks foram registrados.
+- Outbox persistente foi criada.
+- Retry/backoff foi implementado.
+- Recovery de `sending` preso foi adicionado.
+- Callback/status foi correlacionado com outbox.
+- Render staging foi documentado com runtime Python nativo.
+
+## Git/GitHub
+
+- Repositorio Git local foi corrigido.
+- Commit inicial seguro foi criado.
+- Repositorio privado GitHub foi conectado.
+- Branch `main` rastreia `origin/main`.
+
+## Domain 0
+
+- Nova visao definida: "alguem cria um evento para alguem ser avisado".
+- Nicho inicial definido: clinicas, consultorios e pequenos negocios de atendimento agendado.
+- Diagnostico atual documentado.
+- Plano de evolucao para Event Engine documentado.
+- Mapa de compatibilidade legado documentado.
+
+## Handoff 0
+
+- Documentacao mestre para continuidade entre contas Codex foi criada.
+- Playbook operacional Codex foi criado.
+- Log de sprints foi criado.
+
+## Proximo bloco recomendado
+
+- `Domain 1A - Workspace e Contact foundation`;
+- `Domain 1B - Backfill de workspace personal e contact self`;
+- `Domain 1C - WorkspaceService e ContactService`;
+- `Domain 1D - Testes de compatibilidade do fluxo pessoal`;
+- depois, `Render 7A - Criar staging real no Render sem trafego real`.

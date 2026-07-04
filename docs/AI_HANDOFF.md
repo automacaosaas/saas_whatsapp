@@ -1,0 +1,175 @@
+# AI_HANDOFF
+
+## Resumo executivo
+
+Projeto: `saas_whatsapp`.
+
+Objetivo do SaaS: criar um assistente de confirmacao, lembretes e acompanhamento pelo WhatsApp.
+
+Visao central atual: "alguem cria um evento para alguem ser avisado".
+
+Nicho inicial recomendado: clinicas, consultorios e pequenos negocios de atendimento agendado.
+
+Estado tecnico atual:
+
+- MVP local consolidado;
+- GitHub privado conectado;
+- Render staging documentado;
+- WhatsApp real preparado, mas sem trafego real;
+- Alembic em `0005_outbound_messages (head)`;
+- testes esperados: `158 passed`.
+
+O que esta pronto:
+
+- lembrete pessoal por WhatsApp;
+- confirmacao antes de salvar;
+- multi-turno;
+- listagem e cancelamento;
+- outbox, retry/backoff e callbacks;
+- preparacao segura para staging Render.
+
+O que ainda nao deve ser feito:
+
+- migrar `Reminder` para `Event`;
+- ativar envio real;
+- criar painel;
+- implementar clinica completa;
+- implementar IA ou voz;
+- criar muitas tabelas de uma vez.
+
+## Estado atual do Git
+
+- Branch principal: `main`;
+- Tracking: `origin/main`;
+- Remote: `https://github.com/automacaosaas/saas_whatsapp.git`;
+- Ultimo commit conhecido: `93071dd Document domain evolution toward event engine`;
+- Commit importante anterior: `bdae807 Prepare Render staging deployment`;
+- Commit inicial: `a177c0d Initial MVP and WhatsApp staging preparation`.
+
+Regras:
+
+- sempre rodar `git status` antes de qualquer alteracao;
+- nunca trabalhar com working tree sujo sem registrar isso no relatorio;
+- antes de push, confirmar que nao ha `.env`, banco local, caches ou segredos staged.
+
+## Estado atual de testes e banco
+
+Estado esperado:
+
+- `pytest -q`: `158 passed`;
+- Alembic: `0005_outbound_messages (head)`.
+
+Comandos de validacao:
+
+```powershell
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m alembic current
+```
+
+## Arquitetura atual
+
+- FastAPI em `app.main:app`;
+- SQLAlchemy para ORM;
+- Alembic como fonte oficial do schema;
+- SQLite local;
+- PostgreSQL preparado para staging/producao;
+- WhatsApp mock/real preparado;
+- APScheduler em processo;
+- outbox persistente em `outbound_messages`;
+- retry/backoff e recovery de `sending` preso;
+- callbacks de status correlacionados por `provider_message_id`.
+
+Docs principais:
+
+- `README.md`;
+- `docs/PROJECT_MAP.md`;
+- `docs/PRODUCT_SPEC.md`;
+- `docs/TECHNICAL_BACKLOG.md`;
+- `docs/RISKS_AND_DECISIONS.md`;
+- `docs/DOMAIN_CURRENT_STATE.md`;
+- `docs/DOMAIN_EVOLUTION_PLAN.md`;
+- `docs/LEGACY_COMPATIBILITY_MAP.md`;
+- `docs/NICHE_AND_POSITIONING.md`;
+- `docs/RENDER_STAGING.md`;
+- `docs/REAL_TRAFFIC_CHECKPOINT.md`;
+- `docs/TROUBLESHOOTING.md`.
+
+## Funcionalidades atuais
+
+- criacao de lembrete pessoal;
+- `PendingReminder`;
+- confirmacao antes de salvar;
+- complemento multi-turno;
+- listagem de lembretes futuros;
+- cancelamento por numero;
+- cancelamento por linguagem natural;
+- desambiguacao de cancelamento;
+- webhook defensivo;
+- WhatsApp mock;
+- WhatsApp real preparado com trava explicita;
+- status callbacks;
+- outbox;
+- retry/backoff;
+- recovery de `sending` preso;
+- correlacao callback/outbox.
+
+## Decisoes importantes
+
+- nao refazer o projeto do zero;
+- preservar o fluxo pessoal atual;
+- evoluir o dominio em paralelo por compatibilidade;
+- a nova visao e "alguem cria um evento para alguem ser avisado";
+- nicho inicial: clinicas e consultorios;
+- uso pessoal continua existindo;
+- cuidadores e familia entram como expansao;
+- Render foi escolhido para staging;
+- Render sera configurado pelo dashboard, sem `render.yaml` nesta fase;
+- envio real permanece desligado por padrao.
+
+## Docs obrigatorios antes de mexer
+
+1. `README.md`
+2. `docs/PROJECT_MAP.md`
+3. `docs/PRODUCT_SPEC.md`
+4. `docs/TECHNICAL_BACKLOG.md`
+5. `docs/RISKS_AND_DECISIONS.md`
+6. `docs/DOMAIN_CURRENT_STATE.md`
+7. `docs/DOMAIN_EVOLUTION_PLAN.md`
+8. `docs/LEGACY_COMPATIBILITY_MAP.md`
+9. `docs/NICHE_AND_POSITIONING.md`
+10. `docs/RENDER_STAGING.md`
+11. `docs/REAL_TRAFFIC_CHECKPOINT.md`
+12. `docs/TROUBLESHOOTING.md`
+
+## Proximas etapas recomendadas
+
+1. `Domain 1A - Workspace e Contact foundation`
+2. `Domain 1B - Backfill de workspace personal e contact self`
+3. `Domain 1C - WorkspaceService e ContactService`
+4. `Domain 1D - Testes de compatibilidade do fluxo pessoal`
+5. `Render 7A - Criar staging real no Render sem trafego real`
+
+## O que nao fazer agora
+
+- nao migrar `Reminder` para `Event`;
+- nao alterar scheduler;
+- nao alterar webhook;
+- nao ativar envio real;
+- nao criar painel;
+- nao implementar clinica completa;
+- nao implementar IA;
+- nao implementar voz;
+- nao criar muitas tabelas de uma vez;
+- nao apagar modelo antigo.
+
+## Como uma nova conta Codex deve comecar
+
+1. Abrir o projeto.
+2. Rodar `git status`.
+3. Confirmar `git remote -v`.
+4. Ler este arquivo.
+5. Ler os docs de dominio.
+6. Rodar validacoes locais.
+7. Aceitar uma sprint pequena e especifica.
+8. Nunca iniciar feature grande sem plano.

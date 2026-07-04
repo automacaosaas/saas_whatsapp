@@ -369,3 +369,19 @@
 - implementar multi-tenant com isolamento fraco;
 - migrar dados existentes antes de validar o modelo futuro;
 - duplicar outbox/job sem idempotencia equivalente.
+
+## Atualizacao Handoff 0 - Continuidade entre contas Codex
+
+- decisao adotada: documentacao de handoff passa a ser parte oficial do projeto;
+- decisao adotada: toda transicao de conta ou sessao Codex deve comecar por `docs/AI_HANDOFF.md`;
+- decisao adotada: nenhuma conta nova Codex deve comecar implementando sem validar estado local;
+- decisao adotada: `docs/CODEX_PLAYBOOK.md` define o procedimento operacional padrao para novas sprints.
+
+### Riscos adicionais
+
+- nova sessao Codex ignorar contexto existente;
+- documentacao de handoff ficar desatualizada;
+- multiplas contas alterarem o mesmo repositorio sem `git pull`;
+- conflito entre branches;
+- implementacao grande sem checkpoint;
+- commit ou push sem validar segredos.

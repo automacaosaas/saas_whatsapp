@@ -29,6 +29,17 @@ MVP de um assistente de lembretes pelo WhatsApp. O foco atual é o fluxo de text
 - `docs/DOMAIN_EVOLUTION_PLAN.md`
 - `docs/LEGACY_COMPATIBILITY_MAP.md`
 - `docs/NICHE_AND_POSITIONING.md`
+- `docs/AI_HANDOFF.md`
+- `docs/CODEX_PLAYBOOK.md`
+- `docs/SPRINT_LOG.md`
+
+## AI / Codex Handoff
+
+Antes de continuar o projeto em outra conta, sessao ou instancia Codex, leia:
+
+- `docs/AI_HANDOFF.md`
+- `docs/CODEX_PLAYBOOK.md`
+- `docs/SPRINT_LOG.md`
 
 ## Stack atual
 
