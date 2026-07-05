@@ -1,4 +1,4 @@
-# DOMAIN_EVOLUTION_PLAN
+﻿# DOMAIN_EVOLUTION_PLAN
 
 ## Visao central
 
@@ -269,3 +269,18 @@ A fundacao inicial de dominio foi criada com tres entidades paralelas ao fluxo a
 Nesta etapa, essas entidades ainda nao substituem `Reminder`, `PendingReminder`, scheduler, webhook ou outbox.
 
 A proxima etapa recomendada e `Domain 1B - Backfill`, criando workspace pessoal e contact self para usuarios existentes de forma idempotente.
+
+## Atualizacao Domain 1B - Backfill pessoal
+
+Foi criado um backfill idempotente para alinhar usuarios existentes com a fundacao `Workspace` e `Contact`.
+
+Para cada usuario existente, o processo garante:
+
+- `Workspace` pessoal do tipo `personal`;
+- `WorkspaceMember` com role `owner`;
+- `Contact` com `kind="self"` usando o telefone do usuario.
+
+O backfill nao migra `Reminder` para `Event`, nao altera `PendingReminder`, nao conecta o fluxo atual ao workspace e nao dispara mensagens.
+
+A proxima etapa recomendada e `Domain 1C - Services de Workspace e Contact`, para padronizar operacoes auxiliares antes de criar `Event`.
+

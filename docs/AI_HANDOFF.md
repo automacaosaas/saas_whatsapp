@@ -185,3 +185,20 @@ Documentos relacionados:
 - `docs/AI_AUTOMATION_DIFFERENTIATOR.md`;
 - `docs/AI_AUTOMATION_ARCHITECTURE.md`.
 
+
+
+## Domain 1B - Backfill pessoal
+
+A base de dominio agora possui backfill idempotente para usuarios existentes.
+
+Para cada `User`, o backfill garante:
+
+- um `Workspace` pessoal;
+- um `WorkspaceMember` com role `owner`;
+- um `Contact` do tipo `self` dentro do workspace pessoal.
+
+O backfill usa as tabelas de `0006_workspace_contact_foundation` e nao criou migration nova.
+
+O fluxo de `Reminder` continua independente de `Workspace` e `Contact`. Webhook, parser, scheduler, outbox e envio real permanecem preservados.
+
+Proxima etapa recomendada: `Domain 1C - Services de Workspace e Contact`.

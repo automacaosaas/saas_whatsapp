@@ -421,3 +421,18 @@
 - roles simples nao resolvem permissao real de clinica;
 - risco de acoplar fluxo pessoal ao novo dominio cedo demais;
 - futuras migracoes devem preservar compatibilidade com `Reminder` ate o Event Engine estar validado.
+
+## Atualizacao Domain 1B - Backfill pessoal
+
+- decisao adotada: backfill pessoal fica em service interno, sem comando externo dedicado nesta etapa;
+- decisao adotada: nenhuma migration nova foi criada, pois `0006_workspace_contact_foundation` ja contem as tabelas necessarias;
+- decisao adotada: cada usuario passa a poder ter base pessoal formada por `Workspace`, `WorkspaceMember` e `Contact self`;
+- decisao adotada: `Reminder` continua sem `workspace_id` obrigatorio e sem dependencia do novo dominio;
+- decisao adotada: webhook, parser, scheduler, outbox e WhatsApp real nao foram alterados.
+
+### Riscos adicionais
+
+- o backfill ainda precisa ser exposto por comando operacional em sprint futura, se for usado fora de testes;
+- identificacao de workspace pessoal reaproveita membership, contact self ou nome padronizado, o que e suficiente agora mas pode ser formalizado em service dedicado;
+- usuarios com dados historicos inconsistentes podem exigir reconciliacao manual futura;
+- Domain 1C deve evitar duplicar regras de criacao ja usadas pelo backfill.

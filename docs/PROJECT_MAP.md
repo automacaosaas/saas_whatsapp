@@ -303,3 +303,15 @@ Nova migration:
 - `alembic/versions/0006_workspace_contact_foundation.py`: cria `workspaces`, `workspace_members` e `contacts`.
 
 Essas tabelas ainda nao alteram o webhook, parser, scheduler, outbox ou fluxo atual de `Reminder`.
+
+## Atualizacao Domain 1B - Backfill pessoal
+
+Novo service de dominio:
+
+- `app/services/domain_backfill_service.py`: garante, de forma idempotente, workspace pessoal, membership owner e contact self para usuarios existentes.
+
+Novos testes:
+
+- `app/tests/test_domain_backfill_service.py`: cobre criacao inicial, idempotencia, estrutura parcial e compatibilidade do `Reminder` antigo.
+
+Nao houve migration nova nesta sprint. O backfill usa as tabelas `workspaces`, `workspace_members` e `contacts` criadas em `0006_workspace_contact_foundation`.

@@ -852,3 +852,36 @@ Objetivo geral: evoluir o produto para automacoes guiadas por linguagem natural,
 - garantir idempotencia;
 - nao alterar o fluxo de `Reminder` ainda;
 - adicionar testes de reexecucao do backfill.
+
+## Domain 1B - Backfill de workspace personal e contact self
+
+**Objetivo:** garantir base pessoal para usuarios existentes usando as tabelas criadas em `0006_workspace_contact_foundation`.
+
+**Arquivos envolvidos:**  
+`app/services/domain_backfill_service.py`, `app/tests/test_domain_backfill_service.py`, docs de dominio e riscos.
+
+**Status:** concluido.
+
+**Entregue:**
+- backfill idempotente para `Workspace` pessoal;
+- criacao de `WorkspaceMember` com role `owner` quando faltar;
+- criacao de `Contact` com `kind="self"` quando faltar;
+- testes de usuario sem workspace, idempotencia, estrutura parcial e compatibilidade com `Reminder`.
+
+**Migration:** nenhuma migration nova foi criada; o backfill usa `0006_workspace_contact_foundation`.
+
+**Fora de escopo nesta etapa:**
+- migrar `Reminder` para `Event`;
+- conectar webhook/parser/scheduler ao workspace;
+- implementar CRM, IA, campanhas, painel ou clinica completa.
+
+## Domain 1C - Services de Workspace e Contact
+
+**Objetivo:** criar `WorkspaceService` e `ContactService` para padronizar funcoes auxiliares de dominio.
+
+**Tarefas futuras:**
+- encapsular criacao/busca de workspace pessoal;
+- encapsular criacao/busca de contact self;
+- preparar uso por futuros fluxos de `Event`;
+- manter `Reminder` independente ate a compatibilidade estar validada.
+

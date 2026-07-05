@@ -87,3 +87,11 @@
 - Migration `0006_workspace_contact_foundation` adicionou as tabelas base.
 - O fluxo atual de lembretes pessoais nao foi migrado nem alterado.
 - Proxima etapa recomendada: `Domain 1B - Backfill`.
+
+## Domain 1B - Backfill pessoal
+
+- Backfill idempotente para usuarios existentes foi criado.
+- Cada usuario passa a ter caminho para `Workspace` pessoal, `WorkspaceMember owner` e `Contact self`.
+- Nenhuma migration nova foi criada; foram usadas as tabelas de `0006_workspace_contact_foundation`.
+- `Reminder`, webhook, parser, scheduler e outbox continuam preservados.
+- Proxima etapa recomendada: `Domain 1C - Services de Workspace e Contact`.
