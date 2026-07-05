@@ -1,8 +1,20 @@
 
+from app.models.contact import Contact
 from app.models.message_log import MessageLog
 from app.models.outbound_message import OutboundMessage
 from app.models.pending_reminder import PendingReminder
 from app.models.reminder import Reminder
 from app.models.user import User
+from app.models.workspace import Workspace
+from app.models.workspace_member import WorkspaceMember
 
-__all__ = ["User", "Reminder", "MessageLog", "PendingReminder", "OutboundMessage"]
+__all__ = [
+    "User",
+    "Reminder",
+    "MessageLog",
+    "PendingReminder",
+    "OutboundMessage",
+    "Workspace",
+    "WorkspaceMember",
+    "Contact",
+]

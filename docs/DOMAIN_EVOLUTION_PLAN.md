@@ -257,3 +257,15 @@ Fluxo conceitual:
 8. Audit/Consent Layer registra decisao, consentimento e resultado.
 
 Regra arquitetural: a IA nao deve conversar diretamente com a API da Meta. Envio real sempre passa pelo motor de automacao e pelo provider configurado.
+
+## Atualizacao Domain 1A - Workspace e Contact foundation
+
+A fundacao inicial de dominio foi criada com tres entidades paralelas ao fluxo atual:
+
+- `Workspace`: representa o contexto operacional, como uso pessoal, clinica, negocio ou cuidador;
+- `WorkspaceMember`: relaciona usuarios existentes a workspaces com papel simples;
+- `Contact`: representa pessoas que poderao receber avisos, confirmacoes ou mensagens futuras.
+
+Nesta etapa, essas entidades ainda nao substituem `Reminder`, `PendingReminder`, scheduler, webhook ou outbox.
+
+A proxima etapa recomendada e `Domain 1B - Backfill`, criando workspace pessoal e contact self para usuarios existentes de forma idempotente.

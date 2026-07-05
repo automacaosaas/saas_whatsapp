@@ -1,4 +1,4 @@
-# AI_HANDOFF
+﻿# AI_HANDOFF
 
 ## Resumo executivo
 
@@ -16,7 +16,7 @@ Estado tecnico atual:
 - GitHub privado conectado;
 - Render staging documentado;
 - WhatsApp real preparado, mas sem trafego real;
-- Alembic em `0005_outbound_messages (head)`;
+- Alembic em `0006_workspace_contact_foundation (head)`;
 - testes esperados: `158 passed`.
 
 O que esta pronto:
@@ -57,7 +57,7 @@ Regras:
 Estado esperado:
 
 - `pytest -q`: `158 passed`;
-- Alembic: `0005_outbound_messages (head)`.
+- Alembic: `0006_workspace_contact_foundation (head)`.
 
 Comandos de validacao:
 
@@ -184,3 +184,4 @@ Documentos relacionados:
 
 - `docs/AI_AUTOMATION_DIFFERENTIATOR.md`;
 - `docs/AI_AUTOMATION_ARCHITECTURE.md`.
+

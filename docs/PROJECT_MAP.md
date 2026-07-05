@@ -289,3 +289,17 @@ Eles são úteis no desenvolvimento, mas devem ser tratados como artefatos de am
 5. so depois de `sim` o `Reminder` definitivo e criado;
 6. `sim` em pendente incompleto responde que ainda falta informacao;
 7. `nao` cancela tanto pendente incompleto quanto pendente aguardando confirmacao.
+
+## Atualizacao Domain 1A - Workspace e Contact foundation
+
+Novos modelos de dominio foram adicionados em `app/models/`:
+
+- `workspace.py`: contexto operacional futuro, como pessoal, clinica, negocio ou cuidador;
+- `workspace_member.py`: relacao entre `User` e `Workspace` com papel simples;
+- `contact.py`: pessoa que podera receber avisos e mensagens futuras dentro de um workspace.
+
+Nova migration:
+
+- `alembic/versions/0006_workspace_contact_foundation.py`: cria `workspaces`, `workspace_members` e `contacts`.
+
+Essas tabelas ainda nao alteram o webhook, parser, scheduler, outbox ou fluxo atual de `Reminder`.

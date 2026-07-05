@@ -80,3 +80,10 @@
 - Arquitetura conceitual de AI Automation Layer acima do Event Engine foi documentada.
 - Regra definida: IA interpreta e planeja; motor de automacao executa e registra.
 - Riscos de IA, CRM, consentimento, dados sensiveis e escopo amplo foram registrados.
+
+## Domain 1A - Workspace e Contact foundation
+
+- Modelos `Workspace`, `WorkspaceMember` e `Contact` foram criados.
+- Migration `0006_workspace_contact_foundation` adicionou as tabelas base.
+- O fluxo atual de lembretes pessoais nao foi migrado nem alterado.
+- Proxima etapa recomendada: `Domain 1B - Backfill`.

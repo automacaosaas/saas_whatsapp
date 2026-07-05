@@ -405,3 +405,19 @@
 - custo alto de IA em operacao recorrente;
 - complexidade de CRM antes de workspace/contact/event estarem consolidados;
 - expectativa do usuario de que a IA faca tudo automaticamente, mesmo quando revisao humana e necessaria.
+
+## Atualizacao Domain 1A - Workspace e Contact foundation
+
+- decisao adotada: `Workspace`, `WorkspaceMember` e `Contact` entram como fundacao paralela ao fluxo atual;
+- decisao adotada: `Reminder`, `PendingReminder`, webhook, scheduler e outbox nao foram alterados;
+- decisao adotada: `Contact` ainda nao participa do fluxo de lembretes pessoais;
+- decisao adotada: `WorkspaceMember` usa roles simples, sem RBAC completo;
+- decisao adotada: Domain 1B deve tratar backfill idempotente para usuarios existentes.
+
+### Riscos adicionais
+
+- tabelas novas ainda nao tem dados para usuarios existentes ate o backfill;
+- modelagem de `Contact` pode precisar evoluir para LGPD, consentimento e multi-canal;
+- roles simples nao resolvem permissao real de clinica;
+- risco de acoplar fluxo pessoal ao novo dominio cedo demais;
+- futuras migracoes devem preservar compatibilidade com `Reminder` ate o Event Engine estar validado.

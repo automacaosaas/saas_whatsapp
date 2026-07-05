@@ -820,3 +820,35 @@ Objetivo geral: evoluir o produto para automacoes guiadas por linguagem natural,
 **Objetivo:** apresentar metricas e insights para acompanhamento operacional.
 
 **Criterios de aceite:** metricas sao explicaveis, auditaveis e nao expoem dados sensiveis sem necessidade.
+
+## Domain 1A - Workspace e Contact foundation
+
+**Objetivo:** criar a fundacao minima de dominio para suportar uso pessoal, clinica, consultorio, pequeno negocio e cuidador/familia.
+
+**Arquivos envolvidos:**  
+`app/models/workspace.py`, `app/models/workspace_member.py`, `app/models/contact.py`, `alembic/versions/0006_workspace_contact_foundation.py`, `app/tests/test_domain_foundation.py`
+
+**Status:** concluido como fundacao estrutural.
+
+**Entregue:**
+- modelo `Workspace`;
+- modelo `WorkspaceMember`;
+- modelo `Contact`;
+- migration `0006_workspace_contact_foundation`;
+- testes basicos de criacao, constraints e compatibilidade de tabelas existentes.
+
+**Fora de escopo nesta etapa:**
+- migrar `Reminder` para `Event`;
+- criar `Event`;
+- conectar `Contact` ao fluxo atual;
+- implementar clinica, CRM, IA ou automacoes reais.
+
+## Domain 1B - Backfill de workspace personal e contact self
+
+**Objetivo:** criar workspace pessoal e contact self para usuarios existentes de forma idempotente, preservando dados antigos.
+
+**Tarefas futuras:**
+- criar backfill seguro para usuarios atuais;
+- garantir idempotencia;
+- nao alterar o fluxo de `Reminder` ainda;
+- adicionar testes de reexecucao do backfill.
