@@ -330,3 +330,11 @@ Novos testes:
 - `app/tests/test_workspace_contact_services.py`: cobre idempotencia, isolamento por workspace e operacoes basicas dos services.
 
 Nao houve migration nova nesta sprint. Webhook, parser, scheduler, outbox, `Reminder` e WhatsApp real continuam preservados.
+
+## Atualizacao Domain 1D - Protecao do fluxo legado
+
+Novo teste de compatibilidade:
+
+- `app/tests/test_legacy_domain_compatibility.py`: protege independencia de `Reminder`, confirmacao de pending sem contact/workspace, webhook legado sem criacao automatica de dominio e scheduler com dados de dominio presentes.
+
+Nao houve migration nova. O fluxo de webhook, parser, scheduler, outbox e WhatsApp real continua preservado.

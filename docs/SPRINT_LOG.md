@@ -103,3 +103,11 @@
 - `DomainBackfillService` passou a reutilizar os novos services sem mudar comportamento.
 - Nenhuma migration nova foi criada.
 - Proxima etapa recomendada: `Domain 1D - Testes de compatibilidade e protecao do fluxo legado`.
+
+## Domain 1D - Protecao do fluxo legado
+
+- Testes de compatibilidade do fluxo legado foram adicionados.
+- `Reminder` segue independente de `Workspace`, `Contact` e futuro `Event`.
+- Webhook, confirmacao de pending e scheduler foram protegidos contra acoplamento indevido ao novo dominio.
+- Nenhuma migration nova foi criada.
+- Proxima etapa recomendada: `Domain 2A - Compatibility Layer entre Reminder e futuro Event`.

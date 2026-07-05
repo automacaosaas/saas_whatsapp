@@ -916,3 +916,34 @@ Objetivo geral: evoluir o produto para automacoes guiadas por linguagem natural,
 - proteger webhook, parser, scheduler e outbox;
 - validar que workspace/contact nao interferem em lembretes pessoais;
 - preparar terreno para futura camada `Event`, ainda sem implementa-la.
+
+## Domain 1D - Testes de compatibilidade e protecao do fluxo legado
+
+**Objetivo:** reforcar a seguranca do fluxo pessoal antigo antes de avancar para a camada de compatibilidade com `Event`.
+
+**Arquivos envolvidos:**  
+`app/tests/test_legacy_domain_compatibility.py`, docs de dominio e handoff.
+
+**Status:** concluido.
+
+**Entregue:**
+- teste garantindo que `Reminder` nao possui `workspace_id`, `contact_id` ou `event_id`;
+- teste garantindo que confirmacao de `PendingReminder` nao exige workspace/contact;
+- teste garantindo que webhook legado nao cria nem exige workspace/contact;
+- teste garantindo que scheduler processa lembrete legado mesmo com workspace/contact existentes.
+
+**Migration:** nenhuma migration nova foi criada.
+
+**Fora de escopo nesta etapa:**
+- criar `Event`;
+- migrar `Reminder`;
+- alterar webhook, parser, scheduler, outbox ou envio real.
+
+## Domain 2A - Compatibility Layer entre Reminder e futuro Event
+
+**Objetivo:** criar uma camada conceitual/servico para interpretar `Reminder` como evento legado, sem criar a tabela `Event` nem migrar dados ainda.
+
+**Tarefas futuras:**
+- definir representacao de evento legado baseada em `Reminder`;
+- proteger compatibilidade com fluxo pessoal;
+- preparar transicao incremental para `Event Engine`.

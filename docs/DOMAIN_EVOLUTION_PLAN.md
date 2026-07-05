@@ -297,3 +297,18 @@ O backfill pessoal passou a reaproveitar esses services, mantendo idempotencia e
 Esta sprint nao conecta `Reminder` ao workspace, nao cria `Event`, nao altera webhook/parser/scheduler/outbox e nao ativa envio real.
 
 A proxima etapa recomendada e `Domain 1D - Testes de compatibilidade e protecao do fluxo legado`.
+
+## Atualizacao Domain 1D - Protecao do fluxo legado
+
+Foram adicionados testes de compatibilidade para garantir que a nova fundacao de dominio nao acopla nem quebra o fluxo pessoal antigo.
+
+Os testes protegem:
+
+- independencia estrutural de `Reminder` em relacao a `Workspace`, `Contact` e futuro `Event`;
+- confirmacao de `PendingReminder` sem depender de `Contact`;
+- webhook legado sem exigencia ou criacao automatica de workspace/contact;
+- scheduler processando lembretes legados mesmo quando dados de dominio existem.
+
+Nao foi criada migration. `Event`, CRM, IA, campanhas e fluxo de clinica continuam para sprints futuras.
+
+A proxima etapa recomendada e `Domain 2A - Compatibility Layer entre Reminder e futuro Event`.

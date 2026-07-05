@@ -218,3 +218,19 @@ O `DomainBackfillService` passou a reaproveitar esses services sem alterar o com
 Nao houve migration nova. `Reminder`, webhook, parser, scheduler, outbox e WhatsApp real continuam preservados.
 
 Proxima etapa recomendada: `Domain 1D - Testes de compatibilidade e protecao do fluxo legado`.
+
+
+## Domain 1D - Protecao do fluxo legado
+
+A fundacao `Workspace`/`Contact` agora tem testes explicitos garantindo que o fluxo legado de `Reminder` permanece independente.
+
+Protecoes adicionadas:
+
+- `Reminder` continua sem `workspace_id`, `contact_id` ou `event_id` obrigatorio;
+- confirmacao de `PendingReminder` cria `Reminder` sem exigir workspace ou contact;
+- webhook legado cria pending/reminder sem criar dados de dominio automaticamente;
+- scheduler processa lembrete legado mesmo quando workspace/contact ja existem.
+
+Nao houve migration nova. `Event`, CRM, IA, campanhas e clinica continuam fora de escopo.
+
+Proxima etapa recomendada: `Domain 2A - Compatibility Layer entre Reminder e futuro Event`.
