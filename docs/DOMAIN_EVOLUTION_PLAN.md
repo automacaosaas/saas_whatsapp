@@ -238,3 +238,22 @@ Fluxo esperado:
 Nao apagar `Reminder` agora.
 
 A evolucao deve ser paralela, com camada de compatibilidade, ate o fluxo novo provar estabilidade em testes e uso controlado.
+
+## AI Automation Layer acima do Event Engine
+
+A camada futura de IA deve ficar acima do `Event Engine`.
+
+Ela nao substitui `Workspace`, `Contact`, `Event`, `NotificationRecipient`, `ReminderRule` ou `ReminderJob`. A funcao dela e interpretar comandos naturais e transformar intencao em plano estruturado.
+
+Fluxo conceitual:
+
+1. usuario descreve uma regra em linguagem natural;
+2. AI Automation Layer interpreta a intencao;
+3. Automation Planning Layer gera um plano em modo draft;
+4. humano confirma quando houver risco operacional;
+5. Event Engine cria eventos, destinatarios e regras;
+6. Execution Engine agenda e executa;
+7. Provider Layer envia pelo canal correto;
+8. Audit/Consent Layer registra decisao, consentimento e resultado.
+
+Regra arquitetural: a IA nao deve conversar diretamente com a API da Meta. Envio real sempre passa pelo motor de automacao e pelo provider configurado.

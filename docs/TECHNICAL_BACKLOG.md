@@ -756,3 +756,67 @@ Objetivo geral: evoluir o produto de lembrete pessoal para "alguem cria um event
 **Proximos passos recomendados:**
 - Domain 1A - Workspace e Contact foundation;
 - Render 7A - Criar staging real no Render sem trafego real.
+
+## AI Automation / CRM Differentiator
+
+Objetivo geral: evoluir o produto para automacoes guiadas por linguagem natural, com IA como camada de interpretacao e planejamento acima do motor de eventos.
+
+## AI Strategy 0 - Documentacao estrategica
+
+**Objetivo:** documentar o diferencial de automacao guiada por IA e arquitetura conceitual.
+
+**Status:** concluido como documentacao nesta sprint.
+
+## AI Automation 1 - Especificacao declarativa de automacao
+
+**Objetivo:** definir formato interno para representar automacoes em modo declarativo e auditavel.
+
+**Criterios de aceite:** nenhuma automacao executa sem validacao; formato representa eventos, regras, destinatarios, templates e escalonamentos.
+
+## AI Automation 2 - Parser de comandos administrativos
+
+**Objetivo:** interpretar comandos de configuracao feitos por recepcao, dono ou operador.
+
+**Criterios de aceite:** parser gera plano estruturado, nao executa envio real e identifica ambiguidades.
+
+## AI Automation 3 - Criacao de automacoes em modo draft
+
+**Objetivo:** persistir ou simular automacoes como rascunho antes de ativar.
+
+**Criterios de aceite:** usuario consegue revisar efeitos esperados antes de ativar.
+
+## AI Automation 4 - Confirmacao humana antes de ativar
+
+**Objetivo:** exigir confirmacao humana para acoes criticas ou com risco de envio indevido.
+
+**Criterios de aceite:** campanhas, escalonamentos e regras recorrentes nao entram em producao sem aceite explicito.
+
+## AI CRM 1 - Contact Memory foundation
+
+**Objetivo:** criar base incremental de memoria do contato sem invadir o fluxo pessoal atual.
+
+**Criterios de aceite:** status, ultima interacao, preferencias e consentimento ficam separados por contato/workspace.
+
+## AI CRM 2 - Classificacao simples de status
+
+**Objetivo:** classificar contatos em estados operacionais simples.
+
+**Criterios de aceite:** estados como `aguardando_confirmacao`, `confirmado`, `nao_respondeu` e `remarcacao` sao rastreaveis.
+
+## AI CRM 3 - Resumo diario
+
+**Objetivo:** gerar resumo operacional para recepcao ou dono do negocio.
+
+**Criterios de aceite:** resumo nao envia mensagem externa e usa apenas dados permitidos.
+
+## AI CRM 4 - Campanhas inteligentes
+
+**Objetivo:** planejar campanhas com filtros e consentimento.
+
+**Criterios de aceite:** nenhuma campanha dispara sem consentimento e confirmacao humana.
+
+## AI CRM 5 - Dashboard com metricas geradas por IA
+
+**Objetivo:** apresentar metricas e insights para acompanhamento operacional.
+
+**Criterios de aceite:** metricas sao explicaveis, auditaveis e nao expoem dados sensiveis sem necessidade.

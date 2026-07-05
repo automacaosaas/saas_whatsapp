@@ -385,3 +385,23 @@
 - conflito entre branches;
 - implementacao grande sem checkpoint;
 - commit ou push sem validar segredos.
+
+## Atualizacao Strategy 1 - AI Automation Differentiator
+
+- decisao adotada: IA sera camada de interpretacao e planejamento, nao camada direta de envio;
+- decisao adotada: o motor de automacao executa, registra, controla consentimento e escolhe o provider;
+- decisao adotada: acoes criticas devem exigir confirmacao humana antes de ativar ou enviar;
+- decisao adotada: CRM inteligente sera incremental e orientado por `Workspace`, `Contact`, `Event` e memoria de contato;
+- decisao adotada: foco inicial continua em clinicas, consultorios e pequenos negocios de atendimento agendado;
+- decisao adotada: o uso pessoal atual continua preservado como compatibilidade.
+
+### Riscos adicionais
+
+- produto ficar amplo demais antes do core estar estavel;
+- IA criar automacoes erradas ou ambiguas;
+- envio indevido via WhatsApp se uma automacao for ativada sem revisao;
+- campanhas sem consentimento;
+- tratamento inadequado de dados sensiveis de pacientes;
+- custo alto de IA em operacao recorrente;
+- complexidade de CRM antes de workspace/contact/event estarem consolidados;
+- expectativa do usuario de que a IA faca tudo automaticamente, mesmo quando revisao humana e necessaria.

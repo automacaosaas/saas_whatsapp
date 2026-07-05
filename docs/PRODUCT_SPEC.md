@@ -313,3 +313,20 @@ O MVP atual continua centrado no lembrete pessoal pelo WhatsApp. Ele ja cobre cr
 ### Evolucao futura
 
 A evolucao futura deve introduzir `Workspace`, `Contact`, `Event`, `NotificationRecipient`, `ReminderRule`, `ReminderJob`, `EscalationRule`, `AuditLog` e `ConsentLog` em paralelo ao fluxo atual, preservando compatibilidade com `Reminder` ate o novo modelo estar validado.
+
+## AI-guided automation as differentiator
+
+O diferencial estrategico futuro do produto e permitir que usuarios criem automacoes em linguagem natural, sem precisar montar fluxos, blocos, botoes e condicoes manualmente.
+
+Exemplo:
+
+`Todo paciente que marcar consulta deve receber confirmacao 24 horas antes. Se nao responder ate 4 horas antes, avise a recepcao.`
+
+No futuro, essa frase deve virar um plano controlado envolvendo `Event`, `ReminderRule`, `NotificationRecipient`, `EscalationRule`, `MessageTemplate`, status de CRM e logs.
+
+Essa visao expande a frase central do produto:
+
+- visao atual: `alguem cria um evento para alguem ser avisado`;
+- visao expandida: `alguem descreve uma regra em linguagem natural, e o sistema cria eventos e automacoes para as pessoas certas serem avisadas`.
+
+Regra importante: a IA nao envia mensagem diretamente pela Meta. A IA interpreta ou planeja; o motor de automacao executa, registra, controla consentimento e usa o provider correto.

@@ -173,3 +173,14 @@ Docs principais:
 6. Rodar validacoes locais.
 7. Aceitar uma sprint pequena e especifica.
 8. Nunca iniciar feature grande sem plano.
+
+## AI automation differentiator
+
+O diferencial estrategico futuro e permitir que usuarios descrevam automacoes em linguagem natural, enquanto a plataforma transforma a intencao em eventos, regras, follow-ups, escalonamentos, templates, status de CRM e logs.
+
+Regra central: a IA nao envia mensagem diretamente pela Meta. A IA interpreta e planeja; o motor de automacao executa, registra e controla.
+
+Documentos relacionados:
+
+- `docs/AI_AUTOMATION_DIFFERENTIATOR.md`;
+- `docs/AI_AUTOMATION_ARCHITECTURE.md`.

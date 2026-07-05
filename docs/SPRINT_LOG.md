@@ -73,3 +73,10 @@
 - `Domain 1C - WorkspaceService e ContactService`;
 - `Domain 1D - Testes de compatibilidade do fluxo pessoal`;
 - depois, `Render 7A - Criar staging real no Render sem trafego real`.
+
+## Strategy 1 - AI Automation Differentiator
+
+- Diferencial de automacao guiada por IA foi documentado.
+- Arquitetura conceitual de AI Automation Layer acima do Event Engine foi documentada.
+- Regra definida: IA interpreta e planeja; motor de automacao executa e registra.
+- Riscos de IA, CRM, consentimento, dados sensiveis e escopo amplo foram registrados.
