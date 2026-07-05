@@ -95,3 +95,11 @@
 - Nenhuma migration nova foi criada; foram usadas as tabelas de `0006_workspace_contact_foundation`.
 - `Reminder`, webhook, parser, scheduler e outbox continuam preservados.
 - Proxima etapa recomendada: `Domain 1C - Services de Workspace e Contact`.
+
+## Domain 1C - Services de Workspace e Contact
+
+- `WorkspaceService` e `ContactService` foram criados.
+- Operacoes de workspace pessoal, membership e contact self foram centralizadas.
+- `DomainBackfillService` passou a reutilizar os novos services sem mudar comportamento.
+- Nenhuma migration nova foi criada.
+- Proxima etapa recomendada: `Domain 1D - Testes de compatibilidade e protecao do fluxo legado`.

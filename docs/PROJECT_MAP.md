@@ -315,3 +315,18 @@ Novos testes:
 - `app/tests/test_domain_backfill_service.py`: cobre criacao inicial, idempotencia, estrutura parcial e compatibilidade do `Reminder` antigo.
 
 Nao houve migration nova nesta sprint. O backfill usa as tabelas `workspaces`, `workspace_members` e `contacts` criadas em `0006_workspace_contact_foundation`.
+
+## Atualizacao Domain 1C - Services de Workspace e Contact
+
+Novos services de dominio:
+
+- `app/services/workspace_service.py`: cria, busca e garante workspace pessoal, membership e listagem de workspaces por usuario;
+- `app/services/contact_service.py`: cria contato, busca por telefone dentro de workspace, garante contact self e lista contatos por workspace.
+
+`app/services/domain_backfill_service.py` agora reaproveita esses services para manter o backfill idempotente.
+
+Novos testes:
+
+- `app/tests/test_workspace_contact_services.py`: cobre idempotencia, isolamento por workspace e operacoes basicas dos services.
+
+Nao houve migration nova nesta sprint. Webhook, parser, scheduler, outbox, `Reminder` e WhatsApp real continuam preservados.

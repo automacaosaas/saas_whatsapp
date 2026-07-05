@@ -284,3 +284,16 @@ O backfill nao migra `Reminder` para `Event`, nao altera `PendingReminder`, nao 
 
 A proxima etapa recomendada e `Domain 1C - Services de Workspace e Contact`, para padronizar operacoes auxiliares antes de criar `Event`.
 
+
+## Atualizacao Domain 1C - Services de Workspace e Contact
+
+Foram criados services minimos para padronizar operacoes da fundacao de dominio:
+
+- `WorkspaceService`: cria, busca e garante workspace pessoal, membership e listagem de workspaces por usuario;
+- `ContactService`: cria, busca e garante contato dentro de workspace, incluindo `Contact self`.
+
+O backfill pessoal passou a reaproveitar esses services, mantendo idempotencia e comportamento anterior.
+
+Esta sprint nao conecta `Reminder` ao workspace, nao cria `Event`, nao altera webhook/parser/scheduler/outbox e nao ativa envio real.
+
+A proxima etapa recomendada e `Domain 1D - Testes de compatibilidade e protecao do fluxo legado`.

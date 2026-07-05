@@ -885,3 +885,34 @@ Objetivo geral: evoluir o produto para automacoes guiadas por linguagem natural,
 - preparar uso por futuros fluxos de `Event`;
 - manter `Reminder` independente ate a compatibilidade estar validada.
 
+
+## Domain 1C - Services de Workspace e Contact
+
+**Objetivo:** centralizar operacoes basicas de `Workspace`, `WorkspaceMember` e `Contact` sem mudar comportamento do produto.
+
+**Arquivos envolvidos:**  
+`app/services/workspace_service.py`, `app/services/contact_service.py`, `app/services/domain_backfill_service.py`, `app/tests/test_workspace_contact_services.py`, `app/tests/test_domain_backfill_service.py`
+
+**Status:** concluido.
+
+**Entregue:**
+- `WorkspaceService` com criacao/busca/garantia de workspace pessoal, membership e listagem por usuario;
+- `ContactService` com criacao, busca por telefone isolada por workspace, garantia de contact self e listagem por workspace;
+- `DomainBackfillService` reaproveitando os novos services;
+- testes focados de idempotencia, isolamento por workspace e compatibilidade do backfill.
+
+**Migration:** nenhuma migration nova foi criada; a sprint usa as tabelas de `0006_workspace_contact_foundation`.
+
+**Fora de escopo nesta etapa:**
+- migrar `Reminder` para `Event`;
+- conectar fluxo principal ao workspace;
+- implementar clinica, CRM, IA, campanhas, painel ou RBAC completo.
+
+## Domain 1D - Testes de compatibilidade e protecao do fluxo legado
+
+**Objetivo:** reforcar testes garantindo que o fluxo pessoal antigo continua funcionando enquanto o novo dominio evolui.
+
+**Tarefas futuras:**
+- proteger webhook, parser, scheduler e outbox;
+- validar que workspace/contact nao interferem em lembretes pessoais;
+- preparar terreno para futura camada `Event`, ainda sem implementa-la.

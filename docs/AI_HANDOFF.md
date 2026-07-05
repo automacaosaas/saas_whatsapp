@@ -202,3 +202,19 @@ O backfill usa as tabelas de `0006_workspace_contact_foundation` e nao criou mig
 O fluxo de `Reminder` continua independente de `Workspace` e `Contact`. Webhook, parser, scheduler, outbox e envio real permanecem preservados.
 
 Proxima etapa recomendada: `Domain 1C - Services de Workspace e Contact`.
+
+
+## Domain 1C - Services de Workspace e Contact
+
+A fundacao de dominio agora possui services minimos para centralizar operacoes de `Workspace`, `WorkspaceMember` e `Contact`.
+
+Services criados:
+
+- `app/services/workspace_service.py`;
+- `app/services/contact_service.py`.
+
+O `DomainBackfillService` passou a reaproveitar esses services sem alterar o comportamento esperado do backfill.
+
+Nao houve migration nova. `Reminder`, webhook, parser, scheduler, outbox e WhatsApp real continuam preservados.
+
+Proxima etapa recomendada: `Domain 1D - Testes de compatibilidade e protecao do fluxo legado`.
