@@ -372,3 +372,15 @@ Novos arquivos:
 `Event` foi criado como fundacao paralela. Ele ainda nao e usado pelo webhook, parser, scheduler, outbox ou fluxo de lembretes. Nao houve migracao de dados de `Reminder`.
 
 A proxima etapa recomendada e `Domain 2D - EventService foundation`.
+## Atualizacao Domain 2D - EventService foundation
+
+Novos arquivos:
+
+- `app/services/event_service.py`: service interno minimo para criar, buscar, listar e atualizar status de `Event`.
+- `app/tests/test_event_service.py`: cobre criacao, contato, isolamento por workspace, listagem, upcoming, status, source fields e compatibilidade com `Reminder` legado.
+
+Nao houve migration nova. O service usa a tabela `events` criada em `0007_event_model_foundation`.
+
+`EventService` ainda nao e usado pelo webhook, parser, scheduler, outbox ou fluxo real de lembretes. `Reminder` continua sendo o fluxo real atual.
+
+A proxima etapa recomendada e `Domain 2E - Event compatibility and safety tests`.

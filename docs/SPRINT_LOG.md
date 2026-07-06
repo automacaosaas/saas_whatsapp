@@ -138,3 +138,13 @@
 - Testes cobrem criacao, workspace obrigatorio, contact opcional/associado, tipos/status, source fields e independencia de `Reminder`.
 - Nao houve migracao de dados nem alteracao em webhook, parser, scheduler, outbox ou WhatsApp real.
 - Proxima etapa recomendada: `Domain 2D - EventService foundation`.
+
+## Domain 2D - EventService foundation
+
+- `EventService` foi criado como camada interna minima para operar `Event`.
+- O service cria, busca, lista por workspace, lista eventos futuros e atualiza status.
+- Busca operacional por workspace foi protegida por `get_event_for_workspace()`.
+- `primary_contact_id` informado precisa pertencer ao mesmo workspace.
+- Nenhuma migration nova foi criada.
+- `Reminder`, webhook, parser, scheduler, outbox e WhatsApp real continuam preservados.
+- Proxima etapa recomendada: `Domain 2E - Event compatibility and safety tests`.

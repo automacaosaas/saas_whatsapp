@@ -17,7 +17,7 @@ Estado tecnico atual:
 - Render staging documentado;
 - WhatsApp real preparado, mas sem trafego real;
 - Alembic em `0007_event_model_foundation (head)`;
-- testes esperados: `200 passed`.
+- testes esperados: `211 passed`.
 
 O que esta pronto:
 
@@ -27,6 +27,7 @@ O que esta pronto:
 - listagem e cancelamento;
 - outbox, retry/backoff e callbacks;
 - fundacao paralela de `Event`;
+- `EventService` interno minimo;
 - preparacao segura para staging Render.
 
 O que ainda nao deve ser feito:
@@ -57,7 +58,7 @@ Regras:
 
 Estado esperado:
 
-- `pytest -q`: `200 passed`;
+- `pytest -q`: `211 passed`;
 - Alembic: `0007_event_model_foundation (head)`.
 
 Comandos de validacao:
@@ -153,6 +154,7 @@ Docs principais:
 5. `Domain 2A - Compatibility Layer entre Reminder e futuro Event`
 6. `Domain 2B - Event model design document ou Event foundation planning`
 7. `Domain 2C - Event model foundation`
+8. `Domain 2D - EventService foundation`
 
 ## O que nao fazer agora
 
@@ -294,3 +296,22 @@ A tabela `events` possui campos para `workspace_id`, `created_by_user_id`, `prim
 Decisao central: `Event` ainda nao e usado pelo fluxo de lembretes. `Reminder` continua sendo o fluxo real atual. Nao houve migracao de dados, alteracao em `Reminder`, webhook, parser, scheduler, outbox ou WhatsApp real.
 
 Proxima etapa recomendada: `Domain 2D - EventService foundation`.
+
+## Domain 2D - EventService foundation
+
+Foi criado `app/services/event_service.py` com operacoes internas minimas para `Event`.
+
+Metodos principais:
+
+- `create_event()`;
+- `get_event_by_id()`;
+- `get_event_for_workspace()`;
+- `list_events_for_workspace()`;
+- `list_upcoming_events_for_workspace()`;
+- `update_event_status()`.
+
+O service valida `type`, `status`, existencia de workspace e, quando `primary_contact_id` e informado, valida que o contato pertence ao mesmo workspace.
+
+Nao houve migration nova. `Event` continua fora do fluxo legado; `Reminder` segue sendo o fluxo real atual. Webhook, parser, scheduler, outbox e WhatsApp real nao foram alterados.
+
+Proxima etapa recomendada: `Domain 2E - Event compatibility and safety tests`.

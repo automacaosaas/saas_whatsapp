@@ -283,3 +283,22 @@ Decisoes efetivamente aplicadas:
 Esta implementacao nao conectou `Event` ao webhook, parser, scheduler, outbox ou WhatsApp real. Tambem nao houve migracao de dados de `Reminder`.
 
 Proxima sprint recomendada: `Domain 2D - EventService foundation`.
+
+## 17. Atualizacao Domain 2D - EventService implementado
+
+Domain 2D criou `app/services/event_service.py` como camada interna minima para operar `Event`.
+
+Metodos entregues:
+
+- `create_event()`;
+- `get_event_by_id()`;
+- `get_event_for_workspace()`;
+- `list_events_for_workspace()`;
+- `list_upcoming_events_for_workspace()`;
+- `update_event_status()`.
+
+O service valida `type`, `status`, workspace existente e contato principal dentro do mesmo workspace. `source_type/source_id` continuam apenas como rastreabilidade opcional e nao conectam automaticamente com `Reminder`.
+
+Nao houve migration nova e o service nao foi conectado ao webhook, parser, scheduler, outbox ou WhatsApp real.
+
+Proxima sprint recomendada: `Domain 2E - Event compatibility and safety tests`.

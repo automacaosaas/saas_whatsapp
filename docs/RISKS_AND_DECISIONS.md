@@ -488,3 +488,19 @@
 - `source_type/source_id` podem apontar para origem inexistente se usados sem validacao futura;
 - FKs existem, mas isolamento multi-tenant ainda dependera dos services e consultas futuras;
 - proxima sprint deve evitar conectar `Event` ao fluxo legado cedo demais.
+
+## Atualizacao Domain 2D - EventService foundation
+
+- decisao adotada: `EventService` opera `Event` internamente, sem endpoints e sem fluxo legado;
+- decisao adotada: buscas operacionais devem preferir `workspace_id`;
+- decisao adotada: `primary_contact_id`, quando informado, deve pertencer ao mesmo workspace;
+- decisao adotada: `type` e `status` sao validados no service antes de persistir;
+- decisao adotada: `source_type/source_id` continuam apenas rastreabilidade, sem vinculo automatico com `Reminder`;
+- decisao adotada: nenhuma migration nova foi criada.
+
+### Riscos adicionais
+
+- ainda nao ha autorizacao/RBAC real para decidir quem pode operar eventos em cada workspace;
+- `EventService` ainda nao tem regras de negocio de clinica, CRM ou automacao;
+- validacao de origem (`source_type/source_id`) continua propositalmente fraca ate existir desenho de migracao;
+- conectar esse service ao webhook cedo demais pode acoplar o fluxo legado ao dominio novo.

@@ -346,3 +346,15 @@ O model/tabela `events` foi criado com `workspace_id` obrigatorio, `primary_cont
 `Event` ainda nao participa do fluxo de webhook, parser, confirmacao, scheduler, outbox ou envio real. Nao houve migracao de dados de `Reminder` nem alteracao na tabela `Reminder`.
 
 A proxima etapa recomendada e `Domain 2D - EventService foundation`.
+
+## Atualizacao Domain 2D - EventService foundation
+
+Foi criado `EventService` como camada interna minima para operar `Event` sem conectar ao fluxo legado.
+
+O service centraliza criacao, busca por id, busca segura por workspace, listagem por workspace, listagem de eventos futuros e atualizacao simples de status.
+
+Tambem valida tipos/status permitidos e garante que `primary_contact_id`, quando informado, pertence ao mesmo workspace do evento.
+
+Nao houve migration nova. `Reminder`, webhook, parser, scheduler, outbox e WhatsApp real continuam preservados.
+
+A proxima etapa recomendada e `Domain 2E - Event compatibility and safety tests`.

@@ -1015,9 +1015,35 @@ Objetivo geral: evoluir o produto para automacoes guiadas por linguagem natural,
 
 **Objetivo:** criar um service minimo para operar `Event` sem conectar ao fluxo legado.
 
+**Status:** concluido.
+
+**Arquivos envolvidos:**  
+`app/services/event_service.py`, `app/tests/test_event_service.py`, docs de dominio e handoff.
+
+**Entregue:**
+- `EventService.create_event()`;
+- `EventService.get_event_by_id()`;
+- `EventService.get_event_for_workspace()`;
+- `EventService.list_events_for_workspace()`;
+- `EventService.list_upcoming_events_for_workspace()`;
+- `EventService.update_event_status()`;
+- validacao simples de `type`, `status`, workspace existente e contact dentro do mesmo workspace;
+- testes de criacao, contato, isolamento por workspace, listagem, upcoming, status, source fields e compatibilidade legada.
+
+**Migration:** nenhuma migration nova foi criada; a sprint usa `events` de `0007_event_model_foundation`.
+
+**Fora de escopo nesta etapa:**
+- conectar `Event` ao webhook, parser, scheduler ou outbox;
+- migrar `Reminder`;
+- criar endpoints/API para `Event`;
+- implementar clinica, CRM, IA, campanhas, `NotificationRecipient`, `ReminderRule` ou `ReminderJob`.
+
+## Domain 2E - Event compatibility and safety tests
+
+**Objetivo:** reforcar testes garantindo que `Event` e `EventService` permanecem paralelos ao fluxo legado.
+
 **Tarefas futuras:**
-- criar `EventService`;
-- criar helpers minimos para criar/listar eventos;
-- manter `Event` fora do webhook, parser, scheduler e outbox;
-- manter `Reminder` e `LegacyEventView` preservados;
-- adicionar testes focados de service.
+- proteger que `Reminder` nao cria `Event` automaticamente;
+- proteger que `EventService` nao altera scheduler/outbox;
+- ampliar testes de isolamento por workspace;
+- preparar terreno para `NotificationRecipient` ou `ReminderRule` em sprint futura.
