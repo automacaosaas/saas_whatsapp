@@ -24,3 +24,4 @@ class User(Base):
     pending_reminders = relationship("PendingReminder", back_populates="user")
     outbound_messages = relationship("OutboundMessage", back_populates="user")
     workspace_members = relationship("WorkspaceMember", back_populates="user")
+    created_events = relationship("Event", back_populates="created_by_user")

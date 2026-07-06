@@ -28,4 +28,4 @@ class Contact(Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=now_utc, onupdate=now_utc)
 
     workspace = relationship("Workspace", back_populates="contacts")
-
+    primary_events = relationship("Event", back_populates="primary_contact")

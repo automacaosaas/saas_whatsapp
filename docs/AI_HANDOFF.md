@@ -16,8 +16,8 @@ Estado tecnico atual:
 - GitHub privado conectado;
 - Render staging documentado;
 - WhatsApp real preparado, mas sem trafego real;
-- Alembic em `0006_workspace_contact_foundation (head)`;
-- testes esperados: `184 passed`.
+- Alembic em `0007_event_model_foundation (head)`;
+- testes esperados: `200 passed`.
 
 O que esta pronto:
 
@@ -26,6 +26,7 @@ O que esta pronto:
 - multi-turno;
 - listagem e cancelamento;
 - outbox, retry/backoff e callbacks;
+- fundacao paralela de `Event`;
 - preparacao segura para staging Render.
 
 O que ainda nao deve ser feito:
@@ -56,8 +57,8 @@ Regras:
 
 Estado esperado:
 
-- `pytest -q`: `184 passed`;
-- Alembic: `0006_workspace_contact_foundation (head)`.
+- `pytest -q`: `200 passed`;
+- Alembic: `0007_event_model_foundation (head)`.
 
 Comandos de validacao:
 
@@ -151,6 +152,7 @@ Docs principais:
 4. `Domain 1D - Testes de compatibilidade do fluxo pessoal`
 5. `Domain 2A - Compatibility Layer entre Reminder e futuro Event`
 6. `Domain 2B - Event model design document ou Event foundation planning`
+7. `Domain 2C - Event model foundation`
 
 ## O que nao fazer agora
 
@@ -276,3 +278,19 @@ O documento registra:
 Nao houve codigo funcional, model SQLAlchemy, migration, alteracao de `Reminder`, webhook, parser, scheduler, outbox ou WhatsApp real.
 
 Proxima etapa recomendada: `Domain 2C - Event model foundation`.
+
+## Domain 2C - Event model foundation
+
+Foi criada a fundacao minima do futuro `Event` em paralelo ao fluxo legado.
+
+Arquivos principais:
+
+- `app/models/event.py`;
+- `alembic/versions/0007_event_model_foundation.py`;
+- `app/tests/test_event_model_foundation.py`.
+
+A tabela `events` possui campos para `workspace_id`, `created_by_user_id`, `primary_contact_id`, `type`, `status`, `title`, `description`, `starts_at`, `ends_at`, `timezone`, `source_type`, `source_id`, `created_at` e `updated_at`.
+
+Decisao central: `Event` ainda nao e usado pelo fluxo de lembretes. `Reminder` continua sendo o fluxo real atual. Nao houve migracao de dados, alteracao em `Reminder`, webhook, parser, scheduler, outbox ou WhatsApp real.
+
+Proxima etapa recomendada: `Domain 2D - EventService foundation`.

@@ -129,3 +129,12 @@
 - `Reminder` continua sendo o fluxo real atual e `ReminderEventCompatibilityService` permanece como ponte.
 - Nenhum codigo funcional ou migration foi criado.
 - Proxima etapa recomendada: `Domain 2C - Event model foundation`.
+
+## Domain 2C - Event model foundation
+
+- Model SQLAlchemy `Event` foi criado.
+- Migration `0007_event_model_foundation` criou a tabela `events`.
+- `Event` nasce em paralelo ao fluxo legado, com `workspace_id` obrigatorio e `primary_contact_id` opcional.
+- Testes cobrem criacao, workspace obrigatorio, contact opcional/associado, tipos/status, source fields e independencia de `Reminder`.
+- Nao houve migracao de dados nem alteracao em webhook, parser, scheduler, outbox ou WhatsApp real.
+- Proxima etapa recomendada: `Domain 2D - EventService foundation`.

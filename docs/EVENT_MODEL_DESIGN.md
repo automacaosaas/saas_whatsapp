@@ -260,4 +260,26 @@ Objetivo futuro:
 - nao migrar dados;
 - nao alterar webhook, parser, scheduler ou outbox.
 
-Domain 2C nao foi implementada nesta sprint.
+Domain 2C foi implementada em sprint posterior como foundation minima, sem conectar `Event` ao fluxo legado.
+
+## 16. Atualizacao Domain 2C - Foundation implementada
+
+Domain 2C criou a fundacao minima de `Event`:
+
+- model SQLAlchemy `app/models/event.py`;
+- migration `alembic/versions/0007_event_model_foundation.py`;
+- testes em `app/tests/test_event_model_foundation.py`.
+
+Decisoes efetivamente aplicadas:
+
+- `workspace_id` e obrigatorio;
+- `primary_contact_id` e opcional;
+- `created_by_user_id` e opcional nesta primeira fundacao;
+- `type`, `status`, `title`, `starts_at`, `created_at` e `updated_at` sao obrigatorios;
+- `description`, `ends_at`, `timezone`, `source_type` e `source_id` permanecem opcionais;
+- `type` e `status` usam strings com check constraints simples;
+- `source_type/source_id` existem apenas para rastreabilidade futura e nao conectam automaticamente com `Reminder`.
+
+Esta implementacao nao conectou `Event` ao webhook, parser, scheduler, outbox ou WhatsApp real. Tambem nao houve migracao de dados de `Reminder`.
+
+Proxima sprint recomendada: `Domain 2D - EventService foundation`.

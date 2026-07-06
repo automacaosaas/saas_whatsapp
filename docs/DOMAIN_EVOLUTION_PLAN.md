@@ -336,3 +336,13 @@ O design recomenda que `Event` nasca em paralelo ao fluxo legado, com `workspace
 O design tambem documenta a futura relacao com `Contact`, `NotificationRecipient`, `ReminderRule`, `ReminderJob`, outbox, IA e CRM.
 
 A proxima etapa recomendada e `Domain 2C - Event model foundation`.
+
+## Atualizacao Domain 2C - Event model foundation
+
+Foi criada a fundacao minima de `Event` em paralelo ao `Reminder`.
+
+O model/tabela `events` foi criado com `workspace_id` obrigatorio, `primary_contact_id` opcional, `created_by_user_id` opcional, campos de tipo/status, janela temporal, rastreabilidade de origem e timestamps.
+
+`Event` ainda nao participa do fluxo de webhook, parser, confirmacao, scheduler, outbox ou envio real. Nao houve migracao de dados de `Reminder` nem alteracao na tabela `Reminder`.
+
+A proxima etapa recomendada e `Domain 2D - EventService foundation`.

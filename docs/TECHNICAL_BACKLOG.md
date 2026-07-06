@@ -991,9 +991,33 @@ Objetivo geral: evoluir o produto para automacoes guiadas por linguagem natural,
 
 **Objetivo:** criar a fundacao tecnica minima de `Event`, ainda sem conectar ao fluxo legado.
 
+**Status:** concluido.
+
+**Arquivos envolvidos:**  
+`app/models/event.py`, `alembic/versions/0007_event_model_foundation.py`, `app/tests/test_event_model_foundation.py`, docs de dominio e handoff.
+
+**Entregue:**
+- model SQLAlchemy `Event`;
+- migration `0007_event_model_foundation`;
+- tabela `events` com FKs para `workspaces`, `users` e `contacts`;
+- checks simples para `type` e `status`;
+- indices para `workspace_id`, `starts_at`, `status` e `source_type/source_id`;
+- testes de criacao, workspace obrigatorio, contact opcional/associado, tipos/status, source fields e independencia de `Reminder`.
+
+**Migration:** `0007_event_model_foundation`.
+
+**Fora de escopo nesta etapa:**
+- migrar `Reminder`;
+- conectar webhook, parser, scheduler ou outbox ao `Event`;
+- implementar `EventService`, clinica, CRM, IA, campanhas, `NotificationRecipient`, `ReminderRule` ou `ReminderJob`.
+
+## Domain 2D - EventService foundation
+
+**Objetivo:** criar um service minimo para operar `Event` sem conectar ao fluxo legado.
+
 **Tarefas futuras:**
-- criar model SQLAlchemy `Event`;
-- criar migration `events`;
-- criar testes basicos de schema/model;
-- manter `Reminder` e `LegacyEventView` funcionando em paralelo;
-- nao alterar webhook, parser, scheduler ou outbox.
+- criar `EventService`;
+- criar helpers minimos para criar/listar eventos;
+- manter `Event` fora do webhook, parser, scheduler e outbox;
+- manter `Reminder` e `LegacyEventView` preservados;
+- adicionar testes focados de service.

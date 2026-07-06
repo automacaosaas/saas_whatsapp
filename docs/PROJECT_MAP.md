@@ -361,3 +361,14 @@ Novo documento:
 Esta sprint foi apenas documental. Nao houve model SQLAlchemy `Event`, tabela `events`, migration, alteracao em `Reminder`, webhook, parser, scheduler, outbox ou WhatsApp real.
 
 A proxima etapa recomendada e `Domain 2C - Event model foundation`.
+## Atualizacao Domain 2C - Event model foundation
+
+Novos arquivos:
+
+- `app/models/event.py`: model SQLAlchemy `Event` com workspace obrigatorio, contact opcional, user opcional, tipo/status, janela temporal, origem e timestamps.
+- `alembic/versions/0007_event_model_foundation.py`: cria a tabela `events`, FKs, check constraints e indices minimos.
+- `app/tests/test_event_model_foundation.py`: cobre criacao, constraints, relacionamentos e independencia do `Reminder`.
+
+`Event` foi criado como fundacao paralela. Ele ainda nao e usado pelo webhook, parser, scheduler, outbox ou fluxo de lembretes. Nao houve migracao de dados de `Reminder`.
+
+A proxima etapa recomendada e `Domain 2D - EventService foundation`.

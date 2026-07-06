@@ -5,7 +5,7 @@ from sqlalchemy import engine_from_config, pool
 
 from app.core.config import settings
 from app.core.database import Base
-from app.models import contact, message_log, outbound_message, pending_reminder, reminder, user, workspace
+from app.models import contact, event, message_log, outbound_message, pending_reminder, reminder, user, workspace
 from app.models import workspace_member
 
 config = context.config

@@ -470,3 +470,21 @@
 - acoplamento indevido entre `Event` e WhatsApp;
 - dados sensiveis de pacientes exigirem LGPD, consentimento e retencao antes de uso real;
 - futuras automacoes por IA criarem eventos ou regras ambiguas sem revisao humana.
+
+## Atualizacao Domain 2C - Event model foundation
+
+- decisao adotada: `Event` passa a existir como model/tabela, mas ainda fora do fluxo legado;
+- decisao adotada: `workspace_id` e obrigatorio para garantir contexto operacional desde o inicio;
+- decisao adotada: `primary_contact_id` e opcional nesta fundacao;
+- decisao adotada: `created_by_user_id` e opcional nesta fundacao para reduzir acoplamento inicial;
+- decisao adotada: `type` e `status` usam strings com check constraints simples;
+- decisao adotada: `source_type` e `source_id` sao opcionais e nao criam vinculo automatico com `Reminder`;
+- decisao adotada: webhook, parser, scheduler, outbox e WhatsApp real continuam preservados.
+
+### Riscos adicionais
+
+- constraints por string exigem disciplina nos services futuros;
+- `Event` ainda nao tem service dedicado nem regras de negocio;
+- `source_type/source_id` podem apontar para origem inexistente se usados sem validacao futura;
+- FKs existem, mas isolamento multi-tenant ainda dependera dos services e consultas futuras;
+- proxima sprint deve evitar conectar `Event` ao fluxo legado cedo demais.
