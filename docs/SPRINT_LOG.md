@@ -120,3 +120,12 @@
 - Conversao nao cria `Workspace`, `Contact`, outbox, mensagem WhatsApp nem qualquer registro novo.
 - Nenhuma migration nova foi criada.
 - Proxima etapa recomendada: `Domain 2B - Event model design document ou Event foundation planning`.
+
+## Domain 2B - Event model design document
+
+- Documento `docs/EVENT_MODEL_DESIGN.md` foi criado.
+- O futuro `Event` foi desenhado como entidade central para compromissos, lembretes, consultas, tarefas e obrigacoes.
+- Foram definidos tipos, status, campos minimos, relacoes futuras, riscos e decisoes recomendadas.
+- `Reminder` continua sendo o fluxo real atual e `ReminderEventCompatibilityService` permanece como ponte.
+- Nenhum codigo funcional ou migration foi criado.
+- Proxima etapa recomendada: `Domain 2C - Event model foundation`.

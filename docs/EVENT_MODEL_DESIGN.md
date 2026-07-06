@@ -1,0 +1,263 @@
+﻿# EVENT_MODEL_DESIGN
+
+## 1. Objetivo do Event
+
+`Event` sera a entidade central futura para compromissos, lembretes, consultas, tarefas e obrigacoes.
+
+A frase central do dominio permanece:
+
+> "Alguem cria um evento para alguem ser avisado."
+
+O objetivo do `Event` e separar o compromisso em si das mensagens, regras de aviso, destinatarios e execucoes de envio. Hoje parte dessas responsabilidades esta concentrada em `Reminder`; no modelo futuro, `Event` deve representar o fato de negocio e outras entidades devem cuidar de quem recebe, quando recebe e como a entrega acontece.
+
+## 2. Por que Event ainda nao deve substituir Reminder imediatamente
+
+`Reminder` continua sendo o fluxo legado funcional e validado do MVP.
+
+Ele ja esta integrado com:
+
+- webhook;
+- parser;
+- `PendingReminder` e confirmacao;
+- scheduler;
+- outbox;
+- retry/backoff;
+- status callbacks;
+- testes automatizados.
+
+Substituir `Reminder` cedo demais aumentaria risco de quebrar o fluxo que ja funciona. A abordagem segura e criar `Event` em paralelo, validar o novo dominio e so depois decidir como aproximar ou migrar o fluxo legado.
+
+A camada `ReminderEventCompatibilityService` ja permite enxergar um `Reminder` como uma visao event-like por meio de `LegacyEventView`, sem alterar banco, scheduler ou comportamento do usuario.
+
+## 3. Tipos futuros de Event
+
+Tipos minimos sugeridos:
+
+- `personal_reminder`: lembrete pessoal do proprio usuario;
+- `appointment`: consulta ou atendimento agendado;
+- `follow_up`: retorno ou acompanhamento apos um evento anterior;
+- `task`: tarefa operacional;
+- `payment_due`: vencimento de pagamento, boleto ou cobranca;
+- `medication`: medicamento, cuidado recorrente ou rotina de saude;
+- `custom`: tipo generico configuravel.
+
+Prioridade inicial recomendada:
+
+1. `personal_reminder`;
+2. `appointment`.
+
+`personal_reminder` preserva compatibilidade com o MVP atual. `appointment` deve ser o primeiro tipo orientado ao nicho de clinicas, consultorios e negocios de atendimento agendado. Os demais tipos devem entrar apenas depois que `Event`, destinatarios e regras de aviso estiverem estaveis.
+
+## 4. Status futuros de Event
+
+Status minimos sugeridos:
+
+- `draft`: evento ainda em preparacao ou aguardando dados obrigatorios;
+- `scheduled`: evento validado e agendado;
+- `awaiting_confirmation`: evento aguardando confirmacao de alguem;
+- `confirmed`: evento confirmado pelo contato ou responsavel;
+- `reschedule_requested`: contato pediu remarcacao;
+- `cancelled`: evento cancelado;
+- `completed`: evento concluido;
+- `missed`: evento perdido, ignorado ou nao atendido;
+- `failed`: falha operacional relevante.
+
+Os status devem comecar simples. A primeira versao de `Event` nao deve tentar modelar todos os detalhes de entrega, resposta e escalonamento. Esses detalhes pertencem futuramente a `NotificationRecipient`, `ReminderRule`, `ReminderJob`, `OutboundMessage`, callbacks e logs.
+
+## 5. Campos minimos futuros de Event
+
+Proposta para a futura tabela `events`:
+
+| Campo | Obrigatoriedade inicial | Observacao |
+| --- | --- | --- |
+| `id` | obrigatorio | chave primaria |
+| `workspace_id` | obrigatorio | contexto operacional do evento |
+| `created_by_user_id` | obrigatorio | usuario que criou ou iniciou o evento |
+| `primary_contact_id` | opcional inicialmente | pessoa principal relacionada ao evento |
+| `type` | obrigatorio | tipo do evento |
+| `status` | obrigatorio | estado simples do evento |
+| `title` | opcional | resumo curto exibivel |
+| `description` | obrigatorio | descricao humana do evento |
+| `starts_at` | obrigatorio para eventos agendados | inicio/data principal |
+| `ends_at` | opcional | fim estimado quando aplicavel |
+| `timezone` | obrigatorio | timezone usado na interpretacao local |
+| `source_type` | opcional | origem externa ou legado, como `reminder` |
+| `source_id` | opcional | id do registro de origem quando existir |
+| `created_at` | obrigatorio | auditoria tecnica |
+| `updated_at` | obrigatorio | auditoria tecnica |
+
+Obrigatorios recomendados na primeira migration: `workspace_id`, `created_by_user_id`, `type`, `status`, `description`, `starts_at`, `timezone`, `created_at` e `updated_at`.
+
+`primary_contact_id`, `title`, `ends_at`, `source_type` e `source_id` podem ser opcionais no inicio para permitir criacao paralela sem migrar todo o legado de uma vez.
+
+## 6. Relacao com Workspace
+
+`workspace_id` deve ser obrigatorio em `Event`, porque todo evento pertence a um contexto operacional.
+
+Contextos esperados:
+
+- pessoal;
+- clinica;
+- negocio;
+- cuidador/familia.
+
+Essa decisao evita eventos soltos e prepara isolamento multi-tenant. Para uso pessoal, o evento deve pertencer ao workspace pessoal do usuario. Para clinica, deve pertencer ao workspace da clinica.
+
+## 7. Relacao com Contact
+
+`primary_contact_id` representa a pessoa principal relacionada ao evento.
+
+Exemplos:
+
+- o proprio usuario em `personal_reminder`;
+- paciente em `appointment`;
+- cliente em `payment_due`;
+- pessoa assistida em `medication`.
+
+No inicio, `primary_contact_id` pode ser opcional para reduzir risco de acoplamento prematuro. Quando o fluxo de `Contact self` e contatos de clinica estiver consolidado, ele pode se tornar obrigatorio nos fluxos que exigem destinatario claro.
+
+Multiplos destinatarios nao devem ficar diretamente em `Event`. Eles devem ser modelados futuramente por `NotificationRecipient`.
+
+## 8. Relacao com Reminder legado
+
+`Reminder` nao deve ser apagado agora.
+
+O fluxo legado continua sendo a fonte real para lembretes pessoais atuais. Um `Reminder` pode ser representado como `LegacyEventView` pela camada `ReminderEventCompatibilityService`.
+
+Opcoes futuras:
+
+### Opcao A - Event paralelo
+
+`Reminder` continua existindo e `Event` e usado apenas para novos fluxos.
+
+Vantagem: menor risco operacional.
+
+Desvantagem: convivencia mais longa entre dois modelos.
+
+### Opcao B - Event como camada principal
+
+Novos lembretes passam a criar `Event`, enquanto lembretes antigos continuam sendo lidos via compatibility layer.
+
+Vantagem: aproxima o produto do modelo alvo.
+
+Desvantagem: exige cuidado para nao quebrar webhook, parser, scheduler e outbox.
+
+### Opcao C - Migracao gradual
+
+Migrar `Reminder` para `Event` com backfill, testes fortes e estrategia de rollback.
+
+Vantagem: reduz duplicidade estrutural no longo prazo.
+
+Desvantagem: maior risco e maior custo de validacao.
+
+Recomendacao atual: seguir com a Opcao A na primeira implementacao de `Event`. Criar `Event` em paralelo, sem conectar ao fluxo legado. Avaliar Opcao B somente depois de testes e documentacao de convivencia. Opcao C deve ficar para uma fase posterior.
+
+## 9. Relacao com NotificationRecipient
+
+`NotificationRecipient` definira quem deve ser avisado sobre um evento e em qual papel.
+
+Exemplos de destinatarios:
+
+- paciente;
+- recepcao;
+- cuidador;
+- familiar;
+- responsavel;
+- o proprio usuario.
+
+Essa entidade deve permitir multiplos destinatarios por evento sem inflar a tabela `events`. Ela tambem deve carregar papel, canal preferido, prioridade e regras de escalonamento quando o dominio amadurecer.
+
+## 10. Relacao com ReminderRule
+
+`ReminderRule` definira quando avisar.
+
+Exemplos:
+
+- 24 horas antes;
+- 2 horas antes;
+- no horario;
+- apos nao resposta.
+
+A regra deve ser separada do `Event` porque um mesmo evento pode ter varios avisos. A primeira versao pode suportar regra unica simples, mas o design deve permitir multiplas regras no futuro.
+
+## 11. Relacao com ReminderJob e Outbox
+
+`ReminderJob` sera a camada futura de agendamento executavel de avisos.
+
+Responsabilidades esperadas:
+
+- transformar uma `ReminderRule` em uma execucao concreta;
+- controlar proxima tentativa;
+- registrar estado operacional de envio;
+- conectar com a outbox sem duplicar envio.
+
+`OutboundMessage` e a outbox atual nao devem ser quebrados. A evolucao deve preservar:
+
+- idempotencia por chave estavel;
+- retry/backoff;
+- recovery de `sending` preso;
+- status callbacks;
+- correlacao por `provider_message_id`.
+
+Na primeira migration de `Event`, scheduler e outbox nao devem ser alterados.
+
+## 12. Relacao com IA e CRM futuro
+
+`Event` sera base para:
+
+- automacoes em linguagem natural;
+- regras criadas por IA;
+- follow-ups;
+- CRM operacional;
+- historico de contato;
+- escalonamentos.
+
+A IA deve interpretar e planejar, mas nao enviar mensagens diretamente pela Meta. O envio real deve continuar passando pelo motor de automacao, outbox, provider e logs.
+
+Nada de IA, CRM, campanhas ou painel deve ser implementado junto com a primeira fundacao de `Event`.
+
+## 13. Riscos
+
+Riscos principais:
+
+- migrar `Reminder` cedo demais e quebrar o MVP atual;
+- acoplar `Event` diretamente ao WhatsApp;
+- criar tabela `events` grande demais na primeira migration;
+- criar status complexos demais antes dos fluxos reais;
+- quebrar scheduler, outbox, retry ou callbacks;
+- implementar multi-tenant com isolamento fraco;
+- tratar dados sensiveis de pacientes sem LGPD, consentimento e retencao definidos;
+- permitir que IA crie automacoes erradas ou ambiguas sem revisao humana;
+- misturar clinica, CRM e campanhas na mesma sprint da fundacao.
+
+## 14. Decisoes recomendadas
+
+Decisoes recomendadas para as proximas sprints:
+
+- `Event` deve ser criado em paralelo;
+- `workspace_id` deve ser obrigatorio em `Event`;
+- `primary_contact_id` pode ser opcional no inicio ou obrigatorio por fluxo especifico;
+- `Reminder` nao deve ser removido;
+- `ReminderEventCompatibilityService` deve permanecer como ponte;
+- scheduler e outbox nao devem ser alterados na primeira migration de `Event`;
+- clinica completa nao deve ser implementada junto com `Event`;
+- `Event` nao deve chamar WhatsApp diretamente;
+- primeira migration deve ser pequena e reversivel;
+- testes devem provar que o fluxo legado continua intacto.
+
+## 15. Proxima sprint recomendada
+
+Proxima sprint recomendada:
+
+## Domain 2C - Event model foundation
+
+Objetivo futuro:
+
+- criar model SQLAlchemy `Event`;
+- criar migration `events`;
+- criar testes basicos;
+- nao conectar ainda ao fluxo legado;
+- nao migrar dados;
+- nao alterar webhook, parser, scheduler ou outbox.
+
+Domain 2C nao foi implementada nesta sprint.

@@ -324,3 +324,15 @@ Essa camada nao exige `Workspace` nem `Contact`; nesta etapa `workspace_id` e `c
 Nao houve migration, migracao de dados, alteracao em `Reminder`, webhook, parser, scheduler, outbox ou WhatsApp real.
 
 A proxima etapa recomendada e `Domain 2B - Event model design document ou Event foundation planning`.
+
+## Atualizacao Domain 2B - Event model design document
+
+Foi criado `docs/EVENT_MODEL_DESIGN.md` para formalizar o desenho futuro de `Event` antes de qualquer migration.
+
+O design recomenda que `Event` nasca em paralelo ao fluxo legado, com `workspace_id` obrigatorio, `created_by_user_id`, tipo, status, descricao, data principal e timezone como base minima.
+
+`Reminder` continua sendo o fluxo real atual e permanece protegido pela camada `ReminderEventCompatibilityService`. A primeira implementacao de `Event` nao deve alterar webhook, parser, scheduler, outbox ou WhatsApp real.
+
+O design tambem documenta a futura relacao com `Contact`, `NotificationRecipient`, `ReminderRule`, `ReminderJob`, outbox, IA e CRM.
+
+A proxima etapa recomendada e `Domain 2C - Event model foundation`.

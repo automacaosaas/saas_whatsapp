@@ -451,3 +451,22 @@
 - campos de `LegacyEventView` podem precisar de ajuste quando `Event` real existir;
 - a camada nao resolve multi-tenant completo nem destinatarios multiplos;
 - qualquer acoplamento prematuro do fluxo principal ao adapter pode criar retrabalho.
+
+## Atualizacao Domain 2B - Event model design document
+
+- decisao adotada: o design formal de `Event` fica documentado antes de qualquer migration;
+- decisao adotada: `Event` deve nascer em paralelo ao fluxo legado;
+- decisao adotada: `workspace_id` deve ser obrigatorio no futuro `Event`;
+- decisao adotada: `primary_contact_id` pode ser opcional no inicio ou obrigatorio por fluxo especifico;
+- decisao adotada: `Reminder` nao deve ser removido nem migrado nesta fase;
+- decisao adotada: scheduler e outbox nao devem ser alterados na primeira migration de `Event`;
+- decisao adotada: clinica, CRM, IA e campanhas nao devem entrar junto com a fundacao de `Event`.
+
+### Riscos adicionais
+
+- primeira migration de `Event` crescer demais e misturar responsabilidades;
+- status de `Event` ficar complexo antes de haver fluxo real validado;
+- multi-tenant fraco se `workspace_id` nao for aplicado de forma consistente;
+- acoplamento indevido entre `Event` e WhatsApp;
+- dados sensiveis de pacientes exigirem LGPD, consentimento e retencao antes de uso real;
+- futuras automacoes por IA criarem eventos ou regras ambiguas sem revisao humana.

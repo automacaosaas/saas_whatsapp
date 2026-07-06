@@ -352,3 +352,12 @@ Novo teste:
 A camada e somente leitura: um `Reminder` pode ser interpretado como `legacy_personal_reminder`, mas continua sendo salvo e processado como `Reminder`.
 
 Nao houve migration, tabela `Event`, migracao de dados ou alteracao funcional no webhook, parser, scheduler, outbox ou WhatsApp real.
+## Atualizacao Domain 2B - Event model design document
+
+Novo documento:
+
+- `docs/EVENT_MODEL_DESIGN.md`: define o design tecnico do futuro `Event`, incluindo objetivo, tipos, status, campos minimos, relacoes futuras, riscos e decisoes recomendadas.
+
+Esta sprint foi apenas documental. Nao houve model SQLAlchemy `Event`, tabela `events`, migration, alteracao em `Reminder`, webhook, parser, scheduler, outbox ou WhatsApp real.
+
+A proxima etapa recomendada e `Domain 2C - Event model foundation`.

@@ -963,12 +963,37 @@ Objetivo geral: evoluir o produto para automacoes guiadas por linguagem natural,
 - migrar dados;
 - alterar `Reminder`, webhook, parser, scheduler, outbox ou WhatsApp real.
 
-## Domain 2B - Event model design document ou Event foundation planning
+## Domain 2B - Event model design document
 
 **Objetivo:** definir o desenho minimo futuro de `Event` antes de qualquer migration.
 
+**Status:** concluido.
+
+**Arquivos envolvidos:**  
+`docs/EVENT_MODEL_DESIGN.md`, docs de dominio, backlog, handoff, sprint log e riscos.
+
+**Entregue:**
+- objetivo do `Event` como entidade central futura;
+- tipos futuros: `personal_reminder`, `appointment`, `follow_up`, `task`, `payment_due`, `medication` e `custom`;
+- status futuros simples;
+- campos minimos sugeridos para `events`;
+- relacao futura com `Workspace`, `Contact`, `Reminder`, `NotificationRecipient`, `ReminderRule`, `ReminderJob`, `OutboundMessage`, IA e CRM;
+- riscos e decisoes recomendadas para implementacao futura.
+
+**Migration:** nenhuma migration nova foi criada.
+
+**Fora de escopo nesta etapa:**
+- criar model SQLAlchemy `Event`;
+- criar tabela `events`;
+- alterar `Reminder`, webhook, parser, scheduler, outbox ou WhatsApp real.
+
+## Domain 2C - Event model foundation
+
+**Objetivo:** criar a fundacao tecnica minima de `Event`, ainda sem conectar ao fluxo legado.
+
 **Tarefas futuras:**
-- decidir campos minimos, estados e relacao com `Reminder`;
-- documentar estrategia de convivencia entre `Reminder` e `Event`;
-- mapear riscos de migracao, idempotencia, scheduler e outbox;
-- manter fluxo legado intacto ate o modelo futuro estar validado.
+- criar model SQLAlchemy `Event`;
+- criar migration `events`;
+- criar testes basicos de schema/model;
+- manter `Reminder` e `LegacyEventView` funcionando em paralelo;
+- nao alterar webhook, parser, scheduler ou outbox.

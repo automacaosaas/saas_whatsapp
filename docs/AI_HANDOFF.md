@@ -42,7 +42,7 @@ O que ainda nao deve ser feito:
 - Branch principal: `main`;
 - Tracking: `origin/main`;
 - Remote: `https://github.com/automacaosaas/saas_whatsapp.git`;
-- Ultimo commit conhecido: `93071dd Document domain evolution toward event engine`;
+- Ultimo commit conhecido: `5bc757e Add reminder event compatibility layer`;
 - Commit importante anterior: `bdae807 Prepare Render staging deployment`;
 - Commit inicial: `a177c0d Initial MVP and WhatsApp staging preparation`.
 
@@ -94,6 +94,7 @@ Docs principais:
 - `docs/RENDER_STAGING.md`;
 - `docs/REAL_TRAFFIC_CHECKPOINT.md`;
 - `docs/TROUBLESHOOTING.md`.
+- `docs/EVENT_MODEL_DESIGN.md`.
 
 ## Funcionalidades atuais
 
@@ -258,3 +259,20 @@ Decisao central: `Reminder` continua sendo a tabela e o fluxo real atual. `Event
 `Workspace` e `Contact` continuam como fundacao paralela. A visao legacy usa `workspace_id=None` e `contact_id=None` nesta sprint.
 
 Proxima etapa recomendada: `Domain 2B - Event model design document ou Event foundation planning`.
+
+## Domain 2B - Event model design document
+
+Foi criado o documento tecnico `docs/EVENT_MODEL_DESIGN.md` para definir o futuro modelo `Event` antes de qualquer implementacao.
+
+O documento registra:
+
+- objetivo do `Event` como entidade central futura;
+- motivos para nao substituir `Reminder` imediatamente;
+- tipos e status futuros;
+- campos minimos sugeridos para a futura tabela `events`;
+- relacoes com `Workspace`, `Contact`, `Reminder`, `NotificationRecipient`, `ReminderRule`, `ReminderJob`, `OutboundMessage`, IA e CRM;
+- riscos e decisoes recomendadas para a futura implementacao.
+
+Nao houve codigo funcional, model SQLAlchemy, migration, alteracao de `Reminder`, webhook, parser, scheduler, outbox ou WhatsApp real.
+
+Proxima etapa recomendada: `Domain 2C - Event model foundation`.
