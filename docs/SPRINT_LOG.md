@@ -111,3 +111,12 @@
 - Webhook, confirmacao de pending e scheduler foram protegidos contra acoplamento indevido ao novo dominio.
 - Nenhuma migration nova foi criada.
 - Proxima etapa recomendada: `Domain 2A - Compatibility Layer entre Reminder e futuro Event`.
+
+## Domain 2A - Compatibility Layer entre Reminder e futuro Event
+
+- Camada read-only de compatibilidade entre `Reminder` legado e futuro conceito de `Event` foi criada.
+- `LegacyEventView`, `LegacyEventType` e `ReminderEventCompatibilityService` representam o lembrete como `legacy_personal_reminder`.
+- A identidade original fica preservada por `source_type="reminder"` e `source_id`.
+- Conversao nao cria `Workspace`, `Contact`, outbox, mensagem WhatsApp nem qualquer registro novo.
+- Nenhuma migration nova foi criada.
+- Proxima etapa recomendada: `Domain 2B - Event model design document ou Event foundation planning`.

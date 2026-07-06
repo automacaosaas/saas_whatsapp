@@ -436,3 +436,18 @@
 - identificacao de workspace pessoal reaproveita membership, contact self ou nome padronizado, o que e suficiente agora mas pode ser formalizado em service dedicado;
 - usuarios com dados historicos inconsistentes podem exigir reconciliacao manual futura;
 - Domain 1C deve evitar duplicar regras de criacao ja usadas pelo backfill.
+
+## Atualizacao Domain 2A - Compatibility Layer entre Reminder e futuro Event
+
+- decisao adotada: `Reminder` pode ser lido como `LegacyEventView` sem criar tabela `Event`;
+- decisao adotada: a identidade de origem usa `source_type="reminder"` e `source_id`;
+- decisao adotada: `workspace_id` e `contact_id` permanecem `None` para lembretes legados nesta camada;
+- decisao adotada: a camada e read-only e nao altera webhook, parser, scheduler, outbox ou WhatsApp real;
+- decisao adotada: nenhuma migration nova foi criada.
+
+### Riscos adicionais
+
+- o futuro `Event` ainda precisa de desenho formal antes de qualquer migration;
+- campos de `LegacyEventView` podem precisar de ajuste quando `Event` real existir;
+- a camada nao resolve multi-tenant completo nem destinatarios multiplos;
+- qualquer acoplamento prematuro do fluxo principal ao adapter pode criar retrabalho.

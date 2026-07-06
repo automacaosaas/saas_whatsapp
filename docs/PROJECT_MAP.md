@@ -338,3 +338,17 @@ Novo teste de compatibilidade:
 - `app/tests/test_legacy_domain_compatibility.py`: protege independencia de `Reminder`, confirmacao de pending sem contact/workspace, webhook legado sem criacao automatica de dominio e scheduler com dados de dominio presentes.
 
 Nao houve migration nova. O fluxo de webhook, parser, scheduler, outbox e WhatsApp real continua preservado.
+
+## Atualizacao Domain 2A - Compatibility Layer entre Reminder e futuro Event
+
+Novo service:
+
+- `app/services/reminder_event_compatibility_service.py`: define `LegacyEventView`, `LegacyEventType` e `ReminderEventCompatibilityService`.
+
+Novo teste:
+
+- `app/tests/test_reminder_event_compatibility_service.py`: cobre conversao, identidade de origem, nao-mutacao e compatibilidade com criacao legada.
+
+A camada e somente leitura: um `Reminder` pode ser interpretado como `legacy_personal_reminder`, mas continua sendo salvo e processado como `Reminder`.
+
+Nao houve migration, tabela `Event`, migracao de dados ou alteracao funcional no webhook, parser, scheduler, outbox ou WhatsApp real.

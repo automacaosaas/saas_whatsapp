@@ -312,3 +312,15 @@ Os testes protegem:
 Nao foi criada migration. `Event`, CRM, IA, campanhas e fluxo de clinica continuam para sprints futuras.
 
 A proxima etapa recomendada e `Domain 2A - Compatibility Layer entre Reminder e futuro Event`.
+
+## Atualizacao Domain 2A - Compatibility Layer entre Reminder e futuro Event
+
+Foi adicionada uma camada de compatibilidade para ler um `Reminder` legado como um evento pessoal legado, sem criar a entidade persistida `Event`.
+
+A representacao `LegacyEventView` preserva a identidade de origem (`source_type="reminder"` e `source_id`), tipo conceitual (`legacy_personal_reminder`), texto, data agendada, status, timestamps e metadados de origem.
+
+Essa camada nao exige `Workspace` nem `Contact`; nesta etapa `workspace_id` e `contact_id` permanecem `None` para lembretes legados.
+
+Nao houve migration, migracao de dados, alteracao em `Reminder`, webhook, parser, scheduler, outbox ou WhatsApp real.
+
+A proxima etapa recomendada e `Domain 2B - Event model design document ou Event foundation planning`.

@@ -17,7 +17,7 @@ Estado tecnico atual:
 - Render staging documentado;
 - WhatsApp real preparado, mas sem trafego real;
 - Alembic em `0006_workspace_contact_foundation (head)`;
-- testes esperados: `158 passed`.
+- testes esperados: `184 passed`.
 
 O que esta pronto:
 
@@ -56,7 +56,7 @@ Regras:
 
 Estado esperado:
 
-- `pytest -q`: `158 passed`;
+- `pytest -q`: `184 passed`;
 - Alembic: `0006_workspace_contact_foundation (head)`.
 
 Comandos de validacao:
@@ -148,7 +148,8 @@ Docs principais:
 2. `Domain 1B - Backfill de workspace personal e contact self`
 3. `Domain 1C - WorkspaceService e ContactService`
 4. `Domain 1D - Testes de compatibilidade do fluxo pessoal`
-5. `Render 7A - Criar staging real no Render sem trafego real`
+5. `Domain 2A - Compatibility Layer entre Reminder e futuro Event`
+6. `Domain 2B - Event model design document ou Event foundation planning`
 
 ## O que nao fazer agora
 
@@ -234,3 +235,26 @@ Protecoes adicionadas:
 Nao houve migration nova. `Event`, CRM, IA, campanhas e clinica continuam fora de escopo.
 
 Proxima etapa recomendada: `Domain 2A - Compatibility Layer entre Reminder e futuro Event`.
+
+## Domain 2A - Compatibility Layer entre Reminder e futuro Event
+
+Foi criada uma camada interna e somente leitura para expor um `Reminder` legado como uma visao conceitual event-like.
+
+Arquivos criados:
+
+- `app/services/reminder_event_compatibility_service.py`;
+- `app/tests/test_reminder_event_compatibility_service.py`.
+
+A camada criou `LegacyEventView`, `LegacyEventType` e `ReminderEventCompatibilityService`.
+
+Metodos principais:
+
+- `from_reminder(reminder)`;
+- `is_legacy_personal_reminder(event_view)`;
+- `get_source_identity(event_view)`.
+
+Decisao central: `Reminder` continua sendo a tabela e o fluxo real atual. `Event` ainda nao existe. Nao houve migration, migration de dados, alteracao de webhook, parser, scheduler, outbox ou WhatsApp real.
+
+`Workspace` e `Contact` continuam como fundacao paralela. A visao legacy usa `workspace_id=None` e `contact_id=None` nesta sprint.
+
+Proxima etapa recomendada: `Domain 2B - Event model design document ou Event foundation planning`.

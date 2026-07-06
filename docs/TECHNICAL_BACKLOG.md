@@ -943,7 +943,32 @@ Objetivo geral: evoluir o produto para automacoes guiadas por linguagem natural,
 
 **Objetivo:** criar uma camada conceitual/servico para interpretar `Reminder` como evento legado, sem criar a tabela `Event` nem migrar dados ainda.
 
+**Status:** concluido.
+
+**Arquivos envolvidos:**  
+`app/services/reminder_event_compatibility_service.py`, `app/tests/test_reminder_event_compatibility_service.py`, docs de dominio e handoff.
+
+**Entregue:**
+- `LegacyEventView` para representar uma visao event-like de `Reminder`;
+- `LegacyEventType.PERSONAL_REMINDER` com valor `legacy_personal_reminder`;
+- `ReminderEventCompatibilityService.from_reminder()`;
+- `ReminderEventCompatibilityService.is_legacy_personal_reminder()`;
+- `ReminderEventCompatibilityService.get_source_identity()`;
+- testes de conversao, identidade de origem, nao-mutacao e compatibilidade com criacao legada.
+
+**Migration:** nenhuma migration nova foi criada.
+
+**Fora de escopo nesta etapa:**
+- criar tabela ou model `Event`;
+- migrar dados;
+- alterar `Reminder`, webhook, parser, scheduler, outbox ou WhatsApp real.
+
+## Domain 2B - Event model design document ou Event foundation planning
+
+**Objetivo:** definir o desenho minimo futuro de `Event` antes de qualquer migration.
+
 **Tarefas futuras:**
-- definir representacao de evento legado baseada em `Reminder`;
-- proteger compatibilidade com fluxo pessoal;
-- preparar transicao incremental para `Event Engine`.
+- decidir campos minimos, estados e relacao com `Reminder`;
+- documentar estrategia de convivencia entre `Reminder` e `Event`;
+- mapear riscos de migracao, idempotencia, scheduler e outbox;
+- manter fluxo legado intacto ate o modelo futuro estar validado.
