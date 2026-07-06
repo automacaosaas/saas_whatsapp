@@ -1047,3 +1047,56 @@ Objetivo geral: evoluir o produto para automacoes guiadas por linguagem natural,
 - proteger que `EventService` nao altera scheduler/outbox;
 - ampliar testes de isolamento por workspace;
 - preparar terreno para `NotificationRecipient` ou `ReminderRule` em sprint futura.
+
+## Domain 2E - Event compatibility and safety tests
+
+Objetivo:
+Reforcar testes de seguranca para garantir que `Event` e `EventService` nao alteram o fluxo legado de `Reminder`.
+
+Arquivos envolvidos:
+`app/tests/test_event_legacy_safety.py`, `docs/AI_HANDOFF.md`, `docs/DOMAIN_EVOLUTION_PLAN.md`, `docs/TECHNICAL_BACKLOG.md`, `docs/SPRINT_LOG.md`, `docs/PROJECT_MAP.md`, `docs/RISKS_AND_DECISIONS.md`, `docs/EVENT_MODEL_DESIGN.md`
+
+Status:
+Concluido.
+
+Tarefas:
+- testar confirmacao de pending sem criacao de `Event`;
+- testar webhook legado sem criacao de `Event`;
+- testar scheduler ignorando `Event` e processando apenas `Reminder`;
+- testar que source fields de `Event` nao disparam outbox;
+- testar compatibilidade read-only sem linha em `events`;
+- reforcar isolamento por workspace no `EventService`.
+
+Criterios de aceite:
+- nenhuma migration nova;
+- nenhum codigo funcional alterado;
+- webhook, parser, scheduler, outbox e WhatsApp real preservados;
+- testes passam.
+
+Testes necessarios:
+- `app/tests/test_event_legacy_safety.py`;
+- suite completa com `pytest -q`.
+
+## Domain 3A - NotificationRecipient design document
+
+Objetivo:
+Desenhar, antes de implementar, como destinatarios de notificacao serao relacionados a `Event`.
+
+Arquivos envolvidos:
+`docs/NOTIFICATION_RECIPIENT_DESIGN.md`, `docs/DOMAIN_EVOLUTION_PLAN.md`, `docs/TECHNICAL_BACKLOG.md`, `docs/RISKS_AND_DECISIONS.md`, `docs/AI_HANDOFF.md`
+
+Tarefas:
+- definir papel de `NotificationRecipient`;
+- documentar relacao futura com `Event`, `Contact`, canais e outbox;
+- separar destinatario de regra de horario;
+- listar riscos de LGPD, consentimento e multiplos destinatarios;
+- manter implementacao fora de escopo.
+
+Criterios de aceite:
+- documento de design criado;
+- nenhuma migration;
+- nenhuma feature nova;
+- fluxo legado preservado.
+
+Testes necessarios:
+- `pytest -q` apenas para garantir regressao zero.

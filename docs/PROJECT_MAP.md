@@ -384,3 +384,27 @@ Nao houve migration nova. O service usa a tabela `events` criada em `0007_event_
 `EventService` ainda nao e usado pelo webhook, parser, scheduler, outbox ou fluxo real de lembretes. `Reminder` continua sendo o fluxo real atual.
 
 A proxima etapa recomendada e `Domain 2E - Event compatibility and safety tests`.
+## Domain 2E - Event compatibility and safety tests
+
+Status: concluido.
+
+Objetivo: reforcar, por testes, que `Event` e `EventService` continuam paralelos ao fluxo legado de `Reminder`.
+
+Entregue:
+
+- `app/tests/test_event_legacy_safety.py` com testes focados em compatibilidade e ausencia de efeitos colaterais;
+- protecao de que confirmacao de `PendingReminder` nao cria `Event`;
+- protecao de que o webhook legado com confirmacao nao cria `Event`;
+- protecao de que o scheduler processa `Reminder` vencido e ignora `Event` vencido;
+- protecao de que `source_type="reminder"` e `source_id` em `Event` nao disparam outbox nem alteram `Reminder`;
+- protecao de que `ReminderEventCompatibilityService` nao cria linha em `events`;
+- reforco de isolamento por workspace em listagem futura e update de status.
+
+Nao houve migration nova. Nao houve alteracao em webhook, parser, scheduler, outbox, modelo `Reminder`, modelo `Event` ou fluxo de produto.
+
+Estado esperado apos a sprint:
+
+- Alembic: `0007_event_model_foundation (head)`;
+- pytest: `217 passed`.
+
+Proxima etapa recomendada: `Domain 3A - NotificationRecipient design document`.

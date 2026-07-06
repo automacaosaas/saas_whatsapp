@@ -504,3 +504,17 @@
 - `EventService` ainda nao tem regras de negocio de clinica, CRM ou automacao;
 - validacao de origem (`source_type/source_id`) continua propositalmente fraca ate existir desenho de migracao;
 - conectar esse service ao webhook cedo demais pode acoplar o fluxo legado ao dominio novo.
+
+## Atualizacao Domain 2E - Event compatibility and safety tests
+
+- decisao adotada: `Event` permanece paralelo ao fluxo legado e nao e criado por `Reminder`, `PendingReminder`, webhook ou scheduler;
+- decisao adotada: `source_type="reminder"` e `source_id` em `Event` sao apenas rastreabilidade e nao acionam outbox ou mudanca de status;
+- decisao adotada: `ReminderEventCompatibilityService` continua read-only e nao cria registros em `events`;
+- decisao adotada: nenhuma migration nova foi criada nesta sprint.
+
+### Riscos adicionais
+
+- `Event` ainda nao possui destinatarios, regras de notificacao ou jobs proprios;
+- ainda nao ha fluxo operacional real usando `Event`;
+- futuras sprints precisam manter testes de seguranca antes de conectar `Event` ao scheduler/outbox;
+- `NotificationRecipient` deve ser desenhado antes de qualquer envio baseado em `Event`.
