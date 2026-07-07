@@ -26,3 +26,4 @@ class Workspace(Base):
     members = relationship("WorkspaceMember", back_populates="workspace")
     contacts = relationship("Contact", back_populates="workspace")
     events = relationship("Event", back_populates="workspace")
+    notification_recipients = relationship("NotificationRecipient", back_populates="workspace")

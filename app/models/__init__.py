@@ -2,6 +2,7 @@
 from app.models.contact import Contact
 from app.models.event import Event
 from app.models.message_log import MessageLog
+from app.models.notification_recipient import NotificationRecipient
 from app.models.outbound_message import OutboundMessage
 from app.models.pending_reminder import PendingReminder
 from app.models.reminder import Reminder
@@ -13,6 +14,7 @@ __all__ = [
     "User",
     "Reminder",
     "MessageLog",
+    "NotificationRecipient",
     "PendingReminder",
     "OutboundMessage",
     "Workspace",

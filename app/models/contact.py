@@ -29,3 +29,4 @@ class Contact(Base):
 
     workspace = relationship("Workspace", back_populates="contacts")
     primary_events = relationship("Event", back_populates="primary_contact")
+    notification_recipients = relationship("NotificationRecipient", back_populates="contact")

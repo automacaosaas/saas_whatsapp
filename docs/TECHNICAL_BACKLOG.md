@@ -1155,3 +1155,59 @@ Testes necessarios:
 - testes de model/migration;
 - testes de compatibilidade legado;
 - `pytest -q` completo.
+
+## Domain 3B - NotificationRecipient model foundation
+
+Objetivo:
+Criar a fundacao tecnica minima de `NotificationRecipient`, ainda sem conectar ao scheduler, outbox, webhook ou fluxo legado.
+
+Arquivos envolvidos:
+`app/models/notification_recipient.py`, `alembic/versions/0008_notification_recipient_foundation.py`, `app/tests/test_notification_recipient_model_foundation.py`, docs de dominio e handoff.
+
+Status:
+Concluido.
+
+Tarefas:
+- criar model SQLAlchemy `NotificationRecipient`;
+- criar migration da tabela `notification_recipients`;
+- definir checks simples para `role`, `channel`, `status` e `response_status`;
+- adicionar FKs para `Workspace`, `Event` e `Contact` opcional;
+- testar isolamento por workspace;
+- testar que `Reminder`, scheduler e outbox continuam intactos.
+
+Criterios de aceite:
+- migration pequena e reversivel;
+- nenhuma conexao com envio real;
+- nenhuma alteracao em `Reminder`;
+- testes de regressao passando.
+
+Testes necessarios:
+- `app/tests/test_notification_recipient_model_foundation.py`;
+- `pytest -q` completo.
+
+## Domain 3C - NotificationRecipientService foundation
+
+Objetivo:
+Criar service minimo para criar/listar recipients com validacoes de workspace, ainda sem scheduler/outbox.
+
+Arquivos envolvidos:
+`app/services/notification_recipient_service.py`, testes de service e docs de dominio.
+
+Tarefas futuras:
+- criar `NotificationRecipientService`;
+- validar que `Event` pertence ao workspace informado;
+- validar que `Contact`, quando informado, pertence ao mesmo workspace;
+- listar recipients por workspace e evento;
+- manter recipients fora do scheduler/outbox;
+- nao criar `ReminderRule` ou `ReminderJob`.
+
+Criterios de aceite:
+- service testavel e pequeno;
+- nenhuma migration nova se nao for necessaria;
+- webhook/parser/scheduler/outbox preservados;
+- fluxo legado preservado.
+
+Testes necessarios:
+- testes unitarios do service;
+- testes de compatibilidade legado;
+- `pytest -q` completo.

@@ -45,3 +45,4 @@ class Event(Base):
     workspace = relationship("Workspace", back_populates="events")
     created_by_user = relationship("User", back_populates="created_events")
     primary_contact = relationship("Contact", back_populates="primary_events")
+    notification_recipients = relationship("NotificationRecipient", back_populates="event")

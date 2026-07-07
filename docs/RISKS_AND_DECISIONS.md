@@ -533,3 +533,19 @@
 - IA pode propor recipients/regras inadequados sem revisao humana;
 - implementar recipients antes de regras/jobs pode criar acoplamento prematuro;
 - futura migration deve manter scheduler/outbox e fluxo legado preservados.
+## Atualizacao Domain 3B - NotificationRecipient model foundation
+
+- decisao adotada: `NotificationRecipient` nasce como tabela paralela ao fluxo legado;
+- decisao adotada: `workspace_id` e `event_id` sao obrigatorios;
+- decisao adotada: `contact_id` permanece opcional nesta fundacao;
+- decisao adotada: `role`, `channel`, `status` e `response_status` usam strings com check constraints simples;
+- decisao adotada: recipients nao chamam provider, nao criam outbox e nao alteram scheduler;
+- decisao adotada: `Reminder` legado nao exige nem cria `NotificationRecipient`.
+
+### Riscos adicionais
+
+- validacao cross-table completa entre `Event`, `Contact` e `Workspace` ainda deve ficar em service futuro;
+- `destination` ainda nao tem validacao de formato nem consentimento associado;
+- futuros jobs/regras precisam preservar idempotencia da outbox;
+- conectar recipients ao scheduler cedo demais pode duplicar envio;
+- Domain 3C deve criar service minimo antes de qualquer integracao operacional.

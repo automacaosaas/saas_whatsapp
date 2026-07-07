@@ -399,3 +399,31 @@ Objetivo futuro:
 - nao implementar `ReminderRule` ou `ReminderJob`.
 
 Domain 3B ainda nao deve implementar fluxo de produto, endpoints, envio, IA, clinica completa ou CRM.
+
+## Domain 3B - NotificationRecipient model foundation
+
+Status: concluido.
+
+Objetivo: criar a fundacao minima de `NotificationRecipient` como entidade paralela para representar quem deve receber notificacoes relacionadas a um `Event`.
+
+Entregue:
+
+- `app/models/notification_recipient.py`;
+- `alembic/versions/0008_notification_recipient_foundation.py`;
+- `app/tests/test_notification_recipient_model_foundation.py`;
+- tabela `notification_recipients` com FKs para `workspaces`, `events` e `contacts`;
+- checks simples para `role`, `channel`, `status` e `response_status`;
+- indices por `workspace_id`, `event_id`, `contact_id`, `status` e `(workspace_id, event_id)`;
+- relacionamentos ORM simples com `Workspace`, `Event` e `Contact`;
+- testes de criacao, campos obrigatorios, contact opcional/associado, multiplos recipients, valores validos/invalidos, destination opcional e compatibilidade com `Reminder` legado.
+
+Nao houve integracao com scheduler, outbox, webhook, parser, WhatsApp real, `ReminderRule`, `ReminderJob`, clinica, CRM, IA, campanhas ou painel.
+
+`Reminder` continua sendo o fluxo real atual. Nao houve migracao de dados.
+
+Estado esperado apos a sprint:
+
+- Alembic: `0008_notification_recipient_foundation (head)`;
+- pytest: `250 passed`.
+
+Proxima etapa recomendada: `Domain 3C - NotificationRecipientService foundation`.
