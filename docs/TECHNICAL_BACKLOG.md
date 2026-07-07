@@ -1100,3 +1100,58 @@ Criterios de aceite:
 
 Testes necessarios:
 - `pytest -q` apenas para garantir regressao zero.
+
+## Domain 3A - NotificationRecipient design document
+
+Objetivo:
+Desenhar, antes de implementar, como destinatarios de notificacao serao relacionados a `Event`.
+
+Arquivos envolvidos:
+`docs/NOTIFICATION_RECIPIENT_DESIGN.md`, `docs/AI_HANDOFF.md`, `docs/DOMAIN_EVOLUTION_PLAN.md`, `docs/TECHNICAL_BACKLOG.md`, `docs/SPRINT_LOG.md`, `docs/PROJECT_MAP.md`, `docs/RISKS_AND_DECISIONS.md`, `docs/EVENT_MODEL_DESIGN.md`
+
+Status:
+Concluido.
+
+Tarefas:
+- definir papel de `NotificationRecipient`;
+- documentar relacao futura com `Event`, `Contact`, `Workspace`, canais e outbox;
+- separar destinatario de regra de horario e job executavel;
+- listar riscos de LGPD, consentimento, workspace e multiplos destinatarios;
+- manter implementacao fora de escopo.
+
+Criterios de aceite:
+- documento de design criado;
+- nenhuma migration;
+- nenhuma feature nova;
+- nenhum codigo funcional alterado;
+- fluxo legado preservado.
+
+Testes necessarios:
+- `pytest -q` para garantir regressao zero.
+
+## Domain 3B - NotificationRecipient model foundation
+
+Objetivo:
+Criar a fundacao tecnica minima de `NotificationRecipient`, ainda sem conectar ao scheduler, outbox, webhook ou fluxo legado.
+
+Arquivos envolvidos:
+`app/models/notification_recipient.py`, migration Alembic futura, testes de model/migration e docs de dominio.
+
+Tarefas futuras:
+- criar model SQLAlchemy `NotificationRecipient`;
+- criar migration da tabela;
+- definir checks simples para `role`, `channel`, `status` e `response_status`;
+- validar FKs para `Workspace`, `Event` e possivelmente `Contact`;
+- testar isolamento por workspace;
+- testar que `Reminder`, scheduler e outbox continuam intactos.
+
+Criterios de aceite:
+- migration pequena e reversivel;
+- nenhuma conexao com envio real;
+- nenhuma alteracao em `Reminder`;
+- testes de regressao passando.
+
+Testes necessarios:
+- testes de model/migration;
+- testes de compatibilidade legado;
+- `pytest -q` completo.

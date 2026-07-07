@@ -518,3 +518,18 @@
 - ainda nao ha fluxo operacional real usando `Event`;
 - futuras sprints precisam manter testes de seguranca antes de conectar `Event` ao scheduler/outbox;
 - `NotificationRecipient` deve ser desenhado antes de qualquer envio baseado em `Event`.
+## Atualizacao Domain 3A - NotificationRecipient design document
+
+- decisao adotada: `NotificationRecipient` deve representar quem recebe notificacoes de um `Event`, separado do proprio `Event`;
+- decisao adotada: recipients devem respeitar `workspace_id` e validar consistencia entre `Event` e `Contact`;
+- decisao adotada: recipients nao devem chamar WhatsApp/Meta diretamente e nao devem criar outbox por conta propria;
+- decisao adotada: `Reminder` legado nao deve passar a exigir `NotificationRecipient`;
+- decisao adotada: nenhuma migration ou implementacao funcional foi criada nesta sprint.
+
+### Riscos adicionais
+
+- misturar contatos entre workspaces pode causar vazamento multi-tenant;
+- enviar mensagem para destinatario errado aumenta risco operacional e LGPD;
+- IA pode propor recipients/regras inadequados sem revisao humana;
+- implementar recipients antes de regras/jobs pode criar acoplamento prematuro;
+- futura migration deve manter scheduler/outbox e fluxo legado preservados.

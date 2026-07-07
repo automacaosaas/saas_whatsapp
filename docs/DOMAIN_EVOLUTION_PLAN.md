@@ -383,3 +383,25 @@ Estado esperado apos a sprint:
 - pytest: `217 passed`.
 
 Proxima etapa recomendada: `Domain 3A - NotificationRecipient design document`.
+## Domain 3A - NotificationRecipient design document
+
+Status: concluido.
+
+Objetivo: documentar o desenho tecnico da futura entidade `NotificationRecipient`, responsavel por representar quem deve receber notificacoes relacionadas a um `Event`.
+
+Entregue:
+
+- `docs/NOTIFICATION_RECIPIENT_DESIGN.md`;
+- definicao de objetivo, casos de uso, papeis, canais, campos minimos, status e response status;
+- relacao futura com `Event`, `Contact`, `Workspace`, `ReminderRule`, `ReminderJob`, `OutboundMessage`, escalonamento, CRM e IA operacional;
+- riscos de workspace, consentimento, LGPD, duplicidade e acoplamento indevido com provider;
+- decisao de manter `NotificationRecipient` fora do fluxo legado por enquanto.
+
+Nao houve codigo funcional, model SQLAlchemy, tabela, migration, endpoint, alteracao em `Reminder`, webhook, parser, scheduler, outbox ou WhatsApp real.
+
+Estado esperado apos a sprint:
+
+- Alembic: `0007_event_model_foundation (head)`;
+- pytest: `217 passed`.
+
+Proxima etapa recomendada: `Domain 3B - NotificationRecipient model foundation`.
