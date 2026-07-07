@@ -549,3 +549,18 @@
 - futuros jobs/regras precisam preservar idempotencia da outbox;
 - conectar recipients ao scheduler cedo demais pode duplicar envio;
 - Domain 3C deve criar service minimo antes de qualquer integracao operacional.
+## Atualizacao Domain 3C - NotificationRecipientService foundation
+
+- decisao adotada: `NotificationRecipientService` centraliza operacoes internas de recipients;
+- decisao adotada: criacao valida que `Event` pertence ao workspace informado;
+- decisao adotada: `Contact`, quando informado, deve pertencer ao mesmo workspace;
+- decisao adotada: operacoes operacionais usam `workspace_id` para evitar acesso cruzado;
+- decisao adotada: service nao cria outbox, nao chama provider, nao altera scheduler e nao interpreta respostas;
+- decisao adotada: nenhuma migration nova foi criada nesta sprint.
+
+### Riscos adicionais
+
+- ainda nao ha RBAC/autorizacao real para definir quem pode operar recipients dentro de um workspace;
+- `destination` continua sem validacao de formato e sem consentimento formal associado;
+- `status` e `response_status` ainda sao atualizacoes simples, sem workflow de negocio;
+- qualquer integracao futura com scheduler/outbox deve ser precedida por safety tests adicionais.

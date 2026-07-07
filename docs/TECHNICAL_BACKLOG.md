@@ -1211,3 +1211,58 @@ Testes necessarios:
 - testes unitarios do service;
 - testes de compatibilidade legado;
 - `pytest -q` completo.
+## Domain 3C - NotificationRecipientService foundation
+
+Objetivo:
+Criar service minimo para criar/listar recipients com validacoes de workspace, ainda sem scheduler/outbox.
+
+Arquivos envolvidos:
+`app/services/notification_recipient_service.py`, `app/tests/test_notification_recipient_service.py`, docs de dominio e handoff.
+
+Status:
+Concluido.
+
+Tarefas:
+- criar `NotificationRecipientService`;
+- validar que `Event` pertence ao workspace informado;
+- validar que `Contact`, quando informado, pertence ao mesmo workspace;
+- listar recipients por workspace e evento;
+- listar recipients ativos por evento;
+- atualizar `status` e `response_status` sem workflow complexo;
+- manter recipients fora do scheduler/outbox;
+- nao criar `ReminderRule` ou `ReminderJob`.
+
+Criterios de aceite:
+- service testavel e pequeno;
+- nenhuma migration nova;
+- webhook/parser/scheduler/outbox preservados;
+- fluxo legado preservado.
+
+Testes necessarios:
+- `app/tests/test_notification_recipient_service.py`;
+- `pytest -q` completo.
+
+## Domain 3D - NotificationRecipient compatibility and safety tests
+
+Objetivo:
+Reforcar testes garantindo que `NotificationRecipient` e `NotificationRecipientService` continuam paralelos ao fluxo legado.
+
+Arquivos envolvidos:
+testes de compatibilidade/safety e docs de dominio.
+
+Tarefas futuras:
+- proteger que recipients nao criam outbox;
+- proteger que recipients nao sao processados pelo scheduler;
+- proteger que webhook/parser nao dependem de recipients;
+- proteger isolamento por workspace em cenarios cruzados;
+- preparar terreno para `ReminderRule` em sprint futura.
+
+Criterios de aceite:
+- nenhuma migration se nao for necessaria;
+- nenhuma integracao com envio real;
+- fluxo legado preservado;
+- testes completos passando.
+
+Testes necessarios:
+- testes de safety dedicados;
+- `pytest -q` completo.

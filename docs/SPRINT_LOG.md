@@ -222,3 +222,32 @@ Estado esperado apos a sprint:
 - pytest: `250 passed`.
 
 Proxima etapa recomendada: `Domain 3C - NotificationRecipientService foundation`.
+## Domain 3C - NotificationRecipientService foundation
+
+Status: concluido.
+
+Objetivo: criar `NotificationRecipientService` como camada interna minima para operar recipients sem conectar envio, scheduler, outbox, webhook ou parser.
+
+Entregue:
+
+- `app/services/notification_recipient_service.py`;
+- `app/tests/test_notification_recipient_service.py`;
+- criacao de recipients com validacao de `workspace_id`, `event_id` e `contact_id` opcional;
+- validacao de que o `Event` pertence ao workspace informado;
+- validacao de que o `Contact`, quando informado, pertence ao mesmo workspace;
+- busca segura por workspace;
+- listagem por evento e por workspace;
+- listagem de recipients ativos por evento;
+- atualizacao simples de `status` e `response_status` dentro do workspace;
+- testes garantindo que destination nao cria outbox e que o scheduler ignora recipients.
+
+Nao houve migration nova. A sprint usa a tabela `notification_recipients` criada em `0008_notification_recipient_foundation`.
+
+Nao houve chamada ao WhatsApp/Meta, integracao com scheduler/outbox, alteracao de webhook/parser, alteracao em `Reminder`, nem implementacao de `ReminderRule`, `ReminderJob`, clinica, CRM, IA ou campanhas.
+
+Estado esperado apos a sprint:
+
+- Alembic: `0008_notification_recipient_foundation (head)`;
+- pytest: `272 passed`.
+
+Proxima etapa recomendada: `Domain 3D - NotificationRecipient compatibility and safety tests`.
