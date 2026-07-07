@@ -1318,3 +1318,58 @@ Criterios de aceite:
 
 Testes necessarios:
 - `pytest -q` completo.
+## Domain 4A - ReminderRule design document
+
+Status:
+Concluido.
+
+Objetivo:
+Desenhar `ReminderRule` como regra futura de notificacao ligada a `Event` e `NotificationRecipient`, sem implementar codigo funcional.
+
+Arquivos envolvidos:
+`docs/REMINDER_RULE_DESIGN.md`, docs de dominio, backlog, riscos e handoff.
+
+Entregue:
+- papel futuro de `ReminderRule`;
+- tipos de regra, status, canais, offsets e condicoes;
+- relacao futura com `Event`, `NotificationRecipient`, `ReminderJob`, `OutboundMessage` e scheduler;
+- guardrails de Meta/WhatsApp/LGPD;
+- decisao de preservar `Reminder` legado.
+
+Criterios de aceite:
+- documentacao clara;
+- nenhuma migration;
+- nenhum endpoint;
+- nenhuma integracao com scheduler/outbox;
+- testes existentes passando.
+
+Testes necessarios:
+- `pytest -q` completo.
+
+## Domain 4B - ReminderRule model foundation
+
+Objetivo:
+Criar a fundacao tecnica minima de `ReminderRule`, ainda sem conectar ao scheduler, outbox, webhook, parser ou WhatsApp real.
+
+Arquivos envolvidos:
+`app/models/reminder_rule.py`, migration futura, testes de model/migration e docs de dominio.
+
+Tarefas futuras:
+- criar model SQLAlchemy `ReminderRule`;
+- criar migration da tabela `reminder_rules`;
+- validar `workspace_id`, `event_id` e, se usado, `notification_recipient_id`;
+- definir checks simples para `type`, `status` e `channel`;
+- testar isolamento por workspace;
+- provar que `ReminderRule` nao cria outbox, job ou reminder.
+
+Criterios de aceite:
+- migration pequena e reversivel;
+- nenhuma conexao com envio real;
+- nenhuma alteracao em `Reminder` legado;
+- scheduler/outbox/webhook/parser preservados;
+- testes de regressao passando.
+
+Testes necessarios:
+- testes de model/migration;
+- testes de compatibilidade legado;
+- `pytest -q` completo.

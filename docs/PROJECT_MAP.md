@@ -500,3 +500,16 @@ Estado atual da fundacao de `NotificationRecipient`:
 - updates de `Event` nao mutam recipients automaticamente.
 
 O fluxo real de lembretes continua sendo `Reminder` legado. A proxima etapa deve ser apenas design de `ReminderRule`, sem conectar recipients ao envio.
+## Atualizacao Domain 4A - ReminderRule design
+
+Foi criado `docs/REMINDER_RULE_DESIGN.md` para registrar o desenho tecnico da futura entidade `ReminderRule`.
+
+Estado atual:
+
+- `ReminderRule` ainda nao existe como model, tabela ou migration;
+- nao ha integracao com scheduler, outbox, webhook, parser ou WhatsApp real;
+- o fluxo real continua sendo `Reminder` legado;
+- `ReminderRule` foi definido apenas como regra futura para determinar quando um `NotificationRecipient` deve ser avisado sobre um `Event`;
+- a futura execucao deve passar por `ReminderJob` e por orquestracao idempotente.
+
+Proxima etapa recomendada: `Domain 4B - ReminderRule model foundation`.

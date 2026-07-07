@@ -417,3 +417,16 @@ Garantias relevantes para `Event`:
 - a evolucao para notificacao baseada em evento deve passar por `ReminderRule` e `ReminderJob`.
 
 Decisao mantida: `Event` nao deve virar gatilho operacional direto sem desenho explicito de regra, job, idempotencia e consentimento.
+## Relacao com Domain 4A - ReminderRule design
+
+`ReminderRule` foi desenhado como camada futura acima de `Event`.
+
+Decisoes relevantes para `Event`:
+
+- `Event.starts_at` sera a referencia temporal principal para offsets de rule;
+- um `Event` podera ter multiplas rules futuras;
+- `Event` nao deve acionar envio diretamente;
+- `Event` nao deve criar `ReminderRule` automaticamente nesta fase;
+- a execucao futura deve ocorrer via `ReminderJob`, nao pelo `Event` nem pela rule diretamente.
+
+O model atual de `Event` permanece inalterado.

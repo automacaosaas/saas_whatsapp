@@ -580,3 +580,21 @@
 - `NotificationRecipient` ainda nao tem workflow operacional real;
 - `ReminderRule` deve ser desenhado antes de qualquer integracao de recipients ao scheduler;
 - ambientes multi-workspace continuam exigindo validacao rigorosa em services futuros.
+## Atualizacao Domain 4A - ReminderRule design document
+
+- decisao adotada: `ReminderRule` sera regra, nao envio;
+- decisao adotada: rule nao chamara Meta/WhatsApp diretamente;
+- decisao adotada: rule nao criara outbox diretamente;
+- decisao adotada: rule nao sera processada pelo scheduler legado;
+- decisao adotada: rule deve respeitar `workspace_id`, consentimento, opt-out e templates aprovados;
+- decisao adotada: IA pode propor regras, mas nao executar acoes criticas sem confirmacao humana;
+- decisao adotada: nenhuma migration ou codigo funcional foi criado nesta sprint.
+
+### Riscos adicionais
+
+- rule futura pode gerar envio duplicado se `ReminderJob` nao tiver idempotencia clara;
+- regra por role pode resolver recipient errado se workspace/role forem mal filtrados;
+- template inadequado pode violar politicas da Meta ou LGPD;
+- timezone incorreto pode gerar aviso no horario errado;
+- conectar rule ao scheduler antes de jobs e safety tests pode quebrar o fluxo legado;
+- consentimento e opt-out precisam ser validados antes de qualquer execucao real.

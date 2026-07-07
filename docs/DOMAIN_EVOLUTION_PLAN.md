@@ -477,3 +477,20 @@ Decisoes consolidadas:
 - isolamento por `workspace_id` continua obrigatorio em operacoes de service.
 
 Proxima etapa recomendada: `Domain 4A - ReminderRule design document`.
+## Domain 4A - ReminderRule design document
+
+Status: concluido.
+
+Esta sprint definiu `ReminderRule` como a entidade futura que responde quando, como e sob quais condicoes um `NotificationRecipient` deve ser avisado sobre um `Event`.
+
+Decisoes consolidadas:
+
+- `Event` continua respondendo qual e o compromisso/evento;
+- `NotificationRecipient` continua respondendo quem deve ser avisado;
+- `ReminderRule` respondera quando e sob quais condicoes avisar;
+- `ReminderJob` sera a execucao concreta futura;
+- rule nao envia, nao cria outbox e nao chama provider;
+- rule nao substitui consentimento, opt-out ou template aprovado;
+- `Reminder` legado continua sendo o fluxo real atual.
+
+Proxima etapa recomendada: `Domain 4B - ReminderRule model foundation`.

@@ -472,3 +472,17 @@ Garantias cobertas:
 - operacoes cross-workspace continuam bloqueadas ou retornam vazio.
 
 Decisao mantida: `NotificationRecipient` e uma entidade preparatoria. O envio real baseado em recipients so deve ser desenhado depois de `ReminderRule` e `ReminderJob`, com idempotencia e consentimento definidos.
+## Relacao com Domain 4A - ReminderRule design
+
+`ReminderRule` foi desenhado como complemento futuro de `NotificationRecipient`.
+
+Decisoes relevantes para recipients:
+
+- `NotificationRecipient` responde quem deve ser avisado;
+- `ReminderRule` respondera quando e sob quais condicoes avisar;
+- a primeira versao deve preferir referencia explicita a `notification_recipient_id`;
+- regras por role podem ser uteis depois, mas exigem resolucao dinamica segura;
+- `destination` continua nao sendo consentimento nem permissao de envio;
+- recipients continuam sem criar outbox ou chamar provider.
+
+O model atual de `NotificationRecipient` permanece inalterado.

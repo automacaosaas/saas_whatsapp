@@ -275,3 +275,26 @@ Estado esperado apos a sprint:
 - pytest: `278 passed`.
 
 Proxima etapa recomendada: `Domain 4A - ReminderRule design document`.
+## Domain 4A - ReminderRule design document
+
+Status: concluido.
+
+Objetivo: desenhar a futura entidade `ReminderRule` sem implementar comportamento funcional.
+
+Entregue:
+
+- `docs/REMINDER_RULE_DESIGN.md`;
+- definicao de que rule nao envia, nao cria outbox e nao chama Meta/WhatsApp;
+- definicao de relacao futura com `Event`, `NotificationRecipient`, `ReminderJob` e outbox;
+- campos minimos futuros, tipos, canais, status, offsets e condicoes;
+- riscos de consentimento, opt-out, LGPD, timezone, duplicidade e workspace;
+- proxima sprint segura: `Domain 4B - ReminderRule model foundation`.
+
+Nao houve migration nova. Nao houve alteracao funcional em webhook, parser, scheduler, outbox, WhatsApp real ou fluxo de produto.
+
+Estado esperado apos a sprint:
+
+- Alembic: `0008_notification_recipient_foundation (head)`;
+- pytest: `278 passed`.
+
+Proxima etapa recomendada: `Domain 4B - ReminderRule model foundation`.
