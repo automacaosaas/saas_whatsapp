@@ -405,3 +405,15 @@ Estado esperado apos a sprint:
 - pytest: `272 passed`.
 
 Proxima etapa recomendada: `Domain 3D - NotificationRecipient compatibility and safety tests`.
+## Relacao com Domain 3D - NotificationRecipient safety
+
+Os testes de Domain 3D reforcam que `Event` e `NotificationRecipient` permanecem entidades de dominio paralelas ao fluxo legado.
+
+Garantias relevantes para `Event`:
+
+- atualizar status de `Event` nao muta recipients automaticamente;
+- evento vencido com recipient ativo nao e processado pelo scheduler atual;
+- `Event` ainda nao cria `Reminder`, `OutboundMessage` ou envio real;
+- a evolucao para notificacao baseada em evento deve passar por `ReminderRule` e `ReminderJob`.
+
+Decisao mantida: `Event` nao deve virar gatilho operacional direto sem desenho explicito de regra, job, idempotencia e consentimento.

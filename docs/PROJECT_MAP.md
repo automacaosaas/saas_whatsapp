@@ -486,3 +486,17 @@ Estado esperado apos a sprint:
 - pytest: `272 passed`.
 
 Proxima etapa recomendada: `Domain 3D - NotificationRecipient compatibility and safety tests`.
+## Atualizacao Domain 3D - NotificationRecipient safety
+
+Estado atual da fundacao de `NotificationRecipient`:
+
+- model e migration existem em `0008_notification_recipient_foundation`;
+- `NotificationRecipientService` existe para operacoes internas basicas;
+- `app/tests/test_notification_recipient_safety.py` reforca que recipients continuam paralelos ao fluxo legado;
+- recipients nao criam `Reminder`;
+- recipients nao criam `OutboundMessage`;
+- scheduler nao processa recipients;
+- webhook/parser nao dependem de recipients;
+- updates de `Event` nao mutam recipients automaticamente.
+
+O fluxo real de lembretes continua sendo `Reminder` legado. A proxima etapa deve ser apenas design de `ReminderRule`, sem conectar recipients ao envio.

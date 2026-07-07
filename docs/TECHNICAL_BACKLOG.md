@@ -1266,3 +1266,55 @@ Criterios de aceite:
 Testes necessarios:
 - testes de safety dedicados;
 - `pytest -q` completo.
+## Domain 3D - NotificationRecipient compatibility and safety tests
+
+Status:
+Concluido.
+
+Objetivo:
+Reforcar testes garantindo que `NotificationRecipient` e `NotificationRecipientService` continuam paralelos ao fluxo legado.
+
+Arquivos envolvidos:
+`app/tests/test_notification_recipient_safety.py`, docs de dominio e handoff.
+
+Entregue:
+- protecao contra criacao indevida de outbox/reminder por recipient;
+- protecao contra processamento de recipients pelo scheduler;
+- protecao do fluxo webhook/parser legado;
+- protecao de updates de `Event` sem mutacao automatica de recipients;
+- protecao de isolamento cross-workspace.
+
+Criterios de aceite:
+- nenhuma migration criada;
+- nenhuma integracao com envio real;
+- fluxo legado preservado;
+- testes completos passando.
+
+Testes necessarios:
+- `app/tests/test_notification_recipient_safety.py`;
+- `pytest -q` completo.
+
+## Domain 4A - ReminderRule design document
+
+Objetivo:
+Desenhar `ReminderRule` como regra futura de notificacao ligada a `Event` e `NotificationRecipient`, sem implementar codigo funcional.
+
+Arquivos envolvidos:
+docs de dominio, backlog, riscos e handoff.
+
+Tarefas futuras:
+- definir papel de `ReminderRule`;
+- separar regra de destinatario e job de execucao;
+- definir relacao futura com `Event`, `NotificationRecipient`, `ReminderJob` e outbox;
+- documentar riscos de duplicidade, consentimento e idempotencia;
+- manter fluxo legado de `Reminder` intacto.
+
+Criterios de aceite:
+- documentacao clara;
+- nenhuma migration;
+- nenhum endpoint;
+- nenhuma integracao com scheduler/outbox;
+- testes existentes passando.
+
+Testes necessarios:
+- `pytest -q` completo.

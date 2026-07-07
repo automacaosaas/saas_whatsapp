@@ -461,3 +461,19 @@ Estado esperado apos a sprint:
 - pytest: `272 passed`.
 
 Proxima etapa recomendada: `Domain 3D - NotificationRecipient compatibility and safety tests`.
+## Domain 3D - NotificationRecipient compatibility and safety tests
+
+Status: concluido.
+
+Esta sprint consolidou `NotificationRecipient` como entidade paralela e segura. O objetivo foi provar que recipients podem existir e ser operados internamente sem acionar envio, outbox, scheduler, webhook, parser ou WhatsApp real.
+
+Decisoes consolidadas:
+
+- `NotificationRecipient` nao representa autorizacao para envio;
+- `destination` e apenas dado operacional futuro, nao gatilho de mensagem;
+- scheduler atual continua processando somente `Reminder` legado;
+- webhook e parser continuam independentes de recipients;
+- updates de `Event` nao mutam recipients automaticamente;
+- isolamento por `workspace_id` continua obrigatorio em operacoes de service.
+
+Proxima etapa recomendada: `Domain 4A - ReminderRule design document`.

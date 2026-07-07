@@ -418,3 +418,27 @@ Estado esperado apos a sprint:
 - pytest: `272 passed`.
 
 Proxima etapa recomendada: `Domain 3D - NotificationRecipient compatibility and safety tests`.
+## Domain 3D - NotificationRecipient compatibility and safety tests
+
+Status: concluido.
+
+Objetivo: reforcar, por testes, que `NotificationRecipient` e `NotificationRecipientService` continuam paralelos ao fluxo legado e nao disparam envio, outbox, scheduler, webhook ou parser.
+
+Entregue:
+
+- `app/tests/test_notification_recipient_safety.py`;
+- testes garantindo que criacao e atualizacao de recipients nao criam `OutboundMessage` nem `Reminder`;
+- teste garantindo que o scheduler processa `Reminder` vencido, mas ignora `NotificationRecipient` ativo com `destination`;
+- teste garantindo que o webhook de confirmacao continua criando `PendingReminder`/`Reminder` sem criar novo recipient;
+- teste garantindo que confirmacao negativa cancela o pendente sem criar recipient;
+- teste garantindo que updates de `Event` nao mutam recipients nem criam outbox;
+- teste reforcando isolamento cross-workspace em leitura e update de recipients.
+
+Nao houve codigo funcional novo, migration, endpoint, integracao com scheduler/outbox/webhook/parser/WhatsApp real, `ReminderRule`, `ReminderJob`, clinica, CRM, IA, campanhas ou painel.
+
+Estado esperado apos a sprint:
+
+- Alembic: `0008_notification_recipient_foundation (head)`;
+- pytest: `278 passed`.
+
+Proxima etapa recomendada: `Domain 4A - ReminderRule design document`.

@@ -456,3 +456,19 @@ Estado esperado apos a sprint:
 - pytest: `272 passed`.
 
 Proxima etapa recomendada: `Domain 3D - NotificationRecipient compatibility and safety tests`.
+## Atualizacao Domain 3D - Safety tests
+
+`NotificationRecipient` agora possui uma camada explicita de testes de compatibilidade antes de qualquer evolucao para regras de notificacao.
+
+Garantias cobertas:
+
+- criar recipient nao cria `OutboundMessage`;
+- atualizar `status` ou `response_status` nao cria `OutboundMessage`;
+- criar recipient nao cria `Reminder`;
+- scheduler ignora recipients mesmo quando possuem `destination` e evento vencido;
+- webhook/parser continuam criando `PendingReminder` e `Reminder` pelo fluxo legado sem criar novo recipient;
+- confirmacao negativa cancela pendente sem criar recipient;
+- update de `Event` nao muta recipients;
+- operacoes cross-workspace continuam bloqueadas ou retornam vazio.
+
+Decisao mantida: `NotificationRecipient` e uma entidade preparatoria. O envio real baseado em recipients so deve ser desenhado depois de `ReminderRule` e `ReminderJob`, com idempotencia e consentimento definidos.

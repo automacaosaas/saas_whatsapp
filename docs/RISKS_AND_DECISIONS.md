@@ -564,3 +564,19 @@
 - `destination` continua sem validacao de formato e sem consentimento formal associado;
 - `status` e `response_status` ainda sao atualizacoes simples, sem workflow de negocio;
 - qualquer integracao futura com scheduler/outbox deve ser precedida por safety tests adicionais.
+## Atualizacao Domain 3D - NotificationRecipient compatibility and safety tests
+
+- decisao adotada: recipients continuam sem acionar envio, outbox ou provider;
+- decisao adotada: `destination` nao equivale a consentimento nem a permissao de envio;
+- decisao adotada: scheduler atual continua restrito a `Reminder` legado;
+- decisao adotada: webhook/parser continuam independentes de `NotificationRecipient`;
+- decisao adotada: updates de `Event` nao propagam mudancas automaticas para recipients;
+- decisao adotada: nenhuma migration nova foi criada nesta sprint.
+
+### Riscos adicionais
+
+- futuras regras de notificacao podem duplicar envio se ignorarem idempotencia da outbox;
+- consentimento e canal permitido ainda nao estao modelados de forma completa;
+- `NotificationRecipient` ainda nao tem workflow operacional real;
+- `ReminderRule` deve ser desenhado antes de qualquer integracao de recipients ao scheduler;
+- ambientes multi-workspace continuam exigindo validacao rigorosa em services futuros.
