@@ -1486,3 +1486,61 @@ Criterios de aceite:
 Testes necessarios:
 - testes de safety dedicados;
 - `pytest -q` completo.
+## Domain 4D - ReminderRule compatibility and safety tests
+
+Status:
+Concluido.
+
+Objetivo:
+Reforcar testes garantindo que `ReminderRule` e `ReminderRuleService` continuam seguros e paralelos ao fluxo legado.
+
+Arquivos envolvidos:
+`app/tests/test_reminder_rule_safety.py`, docs de dominio e handoff.
+
+Entregue:
+- safety tests dedicados para rule/service;
+- protecao contra criacao acidental de `Reminder`, `PendingReminder`, `OutboundMessage` ou `ReminderJob`;
+- protecao de scheduler ignorando rules;
+- protecao de webhook/parser independentes de rules;
+- protecao de isolamento por workspace;
+- protecao de flags de execucao como metadados apenas.
+
+Criterios de aceite:
+- nenhuma migration nova;
+- nenhum codigo funcional novo;
+- scheduler/outbox/webhook/parser preservados;
+- fluxo legado preservado;
+- testes completos passando.
+
+Testes necessarios:
+- `app/tests/test_reminder_rule_safety.py`;
+- `pytest -q` completo.
+
+## Domain 5A - ReminderJob design document
+
+Status:
+Proxima sprint recomendada.
+
+Objetivo:
+Desenhar a futura entidade `ReminderJob` como execucao concreta de `ReminderRule`, ainda sem criar model, migration, scheduler, outbox ou envio real.
+
+Arquivos envolvidos:
+documento de design futuro, docs de dominio e handoff.
+
+Tarefas futuras:
+- definir responsabilidade de `ReminderJob`;
+- definir relacao com `ReminderRule`, `Event`, `NotificationRecipient` e `OutboundMessage`;
+- definir idempotencia, estados, tentativas e concorrencia;
+- definir limites de integracao futura com scheduler/outbox;
+- documentar riscos de duplicidade, timezone, consentimento e workspace.
+
+Criterios de aceite:
+- apenas documentacao/design;
+- nenhuma migration;
+- nenhum envio real;
+- nenhum acoplamento com scheduler/outbox;
+- fluxo legado preservado.
+
+Testes necessarios:
+- validacoes existentes;
+- `pytest -q` completo.

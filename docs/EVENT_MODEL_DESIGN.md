@@ -454,3 +454,12 @@ Decisoes relevantes:
 - `Event` continua sem disparar envio diretamente;
 - rules ainda nao sao processadas por scheduler;
 - futura execucao deve depender de `ReminderJob` e safety tests adicionais.
+## Relacao com Domain 4D - ReminderRule safety tests
+
+Os testes de safety reforcam que `Event` continua sem ser gatilho operacional direto.
+
+Garantias relevantes:
+
+- evento com rule vencida nao e processado pelo scheduler atual;
+- atualizar `Event` nao cria nem executa `ReminderRule`;
+- execucao futura deve passar por `ReminderJob`, com idempotencia e consentimento definidos antes de qualquer scheduler novo.

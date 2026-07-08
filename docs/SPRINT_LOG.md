@@ -346,3 +346,27 @@ Estado esperado apos a sprint:
 - pytest: `346 passed`.
 
 Proxima etapa recomendada: `Domain 4D - ReminderRule compatibility and safety tests`.
+## Domain 4D - ReminderRule compatibility and safety tests
+
+Status: concluido.
+
+Objetivo: adicionar safety tests dedicados para garantir que `ReminderRule` continua sem execucao operacional.
+
+Entregue:
+
+- `app/tests/test_reminder_rule_safety.py`;
+- cobertura de create/update de rules sem criar artifacts de runtime;
+- cobertura de scheduler processando apenas `Reminder` legado e ignorando rules;
+- cobertura de webhook positivo e negativo sem criar/mutar rules indevidamente;
+- cobertura de isolamento por workspace;
+- cobertura de services de `Event` e `NotificationRecipient` sem executar rules;
+- cobertura de campos futuros como `channel`, `template_key`, `requires_response` e `max_attempts` como metadados.
+
+Nao houve migration nova. Nao houve alteracao funcional em webhook, parser, scheduler, outbox, WhatsApp real ou fluxo de produto. Nao houve criacao de `ReminderJob`.
+
+Estado esperado apos a sprint:
+
+- Alembic: `0009_reminder_rule_foundation (head)`;
+- pytest: `353 passed`.
+
+Proxima etapa recomendada: `Domain 5A - ReminderJob design document`.

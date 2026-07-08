@@ -510,3 +510,13 @@ Decisoes relevantes:
 - `NotificationRecipientService` nao cria rules automaticamente;
 - `channel="whatsapp"` e `destination` continuam sem autorizar envio;
 - `template_key` continua sem equivaler a template aprovado.
+## Relacao com Domain 4D - ReminderRule safety tests
+
+Os testes de safety reforcam que `NotificationRecipient` continua sem ser gatilho de envio.
+
+Garantias relevantes:
+
+- recipient associado a rule nao cria outbox ou provider call;
+- atualizar `response_status` nao executa rules;
+- `destination`, `channel`, `requires_response` e `template_key` continuam sem equivaler a consentimento ou autorizacao de envio;
+- execucao futura deve passar por `ReminderJob` e validacoes explicitas.

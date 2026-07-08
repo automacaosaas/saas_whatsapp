@@ -630,3 +630,19 @@
 - `template_key` nao e aprovacao de template e nao substitui consentimento;
 - qualquer integracao futura com scheduler/outbox deve ser precedida por safety tests adicionais;
 - Domain 4D deve reforcar compatibilidade antes do design de `ReminderJob`.
+## Atualizacao Domain 4D - ReminderRule compatibility and safety tests
+
+- decisao adotada: `ReminderRule` continua sendo definicao de regra, nao execucao;
+- decisao adotada: `ReminderRuleService` nao cria outbox, provider call, `ReminderJob`, `Reminder` ou `PendingReminder`;
+- decisao adotada: scheduler legado continua ignorando rules mesmo quando evento/offset indicariam vencimento;
+- decisao adotada: webhook e parser continuam independentes de rules;
+- decisao adotada: `channel`, `template_key`, `requires_response` e `max_attempts` nao autorizam envio nem substituem consentimento;
+- decisao adotada: nenhuma migration nova foi criada nesta sprint.
+
+### Riscos adicionais
+
+- `ReminderJob` futuro pode duplicar envio se nao nascer com idempotencia clara;
+- scheduler futuro precisa de lock/concorrencia antes de multi-instancia;
+- `template_key` ainda precisa ser validado contra templates aprovados antes de trafego real;
+- regras por role ou condicao complexa exigem design proprio para evitar contato errado;
+- consentimento, opt-out e janela do WhatsApp continuam pre-condicoes antes de execucao real.

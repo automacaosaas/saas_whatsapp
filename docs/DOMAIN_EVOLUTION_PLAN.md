@@ -526,3 +526,20 @@ Decisoes consolidadas:
 - service nao cria `ReminderJob`, outbox, reminder ou envio.
 
 Proxima etapa recomendada: `Domain 4D - ReminderRule compatibility and safety tests`.
+## Domain 4D - ReminderRule compatibility and safety tests
+
+Status: concluido.
+
+Esta sprint consolidou a seguranca de `ReminderRule` antes de qualquer desenho de execucao.
+
+Decisoes consolidadas:
+
+- `ReminderRule` e `ReminderRuleService` continuam entidades paralelas ao fluxo legado;
+- criar ou atualizar rule nao cria reminder, pending, outbox ou job;
+- scheduler atual continua restrito a `Reminder` legado;
+- webhook/parser continuam independentes de rules;
+- `channel="whatsapp"`, `template_key`, `requires_response` e `max_attempts` nao autorizam envio;
+- `ReminderJob` ainda nao existe e deve ser desenhado antes de qualquer execucao;
+- integracoes futuras devem preservar workspace, consentimento, opt-out, templates e idempotencia.
+
+Proxima etapa recomendada: `Domain 5A - ReminderJob design document`.

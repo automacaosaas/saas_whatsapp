@@ -541,3 +541,15 @@ Estado atual de `ReminderRuleService`:
 Nao houve migration nova. O service nao cria outbox, nao cria `ReminderJob`, nao chama WhatsApp/Meta, nao altera webhook/parser e nao muda o fluxo legado de `Reminder`.
 
 Proxima etapa recomendada: `Domain 4D - ReminderRule compatibility and safety tests`.
+## Atualizacao Domain 4D - ReminderRule safety tests
+
+Estado atual de compatibilidade de `ReminderRule`:
+
+- testes dedicados criados em `app/tests/test_reminder_rule_safety.py`;
+- `ReminderRule` e `ReminderRuleService` continuam paralelos ao fluxo legado;
+- create/update de rule nao cria `Reminder`, `PendingReminder`, `OutboundMessage` ou `ReminderJob`;
+- scheduler atual continua processando apenas `Reminder` legado;
+- webhook/parser continuam independentes de rules;
+- flags como `channel`, `template_key`, `requires_response` e `max_attempts` sao metadados de design, nao autorizacao de envio.
+
+Nao houve migration nova nem alteracao funcional. A proxima etapa recomendada e apenas design de `ReminderJob`.

@@ -474,3 +474,19 @@ Entregue:
 Decisao mantida: `ReminderRuleService` opera definicoes de regra. Ele nao executa envio, nao agenda jobs, nao valida template real, nao substitui consentimento/opt-out e nao autoriza WhatsApp real.
 
 Proxima etapa recomendada: `Domain 4D - ReminderRule compatibility and safety tests`.
+## Atualizacao Domain 4D - Safety tests
+
+A fundacao de `ReminderRule` agora possui safety tests dedicados antes de qualquer desenho de `ReminderJob`.
+
+Garantias reforcadas:
+
+- criar ou atualizar rule nao cria `Reminder`, `PendingReminder`, `OutboundMessage` ou `ReminderJob`;
+- scheduler atual ignora rules e continua processando somente `Reminder` legado;
+- webhook/parser continuam independentes de rules em confirmacao positiva e negativa;
+- `EventService` e `NotificationRecipientService` nao executam nem criam rules automaticamente;
+- isolamento por workspace continua obrigatorio nas operacoes do service;
+- `channel`, `template_key`, `requires_response` e `max_attempts` permanecem metadados de design.
+
+Decisao mantida: `ReminderRule` nao e job, nao e envio, nao e outbox e nao e autorizacao de trafego real. A execucao futura deve ser desenhada em `ReminderJob`.
+
+Proxima etapa recomendada: `Domain 5A - ReminderJob design document`.
