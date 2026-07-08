@@ -510,3 +510,19 @@ Decisoes consolidadas:
 - consentimento, opt-out e templates seguem como pre-condicoes futuras para execucao real.
 
 Proxima etapa recomendada: `Domain 4C - ReminderRuleService foundation`.
+## Domain 4C - ReminderRuleService foundation
+
+Status: concluido.
+
+Esta sprint criou `ReminderRuleService` como camada interna minima para operar rules. O service valida workspace, event e recipient antes de criar/listar/atualizar regras.
+
+Decisoes consolidadas:
+
+- operacoes operacionais de rule devem receber `workspace_id`;
+- criar rule valida que o `Event` pertence ao workspace informado;
+- recipient opcional deve pertencer ao mesmo workspace e event;
+- `channel="whatsapp"` continua sendo apenas dado de regra, nao envio;
+- `template_key` continua sendo apenas chave futura, nao template aprovado;
+- service nao cria `ReminderJob`, outbox, reminder ou envio.
+
+Proxima etapa recomendada: `Domain 4D - ReminderRule compatibility and safety tests`.

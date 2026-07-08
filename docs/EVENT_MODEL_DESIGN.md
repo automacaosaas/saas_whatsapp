@@ -443,3 +443,14 @@ Decisoes relevantes:
 - futura execucao deve depender de service e `ReminderJob`, nao do model `Event`.
 
 O fluxo legado de `Reminder` permanece inalterado.
+## Relacao com Domain 4C - ReminderRuleService foundation
+
+`ReminderRuleService` valida que o `Event` pertence ao workspace informado antes de criar ou listar rules.
+
+Decisoes relevantes:
+
+- `EventService` nao cria rules automaticamente;
+- `ReminderRuleService` usa `event_id` como referencia, mas nao altera `Event`;
+- `Event` continua sem disparar envio diretamente;
+- rules ainda nao sao processadas por scheduler;
+- futura execucao deve depender de `ReminderJob` e safety tests adicionais.

@@ -527,3 +527,17 @@ Estado atual de `ReminderRule`:
 `ReminderRule` ainda nao e processada por scheduler, nao cria outbox, nao cria `ReminderJob`, nao chama WhatsApp/Meta e nao altera webhook/parser. O fluxo real continua sendo `Reminder` legado.
 
 Proxima etapa recomendada: `Domain 4C - ReminderRuleService foundation`.
+## Atualizacao Domain 4C - ReminderRuleService foundation
+
+Estado atual de `ReminderRuleService`:
+
+- service criado em `app/services/reminder_rule_service.py`;
+- testes criados em `app/tests/test_reminder_rule_service.py`;
+- valida `Event` dentro do workspace;
+- valida `NotificationRecipient` dentro do mesmo workspace e event quando informado;
+- lista rules por workspace, evento e status ativo;
+- atualiza status e campos seguros sem workflow complexo.
+
+Nao houve migration nova. O service nao cria outbox, nao cria `ReminderJob`, nao chama WhatsApp/Meta, nao altera webhook/parser e nao muda o fluxo legado de `Reminder`.
+
+Proxima etapa recomendada: `Domain 4D - ReminderRule compatibility and safety tests`.

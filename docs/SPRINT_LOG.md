@@ -322,3 +322,27 @@ Estado esperado apos a sprint:
 - pytest: `321 passed`.
 
 Proxima etapa recomendada: `Domain 4C - ReminderRuleService foundation`.
+## Domain 4C - ReminderRuleService foundation
+
+Status: concluido.
+
+Objetivo: criar service minimo para criar, buscar, listar e atualizar `ReminderRule` com isolamento por workspace.
+
+Entregue:
+
+- `app/services/reminder_rule_service.py`;
+- `app/tests/test_reminder_rule_service.py`;
+- validacao de event dentro do workspace;
+- validacao de recipient dentro do mesmo workspace e event quando informado;
+- listagens por workspace, evento e rules ativas;
+- updates simples de status e campos seguros;
+- testes de independencia do fluxo legado, scheduler, outbox, webhook/parser e WhatsApp real.
+
+Nao houve migration nova. Nao houve alteracao funcional em webhook, parser, scheduler, outbox, WhatsApp real ou fluxo de produto. Nao houve criacao de `ReminderJob`.
+
+Estado esperado apos a sprint:
+
+- Alembic: `0009_reminder_rule_foundation (head)`;
+- pytest: `346 passed`.
+
+Proxima etapa recomendada: `Domain 4D - ReminderRule compatibility and safety tests`.

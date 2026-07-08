@@ -1429,3 +1429,60 @@ Testes necessarios:
 - testes unitarios do service;
 - testes de compatibilidade legado;
 - `pytest -q` completo.
+## Domain 4C - ReminderRuleService foundation
+
+Status:
+Concluido.
+
+Objetivo:
+Criar service minimo para criar/listar rules com validacoes de workspace, ainda sem scheduler/outbox.
+
+Arquivos envolvidos:
+`app/services/reminder_rule_service.py`, `app/tests/test_reminder_rule_service.py`, docs de dominio e handoff.
+
+Entregue:
+- `ReminderRuleService`;
+- validacao de que `Event` pertence ao workspace informado;
+- validacao de que `NotificationRecipient`, quando informado, pertence ao mesmo workspace e event;
+- busca segura por workspace;
+- listagem de rules por workspace e evento;
+- listagem de rules ativas por evento;
+- atualizacao simples de status e campos seguros;
+- protecao de que `channel="whatsapp"`, `template_key` e `requires_response` nao disparam envio ou fluxo conversacional.
+
+Criterios de aceite:
+- service testavel e pequeno;
+- nenhuma migration nova;
+- webhook/parser/scheduler/outbox preservados;
+- fluxo legado preservado.
+
+Testes necessarios:
+- `app/tests/test_reminder_rule_service.py`;
+- `pytest -q` completo.
+
+## Domain 4D - ReminderRule compatibility and safety tests
+
+Objetivo:
+Reforcar testes garantindo que `ReminderRule` e `ReminderRuleService` continuam paralelos ao fluxo legado antes de qualquer desenho de `ReminderJob`.
+
+Arquivos envolvidos:
+testes de compatibilidade/safety e docs de dominio.
+
+Tarefas futuras:
+- proteger que rules nao criam outbox;
+- proteger que rules nao sao processadas pelo scheduler;
+- proteger que `channel="whatsapp"` nao chama Meta;
+- proteger que `template_key` nao e aprovacao de template;
+- proteger que rules nao criam `ReminderJob`;
+- proteger que webhook/parser nao dependem de rules;
+- preparar terreno para futuro `ReminderJob` design.
+
+Criterios de aceite:
+- nenhuma migration se nao for necessaria;
+- nenhuma integracao com envio real;
+- fluxo legado preservado;
+- testes completos passando.
+
+Testes necessarios:
+- testes de safety dedicados;
+- `pytest -q` completo.

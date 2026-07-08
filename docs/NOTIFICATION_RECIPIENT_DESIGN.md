@@ -499,3 +499,14 @@ Decisoes relevantes:
 - resolucao dinamica por role nao foi implementada.
 
 A proxima camada segura deve ser `ReminderRuleService`, ainda sem scheduler/outbox.
+## Relacao com Domain 4C - ReminderRuleService foundation
+
+`ReminderRuleService` valida `NotificationRecipient` quando `notification_recipient_id` e informado.
+
+Decisoes relevantes:
+
+- recipient deve pertencer ao mesmo workspace da rule;
+- recipient deve pertencer ao mesmo event da rule;
+- `NotificationRecipientService` nao cria rules automaticamente;
+- `channel="whatsapp"` e `destination` continuam sem autorizar envio;
+- `template_key` continua sem equivaler a template aprovado.

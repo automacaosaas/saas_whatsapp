@@ -614,3 +614,19 @@
 - futuros jobs/regras precisam preservar idempotencia da outbox;
 - conectar rules ao scheduler cedo demais pode duplicar envio;
 - Domain 4C deve criar service minimo antes de qualquer integracao operacional.
+## Atualizacao Domain 4C - ReminderRuleService foundation
+
+- decisao adotada: `ReminderRuleService` centraliza operacoes internas de rules;
+- decisao adotada: criacao valida que `Event` pertence ao workspace informado;
+- decisao adotada: `NotificationRecipient`, quando informado, deve pertencer ao mesmo workspace e event;
+- decisao adotada: operacoes operacionais usam `workspace_id` para evitar acesso cruzado;
+- decisao adotada: service nao cria outbox, nao chama provider, nao cria `ReminderJob` e nao interpreta respostas;
+- decisao adotada: nenhuma migration nova foi criada nesta sprint.
+
+### Riscos adicionais
+
+- ainda nao ha RBAC/autorizacao real para definir quem pode operar rules dentro de um workspace;
+- `condition` continua texto simples e nao deve virar DSL sem design proprio;
+- `template_key` nao e aprovacao de template e nao substitui consentimento;
+- qualquer integracao futura com scheduler/outbox deve ser precedida por safety tests adicionais;
+- Domain 4D deve reforcar compatibilidade antes do design de `ReminderJob`.

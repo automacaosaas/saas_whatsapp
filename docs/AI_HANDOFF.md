@@ -492,3 +492,32 @@ Estado esperado apos a sprint:
 - pytest: `321 passed`.
 
 Proxima etapa recomendada: `Domain 4C - ReminderRuleService foundation`.
+## Domain 4C - ReminderRuleService foundation
+
+Status: concluido.
+
+Objetivo: criar `ReminderRuleService` como camada interna minima para operar rules sem conectar envio, scheduler, outbox, webhook ou parser.
+
+Entregue:
+
+- `app/services/reminder_rule_service.py`;
+- `app/tests/test_reminder_rule_service.py`;
+- criacao de rules com validacao de `workspace_id`, `event_id` e `notification_recipient_id` opcional;
+- validacao de que o `Event` pertence ao workspace informado;
+- validacao de que o `NotificationRecipient`, quando informado, pertence ao mesmo workspace e ao mesmo event;
+- busca segura por workspace;
+- listagem por evento e por workspace;
+- listagem de rules ativas por evento;
+- atualizacao simples de `status` e campos seguros da rule;
+- testes garantindo que `channel="whatsapp"` e `template_key` nao criam outbox nem autorizam envio.
+
+Nao houve migration nova. A sprint usa a tabela `reminder_rules` criada em `0009_reminder_rule_foundation`.
+
+Nao houve chamada ao WhatsApp/Meta, integracao com scheduler/outbox, alteracao de webhook/parser, alteracao em `Reminder`, nem criacao de `ReminderJob`, clinica, CRM, IA ou campanhas.
+
+Estado esperado apos a sprint:
+
+- Alembic: `0009_reminder_rule_foundation (head)`;
+- pytest: `346 passed`.
+
+Proxima etapa recomendada: `Domain 4D - ReminderRule compatibility and safety tests`.

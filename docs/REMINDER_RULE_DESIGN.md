@@ -459,3 +459,18 @@ Entregue:
 Decisao mantida: `ReminderRule` continua sendo definicao de regra. Ela nao cria `ReminderJob`, nao cria outbox, nao chama provider, nao altera scheduler e nao substitui consentimento/opt-out/template aprovado.
 
 Proxima etapa recomendada: `Domain 4C - ReminderRuleService foundation`.
+## Atualizacao Domain 4C - ReminderRuleService foundation
+
+`ReminderRuleService` agora existe como camada interna minima para operar rules.
+
+Entregue:
+
+- criacao de rules com validacao de workspace, event e recipient opcional;
+- busca segura por workspace;
+- listagem por workspace, evento e rules ativas;
+- atualizacao simples de status e campos seguros;
+- testes garantindo que o service nao cria outbox, nao chama provider, nao cria `ReminderJob` e nao altera webhook/parser.
+
+Decisao mantida: `ReminderRuleService` opera definicoes de regra. Ele nao executa envio, nao agenda jobs, nao valida template real, nao substitui consentimento/opt-out e nao autoriza WhatsApp real.
+
+Proxima etapa recomendada: `Domain 4D - ReminderRule compatibility and safety tests`.
