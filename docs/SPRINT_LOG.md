@@ -370,3 +370,26 @@ Estado esperado apos a sprint:
 - pytest: `353 passed`.
 
 Proxima etapa recomendada: `Domain 5A - ReminderJob design document`.
+## Domain 5A - ReminderJob design document
+
+Status: concluido.
+
+Objetivo: criar o design tecnico do futuro `ReminderJob`, sem implementacao funcional.
+
+Entregue:
+
+- `docs/REMINDER_JOB_DESIGN.md`;
+- definicao de job como execucao concreta de `ReminderRule`;
+- relacao futura com `Event`, `NotificationRecipient`, `ReminderRule`, `OutboundMessage`, scheduler e provider;
+- proposta de campos, status, idempotencia, lock, concorrencia, retry/backoff, cancelamento e expiracao;
+- guardrails de consentimento, opt-out, templates aprovados, Meta/WhatsApp, LGPD e flags de producao;
+- decisao de manter `Reminder` legado e WhatsApp real preservados.
+
+Nao houve migration nova. Nao houve alteracao funcional em webhook, parser, scheduler, outbox, WhatsApp real ou fluxo de produto. Nao houve criacao de `ReminderJob`.
+
+Estado esperado apos a sprint:
+
+- Alembic: `0009_reminder_rule_foundation (head)`;
+- pytest: `353 passed`.
+
+Proxima etapa recomendada: `Domain 5B - ReminderJob model foundation`.

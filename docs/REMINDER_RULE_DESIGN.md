@@ -490,3 +490,16 @@ Garantias reforcadas:
 Decisao mantida: `ReminderRule` nao e job, nao e envio, nao e outbox e nao e autorizacao de trafego real. A execucao futura deve ser desenhada em `ReminderJob`.
 
 Proxima etapa recomendada: `Domain 5A - ReminderJob design document`.
+## Relacao com Domain 5A - ReminderJob design
+
+`ReminderJob` foi desenhado como a execucao concreta futura derivada de `ReminderRule`.
+
+Decisoes relevantes para rules:
+
+- scheduler futuro deve processar jobs, nao rules diretamente;
+- rule ativa pode gerar jobs, mas rule pausada/cancelada nao deve gerar novos jobs;
+- alteracao de rule exige idempotencia para nao duplicar jobs;
+- `template_key`, `channel`, `requires_response` e `max_attempts` seguem como metadados ate virarem job validado;
+- job futuro deve carregar `idempotency_key`, status, horario concreto e guardrails antes de outbox.
+
+`ReminderRule` continua sem executar envio e sem criar outbox nesta fase.

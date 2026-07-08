@@ -553,3 +553,17 @@ Estado atual de compatibilidade de `ReminderRule`:
 - flags como `channel`, `template_key`, `requires_response` e `max_attempts` sao metadados de design, nao autorizacao de envio.
 
 Nao houve migration nova nem alteracao funcional. A proxima etapa recomendada e apenas design de `ReminderJob`.
+## Atualizacao Domain 5A - ReminderJob design
+
+Foi criado `docs/REMINDER_JOB_DESIGN.md` para registrar o desenho tecnico da futura entidade `ReminderJob`.
+
+Estado atual:
+
+- `ReminderJob` ainda nao existe como model, tabela, migration ou service;
+- nao ha integracao com scheduler, outbox, webhook, parser ou WhatsApp real;
+- o fluxo real continua sendo `Reminder` legado;
+- `ReminderJob` foi definido apenas como execucao concreta futura derivada de `ReminderRule`;
+- a futura criacao de outbox deve ser idempotente por job;
+- consentimento, opt-out, template aprovado, lock e concorrencia sao pre-condicoes antes de qualquer envio real.
+
+Proxima etapa recomendada: `Domain 5B - ReminderJob model foundation`.

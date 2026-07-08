@@ -1544,3 +1544,68 @@ Criterios de aceite:
 Testes necessarios:
 - validacoes existentes;
 - `pytest -q` completo.
+## Domain 5A - ReminderJob design document
+
+Status:
+Concluido.
+
+Objetivo:
+Desenhar a futura entidade `ReminderJob` como execucao concreta de `ReminderRule`, ainda sem criar model, migration, scheduler, outbox ou envio real.
+
+Arquivos envolvidos:
+`docs/REMINDER_JOB_DESIGN.md`, docs de dominio, backlog, riscos e handoff.
+
+Entregue:
+- papel futuro de `ReminderJob`;
+- separacao entre rule, job, outbox e provider;
+- campos minimos futuros e obrigatoriedade inicial;
+- status futuros de job;
+- desenho de idempotencia por `workspace_id`, `event_id`, `reminder_rule_id`, `notification_recipient_id` e `scheduled_for`;
+- desenho de lock/concorrencia;
+- desenho de retry/backoff;
+- guardrails de consentimento, opt-out, templates, Meta/WhatsApp e flags de producao;
+- preservacao do `Reminder` legado.
+
+Criterios de aceite:
+- apenas documentacao/design;
+- nenhuma migration;
+- nenhum codigo funcional novo;
+- nenhum envio real;
+- nenhum acoplamento com scheduler/outbox;
+- fluxo legado preservado;
+- testes completos passando.
+
+Testes necessarios:
+- `pytest -q` completo.
+
+## Domain 5B - ReminderJob model foundation
+
+Status:
+Proxima sprint recomendada.
+
+Objetivo:
+Criar a fundacao tecnica minima de `ReminderJob`, ainda sem conectar ao scheduler, outbox, webhook, parser ou WhatsApp real.
+
+Arquivos envolvidos:
+model futuro, migration futura, testes de model/migration e docs de dominio.
+
+Tarefas futuras:
+- criar model SQLAlchemy `ReminderJob`;
+- criar migration da tabela `reminder_jobs`;
+- validar FKs para workspace, event, recipient e rule;
+- validar status;
+- validar `idempotency_key` unico;
+- testar que job nao cria outbox, nao chama provider e nao altera scheduler;
+- manter `Reminder` legado intacto.
+
+Criterios de aceite:
+- migration pequena e reversivel;
+- nenhuma conexao com envio real;
+- nenhuma alteracao em `Reminder` legado;
+- scheduler/outbox/webhook/parser preservados;
+- testes de regressao passando.
+
+Testes necessarios:
+- testes de model/migration;
+- testes de compatibilidade legado;
+- `pytest -q` completo.

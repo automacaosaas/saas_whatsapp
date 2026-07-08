@@ -543,3 +543,21 @@ Decisoes consolidadas:
 - integracoes futuras devem preservar workspace, consentimento, opt-out, templates e idempotencia.
 
 Proxima etapa recomendada: `Domain 5A - ReminderJob design document`.
+## Domain 5A - ReminderJob design document
+
+Status: concluido.
+
+Esta sprint definiu `ReminderJob` como a entidade futura que representa uma execucao concreta de aviso derivada de `ReminderRule`.
+
+Decisoes consolidadas:
+
+- `ReminderJob` respondera qual aviso concreto foi agendado;
+- `ReminderJob` nao chama provider e nao envia diretamente;
+- scheduler futuro deve processar jobs, nao rules;
+- outbox futura deve ser criada ou reutilizada de forma idempotente por job;
+- `idempotency_key` deve considerar workspace, event, rule, recipient e horario;
+- lock e concorrencia sao obrigatorios antes de multi-instancia;
+- consentimento, opt-out e template aprovado sao pre-condicoes de envio real;
+- `Reminder` legado continua sendo o fluxo real atual.
+
+Proxima etapa recomendada: `Domain 5B - ReminderJob model foundation`.

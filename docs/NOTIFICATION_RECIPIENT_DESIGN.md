@@ -520,3 +520,16 @@ Garantias relevantes:
 - atualizar `response_status` nao executa rules;
 - `destination`, `channel`, `requires_response` e `template_key` continuam sem equivaler a consentimento ou autorizacao de envio;
 - execucao futura deve passar por `ReminderJob` e validacoes explicitas.
+## Relacao com Domain 5A - ReminderJob design
+
+`ReminderJob` foi desenhado como a execucao concreta futura para um recipient resolvido.
+
+Decisoes relevantes para recipients:
+
+- todo job futuro deve referenciar `notification_recipient_id`;
+- recipient deve pertencer ao mesmo workspace e event do job;
+- `destination` e `channel` continuam sem equivaler a consentimento ou autorizacao de envio;
+- recipient pausado/cancelado nao deve gerar envio;
+- opt-out, consentimento e preferencia de canal devem ser verificados antes de outbox real.
+
+O model atual de `NotificationRecipient` permanece inalterado.

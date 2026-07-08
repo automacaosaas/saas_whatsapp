@@ -646,3 +646,22 @@
 - `template_key` ainda precisa ser validado contra templates aprovados antes de trafego real;
 - regras por role ou condicao complexa exigem design proprio para evitar contato errado;
 - consentimento, opt-out e janela do WhatsApp continuam pre-condicoes antes de execucao real.
+## Atualizacao Domain 5A - ReminderJob design document
+
+- decisao adotada: `ReminderJob` sera execucao concreta, nao provider, nao rule e nao outbox;
+- decisao adotada: job nao chamara Meta/WhatsApp diretamente;
+- decisao adotada: scheduler futuro deve processar jobs, nao rules;
+- decisao adotada: criacao de outbox futura deve ser idempotente por job;
+- decisao adotada: `idempotency_key` deve incluir workspace, event, rule, recipient e `scheduled_for`;
+- decisao adotada: lock e concorrencia sao obrigatorios antes de scheduler multi-instancia;
+- decisao adotada: consentimento, opt-out e template aprovado devem ser verificados antes de envio real;
+- decisao adotada: nenhuma migration ou codigo funcional foi criado nesta sprint.
+
+### Riscos adicionais
+
+- model futuro de `ReminderJob` pode crescer demais se misturar consentimento, template guard e provider;
+- sem unique constraint em `idempotency_key`, jobs duplicados podem gerar envio duplicado;
+- sem lock atomico, dois workers podem processar o mesmo job;
+- sem guardrails de opt-out/template, job pode gerar envio indevido;
+- conectar jobs ao scheduler antes de safety tests pode quebrar o fluxo legado;
+- mensagens de clinica precisam minimizar dados sensiveis antes de trafego real.

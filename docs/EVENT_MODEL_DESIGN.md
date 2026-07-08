@@ -463,3 +463,16 @@ Garantias relevantes:
 - evento com rule vencida nao e processado pelo scheduler atual;
 - atualizar `Event` nao cria nem executa `ReminderRule`;
 - execucao futura deve passar por `ReminderJob`, com idempotencia e consentimento definidos antes de qualquer scheduler novo.
+## Relacao com Domain 5A - ReminderJob design
+
+`ReminderJob` foi desenhado como a execucao concreta futura ligada a um `Event`.
+
+Decisoes relevantes para `Event`:
+
+- todo job futuro deve referenciar `event_id` e `workspace_id`;
+- `Event.starts_at` e a referencia temporal principal para calcular `scheduled_for`;
+- `Event` nao deve criar job automaticamente nesta fase;
+- evento cancelado, expirado ou inconsistente deve impedir ou cancelar jobs futuros;
+- execucao futura deve passar por job idempotente, nao pelo model `Event` diretamente.
+
+O model atual de `Event` permanece inalterado.
