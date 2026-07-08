@@ -513,3 +513,17 @@ Estado atual:
 - a futura execucao deve passar por `ReminderJob` e por orquestracao idempotente.
 
 Proxima etapa recomendada: `Domain 4B - ReminderRule model foundation`.
+## Atualizacao Domain 4B - ReminderRule foundation
+
+Estado atual de `ReminderRule`:
+
+- model criado em `app/models/reminder_rule.py`;
+- migration criada em `alembic/versions/0009_reminder_rule_foundation.py`;
+- tabela `reminder_rules` criada como fundacao paralela;
+- FKs para `workspaces`, `events` e `notification_recipients` opcional;
+- checks para `type`, `status` e `channel`;
+- testes em `app/tests/test_reminder_rule_model_foundation.py`.
+
+`ReminderRule` ainda nao e processada por scheduler, nao cria outbox, nao cria `ReminderJob`, nao chama WhatsApp/Meta e nao altera webhook/parser. O fluxo real continua sendo `Reminder` legado.
+
+Proxima etapa recomendada: `Domain 4C - ReminderRuleService foundation`.

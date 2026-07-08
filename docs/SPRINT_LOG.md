@@ -298,3 +298,27 @@ Estado esperado apos a sprint:
 - pytest: `278 passed`.
 
 Proxima etapa recomendada: `Domain 4B - ReminderRule model foundation`.
+## Domain 4B - ReminderRule model foundation
+
+Status: concluido.
+
+Objetivo: criar model/tabela minimos de `ReminderRule` sem conectar a execucao, scheduler, outbox ou WhatsApp real.
+
+Entregue:
+
+- `app/models/reminder_rule.py`;
+- `alembic/versions/0009_reminder_rule_foundation.py`;
+- `app/tests/test_reminder_rule_model_foundation.py`;
+- FKs para `Workspace`, `Event` e `NotificationRecipient` opcional;
+- checks para `type`, `status` e `channel`;
+- testes garantindo que rule nao cria `Reminder`, `PendingReminder`, `OutboundMessage` ou envio;
+- testes garantindo que scheduler e webhook/parser continuam ignorando `ReminderRule`.
+
+Nao houve alteracao funcional em webhook, parser, scheduler, outbox, WhatsApp real ou fluxo de produto. Nao houve criacao de `ReminderJob`.
+
+Estado esperado apos a sprint:
+
+- Alembic: `0009_reminder_rule_foundation (head)`;
+- pytest: `321 passed`.
+
+Proxima etapa recomendada: `Domain 4C - ReminderRuleService foundation`.

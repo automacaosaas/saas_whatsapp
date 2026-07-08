@@ -598,3 +598,19 @@
 - timezone incorreto pode gerar aviso no horario errado;
 - conectar rule ao scheduler antes de jobs e safety tests pode quebrar o fluxo legado;
 - consentimento e opt-out precisam ser validados antes de qualquer execucao real.
+## Atualizacao Domain 4B - ReminderRule model foundation
+
+- decisao adotada: `ReminderRule` nasce como tabela paralela ao fluxo legado;
+- decisao adotada: `workspace_id` e `event_id` sao obrigatorios;
+- decisao adotada: `notification_recipient_id` permanece opcional nesta fundacao;
+- decisao adotada: `type`, `status` e `channel` usam strings com check constraints simples;
+- decisao adotada: rule nao chama provider, nao cria outbox, nao cria `ReminderJob` e nao altera scheduler;
+- decisao adotada: `Reminder` legado nao exige nem cria `ReminderRule`.
+
+### Riscos adicionais
+
+- validacao cross-table completa entre `Event`, `NotificationRecipient` e `Workspace` ainda deve ficar em service futuro;
+- `condition` continua texto simples opcional, sem DSL ou validacao de negocio;
+- futuros jobs/regras precisam preservar idempotencia da outbox;
+- conectar rules ao scheduler cedo demais pode duplicar envio;
+- Domain 4C deve criar service minimo antes de qualquer integracao operacional.

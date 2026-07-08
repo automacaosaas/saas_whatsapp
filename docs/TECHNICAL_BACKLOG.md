@@ -1373,3 +1373,59 @@ Testes necessarios:
 - testes de model/migration;
 - testes de compatibilidade legado;
 - `pytest -q` completo.
+## Domain 4B - ReminderRule model foundation
+
+Status:
+Concluido.
+
+Objetivo:
+Criar a fundacao tecnica minima de `ReminderRule`, ainda sem conectar ao scheduler, outbox, webhook, parser ou WhatsApp real.
+
+Arquivos envolvidos:
+`app/models/reminder_rule.py`, `alembic/versions/0009_reminder_rule_foundation.py`, `app/tests/test_reminder_rule_model_foundation.py`, docs de dominio e handoff.
+
+Entregue:
+- model SQLAlchemy `ReminderRule`;
+- migration da tabela `reminder_rules`;
+- checks simples para `type`, `status` e `channel`;
+- FKs para `workspace_id`, `event_id` e `notification_recipient_id` opcional;
+- testes de model/migration e compatibilidade legado;
+- protecao de que rule nao cria outbox, job, reminder ou envio.
+
+Criterios de aceite:
+- migration pequena e reversivel;
+- nenhuma conexao com envio real;
+- nenhuma alteracao em `Reminder` legado;
+- scheduler/outbox/webhook/parser preservados;
+- testes de regressao passando.
+
+Testes necessarios:
+- `app/tests/test_reminder_rule_model_foundation.py`;
+- `pytest -q` completo.
+
+## Domain 4C - ReminderRuleService foundation
+
+Objetivo:
+Criar service minimo para criar/listar rules com validacoes de workspace, ainda sem scheduler/outbox.
+
+Arquivos envolvidos:
+`app/services/reminder_rule_service.py`, testes de service e docs de dominio.
+
+Tarefas futuras:
+- criar `ReminderRuleService`;
+- validar que `Event` pertence ao workspace informado;
+- validar que `NotificationRecipient`, quando informado, pertence ao mesmo workspace e event quando aplicavel;
+- listar rules por workspace, evento e recipient;
+- manter rules fora do scheduler/outbox;
+- nao criar `ReminderJob`.
+
+Criterios de aceite:
+- service testavel e pequeno;
+- nenhuma migration nova se nao for necessaria;
+- webhook/parser/scheduler/outbox preservados;
+- fluxo legado preservado.
+
+Testes necessarios:
+- testes unitarios do service;
+- testes de compatibilidade legado;
+- `pytest -q` completo.

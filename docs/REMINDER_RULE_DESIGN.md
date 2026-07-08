@@ -442,3 +442,20 @@ Objetivo futuro:
 - nao tocar WhatsApp real.
 
 Domain 4B nao deve implementar execucao, envio, scheduler, outbox, Meta, WhatsApp real, IA, CRM, campanhas ou painel.
+
+## Atualizacao Domain 4B - Model foundation
+
+`ReminderRule` agora existe como fundacao tecnica minima.
+
+Entregue:
+
+- model SQLAlchemy `ReminderRule`;
+- tabela `reminder_rules` via migration `0009_reminder_rule_foundation`;
+- FKs para `Workspace`, `Event` e `NotificationRecipient` opcional;
+- checks para `type`, `status` e `channel`;
+- campos de offset, condition, requires_response, template_key, max_attempts e priority;
+- testes de compatibilidade garantindo que rule nao executa envio.
+
+Decisao mantida: `ReminderRule` continua sendo definicao de regra. Ela nao cria `ReminderJob`, nao cria outbox, nao chama provider, nao altera scheduler e nao substitui consentimento/opt-out/template aprovado.
+
+Proxima etapa recomendada: `Domain 4C - ReminderRuleService foundation`.

@@ -494,3 +494,19 @@ Decisoes consolidadas:
 - `Reminder` legado continua sendo o fluxo real atual.
 
 Proxima etapa recomendada: `Domain 4B - ReminderRule model foundation`.
+## Domain 4B - ReminderRule model foundation
+
+Status: concluido.
+
+Esta sprint criou `ReminderRule` como fundacao paralela. A entidade responde quando, como e sob quais condicoes um recipient devera ser avisado no futuro, mas ainda nao executa nada.
+
+Decisoes consolidadas:
+
+- `ReminderRule` referencia `workspace_id` e `event_id`;
+- `notification_recipient_id` e opcional nesta fundacao;
+- `type`, `status` e `channel` usam checks simples;
+- rule nao cria `ReminderJob`, `OutboundMessage` ou `Reminder`;
+- scheduler, webhook, parser e WhatsApp real continuam preservados;
+- consentimento, opt-out e templates seguem como pre-condicoes futuras para execucao real.
+
+Proxima etapa recomendada: `Domain 4C - ReminderRuleService foundation`.

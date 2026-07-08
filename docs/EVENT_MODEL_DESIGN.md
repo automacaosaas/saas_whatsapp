@@ -430,3 +430,16 @@ Decisoes relevantes para `Event`:
 - a execucao futura deve ocorrer via `ReminderJob`, nao pelo `Event` nem pela rule diretamente.
 
 O model atual de `Event` permanece inalterado.
+## Relacao com Domain 4B - ReminderRule foundation
+
+`Event` agora possui relacionamento ORM simples com `ReminderRule`.
+
+Decisoes relevantes:
+
+- um `Event` pode ter multiplas rules;
+- `Event` continua sem disparar envio diretamente;
+- criar ou atualizar `Event` nao cria `ReminderRule` automaticamente;
+- rules ainda nao sao processadas por scheduler;
+- futura execucao deve depender de service e `ReminderJob`, nao do model `Event`.
+
+O fluxo legado de `Reminder` permanece inalterado.

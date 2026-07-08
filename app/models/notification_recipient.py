@@ -54,3 +54,4 @@ class NotificationRecipient(Base):
     workspace = relationship("Workspace", back_populates="notification_recipients")
     event = relationship("Event", back_populates="notification_recipients")
     contact = relationship("Contact", back_populates="notification_recipients")
+    reminder_rules = relationship("ReminderRule", back_populates="notification_recipient")

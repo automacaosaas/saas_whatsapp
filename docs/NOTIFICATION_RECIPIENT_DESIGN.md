@@ -486,3 +486,16 @@ Decisoes relevantes para recipients:
 - recipients continuam sem criar outbox ou chamar provider.
 
 O model atual de `NotificationRecipient` permanece inalterado.
+## Relacao com Domain 4B - ReminderRule foundation
+
+`NotificationRecipient` agora possui relacionamento ORM simples com `ReminderRule`.
+
+Decisoes relevantes:
+
+- uma rule pode apontar para um recipient especifico;
+- `notification_recipient_id` e opcional nesta fundacao;
+- recipients continuam sem acionar envio, outbox ou provider;
+- `destination` continua nao sendo consentimento nem permissao de envio;
+- resolucao dinamica por role nao foi implementada.
+
+A proxima camada segura deve ser `ReminderRuleService`, ainda sem scheduler/outbox.
