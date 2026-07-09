@@ -594,3 +594,33 @@ Estado esperado apos a sprint:
 - pytest: `390 passed`.
 
 Proxima etapa recomendada: `Domain 5C - ReminderJobService foundation`.
+## Domain 5C - ReminderJobService foundation
+
+Status: concluido.
+
+Objetivo: criar `ReminderJobService` como camada interna minima para operar jobs sem conectar scheduler, outbox, webhook, parser ou WhatsApp real.
+
+Entregue:
+
+- `app/services/reminder_job_service.py`;
+- `app/tests/test_reminder_job_service.py`;
+- geracao deterministica de `idempotency_key` por workspace, event, rule, recipient e horario;
+- criacao de jobs com validacao de workspace, event, recipient e rule;
+- validacao de que `Event`, `NotificationRecipient` e `ReminderRule` pertencem ao mesmo workspace e event;
+- validacao de compatibilidade quando a rule aponta para um recipient especifico;
+- busca segura por workspace;
+- listagem por event, workspace, pending e due;
+- atualizacao simples de status;
+- atualizacao de lock metadata e retry metadata sem execucao real;
+- testes garantindo que `channel="whatsapp"`, `template_key` e flags de consentimento/template nao criam outbox nem autorizam envio.
+
+Nao houve migration nova. A sprint usa a tabela `reminder_jobs` criada em `0010_reminder_job_foundation`.
+
+Nao houve chamada ao WhatsApp/Meta, integracao com scheduler/outbox, alteracao de webhook/parser, alteracao em `Reminder`, criacao de `OutboundMessage`, ConsentLog, OptOutGuard, TemplateGuard, clinica, CRM, IA ou campanhas.
+
+Estado esperado apos a sprint:
+
+- Alembic: `0010_reminder_job_foundation (head)`;
+- pytest: `416 passed`.
+
+Proxima etapa recomendada: `Domain 5D - ReminderJob compatibility and safety tests`.

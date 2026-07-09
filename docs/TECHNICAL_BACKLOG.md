@@ -1670,3 +1670,65 @@ Testes necessarios:
 - testes unitarios do service;
 - testes de compatibilidade legado;
 - `pytest -q` completo.
+## Domain 5C - ReminderJobService foundation
+
+Status:
+Concluido.
+
+Objetivo:
+Criar service minimo para criar/listar jobs com validacoes de workspace, ainda sem scheduler/outbox.
+
+Arquivos envolvidos:
+`app/services/reminder_job_service.py`, `app/tests/test_reminder_job_service.py`, docs de dominio e handoff.
+
+Entregue:
+- `ReminderJobService`;
+- geracao deterministica de `idempotency_key`;
+- criacao de jobs com validacao cross-table;
+- busca segura por workspace;
+- listagem por workspace, event, pending e due;
+- atualizacao simples de status;
+- atualizacao de lock metadata;
+- atualizacao de retry metadata;
+- protecao de que service nao cria outbox, nao chama provider, nao processa job e nao altera scheduler.
+
+Criterios de aceite:
+- service testavel e pequeno;
+- nenhuma migration nova;
+- webhook/parser/scheduler/outbox preservados;
+- fluxo legado preservado;
+- testes completos passando.
+
+Testes necessarios:
+- `app/tests/test_reminder_job_service.py`;
+- `pytest -q` completo.
+
+## Domain 5D - ReminderJob compatibility and safety tests
+
+Status:
+Proxima sprint recomendada.
+
+Objetivo:
+Reforcar testes garantindo que `ReminderJob` e `ReminderJobService` continuam paralelos ao fluxo legado antes de qualquer orquestracao de scheduler/job.
+
+Arquivos envolvidos:
+testes de compatibilidade/safety e docs de dominio.
+
+Tarefas futuras:
+- proteger que jobs nao criam outbox;
+- proteger que jobs nao sao processados pelo scheduler;
+- proteger que `channel="whatsapp"` nao chama Meta;
+- proteger que `template_key` nao e template aprovado;
+- proteger que flags de consentimento nao autorizam envio;
+- proteger que lock/retry metadata nao executam processamento real;
+- preparar terreno para futuro design de scheduler/job orchestration.
+
+Criterios de aceite:
+- nenhuma migration se nao for necessaria;
+- nenhuma integracao com envio real;
+- fluxo legado preservado;
+- testes completos passando.
+
+Testes necessarios:
+- testes de safety dedicados;
+- `pytest -q` completo.

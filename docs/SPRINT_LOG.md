@@ -418,3 +418,30 @@ Estado esperado apos a sprint:
 - pytest: `390 passed`.
 
 Proxima etapa recomendada: `Domain 5C - ReminderJobService foundation`.
+## Domain 5C - ReminderJobService foundation
+
+Status: concluido.
+
+Objetivo: criar service minimo para criar, buscar, listar e atualizar `ReminderJob` com isolamento por workspace.
+
+Entregue:
+
+- `app/services/reminder_job_service.py`;
+- `app/tests/test_reminder_job_service.py`;
+- validacao de event dentro do workspace;
+- validacao de recipient dentro do mesmo workspace e event;
+- validacao de rule dentro do mesmo workspace e event;
+- validacao de rule vinculada a recipient especifico;
+- geracao deterministica de `idempotency_key`;
+- listagens por workspace, event, pending e due;
+- updates simples de status, lock metadata e retry metadata;
+- testes de independencia do fluxo legado, scheduler, outbox, webhook/parser e WhatsApp real.
+
+Nao houve migration nova. Nao houve alteracao funcional em webhook, parser, scheduler, outbox, WhatsApp real ou fluxo de produto. Nao houve criacao de `OutboundMessage`.
+
+Estado esperado apos a sprint:
+
+- Alembic: `0010_reminder_job_foundation (head)`;
+- pytest: `416 passed`.
+
+Proxima etapa recomendada: `Domain 5D - ReminderJob compatibility and safety tests`.

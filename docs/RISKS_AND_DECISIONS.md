@@ -683,3 +683,21 @@
 - scheduler futuro precisa de lock atomico antes de processar jobs;
 - outbox futura precisa continuar idempotente por job;
 - consentimento, opt-out e template aprovado ainda precisam de guards proprios antes de trafego real.
+## Atualizacao Domain 5C - ReminderJobService foundation
+
+- decisao adotada: `ReminderJobService` centraliza operacoes internas de jobs;
+- decisao adotada: criacao valida que `Event`, `NotificationRecipient` e `ReminderRule` pertencem ao mesmo workspace;
+- decisao adotada: recipient e rule devem pertencer ao mesmo event do job;
+- decisao adotada: rule vinculada a recipient especifico deve bater com o recipient do job;
+- decisao adotada: `idempotency_key` deterministica passa a ser gerada pelo service quando ausente;
+- decisao adotada: listagem de due jobs nao processa, nao bloqueia e nao cria outbox;
+- decisao adotada: lock/retry metadata continuam sem execucao real;
+- decisao adotada: nenhuma migration nova foi criada nesta sprint.
+
+### Riscos adicionais
+
+- lock real atomico ainda nao foi implementado e deve aguardar sprint propria;
+- processamento de due jobs ainda nao existe e nao deve ser conectado ao scheduler sem safety tests;
+- outbox futura deve continuar idempotente por job;
+- consentimento, opt-out e template aprovado ainda precisam de guards proprios antes de trafego real;
+- autorizacao/RBAC para operar jobs em workspace ainda nao existe.

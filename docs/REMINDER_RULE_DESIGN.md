@@ -514,3 +514,14 @@ Decisoes relevantes:
 - `ReminderRuleService` nao cria `ReminderJob` nesta fase;
 - scheduler continua ignorando rules e jobs;
 - futura geracao de jobs deve ser idempotente e validada por service proprio.
+## Relacao com Domain 5C - ReminderJobService foundation
+
+`ReminderJobService` valida `ReminderRule` antes de criar jobs.
+
+Decisoes relevantes:
+
+- rule deve pertencer ao mesmo workspace do job;
+- rule deve pertencer ao mesmo event do job;
+- rule vinculada a recipient especifico deve bater com o recipient do job;
+- `ReminderRuleService` nao cria jobs automaticamente;
+- `template_key`, `channel`, `requires_response` e `max_attempts` continuam sem autorizar envio.

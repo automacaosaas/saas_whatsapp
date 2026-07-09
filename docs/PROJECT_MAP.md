@@ -582,3 +582,18 @@ Estado atual de `ReminderJob`:
 `ReminderJob` ainda nao e processado por scheduler, nao cria outbox, nao chama WhatsApp/Meta, nao altera webhook/parser e nao altera `Reminder` legado. Campos de lock, retry/backoff, template e consentimento sao apenas foundation.
 
 Proxima etapa recomendada: `Domain 5C - ReminderJobService foundation`.
+## Atualizacao Domain 5C - ReminderJobService foundation
+
+Estado atual de `ReminderJobService`:
+
+- service criado em `app/services/reminder_job_service.py`;
+- testes criados em `app/tests/test_reminder_job_service.py`;
+- gera `idempotency_key` deterministica;
+- valida `Event`, `NotificationRecipient` e `ReminderRule` dentro do mesmo workspace e event;
+- valida rule vinculada a recipient especifico quando aplicavel;
+- lista jobs por workspace, event, pending e due;
+- atualiza status, lock metadata e retry metadata sem workflow complexo.
+
+Nao houve migration nova. O service nao cria outbox, nao cria `OutboundMessage`, nao chama WhatsApp/Meta, nao processa job, nao altera scheduler, nao altera webhook/parser e nao muda o fluxo legado de `Reminder`.
+
+Proxima etapa recomendada: `Domain 5D - ReminderJob compatibility and safety tests`.

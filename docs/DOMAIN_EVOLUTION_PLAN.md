@@ -578,3 +578,21 @@ Decisoes consolidadas:
 - scheduler, outbox, webhook, parser, WhatsApp real e `Reminder` legado continuam preservados.
 
 Proxima etapa recomendada: `Domain 5C - ReminderJobService foundation`.
+## Domain 5C - ReminderJobService foundation
+
+Status: concluido.
+
+Esta sprint criou `ReminderJobService` como camada interna minima para operar jobs com isolamento por workspace e idempotencia.
+
+Decisoes consolidadas:
+
+- operacoes operacionais de job devem receber `workspace_id`;
+- criar job valida que `Event`, `NotificationRecipient` e `ReminderRule` pertencem ao mesmo workspace;
+- recipient deve pertencer ao mesmo event do job;
+- rule deve pertencer ao mesmo event do job;
+- rule com `notification_recipient_id` preenchido deve bater com o recipient do job;
+- `idempotency_key` passa a ter geracao centralizada no service;
+- listagens de pending/due apenas listam dados, sem processamento;
+- lock/retry metadata nao executam lock real, retry real, outbox ou envio.
+
+Proxima etapa recomendada: `Domain 5D - ReminderJob compatibility and safety tests`.

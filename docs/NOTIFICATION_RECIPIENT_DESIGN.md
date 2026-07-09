@@ -544,3 +544,14 @@ Decisoes relevantes:
 - `destination` continua nao sendo consentimento nem permissao de envio;
 - flags de consentimento/template no job ainda sao metadados;
 - futura criacao de jobs deve validar recipient, workspace e event em service proprio.
+## Relacao com Domain 5C - ReminderJobService foundation
+
+`ReminderJobService` valida `NotificationRecipient` antes de criar jobs.
+
+Decisoes relevantes:
+
+- recipient deve pertencer ao mesmo workspace do job;
+- recipient deve pertencer ao mesmo event do job;
+- `NotificationRecipientService` nao cria jobs automaticamente;
+- `destination` e `channel` continuam sem autorizar envio;
+- flags de consentimento/template continuam sem executar validacao real.

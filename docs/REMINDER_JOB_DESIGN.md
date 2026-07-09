@@ -470,3 +470,21 @@ Entregue:
 Decisao mantida: `ReminderJob` continua sendo execucao concreta futura, mas nesta fase nao cria outbox, nao chama provider, nao altera scheduler, nao valida consentimento/template/opt-out e nao substitui o `Reminder` legado.
 
 Proxima etapa recomendada: `Domain 5C - ReminderJobService foundation`.
+## Atualizacao Domain 5C - ReminderJobService foundation
+
+`ReminderJobService` agora existe como camada interna minima para operar jobs.
+
+Entregue:
+
+- criacao de jobs com validacao de workspace, event, recipient e rule;
+- geracao deterministica de `idempotency_key`;
+- busca segura por workspace;
+- listagens por workspace, event, pending e due;
+- atualizacao simples de status;
+- atualizacao de `locked_at`/`locked_by` apenas como metadata;
+- atualizacao de retry metadata apenas como metadata;
+- testes garantindo que o service nao cria outbox, nao chama provider, nao processa job e nao altera webhook/parser.
+
+Decisao mantida: `ReminderJobService` opera definicoes de execucao futura. Ele nao executa envio, nao cria `OutboundMessage`, nao agenda scheduler, nao valida template real, nao substitui consentimento/opt-out e nao autoriza WhatsApp real.
+
+Proxima etapa recomendada: `Domain 5D - ReminderJob compatibility and safety tests`.

@@ -489,3 +489,14 @@ Decisoes relevantes:
 - futura criacao de jobs deve validar workspace e idempotencia em service proprio.
 
 O fluxo legado de `Reminder` permanece inalterado.
+## Relacao com Domain 5C - ReminderJobService foundation
+
+`ReminderJobService` valida que o `Event` pertence ao workspace informado antes de criar ou listar jobs.
+
+Decisoes relevantes:
+
+- `EventService` nao cria jobs automaticamente;
+- `ReminderJobService` usa `event_id` como referencia, mas nao altera `Event`;
+- `Event` continua sem disparar envio diretamente;
+- due jobs sao apenas listados, nao processados;
+- futura execucao deve depender de safety tests e orquestracao propria.
