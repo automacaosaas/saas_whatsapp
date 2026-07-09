@@ -452,3 +452,21 @@ Objetivo futuro:
 - nao tocar WhatsApp real.
 
 Domain 5B nao deve implementar scheduler, outbox, provider, endpoints, campanhas, CRM, IA, opt-out guard, consent log ou template guard.
+
+## Atualizacao Domain 5B - Model foundation
+
+`ReminderJob` agora existe como fundacao tecnica minima.
+
+Entregue:
+
+- model SQLAlchemy `ReminderJob`;
+- tabela `reminder_jobs` via migration `0010_reminder_job_foundation`;
+- FKs para `Workspace`, `Event`, `NotificationRecipient`, `ReminderRule` e `OutboundMessage` opcional;
+- `idempotency_key` obrigatoria e unica;
+- checks para `status` e `channel`;
+- campos de lock, tentativa, retry/backoff, template, consentimento, opt-out, aprovacao de template, cancelamento e falha;
+- testes de compatibilidade garantindo que job nao executa envio.
+
+Decisao mantida: `ReminderJob` continua sendo execucao concreta futura, mas nesta fase nao cria outbox, nao chama provider, nao altera scheduler, nao valida consentimento/template/opt-out e nao substitui o `Reminder` legado.
+
+Proxima etapa recomendada: `Domain 5C - ReminderJobService foundation`.

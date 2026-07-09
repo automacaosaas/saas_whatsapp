@@ -47,3 +47,4 @@ class Event(Base):
     primary_contact = relationship("Contact", back_populates="primary_events")
     notification_recipients = relationship("NotificationRecipient", back_populates="event")
     reminder_rules = relationship("ReminderRule", back_populates="event")
+    reminder_jobs = relationship("ReminderJob", back_populates="event")

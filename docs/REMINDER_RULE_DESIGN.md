@@ -503,3 +503,14 @@ Decisoes relevantes para rules:
 - job futuro deve carregar `idempotency_key`, status, horario concreto e guardrails antes de outbox.
 
 `ReminderRule` continua sem executar envio e sem criar outbox nesta fase.
+## Relacao com Domain 5B - ReminderJob foundation
+
+`ReminderRule` agora possui relacionamento ORM simples com `ReminderJob`.
+
+Decisoes relevantes:
+
+- todo job exige `reminder_rule_id`;
+- rule continua sem criar jobs automaticamente;
+- `ReminderRuleService` nao cria `ReminderJob` nesta fase;
+- scheduler continua ignorando rules e jobs;
+- futura geracao de jobs deve ser idempotente e validada por service proprio.

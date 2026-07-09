@@ -1,6 +1,4 @@
 from datetime import timedelta
-import importlib.util
-
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session, sessionmaker
@@ -15,6 +13,7 @@ from app.models.notification_recipient import NotificationRecipient
 from app.models.outbound_message import OutboundMessage
 from app.models.pending_reminder import PendingReminder
 from app.models.reminder import Reminder
+from app.models.reminder_job import ReminderJob
 from app.models.reminder_rule import ReminderRule
 from app.models.user import User
 from app.models.workspace import Workspace
@@ -124,9 +123,8 @@ def _count(db: Session, model) -> int:
     return db.execute(select(func.count()).select_from(model)).scalar_one()
 
 
-def _assert_no_reminder_job_foundation():
-    assert "reminder_jobs" not in Base.metadata.tables
-    assert importlib.util.find_spec("app.models.reminder_job") is None
+def _assert_no_reminder_job_runtime_rows(db: Session):
+    assert _count(db, ReminderJob) == 0
 
 
 def test_rule_create_and_update_do_not_create_runtime_artifacts():
@@ -166,7 +164,7 @@ def test_rule_create_and_update_do_not_create_runtime_artifacts():
             assert _count(db, Reminder) == 0
             assert _count(db, PendingReminder) == 0
             assert _count(db, OutboundMessage) == 0
-            _assert_no_reminder_job_foundation()
+            _assert_no_reminder_job_runtime_rows(db)
     finally:
         Base.metadata.drop_all(bind=engine)
         engine.dispose()
@@ -206,7 +204,7 @@ def test_scheduler_processes_due_reminder_but_ignores_due_rule(monkeypatch):
             assert _count(db, ReminderRule) == 1
             assert _count(db, Reminder) == 1
             assert _count(db, OutboundMessage) == 1
-            _assert_no_reminder_job_foundation()
+            _assert_no_reminder_job_runtime_rows(db)
     finally:
         Base.metadata.drop_all(bind=engine)
         engine.dispose()
@@ -388,7 +386,7 @@ def test_rule_execution_flags_are_persisted_only_as_design_metadata():
             assert recipient.response_status == "awaiting_response"
             assert _count(db, PendingReminder) == 0
             assert _count(db, OutboundMessage) == 0
-            _assert_no_reminder_job_foundation()
+            _assert_no_reminder_job_runtime_rows(db)
     finally:
         Base.metadata.drop_all(bind=engine)
         engine.dispose()

@@ -561,3 +561,20 @@ Decisoes consolidadas:
 - `Reminder` legado continua sendo o fluxo real atual.
 
 Proxima etapa recomendada: `Domain 5B - ReminderJob model foundation`.
+## Domain 5B - ReminderJob model foundation
+
+Status: concluido.
+
+Esta sprint criou `ReminderJob` como fundacao paralela. A entidade representa execucoes concretas futuras, mas ainda nao executa nada.
+
+Decisoes consolidadas:
+
+- `ReminderJob` referencia `workspace_id`, `event_id`, `notification_recipient_id` e `reminder_rule_id`;
+- `outbound_message_id` e opcional e nao cria outbox automaticamente;
+- `idempotency_key` e obrigatoria e unica;
+- `status` e `channel` usam checks simples;
+- campos de lock e retry/backoff existem apenas como metadados de foundation;
+- flags de consentimento, opt-out e template aprovado nao executam validacao real ainda;
+- scheduler, outbox, webhook, parser, WhatsApp real e `Reminder` legado continuam preservados.
+
+Proxima etapa recomendada: `Domain 5C - ReminderJobService foundation`.

@@ -476,3 +476,16 @@ Decisoes relevantes para `Event`:
 - execucao futura deve passar por job idempotente, nao pelo model `Event` diretamente.
 
 O model atual de `Event` permanece inalterado.
+## Relacao com Domain 5B - ReminderJob foundation
+
+`Event` agora possui relacionamento ORM simples com `ReminderJob`.
+
+Decisoes relevantes:
+
+- um `Event` pode ter multiplos jobs futuros;
+- `Event` continua sem criar jobs automaticamente;
+- `EventService` nao cria `ReminderJob` nesta fase;
+- jobs ainda nao sao processados por scheduler;
+- futura criacao de jobs deve validar workspace e idempotencia em service proprio.
+
+O fluxo legado de `Reminder` permanece inalterado.

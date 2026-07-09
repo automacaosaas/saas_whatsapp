@@ -6,6 +6,7 @@ from app.models.notification_recipient import NotificationRecipient
 from app.models.outbound_message import OutboundMessage
 from app.models.pending_reminder import PendingReminder
 from app.models.reminder import Reminder
+from app.models.reminder_job import ReminderJob
 from app.models.reminder_rule import ReminderRule
 from app.models.user import User
 from app.models.workspace import Workspace
@@ -14,6 +15,7 @@ from app.models.workspace_member import WorkspaceMember
 __all__ = [
     "User",
     "Reminder",
+    "ReminderJob",
     "ReminderRule",
     "MessageLog",
     "NotificationRecipient",

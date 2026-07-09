@@ -1609,3 +1609,64 @@ Testes necessarios:
 - testes de model/migration;
 - testes de compatibilidade legado;
 - `pytest -q` completo.
+## Domain 5B - ReminderJob model foundation
+
+Status:
+Concluido.
+
+Objetivo:
+Criar a fundacao tecnica minima de `ReminderJob`, ainda sem conectar ao scheduler, outbox, webhook, parser ou WhatsApp real.
+
+Arquivos envolvidos:
+`app/models/reminder_job.py`, `alembic/versions/0010_reminder_job_foundation.py`, `app/tests/test_reminder_job_model_foundation.py`, docs de dominio e handoff.
+
+Entregue:
+- model SQLAlchemy `ReminderJob`;
+- migration da tabela `reminder_jobs`;
+- FKs para workspace, event, notification recipient, reminder rule e outbound opcional;
+- `idempotency_key` obrigatorio e unico;
+- checks simples para status e channel;
+- campos de lock, retry/backoff, template, consentimento, opt-out e auditoria futura;
+- testes de model/migration e compatibilidade legado;
+- protecao de que job nao cria outbox, nao chama provider, nao altera scheduler e nao cria `Reminder`.
+
+Criterios de aceite:
+- migration pequena e reversivel;
+- nenhuma conexao com envio real;
+- nenhuma alteracao em `Reminder` legado;
+- scheduler/outbox/webhook/parser preservados;
+- testes de regressao passando.
+
+Testes necessarios:
+- `app/tests/test_reminder_job_model_foundation.py`;
+- `pytest -q` completo.
+
+## Domain 5C - ReminderJobService foundation
+
+Status:
+Proxima sprint recomendada.
+
+Objetivo:
+Criar service minimo para criar/listar jobs com validacoes de workspace, ainda sem scheduler/outbox.
+
+Arquivos envolvidos:
+service futuro, testes de service e docs de dominio.
+
+Tarefas futuras:
+- criar `ReminderJobService`;
+- validar que `Event`, `NotificationRecipient` e `ReminderRule` pertencem ao mesmo workspace;
+- gerar ou validar `idempotency_key`;
+- buscar/listar jobs por workspace, event, rule, recipient e status;
+- manter jobs fora do scheduler/outbox;
+- nao criar `OutboundMessage`.
+
+Criterios de aceite:
+- service testavel e pequeno;
+- nenhuma migration nova se nao for necessaria;
+- webhook/parser/scheduler/outbox preservados;
+- fluxo legado preservado.
+
+Testes necessarios:
+- testes unitarios do service;
+- testes de compatibilidade legado;
+- `pytest -q` completo.

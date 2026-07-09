@@ -568,3 +568,29 @@ Estado esperado apos a sprint:
 - pytest: `353 passed`.
 
 Proxima etapa recomendada: `Domain 5B - ReminderJob model foundation`.
+## Domain 5B - ReminderJob model foundation
+
+Status: concluido.
+
+Objetivo: criar a fundacao minima de `ReminderJob` como entidade paralela para representar execucoes concretas futuras derivadas de `ReminderRule`.
+
+Entregue:
+
+- `app/models/reminder_job.py`;
+- `alembic/versions/0010_reminder_job_foundation.py`;
+- `app/tests/test_reminder_job_model_foundation.py`;
+- tabela `reminder_jobs` com FKs para `workspaces`, `events`, `notification_recipients`, `reminder_rules` e `outbound_messages` opcional;
+- `idempotency_key` obrigatorio com indice unico;
+- checks simples para `status` e `channel`;
+- campos de lock, tentativa, retry/backoff, template, consentimento, opt-out, aprovacao de template, cancelamento e falha;
+- relacionamentos ORM simples com `Workspace`, `Event`, `NotificationRecipient` e `ReminderRule`;
+- testes de criacao, obrigatoriedade, idempotencia, status/canais, lock, retry/backoff, flags de template/consentimento e compatibilidade com fluxo legado.
+
+Nao houve integracao com scheduler, outbox, webhook, parser, WhatsApp real, criacao automatica de `OutboundMessage`, alteracao de `Reminder` legado, ConsentLog, OptOutGuard, TemplateGuard, clinica, CRM, IA ou campanhas.
+
+Estado esperado apos a sprint:
+
+- Alembic: `0010_reminder_job_foundation (head)`;
+- pytest: `390 passed`.
+
+Proxima etapa recomendada: `Domain 5C - ReminderJobService foundation`.

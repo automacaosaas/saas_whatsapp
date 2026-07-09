@@ -567,3 +567,18 @@ Estado atual:
 - consentimento, opt-out, template aprovado, lock e concorrencia sao pre-condicoes antes de qualquer envio real.
 
 Proxima etapa recomendada: `Domain 5B - ReminderJob model foundation`.
+## Atualizacao Domain 5B - ReminderJob foundation
+
+Estado atual de `ReminderJob`:
+
+- model criado em `app/models/reminder_job.py`;
+- migration criada em `alembic/versions/0010_reminder_job_foundation.py`;
+- tabela `reminder_jobs` criada como fundacao paralela;
+- FKs para `workspaces`, `events`, `notification_recipients`, `reminder_rules` e `outbound_messages` opcional;
+- `idempotency_key` obrigatoria e unica;
+- checks para `status` e `channel`;
+- testes em `app/tests/test_reminder_job_model_foundation.py`.
+
+`ReminderJob` ainda nao e processado por scheduler, nao cria outbox, nao chama WhatsApp/Meta, nao altera webhook/parser e nao altera `Reminder` legado. Campos de lock, retry/backoff, template e consentimento sao apenas foundation.
+
+Proxima etapa recomendada: `Domain 5C - ReminderJobService foundation`.

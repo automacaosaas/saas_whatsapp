@@ -533,3 +533,14 @@ Decisoes relevantes para recipients:
 - opt-out, consentimento e preferencia de canal devem ser verificados antes de outbox real.
 
 O model atual de `NotificationRecipient` permanece inalterado.
+## Relacao com Domain 5B - ReminderJob foundation
+
+`NotificationRecipient` agora possui relacionamento ORM simples com `ReminderJob`.
+
+Decisoes relevantes:
+
+- todo job exige `notification_recipient_id` resolvido;
+- recipients continuam sem acionar envio, outbox ou provider;
+- `destination` continua nao sendo consentimento nem permissao de envio;
+- flags de consentimento/template no job ainda sao metadados;
+- futura criacao de jobs deve validar recipient, workspace e event em service proprio.

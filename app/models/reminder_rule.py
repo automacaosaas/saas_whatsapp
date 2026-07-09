@@ -50,3 +50,4 @@ class ReminderRule(Base):
     workspace = relationship("Workspace", back_populates="reminder_rules")
     event = relationship("Event", back_populates="reminder_rules")
     notification_recipient = relationship("NotificationRecipient", back_populates="reminder_rules")
+    reminder_jobs = relationship("ReminderJob", back_populates="reminder_rule")

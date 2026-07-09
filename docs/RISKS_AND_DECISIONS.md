@@ -665,3 +665,21 @@
 - sem guardrails de opt-out/template, job pode gerar envio indevido;
 - conectar jobs ao scheduler antes de safety tests pode quebrar o fluxo legado;
 - mensagens de clinica precisam minimizar dados sensiveis antes de trafego real.
+## Atualizacao Domain 5B - ReminderJob model foundation
+
+- decisao adotada: `ReminderJob` nasce como tabela paralela ao fluxo legado;
+- decisao adotada: `workspace_id`, `event_id`, `notification_recipient_id` e `reminder_rule_id` sao obrigatorios;
+- decisao adotada: `outbound_message_id` e opcional e nao cria outbox automaticamente;
+- decisao adotada: `idempotency_key` e obrigatoria e unica para reduzir risco de duplicidade;
+- decisao adotada: `status` e `channel` usam strings com check constraints simples;
+- decisao adotada: lock fields existem, mas nao implementam lock real;
+- decisao adotada: retry/backoff fields existem, mas nao implementam retry real;
+- decisao adotada: flags de consentimento/template/opt-out sao metadados e nao validacoes reais nesta sprint.
+
+### Riscos adicionais
+
+- validacao cross-table completa entre job, event, recipient, rule e workspace ainda deve ficar em service futuro;
+- unique `idempotency_key` protege duplicidade por chave, mas a geracao segura da chave ainda deve ser centralizada;
+- scheduler futuro precisa de lock atomico antes de processar jobs;
+- outbox futura precisa continuar idempotente por job;
+- consentimento, opt-out e template aprovado ainda precisam de guards proprios antes de trafego real.
