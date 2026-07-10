@@ -507,3 +507,13 @@ Safety tests reforcaram que criar ou manter `Event` nao cria `ReminderJob`, outb
 `Event` continua respondendo "qual e o compromisso/evento"; execucoes concretas futuras ficam em `ReminderJob`, e envio real futuro continua condicionado a consentimento, opt-out e template aprovado.
 
 Proxima etapa recomendada: `Domain 6A - Delivery Guardrails design document`.
+
+## Atualizacao Domain 6A - Delivery Guardrails
+
+`Event` continua definindo o compromisso/evento, mas nao dispara entrega por si so.
+
+A futura camada `DeliveryGuardrails` deve validar status do event, workspace, recipient, rule, minimizacao de dados e elegibilidade antes de qualquer outbox.
+
+Sem codigo funcional e sem migration nesta sprint.
+
+Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.

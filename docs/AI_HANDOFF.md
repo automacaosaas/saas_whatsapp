@@ -651,3 +651,26 @@ Estado esperado apos a sprint:
 - pytest: suite completa com os testes novos passando.
 
 Proxima etapa recomendada: `Domain 6A - Delivery Guardrails design document`.
+
+## Domain 6A - Delivery Guardrails design document
+
+Status: concluido.
+
+Objetivo: criar o design formal da camada futura que decide se um `ReminderJob` pode virar outbox/tentativa de entrega.
+
+Entregue:
+
+- `docs/DELIVERY_GUARDRAILS_DESIGN.md`;
+- definicao futura de `ConsentLog`;
+- definicao futura de `OptOutGuard`;
+- definicao futura de `TemplateGuard`;
+- definicao futura de `ChannelPolicy`;
+- definicao futura de `DeliveryEligibility`;
+- fluxo seguro `ReminderJob -> DeliveryGuardrails -> OutboundMessage -> Provider`;
+- regras de LGPD, minimizacao de dados, auditoria, ambiente e flags.
+
+Nao houve codigo funcional, model SQLAlchemy, migration, endpoint, scheduler, outbox, webhook, parser, alteracao em `Reminder` legado, chamada Meta/WhatsApp ou ativacao de WhatsApp real.
+
+Decisao mantida: nenhum `ReminderJob` pode virar outbox sem guardrails explicitos. `channel="whatsapp"`, `template_key`, `destination` e flags de consentimento/template sao configuracoes/referencias, nao autorizacao de envio.
+
+Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.

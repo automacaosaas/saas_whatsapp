@@ -1794,3 +1794,65 @@ Criterios de aceite:
 
 Testes necessarios:
 - validacoes existentes, salvo se documentacao apontar lacuna de safety test.
+
+## Atualizacao Domain 6A - Delivery Guardrails design document
+
+Status:
+Concluido.
+
+Objetivo:
+Criar design tecnico da camada que valida se `ReminderJob` pode virar outbox/envio.
+
+Arquivos envolvidos:
+`docs/DELIVERY_GUARDRAILS_DESIGN.md` e docs de dominio.
+
+Entregue:
+- conceito de `DeliveryGuard`;
+- conceito de `ConsentLog`;
+- conceito de `OptOutGuard`;
+- conceito de `TemplateGuard`;
+- conceito de `ChannelPolicy`;
+- conceito de `DeliveryEligibility`;
+- fluxo seguro `ReminderJob -> DeliveryGuardrails -> OutboundMessage -> Provider`;
+- reason codes de elegibilidade;
+- regras de LGPD/minimizacao;
+- auditoria futura;
+- guardrails contra envio real acidental.
+
+Criterios de aceite:
+- nenhum codigo funcional;
+- nenhuma migration;
+- scheduler/outbox/webhook/parser preservados;
+- WhatsApp real preservado/desligado;
+- proxima sprint definida.
+
+Testes necessarios:
+- `alembic current`;
+- `pytest -q` completo.
+
+## Domain 6B - ConsentLog model foundation
+
+Status:
+Proxima sprint recomendada.
+
+Objetivo:
+Criar a fundacao inicial de consentimento auditavel, em paralelo, sem envio real.
+
+Arquivos provaveis:
+`app/models/consent_log.py`, migration futura, testes de model e docs.
+
+Escopo futuro esperado:
+- model/tabela `consent_logs`;
+- escopo por workspace/contact/channel/destination;
+- status `granted`, `revoked`, `expired`, `unknown`;
+- fontes `manual`, `web_form`, `whatsapp_reply`, `import`, `api`, `system`;
+- sem scheduler;
+- sem outbox;
+- sem provider;
+- sem WhatsApp real.
+
+Criterios de aceite futuros:
+- consentimento auditavel;
+- isolamento por workspace;
+- nenhuma autorizacao automatica de envio;
+- testes de safety.

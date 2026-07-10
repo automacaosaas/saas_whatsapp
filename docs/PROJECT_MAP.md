@@ -616,3 +616,22 @@ Estado atual de seguranca de `ReminderJob`:
 Nao houve migration nova. A base permanece em `0010_reminder_job_foundation (head)`.
 
 Proxima etapa recomendada: `Domain 6A - Delivery Guardrails design document`.
+
+## Atualizacao Domain 6A - Delivery Guardrails design document
+
+Foi criado `docs/DELIVERY_GUARDRAILS_DESIGN.md` para definir a camada futura entre `ReminderJob` e qualquer criacao de outbox/envio.
+
+Estado documentado:
+
+- `ReminderJob` continua sem autorizacao de envio;
+- `ReminderJobService` continua interno;
+- scheduler futuro deve processar jobs, mas chamar guardrails antes de outbox;
+- outbox so deve ser criada/reutilizada apos decisao positiva de `DeliveryEligibility`;
+- provider WhatsApp/Meta permanece isolado;
+- `ConsentLog`, `OptOutGuard`, `TemplateGuard`, `ChannelPolicy` e `DeliveryGuard` ainda nao foram implementados;
+- WhatsApp real continua desligado por padrao;
+- LGPD e minimizacao de dados passam a ser requisito explicito antes de clinicas/trafego real.
+
+Nao houve migration nova nem codigo funcional.
+
+Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.

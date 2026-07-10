@@ -722,3 +722,27 @@
 - RBAC/autorizacao por workspace ainda precisa ser definido antes de painel multi-tenant.
 
 Proxima etapa recomendada: `Domain 6A - Delivery Guardrails design document`.
+
+## Atualizacao Domain 6A - Delivery Guardrails design document
+
+- decisao adotada: `DeliveryGuardrails` deve existir antes de conectar `ReminderJob` ao outbox;
+- decisao adotada: nenhum job pode criar outbox sem decisao explicita de elegibilidade;
+- decisao adotada: `ConsentLog` futuro deve ter escopo por workspace/contact/channel/destination;
+- decisao adotada: opt-out ativo prevalece sobre consentimento;
+- decisao adotada: `template_key` nao comprova template aprovado;
+- decisao adotada: `channel="whatsapp"` nao autoriza envio;
+- decisao adotada: canal permitido nao substitui consentimento nem ignora opt-out;
+- decisao adotada: provider Meta/WhatsApp so pode ser chamado depois de outbox e guardrails;
+- decisao adotada: IA, parser, scheduler e job nao podem chamar provider diretamente;
+- decisao adotada: clinicas exigem minimizacao de dados e auditoria antes de trafego real.
+
+### Riscos adicionais
+
+- implementar scheduler de jobs antes dos guardrails pode permitir envio indevido;
+- implementar outbox por job sem `DeliveryEligibility` pode gerar duplicidade ou envio para contato errado;
+- consentimento sem escopo pode vazar autorizacao entre workspaces/destinations;
+- opt-out ignorado aumenta risco legal e de bloqueio pela Meta;
+- mensagens clinicas com dados sensiveis podem violar LGPD;
+- logs de auditoria nao podem armazenar tokens ou dados sensiveis desnecessarios.
+
+Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.

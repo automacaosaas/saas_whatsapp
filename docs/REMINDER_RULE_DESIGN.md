@@ -532,3 +532,13 @@ Safety tests reforcaram que criar `ReminderRule` nao cria `ReminderJob`, outbox 
 `ReminderRule` continua respondendo "quando, como e sob quais condicoes avisar". `template_key`, `channel="whatsapp"` e flags relacionadas nao substituem template aprovado, consentimento, opt-out ou guards futuros.
 
 Proxima etapa recomendada: `Domain 6A - Delivery Guardrails design document`.
+
+## Atualizacao Domain 6A - Delivery Guardrails
+
+`ReminderRule` continua definindo quando, como e sob quais condicoes avisar, mas nao autoriza entrega.
+
+A futura camada `DeliveryGuardrails` deve validar consentimento, opt-out, template aprovado e politica de canal antes que qualquer rule/job gere outbox.
+
+Sem codigo funcional e sem migration nesta sprint.
+
+Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.

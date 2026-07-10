@@ -562,3 +562,13 @@ Safety tests reforcaram que criar `NotificationRecipient` nao cria `ReminderJob`
 `NotificationRecipient` continua respondendo "quem deve ser avisado". Isso nao equivale a consentimento operacional nem autoriza envio WhatsApp real.
 
 Proxima etapa recomendada: `Domain 6A - Delivery Guardrails design document`.
+
+## Atualizacao Domain 6A - Delivery Guardrails
+
+`NotificationRecipient` continua definindo quem deve ser avisado, mas nao prova consentimento nem autoriza envio.
+
+A futura camada `DeliveryGuardrails` deve validar destination, role, canal permitido, consentimento e opt-out antes de qualquer outbox.
+
+Sem codigo funcional e sem migration nesta sprint.
+
+Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.

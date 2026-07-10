@@ -470,3 +470,29 @@ Entregue:
 Nao houve migration nova. Nao houve integracao com Meta/WhatsApp, scheduler, outbox, webhook ou parser.
 
 Proxima etapa recomendada: `Domain 6A - Delivery Guardrails design document`.
+
+## Domain 6A - Delivery Guardrails design document
+
+Status: concluido.
+
+Objetivo: documentar a camada de seguranca obrigatoria antes de qualquer job virar outbox ou envio real.
+
+Arquivos envolvidos:
+
+- `docs/DELIVERY_GUARDRAILS_DESIGN.md`;
+- docs de dominio, riscos, backlog, mapa e handoff.
+
+Entregue:
+
+- papel futuro de `DeliveryGuard`;
+- conceito futuro de `ConsentLog`;
+- conceito futuro de `OptOutGuard`;
+- conceito futuro de `TemplateGuard`;
+- conceito futuro de `ChannelPolicy`;
+- conceito futuro de `DeliveryEligibility`;
+- relacao segura com `ReminderJob`, outbox, scheduler, webhook/parser e IA operacional;
+- guardrails de LGPD, minimizacao de dados, auditoria, ambiente e Meta/WhatsApp.
+
+Nao houve codigo funcional nem migration. Scheduler/outbox/webhook/parser/WhatsApp real continuam inalterados.
+
+Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.

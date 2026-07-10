@@ -611,3 +611,21 @@ Decisoes consolidadas:
 - consentimento, opt-out e template aprovado seguem como guardrails futuros antes de qualquer envio real.
 
 Proxima etapa recomendada: `Domain 6A - Delivery Guardrails design document`.
+
+## Domain 6A - Delivery Guardrails design document
+
+Esta etapa adicionou o design da camada que respondera se uma execucao concreta (`ReminderJob`) pode virar tentativa de entrega.
+
+Decisoes consolidadas:
+
+- `DeliveryGuardrails` deve existir antes de conectar jobs ao outbox;
+- scheduler futuro processa jobs, nao rules, mas nao decide consentimento/template/opt-out;
+- outbox so nasce apos guardrails aprovarem;
+- provider nunca e chamado diretamente por job, scheduler, parser ou IA;
+- consentimento deve ter escopo por workspace/contact/channel/destination;
+- opt-out ativo prevalece sobre consentimento;
+- template aprovado nao substitui consentimento;
+- canal permitido nao ignora opt-out;
+- auditoria e minimizacao de dados sao requisitos de primeira classe.
+
+Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.

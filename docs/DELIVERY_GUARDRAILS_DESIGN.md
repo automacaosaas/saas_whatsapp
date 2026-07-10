@@ -1,0 +1,464 @@
+# DELIVERY_GUARDRAILS_DESIGN
+
+## 1. Objetivo da camada Delivery Guardrails
+
+`Delivery Guardrails` sera a camada futura que decide se um `ReminderJob` pode ou nao virar uma tentativa de entrega via outbox.
+
+Ela deve existir antes de qualquer integracao real entre:
+
+- `ReminderJob`;
+- scheduler futuro de jobs;
+- `OutboundMessage`/outbox;
+- provider WhatsApp/Meta.
+
+Principios centrais:
+
+- `ReminderJob` nao autoriza envio por si so;
+- `channel="whatsapp"` nao autoriza envio;
+- `template_key` nao autoriza envio;
+- flags como `requires_consent`, `requires_opt_out_check` e `requires_template_approval` nao sao prova de consentimento, opt-out verificado ou template aprovado;
+- `destination` preenchido nao autoriza envio;
+- nenhum job pode virar outbox sem uma decisao explicita de elegibilidade.
+
+## 2. O que Delivery Guardrails nao e
+
+Essa camada nao deve ser confundida com componentes de execucao ou produto.
+
+`Delivery Guardrails` nao e:
+
+- provider WhatsApp;
+- chamada direta para Meta;
+- substituto da outbox;
+- scheduler;
+- parser;
+- CRM;
+- IA;
+- aprovador automatico de template;
+- criador de consentimento falso;
+- excecao para ignorar opt-out;
+- autorizacao para enviar dados sensiveis desnecessarios.
+
+O papel dela e bloquear ou permitir a criacao/reutilizacao de outbox com base em regras deterministicas, auditaveis e isoladas por workspace.
+
+## 3. Fluxo futuro seguro
+
+Fluxo recomendado:
+
+1. `ReminderJob` fica elegivel por horario/status.
+2. Scheduler futuro lista jobs elegiveis.
+3. Worker tenta adquirir lock real do job.
+4. Worker chama `DeliveryGuard`.
+5. `DeliveryGuard` valida:
+   - workspace;
+   - event;
+   - recipient;
+   - destination;
+   - channel policy;
+   - consentimento;
+   - opt-out;
+   - template aprovado;
+   - ambiente e flags de producao;
+   - minimizacao de dados;
+   - idempotencia.
+6. Apenas se tudo passar, o sistema cria ou reutiliza `OutboundMessage`.
+7. Provider isolado envia via mock ou real conforme ambiente.
+8. Status e auditoria sao registrados.
+
+Regras:
+
+- scheduler futuro deve processar `ReminderJob`, nao `ReminderRule`;
+- provider Meta/WhatsApp so pode ser chamado depois da outbox e dos guardrails;
+- scheduler nao decide consentimento, opt-out ou template;
+- job nao chama provider diretamente.
+
+## 4. ConsentLog
+
+`ConsentLog` sera o conceito futuro para registrar consentimento de forma auditavel.
+
+Campos futuros sugeridos:
+
+- `id`;
+- `workspace_id`;
+- `contact_id`;
+- `channel`;
+- `destination`;
+- `consent_type`;
+- `status`;
+- `source`;
+- `source_reference`;
+- `captured_at`;
+- `revoked_at`;
+- `expires_at`;
+- `metadata`;
+- `created_at`.
+
+Status sugeridos:
+
+- `granted`;
+- `revoked`;
+- `expired`;
+- `unknown`.
+
+Fontes sugeridas:
+
+- `manual`;
+- `web_form`;
+- `whatsapp_reply`;
+- `import`;
+- `api`;
+- `system`.
+
+Decisoes:
+
+- consentimento deve ter escopo por workspace/contact/channel/destination;
+- consentimento nao deve ser global sem escopo;
+- consentimento pode expirar;
+- revogacao deve prevalecer;
+- ausencia de consentimento deve bloquear envio real quando exigido;
+- logs precisam ser auditaveis;
+- nao armazenar mais dados pessoais do que o necessario.
+
+## 5. OptOutGuard
+
+`OptOutGuard` sera o conceito futuro para impedir envio para contato ou destination que pediu saida, bloqueio ou descadastro.
+
+Campos futuros sugeridos para entidade de opt-out/bloqueio:
+
+- `id`;
+- `workspace_id`;
+- `contact_id`;
+- `channel`;
+- `destination`;
+- `status`;
+- `reason`;
+- `source`;
+- `captured_at`;
+- `created_at`.
+
+Status sugeridos:
+
+- `active`;
+- `revoked`;
+- `expired`.
+
+Regras:
+
+- opt-out ativo bloqueia envio;
+- opt-out deve ser respeitado mesmo que exista consentimento antigo;
+- opt-out deve ser checado antes de criar outbox;
+- opt-out nao deve depender de IA;
+- respostas negativas futuras no WhatsApp podem alimentar essa camada, mas nao nesta sprint.
+
+## 6. TemplateGuard
+
+`TemplateGuard` sera o conceito futuro para validar templates aprovados pelo provider e permitidos pelo workspace.
+
+`template_key` nao significa template aprovado. Ele e apenas uma referencia interna/futura.
+
+Campos futuros sugeridos para catalogo de template:
+
+- `id`;
+- `workspace_id`;
+- `provider`;
+- `template_key`;
+- `provider_template_name`;
+- `language`;
+- `category`;
+- `status`;
+- `approved_at`;
+- `rejected_at`;
+- `last_synced_at`;
+- `allowed_use_case`;
+- `contains_sensitive_data`;
+- `created_at`;
+- `updated_at`.
+
+Status sugeridos:
+
+- `draft`;
+- `submitted`;
+- `approved`;
+- `rejected`;
+- `disabled`;
+- `unknown`.
+
+Regras:
+
+- fora de janelas permitidas, envio deve exigir template aprovado;
+- template aprovado nao substitui consentimento;
+- template deve ser compativel com o caso de uso;
+- template clinico deve evitar dados sensiveis;
+- texto livre nao deve ser enviado sem validacao;
+- `template_key` em `ReminderJob` e apenas referencia futura.
+
+## 7. ChannelPolicy
+
+`ChannelPolicy` definira quais canais podem ser usados por workspace/contact/destination e sob quais condicoes.
+
+Exemplos:
+
+- clinica permite WhatsApp para lembrete simples;
+- clinica bloqueia detalhes sensiveis no corpo da mensagem;
+- pequeno negocio permite WhatsApp para confirmacao;
+- uso pessoal permite lembrete direto;
+- cuidador/familia pode exigir regra de papel.
+
+Campos/conceitos futuros:
+
+- `workspace_id`;
+- `contact_id`;
+- `channel`;
+- `destination`;
+- `allowed`;
+- `requires_consent`;
+- `requires_template`;
+- `allowed_roles`;
+- `quiet_hours`;
+- `max_attempts_per_day`;
+- `data_minimization_level`.
+
+Regras:
+
+- canal permitido nao substitui consentimento;
+- canal permitido nao ignora opt-out;
+- role do recipient importa;
+- workspace nunca pode acessar policy de outro workspace.
+
+## 8. DeliveryEligibility
+
+Antes de criar outbox, o sistema deve produzir uma decisao explicita de elegibilidade.
+
+Objeto/conceito sugerido:
+
+- `eligible: bool`;
+- `reason_code`;
+- `reason_message`;
+- `checks`;
+- `workspace_id`;
+- `job_id`;
+- `channel`;
+- `destination`;
+- `template_key`.
+
+Reason codes sugeridos:
+
+- `eligible`;
+- `missing_consent`;
+- `opted_out`;
+- `template_not_approved`;
+- `channel_not_allowed`;
+- `destination_missing`;
+- `workspace_mismatch`;
+- `recipient_mismatch`;
+- `event_cancelled`;
+- `rule_paused`;
+- `job_cancelled`;
+- `job_expired`;
+- `real_send_disabled`;
+- `provider_not_configured`;
+- `sensitive_data_blocked`;
+- `duplicate_outbox_detected`.
+
+Essa decisao deve ser auditavel e nao deve chamar provider.
+
+## 9. Relacao com ReminderJob
+
+`ReminderJob` representa uma execucao concreta futura, mas nao uma autorizacao de envio.
+
+Regras:
+
+- job elegivel nao significa envio imediato;
+- job deve passar pelos guardrails;
+- job deve preservar `idempotency_key`;
+- job pode virar `skipped`, `cancelled`, `failed` ou continuar `pending`;
+- job nao deve chamar provider;
+- job nao deve criar outbox diretamente sem guardrails;
+- job precisa respeitar workspace;
+- `outbound_message_id` so deve ser preenchido apos outbox aprovada/criada/reutilizada.
+
+## 10. Relacao com OutboundMessage
+
+`OutboundMessage` continua sendo a camada controlada entre dominio e provider.
+
+Regras:
+
+- outbox deve ser criada/reutilizada de forma idempotente;
+- uma outbox deve estar ligada a um job quando aplicavel;
+- duplicidade precisa ser evitada;
+- criacao de outbox so pode ocorrer depois de `DeliveryGuard` aprovado;
+- outbox nao substitui consentimento, opt-out ou template guard;
+- provider continua isolado.
+
+## 11. Relacao com scheduler
+
+Scheduler futuro deve listar jobs elegiveis por status/tempo, mas nao deve decidir politica de entrega.
+
+Regras:
+
+- scheduler futuro lista jobs elegiveis;
+- scheduler nao decide consentimento;
+- scheduler nao decide opt-out;
+- scheduler nao decide template;
+- scheduler nao chama Meta;
+- scheduler nao deve processar rule diretamente;
+- scheduler precisa de lock/idempotencia;
+- guardrails devem ser chamados antes de outbox.
+
+## 12. Relacao com webhook/parser
+
+Webhook e parser legado continuam independentes.
+
+Regras futuras:
+
+- respostas futuras de opt-out podem alimentar `OptOutGuard` em sprint propria;
+- confirmacao de presenca pode alimentar recipient/job futuramente;
+- parser nao deve criar envio real sem confirmacao;
+- webhook nao deve ignorar opt-out;
+- webhook nao deve chamar provider por causa de `ReminderJob`;
+- parser nao deve decidir elegibilidade de delivery.
+
+## 13. Relacao com IA operacional
+
+IA pode propor automacoes, rules e campanhas no futuro.
+
+Mas:
+
+- IA nao chama Meta;
+- IA nao aprova template;
+- IA nao cria consentimento;
+- IA nao ignora opt-out;
+- IA nao decide sozinha envio real;
+- acoes sensiveis exigem confirmacao humana;
+- motor deterministico executa com guardrails.
+
+## 14. LGPD e minimizacao de dados
+
+Principios praticos:
+
+- nao colocar dados sensiveis desnecessarios no corpo da mensagem;
+- evitar nome de procedimento, diagnostico ou dado medico em mensagem;
+- usar linguagem neutra para clinicas;
+- registrar apenas o necessario;
+- permitir futura exclusao/anonymizacao;
+- manter auditoria de consentimento/opt-out;
+- isolar tudo por workspace.
+
+Exemplo seguro para clinica:
+
+> Ola, voce tem um atendimento agendado amanha as 14h. Responda 1 para confirmar.
+
+Exemplo a evitar:
+
+> Voce tem consulta de [procedimento sensivel] com [detalhes medicos].
+
+## 15. Ambiente e flags de producao
+
+Regras:
+
+- WhatsApp real continua desligado por padrao;
+- ambiente mock nao envia real;
+- job/guardrail nao altera flag;
+- envio real exige sprint controlada;
+- provider precisa validar segredos e configuracao;
+- staging deve bloquear envio se flags estiverem inconsistentes;
+- logs nao devem expor tokens.
+
+`WHATSAPP_REAL_SEND_ENABLED=true` so deve existir em ambiente controlado, com secrets configurados fora do repositorio e com guardrails ativos.
+
+## 16. Auditoria
+
+Futuras decisoes de delivery devem ser auditaveis.
+
+Registrar:
+
+- job avaliado;
+- checks executados;
+- decisao final;
+- motivo de bloqueio;
+- usuario/sistema que disparou;
+- timestamp;
+- workspace;
+- canal;
+- template;
+- outbox criada ou nao.
+
+Auditoria nao deve armazenar dados sensiveis desnecessarios.
+
+## 17. Casos de uso
+
+### Clinica
+
+- lembrete 24h antes;
+- lembrete 2h antes;
+- confirmacao simples;
+- bloqueio se opt-out;
+- template seguro;
+- mensagem sem dado sensivel.
+
+### Pequeno negocio
+
+- lembrete de reuniao;
+- confirmacao de horario;
+- aviso de entrega;
+- opt-out respeitado.
+
+### Uso pessoal
+
+- lembrete proprio;
+- envio em mock/local;
+- sem campanha.
+
+### Cuidador/familia
+
+- escalonamento futuro;
+- roles importam;
+- consentimento e limites importam.
+
+## 18. Riscos
+
+Riscos principais:
+
+- envio sem consentimento;
+- opt-out ignorado;
+- template nao aprovado;
+- envio duplicado;
+- envio para contato errado;
+- dados sensiveis em mensagem;
+- workspace leakage;
+- IA criando regra perigosa;
+- scheduler chamando provider direto;
+- job criando outbox sem guardrails;
+- flags de producao mal configuradas;
+- logs com dados sensiveis;
+- Meta/WhatsApp bloquear numero por baixa qualidade;
+- clinica usar mensagens inadequadas;
+- retry gerar multiplos envios.
+
+## 19. Decisoes recomendadas
+
+Decisoes recomendadas:
+
+- `Delivery Guardrails` deve nascer antes de conectar jobs ao outbox;
+- scheduler futuro processa jobs, nao rules;
+- job so vira outbox apos guardrails;
+- provider nunca e chamado pelo job diretamente;
+- consentimento deve ter escopo por workspace/contact/channel/destination;
+- opt-out ativo prevalece sobre consentimento;
+- template aprovado nao substitui consentimento;
+- `template_key` e so referencia;
+- `channel="whatsapp"` e so configuracao;
+- flags de consentimento sao so exigencias, nao provas;
+- WhatsApp real continua desligado ate sprint controlada;
+- clinicas devem usar mensagens minimizadas;
+- auditoria deve ser obrigatoria;
+- tudo deve respeitar isolamento por workspace.
+
+## 20. Proxima sprint recomendada
+
+Proxima sprint recomendada:
+
+`Domain 6B - ConsentLog model foundation`
+
+Motivo: o design de 6A ja define escopo, campos, status, fontes e regras suficientes para criar uma fundacao inicial de `ConsentLog` em paralelo, sem envio real, sem scheduler/outbox e com WhatsApp real desligado.
+
+Se surgirem incertezas legais ou de produto antes da implementacao, a alternativa segura e `Domain 6B - ConsentLog design refinement`.

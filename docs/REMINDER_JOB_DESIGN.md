@@ -508,3 +508,20 @@ Protecoes reforcadas:
 Sem migration nova. Sem integracao com outbox, scheduler ou provider real.
 
 Proxima etapa recomendada: `Domain 6A - Delivery Guardrails design document`.
+
+## Atualizacao Domain 6A - Delivery Guardrails
+
+`ReminderJob` agora referencia formalmente o design futuro de `Delivery Guardrails` em `docs/DELIVERY_GUARDRAILS_DESIGN.md`.
+
+Decisao mantida:
+
+- job nao autoriza envio;
+- job nao cria outbox diretamente;
+- job nao chama provider;
+- job deve preservar `idempotency_key`;
+- job so podera virar outbox apos `DeliveryEligibility` positiva;
+- job deve respeitar consentimento, opt-out, template aprovado, canal permitido, ambiente, minimizacao e workspace.
+
+Sem codigo funcional e sem migration nesta sprint.
+
+Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.
