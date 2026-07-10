@@ -674,3 +674,31 @@ Nao houve codigo funcional, model SQLAlchemy, migration, endpoint, scheduler, ou
 Decisao mantida: nenhum `ReminderJob` pode virar outbox sem guardrails explicitos. `channel="whatsapp"`, `template_key`, `destination` e flags de consentimento/template sao configuracoes/referencias, nao autorizacao de envio.
 
 Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.
+
+## Domain 6B - ConsentLog model foundation
+
+Status: concluido.
+
+Objetivo: criar a fundacao minima de auditoria de consentimento com escopo por workspace/contact/channel/destination.
+
+Entregue:
+
+- `app/models/consent_log.py`;
+- `alembic/versions/0011_consent_log_foundation.py`;
+- `app/tests/test_consent_log_model_foundation.py`;
+- tabela `consent_logs`;
+- FKs para `workspaces` e `contacts`;
+- checks para `channel`, `consent_type`, `status` e `source`;
+- indices para consultas futuras por workspace, contact, channel, destination e status;
+- relacionamento ORM simples com `Workspace` e `Contact`.
+
+Decisao mantida: `ConsentLog` e apenas fundacao de dados/auditoria. Ele nao autoriza envio real sozinho, nao substitui `OptOutGuard`, nao substitui `TemplateGuard`, nao cria outbox, nao chama Meta/WhatsApp, nao altera `ReminderJob`, nao altera `Reminder` legado e nao altera webhook/parser.
+
+Historico de consentimento: multiplos registros para o mesmo workspace/contact/channel/destination sao permitidos para preservar trilha auditavel, como `granted` antigo e `revoked` posterior.
+
+Estado esperado apos a sprint:
+
+- Alembic: `0011_consent_log_foundation (head)`;
+- pytest: suite completa com os testes novos passando.
+
+Proxima etapa recomendada: `Domain 6C - ConsentLogService foundation`.

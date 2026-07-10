@@ -517,3 +517,11 @@ A futura camada `DeliveryGuardrails` deve validar status do event, workspace, re
 Sem codigo funcional e sem migration nesta sprint.
 
 Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.
+
+## Atualizacao Domain 6B - ConsentLog
+
+`Event` continua independente de consentimento.
+
+Consentimento auditavel foi criado em `ConsentLog` por workspace/contact/channel/destination. Guardrails futuros deverao combinar event, recipient, rule, job e consentimento antes de qualquer outbox.
+
+Proxima etapa recomendada: `Domain 6C - ConsentLogService foundation`.

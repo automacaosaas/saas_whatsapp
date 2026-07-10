@@ -462,3 +462,27 @@ Proxima sprint recomendada:
 Motivo: o design de 6A ja define escopo, campos, status, fontes e regras suficientes para criar uma fundacao inicial de `ConsentLog` em paralelo, sem envio real, sem scheduler/outbox e com WhatsApp real desligado.
 
 Se surgirem incertezas legais ou de produto antes da implementacao, a alternativa segura e `Domain 6B - ConsentLog design refinement`.
+
+## Atualizacao Domain 6B - ConsentLog foundation
+
+`ConsentLog` foi criado como fundacao concreta para o conceito definido neste design.
+
+Estado atual:
+
+- model SQLAlchemy `ConsentLog` criado;
+- tabela `consent_logs` criada por migration `0011_consent_log_foundation`;
+- consentimento fica escopado por workspace/contact/channel/destination;
+- historico multiplo e permitido;
+- revogacao e expiracao sao armazenadas, mas ainda nao interpretadas por `DeliveryGuard`;
+- `metadata` existe como coluna JSON e deve evitar dados sensiveis desnecessarios.
+
+Ainda nao existe:
+
+- `ConsentLogService`;
+- `OptOutGuard`;
+- `TemplateGuard`;
+- `DeliveryGuard`;
+- integracao com scheduler/outbox;
+- autorizacao de envio real.
+
+Proxima etapa recomendada: `Domain 6C - ConsentLogService foundation`.

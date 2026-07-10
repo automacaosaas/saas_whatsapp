@@ -629,3 +629,19 @@ Decisoes consolidadas:
 - auditoria e minimizacao de dados sao requisitos de primeira classe.
 
 Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.
+
+## Domain 6B - ConsentLog model foundation
+
+Esta etapa adicionou a fundacao de consentimento auditavel ao dominio futuro de delivery.
+
+Decisoes consolidadas:
+
+- consentimento deve ser registrado por workspace/contact/channel/destination;
+- ausencia, revogacao ou expiracao ainda nao sao interpretadas nesta sprint;
+- historico multiplo e permitido para preservar auditoria;
+- `ConsentLog` nao substitui `OptOutGuard` nem `TemplateGuard`;
+- `ConsentLog` nao autoriza envio real sozinho;
+- `ConsentLog` nao se conecta a scheduler, outbox, webhook, parser ou provider;
+- `Reminder` legado continua sendo o fluxo real atual.
+
+Proxima etapa recomendada: `Domain 6C - ConsentLogService foundation`.

@@ -525,3 +525,18 @@ Decisao mantida:
 Sem codigo funcional e sem migration nesta sprint.
 
 Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.
+
+## Atualizacao Domain 6B - ConsentLog
+
+`ConsentLog` agora existe como fundacao auditavel, mas `ReminderJob` ainda nao consulta consentimento.
+
+Relacao futura:
+
+- job continua sem autorizacao de envio;
+- `DeliveryGuard` futuro devera consultar `ConsentLog` antes de outbox;
+- consentimento `granted` nao substitui opt-out nem template aprovado;
+- `ReminderJob` nao cria nem altera `ConsentLog`.
+
+Sem integracao com scheduler/outbox nesta sprint.
+
+Proxima etapa recomendada: `Domain 6C - ConsentLogService foundation`.

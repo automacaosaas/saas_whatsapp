@@ -542,3 +542,11 @@ A futura camada `DeliveryGuardrails` deve validar consentimento, opt-out, templa
 Sem codigo funcional e sem migration nesta sprint.
 
 Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.
+
+## Atualizacao Domain 6B - ConsentLog
+
+`ConsentLog` registra consentimento auditavel por workspace/contact/channel/destination.
+
+`ReminderRule` continua sendo apenas regra de quando/como avisar. Ela nao cria consentimento, nao interpreta consentimento e nao autoriza envio real.
+
+Proxima etapa recomendada: `Domain 6C - ConsentLogService foundation`.

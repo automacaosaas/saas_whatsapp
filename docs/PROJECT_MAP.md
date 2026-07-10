@@ -635,3 +635,20 @@ Estado documentado:
 Nao houve migration nova nem codigo funcional.
 
 Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.
+
+## Atualizacao Domain 6B - ConsentLog model foundation
+
+Estado atual de `ConsentLog`:
+
+- model criado em `app/models/consent_log.py`;
+- migration criada em `alembic/versions/0011_consent_log_foundation.py`;
+- tabela `consent_logs` criada como fundacao paralela de auditoria;
+- consentimento tem escopo por `workspace_id`, `contact_id`, `channel` e `destination`;
+- `status` suporta `granted`, `revoked`, `expired` e `unknown`;
+- `source` registra origem auditavel, como `manual`, `web_form`, `whatsapp_reply`, `import`, `api` e `system`;
+- revogacao e expiracao sao armazenadas, mas ainda nao interpretadas por guardrails;
+- multiplos registros historicos sao permitidos para o mesmo escopo.
+
+`ConsentLog` nao autoriza envio real, nao cria outbox, nao chama Meta/WhatsApp, nao altera scheduler, nao altera webhook/parser, nao altera `ReminderJob` e nao altera `Reminder` legado.
+
+Proxima etapa recomendada: `Domain 6C - ConsentLogService foundation`.

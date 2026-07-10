@@ -746,3 +746,24 @@ Proxima etapa recomendada: `Domain 6A - Delivery Guardrails design document`.
 - logs de auditoria nao podem armazenar tokens ou dados sensiveis desnecessarios.
 
 Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.
+
+## Atualizacao Domain 6B - ConsentLog model foundation
+
+- decisao adotada: `ConsentLog` registra consentimento de forma auditavel, mas nao decide entrega;
+- decisao adotada: escopo minimo e `workspace/contact/channel/destination`;
+- decisao adotada: historico multiplo deve ser permitido para preservar trilha auditavel;
+- decisao adotada: `granted`, `revoked`, `expired` e `unknown` sao estados armazenados, nao autorizacao operacional nesta sprint;
+- decisao adotada: revogacao/expiracao sao persistidas, mas interpretacao fica para service/guardrails futuros;
+- decisao adotada: `ConsentLog` nao substitui `OptOutGuard` nem `TemplateGuard`;
+- decisao adotada: `ConsentLog` nao cria `OutboundMessage` nem chama provider;
+- decisao adotada: `ConsentLog` nao altera `ReminderJob`, scheduler, webhook/parser ou `Reminder` legado.
+
+### Riscos adicionais
+
+- service futuro deve escolher corretamente o registro mais recente sem apagar historico;
+- consentimento concedido nao pode ignorar opt-out ativo;
+- `unknown` nao deve autorizar envio real no futuro;
+- metadata nao deve armazenar payload bruto sensivel ou dados clinicos desnecessarios;
+- RBAC por workspace ainda precisa existir antes de painel multi-tenant.
+
+Proxima etapa recomendada: `Domain 6C - ConsentLogService foundation`.

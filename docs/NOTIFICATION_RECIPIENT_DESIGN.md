@@ -572,3 +572,11 @@ A futura camada `DeliveryGuardrails` deve validar destination, role, canal permi
 Sem codigo funcional e sem migration nesta sprint.
 
 Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.
+
+## Atualizacao Domain 6B - ConsentLog
+
+`ConsentLog` se relaciona com `Contact`, nao com `NotificationRecipient`, nesta fundacao inicial.
+
+`NotificationRecipient` continua representando quem deve ser avisado em um evento especifico. Consentimento auditavel fica no escopo workspace/contact/channel/destination e sera consultado por guardrails futuros.
+
+Proxima etapa recomendada: `Domain 6C - ConsentLogService foundation`.

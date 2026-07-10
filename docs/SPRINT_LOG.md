@@ -496,3 +496,28 @@ Entregue:
 Nao houve codigo funcional nem migration. Scheduler/outbox/webhook/parser/WhatsApp real continuam inalterados.
 
 Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.
+
+## Domain 6B - ConsentLog model foundation
+
+Status: concluido.
+
+Objetivo: criar model/tabela para consentimento auditavel, ainda sem service ou decisao de envio.
+
+Arquivos envolvidos:
+
+- `app/models/consent_log.py`;
+- `alembic/versions/0011_consent_log_foundation.py`;
+- `app/tests/test_consent_log_model_foundation.py`;
+- docs de dominio, riscos, backlog, mapa e handoff.
+
+Entregue:
+
+- `ConsentLog` com escopo `workspace_id`, `contact_id`, `channel`, `destination`;
+- campos `consent_type`, `status`, `source`, `source_reference`, `captured_at`, `revoked_at`, `expires_at`, `metadata`, `created_at`, `updated_at`;
+- checks de dominio para status/canal/tipo/fonte;
+- historico multiplo permitido para o mesmo escopo;
+- testes garantindo ausencia de outbox, provider, scheduler, `ReminderJob`, webhook/parser e mudanca no fluxo legado.
+
+Nao houve integracao com scheduler/outbox, criacao de `OutboundMessage`, chamada Meta/WhatsApp ou alteracao funcional do fluxo legado.
+
+Proxima etapa recomendada: `Domain 6C - ConsentLogService foundation`.

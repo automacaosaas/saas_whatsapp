@@ -29,3 +29,4 @@ class Workspace(Base):
     notification_recipients = relationship("NotificationRecipient", back_populates="workspace")
     reminder_rules = relationship("ReminderRule", back_populates="workspace")
     reminder_jobs = relationship("ReminderJob", back_populates="workspace")
+    consent_logs = relationship("ConsentLog", back_populates="workspace")

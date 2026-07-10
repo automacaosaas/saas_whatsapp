@@ -1856,3 +1856,53 @@ Criterios de aceite futuros:
 - isolamento por workspace;
 - nenhuma autorizacao automatica de envio;
 - testes de safety.
+
+## Atualizacao Domain 6B - ConsentLog model foundation
+
+Status:
+Concluido.
+
+Objetivo:
+Criar fundacao de dados para consentimento auditavel.
+
+Arquivos envolvidos:
+`app/models/consent_log.py`, `alembic/versions/0011_consent_log_foundation.py`, `app/tests/test_consent_log_model_foundation.py`.
+
+Entregue:
+- tabela `consent_logs`;
+- FKs para `workspaces` e `contacts`;
+- checks para `channel`, `consent_type`, `status` e `source`;
+- indices para consultas por workspace/contact/channel/destination/status;
+- testes de campos obrigatorios, valores validos/invalidos, revogacao, expiracao, historico, isolamento e ausencia de side effects.
+
+Criterios de aceite:
+- migration criada;
+- model registrado em `app.models`;
+- nenhum service ainda;
+- nenhuma integracao com scheduler/outbox;
+- nenhum envio real;
+- fluxo legado preservado.
+
+Testes necessarios:
+- `app/tests/test_consent_log_model_foundation.py`;
+- `pytest -q` completo.
+
+## Domain 6C - ConsentLogService foundation
+
+Status:
+Proxima sprint recomendada.
+
+Objetivo:
+Criar service minimo para registrar e consultar consentimentos, ainda sem decidir envio real.
+
+Arquivos provaveis:
+`app/services/consent_log_service.py`, testes de service e docs.
+
+Escopo futuro esperado:
+- criar consentimento por workspace/contact/channel/destination;
+- consultar historico;
+- consultar consentimento mais recente;
+- respeitar isolamento por workspace;
+- nao conectar com scheduler/outbox;
+- nao chamar Meta/WhatsApp;
+- nao alterar webhook/parser ou `Reminder`.
