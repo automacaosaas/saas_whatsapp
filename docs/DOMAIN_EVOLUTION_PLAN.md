@@ -596,3 +596,18 @@ Decisoes consolidadas:
 - lock/retry metadata nao executam lock real, retry real, outbox ou envio.
 
 Proxima etapa recomendada: `Domain 5D - ReminderJob compatibility and safety tests`.
+## Domain 5D - ReminderJob compatibility and safety tests
+
+Esta etapa reforcou a regra de evolucao paralela: `ReminderJob` existe como execucao concreta futura, mas nao participa do fluxo real atual.
+
+Decisoes consolidadas:
+
+- scheduler legado continua processando apenas `Reminder`;
+- `ReminderJob` nao cria outbox nem dispara provider;
+- `ReminderJobService` apenas cria, lista e atualiza metadados/status;
+- due jobs podem ser listados, mas nao processados;
+- idempotencia protege duplicidade por `idempotency_key`;
+- isolamento por workspace deve permanecer obrigatorio;
+- consentimento, opt-out e template aprovado seguem como guardrails futuros antes de qualquer envio real.
+
+Proxima etapa recomendada: `Domain 6A - Delivery Guardrails design document`.

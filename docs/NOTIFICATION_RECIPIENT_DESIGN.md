@@ -555,3 +555,10 @@ Decisoes relevantes:
 - `NotificationRecipientService` nao cria jobs automaticamente;
 - `destination` e `channel` continuam sem autorizar envio;
 - flags de consentimento/template continuam sem executar validacao real.
+## Atualizacao Domain 5D
+
+Safety tests reforcaram que criar `NotificationRecipient` nao cria `ReminderJob`, outbox ou envio automaticamente.
+
+`NotificationRecipient` continua respondendo "quem deve ser avisado". Isso nao equivale a consentimento operacional nem autoriza envio WhatsApp real.
+
+Proxima etapa recomendada: `Domain 6A - Delivery Guardrails design document`.

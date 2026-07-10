@@ -488,3 +488,23 @@ Entregue:
 Decisao mantida: `ReminderJobService` opera definicoes de execucao futura. Ele nao executa envio, nao cria `OutboundMessage`, nao agenda scheduler, nao valida template real, nao substitui consentimento/opt-out e nao autoriza WhatsApp real.
 
 Proxima etapa recomendada: `Domain 5D - ReminderJob compatibility and safety tests`.
+## Atualizacao Domain 5D - Safety tests
+
+`ReminderJob` teve protecoes adicionais de compatibilidade por testes, sem alterar o design funcional.
+
+Protecoes reforcadas:
+
+- criar job diretamente ou via `ReminderJobService` nao cria outbox;
+- due job vencido nao e processado pelo scheduler legado;
+- listagens de due/pending sao leitura e nao executam envio;
+- `channel="whatsapp"` nao chama Meta/WhatsApp;
+- `template_key` e metadado, nao template aprovado;
+- flags de consentimento/template/opt-out sao metadados, nao autorizacao operacional;
+- lock metadata nao e lock concorrente real;
+- retry/backoff metadata nao executa retry;
+- duplicidade por `idempotency_key` nao cria outbox;
+- webhook/parser/PendingReminder/Reminder continuam independentes.
+
+Sem migration nova. Sem integracao com outbox, scheduler ou provider real.
+
+Proxima etapa recomendada: `Domain 6A - Delivery Guardrails design document`.

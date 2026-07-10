@@ -597,3 +597,22 @@ Estado atual de `ReminderJobService`:
 Nao houve migration nova. O service nao cria outbox, nao cria `OutboundMessage`, nao chama WhatsApp/Meta, nao processa job, nao altera scheduler, nao altera webhook/parser e nao muda o fluxo legado de `Reminder`.
 
 Proxima etapa recomendada: `Domain 5D - ReminderJob compatibility and safety tests`.
+## Atualizacao Domain 5D - ReminderJob compatibility and safety tests
+
+Estado atual de seguranca de `ReminderJob`:
+
+- testes adicionais em `app/tests/test_reminder_job_safety.py`;
+- `ReminderJob` continua paralelo ao fluxo real de `Reminder`;
+- `ReminderJobService` continua service interno, sem endpoints;
+- jobs nao criam outbox nem `OutboundMessage`;
+- jobs vencidos nao sao processados pelo scheduler legado;
+- `channel="whatsapp"` nao chama Meta/WhatsApp;
+- `template_key` nao representa template aprovado;
+- flags `requires_consent`, `requires_opt_out_check` e `requires_template_approval` nao autorizam envio;
+- lock metadata nao e lock concorrente real;
+- retry/backoff metadata nao executa retry;
+- webhook, parser, scheduler e outbox continuam preservados.
+
+Nao houve migration nova. A base permanece em `0010_reminder_job_foundation (head)`.
+
+Proxima etapa recomendada: `Domain 6A - Delivery Guardrails design document`.

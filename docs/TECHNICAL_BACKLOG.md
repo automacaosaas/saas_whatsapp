@@ -1732,3 +1732,65 @@ Criterios de aceite:
 Testes necessarios:
 - testes de safety dedicados;
 - `pytest -q` completo.
+## Atualizacao Domain 5D - ReminderJob compatibility and safety tests
+
+Status:
+Concluido.
+
+Objetivo:
+Reforcar testes garantindo que `ReminderJob` e `ReminderJobService` continuam paralelos ao fluxo legado antes de qualquer orquestracao de scheduler/job.
+
+Arquivos envolvidos:
+`app/tests/test_reminder_job_safety.py`, docs de dominio e handoff.
+
+Entregue:
+- jobs nao criam outbox;
+- jobs nao sao processados pelo scheduler legado;
+- `channel="whatsapp"` nao chama Meta/WhatsApp;
+- `template_key` nao e template aprovado;
+- flags de consentimento/template/opt-out nao autorizam envio;
+- lock metadata nao e lock concorrente real;
+- retry/backoff metadata nao executa retry;
+- duplicidade por `idempotency_key` nao cria outbox;
+- isolamento por workspace reforcado;
+- fluxo legado de `Reminder`, `PendingReminder`, webhook e parser preservado.
+
+Criterios de aceite:
+- nenhuma migration nova;
+- nenhuma integracao com envio real;
+- fluxo legado preservado;
+- testes completos passando.
+
+Testes necessarios:
+- `app/tests/test_reminder_job_safety.py`;
+- `pytest -q` completo.
+
+## Domain 6A - Delivery Guardrails design document
+
+Status:
+Proxima sprint recomendada.
+
+Objetivo:
+Documentar a camada de seguranca obrigatoria antes de qualquer job virar outbox ou envio real.
+
+Arquivos envolvidos:
+Docs de dominio, riscos e backlog. Nenhum model, migration, scheduler, outbox ou WhatsApp real nesta etapa.
+
+Tarefas futuras:
+- desenhar `ConsentLog`;
+- desenhar `OptOutGuard`;
+- desenhar `TemplateGuard`;
+- definir regras de canal por workspace/contact;
+- definir politica LGPD para clinicas;
+- definir como `ReminderJob` so pode gerar outbox apos checks explicitos;
+- manter `WHATSAPP_REAL_SEND_ENABLED` desligado.
+
+Criterios de aceite:
+- documento de design claro;
+- nenhuma migration;
+- nenhuma feature funcional;
+- nenhum envio real;
+- fluxo legado preservado.
+
+Testes necessarios:
+- validacoes existentes, salvo se documentacao apontar lacuna de safety test.

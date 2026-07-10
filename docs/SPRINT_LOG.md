@@ -445,3 +445,28 @@ Estado esperado apos a sprint:
 - pytest: `416 passed`.
 
 Proxima etapa recomendada: `Domain 5D - ReminderJob compatibility and safety tests`.
+## Domain 5D - ReminderJob compatibility and safety tests
+
+Status: concluido.
+
+Objetivo: reforcar protecoes de compatibilidade para `ReminderJob` antes de qualquer scheduler/job orchestration.
+
+Arquivos envolvidos:
+
+- `app/tests/test_reminder_job_safety.py`;
+- docs de handoff, mapa, backlog, riscos e designs de dominio.
+
+Entregue:
+
+- safety tests para jobs nao criarem outbox;
+- safety tests para scheduler legado ignorar due jobs;
+- safety tests para `channel="whatsapp"` nao chamar Meta/WhatsApp;
+- safety tests para `template_key` e flags de consentimento/template serem apenas metadados;
+- safety tests para lock metadata nao ser lock concorrente real;
+- safety tests para retry/backoff metadata nao executar retry;
+- safety tests para isolamento por workspace;
+- safety tests para `Event`, `NotificationRecipient`, `ReminderRule`, `PendingReminder`, webhook e `Reminder` legado continuarem independentes.
+
+Nao houve migration nova. Nao houve integracao com Meta/WhatsApp, scheduler, outbox, webhook ou parser.
+
+Proxima etapa recomendada: `Domain 6A - Delivery Guardrails design document`.

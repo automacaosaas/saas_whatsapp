@@ -701,3 +701,24 @@
 - outbox futura deve continuar idempotente por job;
 - consentimento, opt-out e template aprovado ainda precisam de guards proprios antes de trafego real;
 - autorizacao/RBAC para operar jobs em workspace ainda nao existe.
+## Atualizacao Domain 5D - ReminderJob compatibility and safety tests
+
+- decisao adotada: safety tests devem proteger `ReminderJob` antes de qualquer integracao com scheduler/outbox;
+- decisao adotada: criar/listar/atualizar job nao pode criar `OutboundMessage`;
+- decisao adotada: scheduler legado deve ignorar `ReminderJob`;
+- decisao adotada: `channel="whatsapp"` nao e autorizacao de envio;
+- decisao adotada: `template_key` nao e prova de template aprovado;
+- decisao adotada: `requires_consent`, `requires_opt_out_check` e `requires_template_approval` sao metadados ate existirem guards reais;
+- decisao adotada: lock metadata nao substitui lock atomico multi-instancia;
+- decisao adotada: retry/backoff metadata nao executa retry;
+- decisao adotada: `Reminder` continua sendo o fluxo real atual.
+
+### Riscos adicionais
+
+- conectar `ReminderJob` ao scheduler antes de `ConsentLog`, `OptOutGuard` e `TemplateGuard` pode permitir envio indevido;
+- lock real ainda precisa ser desenhado antes de multi-instancia;
+- retry real ainda precisa de politica de backoff, limite e idempotencia de outbox;
+- mensagens de clinica exigem politica LGPD e minimizacao de dados;
+- RBAC/autorizacao por workspace ainda precisa ser definido antes de painel multi-tenant.
+
+Proxima etapa recomendada: `Domain 6A - Delivery Guardrails design document`.

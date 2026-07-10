@@ -500,3 +500,10 @@ Decisoes relevantes:
 - `Event` continua sem disparar envio diretamente;
 - due jobs sao apenas listados, nao processados;
 - futura execucao deve depender de safety tests e orquestracao propria.
+## Atualizacao Domain 5D
+
+Safety tests reforcaram que criar ou manter `Event` nao cria `ReminderJob`, outbox ou envio automaticamente.
+
+`Event` continua respondendo "qual e o compromisso/evento"; execucoes concretas futuras ficam em `ReminderJob`, e envio real futuro continua condicionado a consentimento, opt-out e template aprovado.
+
+Proxima etapa recomendada: `Domain 6A - Delivery Guardrails design document`.

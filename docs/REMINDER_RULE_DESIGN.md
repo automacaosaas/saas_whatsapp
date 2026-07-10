@@ -525,3 +525,10 @@ Decisoes relevantes:
 - rule vinculada a recipient especifico deve bater com o recipient do job;
 - `ReminderRuleService` nao cria jobs automaticamente;
 - `template_key`, `channel`, `requires_response` e `max_attempts` continuam sem autorizar envio.
+## Atualizacao Domain 5D
+
+Safety tests reforcaram que criar `ReminderRule` nao cria `ReminderJob`, outbox ou envio automaticamente.
+
+`ReminderRule` continua respondendo "quando, como e sob quais condicoes avisar". `template_key`, `channel="whatsapp"` e flags relacionadas nao substituem template aprovado, consentimento, opt-out ou guards futuros.
+
+Proxima etapa recomendada: `Domain 6A - Delivery Guardrails design document`.

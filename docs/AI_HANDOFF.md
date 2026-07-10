@@ -624,3 +624,30 @@ Estado esperado apos a sprint:
 - pytest: `416 passed`.
 
 Proxima etapa recomendada: `Domain 5D - ReminderJob compatibility and safety tests`.
+## Domain 5D - ReminderJob compatibility and safety tests
+
+Status: concluido.
+
+Objetivo: reforcar testes de compatibilidade e seguranca para garantir que `ReminderJob` e `ReminderJobService` continuam paralelos ao fluxo legado antes de qualquer orquestracao real.
+
+Entregue:
+
+- `app/tests/test_reminder_job_safety.py`;
+- testes de criacao direta e via service sem criacao de `OutboundMessage`;
+- testes de due jobs vencidos sem processamento pelo scheduler legado;
+- testes de listagem due/pending sem side effects e com isolamento por workspace;
+- testes de lock metadata e retry metadata sem execucao real;
+- testes de idempotencia duplicada sem outbox e sem chamada ao provider;
+- testes garantindo que `EventService`, `NotificationRecipientService` e `ReminderRuleService` nao criam jobs automaticamente;
+- testes garantindo que confirmacao/cancelamento de `PendingReminder` e webhook legado nao criam `ReminderJob`.
+
+Nao houve migration nova. Nao houve alteracao funcional em scheduler, outbox, webhook, parser, WhatsApp real, `Reminder` legado, `PendingReminder`, callbacks ou provider Meta.
+
+Decisao mantida: `ReminderJob` e `ReminderJobService` continuam fundacao paralela. `channel="whatsapp"` e apenas configuracao futura; `template_key` nao significa template aprovado; flags de consentimento/template/opt-out nao autorizam envio; lock/retry/backoff continuam apenas metadados.
+
+Estado esperado apos a sprint:
+
+- Alembic: `0010_reminder_job_foundation (head)`;
+- pytest: suite completa com os testes novos passando.
+
+Proxima etapa recomendada: `Domain 6A - Delivery Guardrails design document`.
