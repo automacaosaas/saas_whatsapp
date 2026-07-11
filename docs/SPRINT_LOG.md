@@ -582,3 +582,18 @@ Entregue:
 - plano incremental de 7B a 7E e requisitos LGPD/seguranca.
 
 Nao houve implementacao nem integracao de envio. Proxima etapa recomendada: `Domain 7B - OptOutLog model foundation`.
+
+## Domain 7B - OptOutLog model foundation
+
+Status: concluido.
+
+Entregue:
+
+- `app/models/opt_out_log.py`;
+- `alembic/versions/0012_opt_out_log_foundation.py`;
+- `app/tests/test_opt_out_log_model_foundation.py`;
+- relacionamentos com `Workspace` e `Contact`;
+- checks e indices para historico por workspace e escopo;
+- 38 testes direcionados de schema, valores, append-only, multi-tenancy e independencia de entrega.
+
+Nao houve service, guard, webhook, job, outbox ou provider. Proxima etapa recomendada: `Domain 7C - OptOutService foundation`.

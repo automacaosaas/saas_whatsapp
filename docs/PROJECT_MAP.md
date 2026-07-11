@@ -687,3 +687,12 @@ Proxima etapa recomendada: `Domain 7A - Opt-out domain and guard design`.
 Opt-out vigente devera prevalecer sobre consentimento concedido no mesmo workspace/contact/channel/destination/scope. Reentrada nao recria consentimento, e `all` bloqueia todos os escopos somente no mesmo contexto multi-tenant. Nao houve model, migration, service, webhook ou integracao funcional nesta sprint.
 
 Proxima etapa recomendada: `Domain 7B - OptOutLog model foundation`.
+## Atualizacao Domain 7B - OptOutLog model foundation
+
+A fundacao de opt-out agora inclui `app/models/opt_out_log.py`, migration `0012_opt_out_log_foundation.py` e testes em `app/tests/test_opt_out_log_model_foundation.py`.
+
+A tabela `opt_out_logs` registra workspace, contact, channel, destination, scope, action, source, referencia, reason, timestamps e metadata. Relacionamentos bidirecionais existem com `Workspace` e `Contact`, sem cascade destrutivo. O historico aceita multiplos fatos no mesmo escopo.
+
+O model nao resolve estado, nao bloqueia entrega, nao cria outbox e nao chama provider. A validacao de contact dentro do workspace e a resolucao temporal ficam para `OptOutService`.
+
+Proxima etapa recomendada: `Domain 7C - OptOutService foundation`.

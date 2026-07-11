@@ -31,3 +31,4 @@ class Contact(Base):
     primary_events = relationship("Event", back_populates="primary_contact")
     notification_recipients = relationship("NotificationRecipient", back_populates="contact")
     consent_logs = relationship("ConsentLog", back_populates="contact")
+    opt_out_logs = relationship("OptOutLog", back_populates="contact")

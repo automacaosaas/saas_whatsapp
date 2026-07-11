@@ -264,3 +264,15 @@ Permanecem pendentes: lista completa de palavras e idiomas, taxonomia definitiva
 ## 18. Limites desta sprint
 
 Nao ha implementacao de `OptOutLog`, `OptOutService` ou `OptOutGuard`. Nao ha novo teste, migration, model, service, endpoint, configuracao, outbox ou chamada Meta/WhatsApp. WhatsApp real continua desligado, e o sistema nao esta pronto para producao ou conformidade LGPD por causa deste documento.
+
+## 19. Atualizacao Domain 7B - OptOutLog model foundation
+
+`OptOutLog` foi implementado como fundacao de persistencia append-only na tabela `opt_out_logs`, criada pela migration `0012_opt_out_log_foundation`.
+
+O model possui workspace, contact, channel, destination, scope, action, source, referencias auditaveis, timestamps e metadata opcional. Checks limitam canais, scopes, actions, sources e destination vazia. Nao existe unique constraint que bloqueie fatos repetidos legitimos.
+
+Relacionamentos bidirecionais foram adicionados a `Workspace` e `Contact`, sem cascade destrutivo. O banco garante as FKs individualmente; a validacao de que contact pertence ao workspace ficara no futuro `OptOutService`.
+
+A fundacao nao resolve estado atual, nao aplica bloqueio, nao altera job, nao cria outbox e nao chama provider. `OptOutService` e `OptOutGuard` ainda nao existem.
+
+Proxima etapa recomendada: `Domain 7C - OptOutService foundation`.

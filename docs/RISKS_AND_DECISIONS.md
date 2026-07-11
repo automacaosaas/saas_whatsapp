@@ -823,3 +823,20 @@ Proxima etapa recomendada: `Domain 7A - Opt-out domain and guard design`.
 - nenhum fluxo atual deve ser tratado como pronto para LGPD ou producao.
 
 Proxima etapa recomendada: `Domain 7B - OptOutLog model foundation`.
+
+## Atualizacao Domain 7B - OptOutLog model foundation
+
+- decisao adotada: `effective_at` e obrigatorio; fallback para `captured_at` pertencera ao service;
+- decisao adotada: canais seguem o conjunto existente `whatsapp`, `sms`, `email`, `voice`, `in_app`;
+- decisao adotada: historico nao possui unique constraint por escopo;
+- decisao adotada: indices priorizam isolamento por workspace e consulta exata de scope;
+- decisao adotada: relacionamentos nao usam cascade destrutivo.
+
+### Riscos adicionais
+
+- FKs simples nao garantem que contact pertence ao workspace informado; a 7C deve validar isso;
+- model nao resolve precedencia `all`, empate temporal ou estado atual;
+- nenhum opt-out bloqueia entrega ate existirem service, safety tests, guard e Delivery Eligibility;
+- webhook, RBAC, TemplateGuard, ChannelPolicy e revisao juridica continuam pendentes.
+
+Proxima etapa recomendada: `Domain 7C - OptOutService foundation`.

@@ -749,3 +749,11 @@ Status: concluido.
 Foi criado `docs/OPT_OUT_GUARD_DESIGN.md` como fonte de verdade para o futuro `OptOutLog`, `OptOutService` e `OptOutGuard`. A decisao mantem consentimento e opt-out separados: opt-out vigente prevalece sobre grant, reentrada nao recria consentimento e todo historico sera append-only e isolado por workspace/contact/channel/destination/scope.
 
 Nao houve codigo, migration, model, service, webhook, scheduler, outbox ou provider. Proxima etapa recomendada: `Domain 7B - OptOutLog model foundation`.
+
+## Domain 7B - OptOutLog model foundation
+
+Status: concluido.
+
+Foram criados `OptOutLog`, migration `0012_opt_out_log_foundation` e testes de model. A tabela preserva historico append-only com actions `opted_out`/`resubscribed`, scopes `all`/`transactional`/`reminder`/`marketing`, fontes auditaveis e escopo multi-tenant.
+
+Nao existe `OptOutService`, `OptOutGuard`, bloqueio automatico, webhook de opt-out, integracao com jobs/outbox ou chamada de provider. Proxima etapa recomendada: `Domain 7C - OptOutService foundation`.

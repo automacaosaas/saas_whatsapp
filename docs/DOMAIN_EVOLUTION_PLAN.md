@@ -691,3 +691,18 @@ Decisoes consolidadas:
 - historico e consultas devem respeitar workspace/contact/channel/destination/scope.
 
 Nao houve codigo, migration ou integracao. Proxima etapa recomendada: `Domain 7B - OptOutLog model foundation`.
+
+## Domain 7B - OptOutLog model foundation
+
+Esta etapa criou a fundacao persistente de opt-out em paralelo ao fluxo legado.
+
+Decisoes consolidadas:
+
+- `OptOutLog` registra fatos append-only e nao calcula estado atual;
+- actions aceitas: `opted_out` e `resubscribed`;
+- scopes aceitos: `all`, `transactional`, `reminder` e `marketing`;
+- channels seguem o conjunto atual do dominio, incluindo `in_app`;
+- FKs garantem workspace/contact existentes, mas o futuro service validara que ambos pertencem ao mesmo tenant;
+- nao ha unique constraint historica, cascade destrutivo ou integracao de entrega.
+
+Alembic avanca para `0012_opt_out_log_foundation`. Proxima etapa recomendada: `Domain 7C - OptOutService foundation`.

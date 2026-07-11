@@ -1979,3 +1979,19 @@ Entregue:
 - requisitos de seguranca, LGPD e producao ainda pendentes.
 
 Nao houve codigo, migration, model, teste ou integracao. Proxima sprint recomendada: `Domain 7B - OptOutLog model foundation`.
+
+## Domain 7B - OptOutLog model foundation
+
+Status:
+Concluido.
+
+Entregue:
+
+- model e tabela `opt_out_logs`;
+- migration `0012_opt_out_log_foundation`;
+- constraints de channel, scope, action, source e destination;
+- indices simples e compostos para consultas futuras;
+- relacionamentos com workspace/contact;
+- testes de persistencia, append-only, multi-tenancy e ausencia de side effects.
+
+Pendente: `OptOutService`, validacao contact/workspace, resolucao temporal e guard. Proxima sprint recomendada: `Domain 7C - OptOutService foundation`.

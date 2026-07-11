@@ -520,3 +520,11 @@ Proxima etapa recomendada: `Domain 7A - Opt-out domain and guard design`.
 O futuro `OptOutGuard` retornara apenas decisao estruturada. Ele nao criara outbox, nao alterara job e nao chamara provider. `DeliveryEligibility` continuara responsavel por combinar opt-out, consentimento, template, canal, ambiente e recipient antes de qualquer entrega.
 
 Proxima etapa recomendada: `Domain 7B - OptOutLog model foundation`.
+
+## Atualizacao Domain 7B - OptOutLog model foundation
+
+`OptOutLog` agora existe como fundacao append-only, com migration `0012_opt_out_log_foundation`. A tabela registra fatos, escopo, origem e timestamps, mas nao executa a precedencia documentada nem produz decisao de delivery.
+
+Ainda nao existem `OptOutService` ou `OptOutGuard`. Scheduler, jobs, outbox, webhook e provider permanecem independentes; nenhum bloqueio automatico foi ativado.
+
+Proxima etapa recomendada: `Domain 7C - OptOutService foundation`.

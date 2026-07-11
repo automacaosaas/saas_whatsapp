@@ -4,6 +4,7 @@ from app.models.consent_log import ConsentLog
 from app.models.event import Event
 from app.models.message_log import MessageLog
 from app.models.notification_recipient import NotificationRecipient
+from app.models.opt_out_log import OptOutLog
 from app.models.outbound_message import OutboundMessage
 from app.models.pending_reminder import PendingReminder
 from app.models.reminder import Reminder
@@ -20,6 +21,7 @@ __all__ = [
     "ReminderRule",
     "MessageLog",
     "NotificationRecipient",
+    "OptOutLog",
     "PendingReminder",
     "OutboundMessage",
     "Workspace",
