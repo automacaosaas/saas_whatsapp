@@ -805,3 +805,21 @@ Proxima etapa recomendada: `Domain 6D - ConsentLog compatibility and safety test
 - metadata deve permanecer minimizada, sem payloads brutos, dados clinicos ou credenciais.
 
 Proxima etapa recomendada: `Domain 7A - Opt-out domain and guard design`.
+
+## Atualizacao Domain 7A - Opt-out domain and guard design
+
+- decisao adotada: `OptOutLog` sera a fonte auditavel append-only para opt-out e reentrada;
+- decisao adotada: opt-out vigente prevalece sobre consentimento concedido;
+- decisao adotada: reentrada nao recria consentimento nem ignora bloqueio global ainda vigente;
+- decisao adotada: service opera historico e guard decide bloqueio, sem side effects;
+- decisao adotada: escopo inclui workspace/contact/channel/destination/scope e evita vazamento multi-tenant.
+
+### Riscos adicionais
+
+- `OptOutLog`, service e guard ainda nao existem;
+- webhook ainda nao interpreta pedidos de saida ou reentrada;
+- Delivery Eligibility, TemplateGuard, ChannelPolicy e RBAC seguem pendentes;
+- retencao, politica interna e revisao juridica ainda sao necessarias;
+- nenhum fluxo atual deve ser tratado como pronto para LGPD ou producao.
+
+Proxima etapa recomendada: `Domain 7B - OptOutLog model foundation`.

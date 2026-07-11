@@ -680,3 +680,10 @@ Proxima etapa recomendada: `Domain 6D - ConsentLog compatibility and safety test
 Os testes tambem cobrem o escopo `workspace/contact/channel/destination/consent_type`, historico append-only, revogacao prioritaria e expiracao derivada sem escrita. A tabela e o model permanecem os da migration `0011_consent_log_foundation`; nao houve alteracao estrutural.
 
 Proxima etapa recomendada: `Domain 7A - Opt-out domain and guard design`.
+## Atualizacao Domain 7A - Opt-out domain and guard design
+
+`docs/OPT_OUT_GUARD_DESIGN.md` documenta o futuro dominio `OptOutLog` como historico append-only de opt-out e reentrada. O desenho separa `OptOutService`, que operara fatos, de `OptOutGuard`, que decidira bloqueio sem criar outbox, alterar `ReminderJob` ou chamar provider.
+
+Opt-out vigente devera prevalecer sobre consentimento concedido no mesmo workspace/contact/channel/destination/scope. Reentrada nao recria consentimento, e `all` bloqueia todos os escopos somente no mesmo contexto multi-tenant. Nao houve model, migration, service, webhook ou integracao funcional nesta sprint.
+
+Proxima etapa recomendada: `Domain 7B - OptOutLog model foundation`.

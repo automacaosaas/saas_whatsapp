@@ -512,3 +512,11 @@ Os safety tests confirmam que `ConsentLogService` ainda so registra e consulta f
 Revogacao, expiracao e ausencia de historico tambem nao executam acao automatica. A decisao futura de entrega continua dependente de `OptOutGuard`, `TemplateGuard`, `ChannelPolicy`, `DeliveryEligibility` e `DeliveryGuard`, todos ainda nao implementados.
 
 Proxima etapa recomendada: `Domain 7A - Opt-out domain and guard design`.
+
+## Atualizacao Domain 7A - Opt-out domain and guard design
+
+`docs/OPT_OUT_GUARD_DESIGN.md` define opt-out como guardrail separado de consentimento. Um opt-out vigente deve bloquear entrega no mesmo contexto, inclusive quando existir consentimento `granted`; reentrada nao recria consentimento.
+
+O futuro `OptOutGuard` retornara apenas decisao estruturada. Ele nao criara outbox, nao alterara job e nao chamara provider. `DeliveryEligibility` continuara responsavel por combinar opt-out, consentimento, template, canal, ambiente e recipient antes de qualquer entrega.
+
+Proxima etapa recomendada: `Domain 7B - OptOutLog model foundation`.

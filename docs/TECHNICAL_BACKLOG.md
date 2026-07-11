@@ -1962,3 +1962,20 @@ Resultado:
 - `granted` continua sem valor de autorizacao operacional.
 
 Proxima sprint recomendada: `Domain 7A - Opt-out domain and guard design`.
+
+## Domain 7A - Opt-out domain and guard design
+
+Status:
+Concluido.
+
+Arquivos envolvidos:
+`docs/OPT_OUT_GUARD_DESIGN.md` e docs de dominio.
+
+Entregue:
+
+- design de `OptOutLog`, `OptOutService` e `OptOutGuard`;
+- regras de precedencia, escopo, isolamento e idempotencia futura;
+- matriz conceitual com `ConsentLog` e plano 7B a 7E;
+- requisitos de seguranca, LGPD e producao ainda pendentes.
+
+Nao houve codigo, migration, model, teste ou integracao. Proxima sprint recomendada: `Domain 7B - OptOutLog model foundation`.

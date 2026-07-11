@@ -677,3 +677,17 @@ Decisoes consolidadas:
 - workspace, contact, channel, destination e consent_type nao podem vazar estado entre escopos.
 
 Nao houve migration, model, endpoint ou integracao de entrega. Proxima etapa recomendada: `Domain 7A - Opt-out domain and guard design`.
+
+## Domain 7A - Opt-out domain and guard design
+
+Esta etapa documentou o proximo guardrail de entrega sem criar dominio executavel. `OptOutLog` sera historico append-only de `opted_out` e `resubscribed`; `OptOutService` operara fatos, e `OptOutGuard` decidira bloqueio sem criar outbox ou chamar provider.
+
+Decisoes consolidadas:
+
+- opt-out vigente prevalece sobre consentimento concedido;
+- reentrada nao recria consentimento e so pode encerrar bloqueio no mesmo escopo;
+- `all` bloqueia escopos no mesmo contexto; escopos especificos nao sao ampliados silenciosamente;
+- empate temporal favorece `opted_out`;
+- historico e consultas devem respeitar workspace/contact/channel/destination/scope.
+
+Nao houve codigo, migration ou integracao. Proxima etapa recomendada: `Domain 7B - OptOutLog model foundation`.

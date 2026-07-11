@@ -567,3 +567,18 @@ Entregue:
 - verificacao de isolamento por workspace, contact, channel, destination e consent_type.
 
 Nao houve migration, alteracao de model ou integracao funcional. Proxima etapa recomendada: `Domain 7A - Opt-out domain and guard design`.
+
+## Domain 7A - Opt-out domain and guard design
+
+Status: concluido.
+
+Entregue:
+
+- `docs/OPT_OUT_GUARD_DESIGN.md`;
+- nome futuro `OptOutLog`, com semantica append-only;
+- separacao entre consentimento, opt-out, reentrada, service e guard;
+- escopo por workspace/contact/channel/destination/scope;
+- precedencia conservadora de opt-out em empate temporal;
+- plano incremental de 7B a 7E e requisitos LGPD/seguranca.
+
+Nao houve implementacao nem integracao de envio. Proxima etapa recomendada: `Domain 7B - OptOutLog model foundation`.

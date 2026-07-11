@@ -741,3 +741,11 @@ Foi criado `app/tests/test_consent_log_safety.py` com 15 cenarios coletados para
 Nao houve migration, alteracao de model nem integracao de entrega. `granted` continua sendo apenas estado auditavel e nao autoriza envio. `OptOutGuard`, `TemplateGuard`, `ChannelPolicy`, `DeliveryEligibility`, `DeliveryGuard` e RBAC por workspace continuam pendentes.
 
 Proxima etapa recomendada: `Domain 7A - Opt-out domain and guard design`.
+
+## Domain 7A - Opt-out domain and guard design
+
+Status: concluido.
+
+Foi criado `docs/OPT_OUT_GUARD_DESIGN.md` como fonte de verdade para o futuro `OptOutLog`, `OptOutService` e `OptOutGuard`. A decisao mantem consentimento e opt-out separados: opt-out vigente prevalece sobre grant, reentrada nao recria consentimento e todo historico sera append-only e isolado por workspace/contact/channel/destination/scope.
+
+Nao houve codigo, migration, model, service, webhook, scheduler, outbox ou provider. Proxima etapa recomendada: `Domain 7B - OptOutLog model foundation`.
