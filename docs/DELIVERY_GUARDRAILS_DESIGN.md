@@ -486,3 +486,21 @@ Ainda nao existe:
 - autorizacao de envio real.
 
 Proxima etapa recomendada: `Domain 6C - ConsentLogService foundation`.
+
+## Atualizacao Domain 6C - ConsentLogService foundation
+
+`ConsentLogService` foi criado como camada interna para registrar e consultar fatos de consentimento.
+
+Estado atual:
+
+- registra concessoes e revogacoes de forma append-only;
+- consulta historico e ultimo registro por workspace/contact/channel/destination/consent_type;
+- resolve estado como `granted`, `revoked`, `expired` ou `unknown`;
+- valida workspace e contact antes de registrar ou consultar;
+- nao cria outbox;
+- nao chama provider;
+- nao altera scheduler, webhook, parser, `ReminderJob` ou `Reminder` legado.
+
+Importante: o estado `granted` ainda nao e uma decisao completa de elegibilidade de entrega. Entrega futura continua exigindo `OptOutGuard`, `TemplateGuard`, `ChannelPolicy` e `DeliveryGuard`.
+
+Proxima etapa recomendada: `Domain 6D - ConsentLog compatibility and safety tests`.

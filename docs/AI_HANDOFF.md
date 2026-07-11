@@ -702,3 +702,32 @@ Estado esperado apos a sprint:
 - pytest: suite completa com os testes novos passando.
 
 Proxima etapa recomendada: `Domain 6C - ConsentLogService foundation`.
+
+## Domain 6C - ConsentLogService foundation
+
+Status: concluido.
+
+Objetivo: criar service interno para registrar e consultar fatos de consentimento sem autorizar entrega.
+
+Entregue:
+
+- `app/services/consent_log_service.py`;
+- `app/tests/test_consent_log_service.py`;
+- `ConsentState` com `granted`, `revoked`, `expired` e `unknown`;
+- registro append-only de concessoes e revogacoes;
+- consulta por id e por workspace;
+- historico por workspace/contact/channel/destination;
+- consentimento mais recente por escopo e `as_of`;
+- resolucao deterministica de estado com revogacao prevalecendo em empate de horario;
+- validacao de workspace, contact, channel, destination, consent_type e source.
+
+Nao houve migration nova. Nao houve integracao com scheduler, outbox, webhook, parser, `ReminderJob`, `Reminder`, `PendingReminder` ou provider externo.
+
+Decisao mantida: `ConsentLogService` interpreta historico para auditoria e estado, mas nao decide elegibilidade de entrega. Ele nao substitui `OptOutGuard`, `TemplateGuard`, `ChannelPolicy` ou `DeliveryGuard`.
+
+Estado esperado apos a sprint:
+
+- Alembic: `0011_consent_log_foundation (head)`;
+- pytest: suite completa com os testes novos passando.
+
+Proxima etapa recomendada: `Domain 6D - ConsentLog compatibility and safety tests`.

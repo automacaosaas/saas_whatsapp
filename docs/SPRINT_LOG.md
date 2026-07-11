@@ -521,3 +521,30 @@ Entregue:
 Nao houve integracao com scheduler/outbox, criacao de `OutboundMessage`, chamada Meta/WhatsApp ou alteracao funcional do fluxo legado.
 
 Proxima etapa recomendada: `Domain 6C - ConsentLogService foundation`.
+
+## Domain 6C - ConsentLogService foundation
+
+Status: concluido.
+
+Objetivo: criar service minimo para registrar e consultar consentimento auditavel, ainda sem decisao de entrega.
+
+Arquivos envolvidos:
+
+- `app/services/consent_log_service.py`;
+- `app/tests/test_consent_log_service.py`;
+- docs de dominio, riscos, backlog, mapa e handoff.
+
+Entregue:
+
+- `register_consent()` para criar registros `granted`;
+- `register_revocation()` para criar registros `revoked`;
+- `get_consent_log_by_id()` e `get_consent_log_for_workspace()`;
+- `list_consent_history()` por escopo;
+- `get_latest_consent_log()` com suporte a `as_of`;
+- `resolve_consent_state()` retornando `granted`, `revoked`, `expired` ou `unknown`;
+- validacoes de workspace/contact/channel/destination/consent_type/source;
+- testes de append-only, isolamento multi-tenant, expiracao, revogacao e ausencia de side effects.
+
+Nao houve migration nova. Nao houve integracao com scheduler/outbox, criacao de `OutboundMessage`, chamada Meta/WhatsApp, alteracao de webhook/parser, alteracao de `ReminderJob`, `Reminder` ou `PendingReminder`.
+
+Proxima etapa recomendada: `Domain 6D - ConsentLog compatibility and safety tests`.

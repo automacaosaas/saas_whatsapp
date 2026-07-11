@@ -767,3 +767,23 @@ Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.
 - RBAC por workspace ainda precisa existir antes de painel multi-tenant.
 
 Proxima etapa recomendada: `Domain 6C - ConsentLogService foundation`.
+
+## Atualizacao Domain 6C - ConsentLogService foundation
+
+- decisao adotada: `ConsentLogService` registra fatos de consentimento, mas nao autoriza entrega;
+- decisao adotada: concessoes e revogacoes sao append-only;
+- decisao adotada: revogacao sem concessao previa e valida como fato auditavel;
+- decisao adotada: estado resolvido pode ser `granted`, `revoked`, `expired` ou `unknown`;
+- decisao adotada: revogacao prevalece quando ocorre no mesmo horario efetivo de uma concessao;
+- decisao adotada: consultas devem respeitar isolamento por workspace;
+- decisao adotada: `ConsentLogService` nao cria `OutboundMessage`, nao cria `ReminderJob`, nao chama provider e nao altera fluxo legado.
+
+### Riscos adicionais
+
+- `granted` ainda nao pode ser usado como liberacao operacional sem `OptOutGuard`, `TemplateGuard`, `ChannelPolicy` e `DeliveryGuard`;
+- ausencia de consentimento deve continuar sendo tratada com cautela ate existir politica de elegibilidade;
+- metadata de consentimento deve evitar payload bruto, dados sensiveis e dados clinicos desnecessarios;
+- RBAC por workspace ainda precisa existir antes de painel multi-tenant;
+- proximas sprints devem impedir acoplamento acidental entre consentimento e envio real.
+
+Proxima etapa recomendada: `Domain 6D - ConsentLog compatibility and safety tests`.

@@ -652,3 +652,23 @@ Estado atual de `ConsentLog`:
 `ConsentLog` nao autoriza envio real, nao cria outbox, nao chama Meta/WhatsApp, nao altera scheduler, nao altera webhook/parser, nao altera `ReminderJob` e nao altera `Reminder` legado.
 
 Proxima etapa recomendada: `Domain 6C - ConsentLogService foundation`.
+
+## Atualizacao Domain 6C - ConsentLogService foundation
+
+Estado atual de `ConsentLogService`:
+
+- service criado em `app/services/consent_log_service.py`;
+- testes criados em `app/tests/test_consent_log_service.py`;
+- registra concessoes (`granted`) e revogacoes (`revoked`) de forma append-only;
+- consulta log por id e por workspace;
+- lista historico por `workspace_id`, `contact_id`, `channel`, `destination` e `consent_type` opcional;
+- busca o registro mais recente por escopo e por `as_of`;
+- resolve estado como `granted`, `revoked`, `expired` ou `unknown`;
+- valida workspace existente, contact dentro do workspace, channel, destination, consent_type e source;
+- preserva isolamento multi-tenant por workspace.
+
+`ConsentLogService` nao autoriza entrega, nao cria outbox, nao chama Meta/WhatsApp, nao altera scheduler, nao altera webhook/parser, nao cria `ReminderJob`, nao altera `Reminder` legado e nao altera `PendingReminder`.
+
+Nao houve migration nova. A base permanece em `0011_consent_log_foundation (head)`.
+
+Proxima etapa recomendada: `Domain 6D - ConsentLog compatibility and safety tests`.

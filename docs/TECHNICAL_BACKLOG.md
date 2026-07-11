@@ -1906,3 +1906,51 @@ Escopo futuro esperado:
 - nao conectar com scheduler/outbox;
 - nao chamar Meta/WhatsApp;
 - nao alterar webhook/parser ou `Reminder`.
+
+## Atualizacao Domain 6C - ConsentLogService foundation
+
+Status:
+Concluido.
+
+Objetivo:
+Criar service minimo para registrar e consultar consentimentos, ainda sem decidir envio real.
+
+Arquivos envolvidos:
+`app/services/consent_log_service.py`, `app/tests/test_consent_log_service.py` e docs.
+
+Entregue:
+- criar consentimento por workspace/contact/channel/destination;
+- registrar revogacao append-only;
+- consultar historico;
+- consultar consentimento mais recente;
+- resolver estado `granted`, `revoked`, `expired` ou `unknown`;
+- respeitar isolamento por workspace;
+- nao conectar com scheduler/outbox;
+- nao chamar Meta/WhatsApp;
+- nao alterar webhook/parser ou `Reminder`.
+
+Criterios de aceite:
+- nenhum envio real;
+- nenhuma migration nova;
+- historico preservado;
+- testes direcionados de service;
+- fluxo legado preservado.
+
+## Domain 6D - ConsentLog compatibility and safety tests
+
+Status:
+Proxima sprint recomendada.
+
+Objetivo:
+Reforcar protecoes de compatibilidade antes de qualquer `DeliveryGuard`.
+
+Arquivos provaveis:
+`app/tests/test_consent_log_safety.py` e docs.
+
+Escopo futuro esperado:
+- garantir que `ConsentLogService` nao cria outbox, jobs ou lembretes;
+- garantir que scheduler legado ignora consent logs;
+- garantir que webhook/parser nao dependem de consent logs;
+- garantir que `granted` nao significa autorizacao de entrega;
+- garantir que `unknown` e `expired` nao sejam interpretados como liberacao futura;
+- garantir isolamento por workspace em cenarios cross-table.

@@ -645,3 +645,21 @@ Decisoes consolidadas:
 - `Reminder` legado continua sendo o fluxo real atual.
 
 Proxima etapa recomendada: `Domain 6C - ConsentLogService foundation`.
+
+## Domain 6C - ConsentLogService foundation
+
+Esta etapa adicionou a camada interna minima para operar o historico de consentimento.
+
+Decisoes consolidadas:
+
+- `ConsentLogService` cria novos registros, mas nao altera registros historicos existentes;
+- concessao e revogacao sao fatos auditaveis independentes;
+- revogacao pode existir mesmo sem concessao anterior;
+- o estado resolvido pode ser `granted`, `revoked`, `expired` ou `unknown`;
+- revogacao prevalece quando ha empate de horario efetivo;
+- consultas sempre devem respeitar workspace/contact/channel/destination;
+- o service nao decide se uma mensagem pode ser entregue;
+- `OptOutGuard`, `TemplateGuard`, `ChannelPolicy` e `DeliveryGuard` continuam pendentes;
+- `Reminder` legado continua sendo o fluxo real atual.
+
+Proxima etapa recomendada: `Domain 6D - ConsentLog compatibility and safety tests`.
