@@ -787,3 +787,21 @@ Proxima etapa recomendada: `Domain 6C - ConsentLogService foundation`.
 - proximas sprints devem impedir acoplamento acidental entre consentimento e envio real.
 
 Proxima etapa recomendada: `Domain 6D - ConsentLog compatibility and safety tests`.
+
+## Atualizacao Domain 6D - ConsentLog compatibility and safety tests
+
+- decisao adotada: safety tests tratam `ConsentLog` como auditoria isolada, sem autorizacao de envio;
+- decisao adotada: grant, revoke, expired e unknown nao podem criar outbox, alterar job ou chamar provider;
+- decisao adotada: expiracao e resolvida em leitura e nao deve atualizar o historico;
+- decisao adotada: revogacao prevalece no mesmo escopo, inclusive em empate de horario;
+- decisao adotada: isolamento por workspace/contact/channel/destination/consent_type continua obrigatorio.
+
+### Riscos adicionais
+
+- opt-out ativo ainda nao existe e deve prevalecer sobre qualquer grant futuro;
+- template approval, channel policy, delivery eligibility e delivery guard continuam pendentes;
+- RBAC por workspace ainda precisa ser definido antes de interface multi-tenant;
+- consentimento isolado nao torna o produto compativel com LGPD nem pronto para trafego real;
+- metadata deve permanecer minimizada, sem payloads brutos, dados clinicos ou credenciais.
+
+Proxima etapa recomendada: `Domain 7A - Opt-out domain and guard design`.

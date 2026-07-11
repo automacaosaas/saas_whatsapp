@@ -504,3 +504,11 @@ Estado atual:
 Importante: o estado `granted` ainda nao e uma decisao completa de elegibilidade de entrega. Entrega futura continua exigindo `OptOutGuard`, `TemplateGuard`, `ChannelPolicy` e `DeliveryGuard`.
 
 Proxima etapa recomendada: `Domain 6D - ConsentLog compatibility and safety tests`.
+
+## Atualizacao Domain 6D - ConsentLog compatibility and safety tests
+
+Os safety tests confirmam que `ConsentLogService` ainda so registra e consulta fatos historicos. Mesmo um estado `granted` em `channel="whatsapp"` e com destination preenchida nao cria ou reutiliza outbox, nao altera `ReminderJob` e nao chama Meta/WhatsApp.
+
+Revogacao, expiracao e ausencia de historico tambem nao executam acao automatica. A decisao futura de entrega continua dependente de `OptOutGuard`, `TemplateGuard`, `ChannelPolicy`, `DeliveryEligibility` e `DeliveryGuard`, todos ainda nao implementados.
+
+Proxima etapa recomendada: `Domain 7A - Opt-out domain and guard design`.

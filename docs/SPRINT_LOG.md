@@ -548,3 +548,22 @@ Entregue:
 Nao houve migration nova. Nao houve integracao com scheduler/outbox, criacao de `OutboundMessage`, chamada Meta/WhatsApp, alteracao de webhook/parser, alteracao de `ReminderJob`, `Reminder` ou `PendingReminder`.
 
 Proxima etapa recomendada: `Domain 6D - ConsentLog compatibility and safety tests`.
+
+## Domain 6D - ConsentLog compatibility and safety tests
+
+Status: concluido.
+
+Arquivos envolvidos:
+
+- `app/tests/test_consent_log_safety.py`;
+- docs de dominio, riscos, backlog, mapa e handoff.
+
+Entregue:
+
+- 15 cenarios coletados de safety e compatibility tests;
+- provas de que grant, revoke, expired e unknown nao criam outbox, jobs, lembretes ou chamadas ao provider;
+- verificacao de que webhook, parser e scheduler legados permanecem independentes de `ConsentLog`;
+- verificacao de historico append-only, expiracao somente derivada e revogacao prevalecendo em empate temporal;
+- verificacao de isolamento por workspace, contact, channel, destination e consent_type.
+
+Nao houve migration, alteracao de model ou integracao funcional. Proxima etapa recomendada: `Domain 7A - Opt-out domain and guard design`.

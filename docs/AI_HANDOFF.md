@@ -731,3 +731,13 @@ Estado esperado apos a sprint:
 - pytest: suite completa com os testes novos passando.
 
 Proxima etapa recomendada: `Domain 6D - ConsentLog compatibility and safety tests`.
+
+## Domain 6D - ConsentLog compatibility and safety tests
+
+Status: concluido.
+
+Foi criado `app/tests/test_consent_log_safety.py` com 15 cenarios coletados para confirmar que o historico de consentimento continua isolado do fluxo operacional. Os testes cobrem ausencia de outbox, `ReminderJob`, lembretes e chamadas de provider; compatibilidade do webhook/parser/scheduler legado; isolamento por workspace e escopo; historico append-only; e resolucao deterministica de concessao, revogacao, expiracao e ausencia de historico.
+
+Nao houve migration, alteracao de model nem integracao de entrega. `granted` continua sendo apenas estado auditavel e nao autoriza envio. `OptOutGuard`, `TemplateGuard`, `ChannelPolicy`, `DeliveryEligibility`, `DeliveryGuard` e RBAC por workspace continuam pendentes.
+
+Proxima etapa recomendada: `Domain 7A - Opt-out domain and guard design`.

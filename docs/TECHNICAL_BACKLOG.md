@@ -1939,18 +1939,26 @@ Criterios de aceite:
 ## Domain 6D - ConsentLog compatibility and safety tests
 
 Status:
-Proxima sprint recomendada.
+Concluido.
 
 Objetivo:
 Reforcar protecoes de compatibilidade antes de qualquer `DeliveryGuard`.
 
-Arquivos provaveis:
-`app/tests/test_consent_log_safety.py` e docs.
+Arquivos envolvidos:
+`app/tests/test_consent_log_safety.py` e docs de dominio.
 
-Escopo futuro esperado:
+Entregue:
 - garantir que `ConsentLogService` nao cria outbox, jobs ou lembretes;
 - garantir que scheduler legado ignora consent logs;
 - garantir que webhook/parser nao dependem de consent logs;
 - garantir que `granted` nao significa autorizacao de entrega;
 - garantir que `unknown` e `expired` nao sejam interpretados como liberacao futura;
 - garantir isolamento por workspace em cenarios cross-table.
+
+Resultado:
+
+- 15 cenarios coletados validam ausencia de side effects e independencia do fluxo legado;
+- nao houve migration, model, outbox, job, provider ou integracao de entrega;
+- `granted` continua sem valor de autorizacao operacional.
+
+Proxima sprint recomendada: `Domain 7A - Opt-out domain and guard design`.

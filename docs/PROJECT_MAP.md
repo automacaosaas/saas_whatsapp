@@ -672,3 +672,11 @@ Estado atual de `ConsentLogService`:
 Nao houve migration nova. A base permanece em `0011_consent_log_foundation (head)`.
 
 Proxima etapa recomendada: `Domain 6D - ConsentLog compatibility and safety tests`.
+
+## Atualizacao Domain 6D - ConsentLog compatibility and safety tests
+
+`app/tests/test_consent_log_safety.py` protege a fronteira entre auditoria de consentimento e entrega. A suite verifica que `ConsentLogService` nao chama provider, Meta/WhatsApp, scheduler ou outbox; nao cria nem altera `ReminderJob`; e nao altera os fluxos legados de `Reminder`, `PendingReminder`, webhook ou parser.
+
+Os testes tambem cobrem o escopo `workspace/contact/channel/destination/consent_type`, historico append-only, revogacao prioritaria e expiracao derivada sem escrita. A tabela e o model permanecem os da migration `0011_consent_log_foundation`; nao houve alteracao estrutural.
+
+Proxima etapa recomendada: `Domain 7A - Opt-out domain and guard design`.

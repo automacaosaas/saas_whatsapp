@@ -663,3 +663,17 @@ Decisoes consolidadas:
 - `Reminder` legado continua sendo o fluxo real atual.
 
 Proxima etapa recomendada: `Domain 6D - ConsentLog compatibility and safety tests`.
+
+## Domain 6D - ConsentLog compatibility and safety tests
+
+Esta etapa adicionou testes dedicados para consolidar `ConsentLogService` como historico auditavel, nao como motor de entrega.
+
+Decisoes consolidadas:
+
+- `granted`, `revoked`, `expired` e `unknown` nao criam `OutboundMessage`, nao alteram `ReminderJob` e nao chamam provider;
+- scheduler, webhook, parser, `Reminder`, `PendingReminder` e o dominio de jobs continuam independentes de `ConsentLog`;
+- historico permanece append-only, e a expiracao e apenas resolvida em leitura;
+- revogacao posterior, inclusive em empate temporal, prevalece dentro do mesmo escopo;
+- workspace, contact, channel, destination e consent_type nao podem vazar estado entre escopos.
+
+Nao houve migration, model, endpoint ou integracao de entrega. Proxima etapa recomendada: `Domain 7A - Opt-out domain and guard design`.
