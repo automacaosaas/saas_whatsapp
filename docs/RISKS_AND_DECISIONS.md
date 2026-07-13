@@ -849,6 +849,21 @@ Proxima etapa recomendada: `Domain 7C - OptOutService foundation`.
 - decisao adotada: `all` e tratado como escopo exato ate existir `OptOutGuard`;
 - decisao adotada: metadata precisa ser dicionario e reason/source_reference tem limites explicitos.
 
+## Atualizacao Domain 7D - Opt-out compatibility and safety tests
+
+- decisao confirmada: `OptOutService` continua apenas historica e nao contem metodos de autorizacao ou bloqueio de entrega;
+- decisao confirmada: reentrada nao modifica `ConsentLog` e nao cria permissao de envio;
+- decisao confirmada: `scope="all"` continua exato ate uma politica explicita no futuro `OptOutGuard`;
+- decisao confirmada: empate temporal continua seguro, favorecendo `opted_out`.
+
+### Riscos adicionais
+
+- nenhum opt-out bloqueia entrega automaticamente enquanto `OptOutGuard` e `DeliveryEligibility` nao existirem;
+- jobs, outbox e callbacks ainda nao reavaliam opt-out;
+- captura por webhook, comandos de usuario, idempotencia propria, RBAC e revisao juridica/LGPD permanecem pendentes.
+
+Proxima etapa recomendada: `Domain 8A - Template approval and Template Guard design`.
+
 ### Riscos adicionais
 
 - estado historico nao e decisao final de bloqueio;

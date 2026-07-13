@@ -703,3 +703,8 @@ Proxima etapa recomendada: `Domain 7C - OptOutService foundation`.
 O service valida workspace, contact e pertencimento, channel, destination, scope, source e limites de auditoria. A resolucao usa `effective_at`, `as_of`, escopo exato e desempate conservador para `opted_out`. `all` ainda nao e aplicado como bloqueio de outros scopes.
 
 Nao existe guard, entrega, webhook, job, outbox ou provider nesta camada. Proxima etapa recomendada: `Domain 7D - Opt-out compatibility and safety tests`.
+## Atualizacao Domain 7D - Opt-out compatibility and safety tests
+
+`app/tests/test_opt_out_safety.py` adiciona 14 cenarios que preservam a fronteira entre o historico de opt-out e os fluxos operacionais. A suite confirma que webhook, parser e scheduler legados nao dependem de `OptOutService`, e que fatos de opt-out nao alteram consentimento, jobs, outbox ou provider.
+
+Os testes cobrem append-only, isolamento por workspace, escopo exato, `as_of`, reentrada sem consentimento e empate temporal favoravel a `opted_out`. Nao existe `OptOutGuard` nem bloqueio operacional: `all` permanece historico e exato. Proxima etapa recomendada: `Domain 8A - Template approval and Template Guard design`.

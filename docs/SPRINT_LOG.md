@@ -611,4 +611,18 @@ Entregue:
 - validacao de workspace/contact e isolamento multi-tenant;
 - timestamps UTC, `as_of`, ordenacao deterministica e empate conservador para `opted_out`.
 
+## Domain 7D - Opt-out compatibility and safety tests
+
+Status: concluido.
+
+Entregue:
+
+- `app/tests/test_opt_out_safety.py` com 14 cenarios coletados;
+- compatibilidade do webhook, parser e scheduler legados sem consulta obrigatoria a opt-out;
+- isolamento de consentimento, `ReminderJob`, outbox e provider;
+- verificacoes append-only, multi-tenant, `as_of`, escopo exato e empate conservador;
+- confirmacao de que reentrada nao recria consentimento nem autoriza entrega.
+
+Nao houve migration, model, guard ou alteracao funcional. Proxima etapa recomendada: `Domain 8A - Template approval and Template Guard design`.
+
 Nao houve migration, guard, webhook, job, outbox ou provider. Proxima etapa recomendada: `Domain 7D - Opt-out compatibility and safety tests`.

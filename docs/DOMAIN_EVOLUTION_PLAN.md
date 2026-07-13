@@ -720,4 +720,16 @@ Decisoes consolidadas:
 - empate no mesmo instante efetivo favorece `opted_out`;
 - `all` permanece escopo exato e ainda nao bloqueia entrega automaticamente.
 
+## Domain 7D - Opt-out compatibility and safety tests
+
+Esta etapa validou a fronteira de seguranca da service sem ampliar o dominio operacional.
+
+- o historico de opt-out nao altera webhook, parser, scheduler, jobs, outbox ou provider;
+- consentimento e opt-out seguem trilhas de auditoria independentes;
+- `as_of`, tenant, destination e scope exato permanecem deterministas;
+- `scope="all"` nao foi promovido a regra de bloqueio nesta camada;
+- reentrada encerra apenas o estado historico correspondente e nao concede consentimento.
+
+Proxima etapa recomendada: `Domain 8A - Template approval and Template Guard design`.
+
 Nao houve migration ou integracao de entrega. Proxima etapa recomendada: `Domain 7D - Opt-out compatibility and safety tests`.

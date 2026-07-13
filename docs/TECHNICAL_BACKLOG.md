@@ -2009,4 +2009,18 @@ Entregue:
 - historico, latest, `as_of` e resolucao deterministica;
 - validacoes de tenant, contact, scope, channel, destination, source, reason, metadata e timestamp.
 
+## Domain 7D - Opt-out compatibility and safety tests
+
+Status:
+Concluido.
+
+Entregue:
+
+- safety tests para a camada historica de opt-out;
+- compatibilidade com fluxos legados sem guard;
+- verificacao de isolamento contra consentimento, jobs, outbox e provider;
+- cobertura de append-only, multi-tenancy, `as_of`, escopo exato e empate temporal.
+
+Ainda pendente: `OptOutGuard`, regra de bloqueio para `all`, Delivery Eligibility, webhook de opt-out, idempotencia especifica, reavaliacao de jobs/outbox e RBAC. Proxima sprint recomendada: `Domain 8A - Template approval and Template Guard design`.
+
 Ainda pendente: guard, webhook, idempotencia de webhook, bloqueio de jobs/outbox e Delivery Eligibility. Proxima sprint recomendada: `Domain 7D - Opt-out compatibility and safety tests`.
