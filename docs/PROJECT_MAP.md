@@ -713,3 +713,10 @@ Os testes cobrem append-only, isolamento por workspace, escopo exato, `as_of`, r
 `docs/TEMPLATE_GUARD_DESIGN.md` passa a ser a fonte de verdade do futuro catalogo `MessageTemplate`. `template_key` em `ReminderRule` e `ReminderJob` continua sendo apenas referencia logica: nao comprova existencia, aprovacao, idioma, versao, finalidade, ambiente, conta externa ou permissao de envio.
 
 O futuro `TemplateGuard` avaliara catalogo interno, status interno e externo, workspace, canal, provider, idioma, versao, finalidade, ambiente, conta e variaveis. Ele nao cria outbox, nao chama provider e nao substitui consentimento, opt-out, Channel Policy ou Delivery Eligibility. Nao houve model, migration ou alteracao funcional. Proxima etapa recomendada: `Domain 8B - MessageTemplate model foundation`.
+## Atualizacao Domain 8B - MessageTemplate model foundation
+
+A fundacao do catalogo inclui `app/models/message_template.py`, migration `0013_message_template_foundation.py` e testes em `app/tests/test_message_template_model_foundation.py`. `Workspace` possui relacionamento bidirecional nao destrutivo com `MessageTemplate`.
+
+A tabela `message_templates` registra identidade tenant-scoped, canal, provider, key, idioma, categoria, finalidade, versao, estados, ambiente, referencia de conta, identidade externa opcional, JSON, lifecycle, validade e auditoria. A unicidade inclui workspace, canal, provider, key, idioma, versao, ambiente e referencia de conta.
+
+O model nao se relaciona com `ReminderRule`, `ReminderJob` ou `OutboundMessage` e nao envia, renderiza, sincroniza ou autoriza entrega. Proxima etapa recomendada: `Domain 8C - MessageTemplateService foundation`.

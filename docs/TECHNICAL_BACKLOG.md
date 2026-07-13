@@ -2036,3 +2036,19 @@ Entregue:
 - politicas futuras de workspace, conta externa, ambiente, freshness, auditoria, LGPD e concorrencia.
 
 Pendente: model, migration, constraints, indices e testes de fundacao. Proxima sprint recomendada: `Domain 8B - MessageTemplate model foundation`.
+
+## Domain 8B - MessageTemplate model foundation
+
+Status:
+Concluido.
+
+Entregue:
+
+- model/tabela `MessageTemplate` / `message_templates`;
+- migration `0013_message_template_foundation`;
+- relacionamento bidirecional e nao destrutivo com `Workspace`;
+- campos de catalogo, identidade externa opcional, JSON, lifecycle e auditoria;
+- constraints, indices e unicidade logica versionada;
+- 79 testes de estrutura, dominio, isolamento, versionamento e ausencia de efeitos.
+
+Pendente: service de catalogo, validacoes transacionais e consultas seguras por workspace. Proxima sprint recomendada: `Domain 8C - MessageTemplateService foundation`.

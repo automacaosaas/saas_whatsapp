@@ -542,3 +542,9 @@ Os safety tests de opt-out confirmam que os fatos historicos nao alteram `Remind
 `docs/TEMPLATE_GUARD_DESIGN.md` separa catalogo e decisao de template da entrega. O futuro `TemplateGuard` somente avaliara um registro interno por workspace, canal, provider, idioma, versao, finalidade, ambiente, conta e variaveis; ele nao cria outbox nem chama provider.
 
 Mesmo `internal_status=active` e `provider_status=approved` nao bastarao para entrega. Consentimento, opt-out, Channel Policy, recipient e ambiente ainda serao compostos por `DeliveryEligibility`. Proxima etapa recomendada: `Domain 8B - MessageTemplate model foundation`.
+
+## Atualizacao Domain 8B - MessageTemplate model foundation
+
+`MessageTemplate` agora persiste versoes e o ultimo estado externo conhecido por workspace, canal, provider, idioma, ambiente e conta. O relacionamento e somente com `Workspace`; rules, jobs e outbox continuam sem FK ou integracao com o catalogo.
+
+Persistir `active + approved` nao cria decisao de entrega nem chama provider. Service, `TemplateGuard`, renderer, Channel Policy e Delivery Eligibility continuam pendentes. Proxima etapa recomendada: `Domain 8C - MessageTemplateService foundation`.

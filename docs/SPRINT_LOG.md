@@ -636,3 +636,18 @@ Entregue:
 - composicao futura com consentimento, opt-out, Channel Policy e Delivery Eligibility.
 
 Nao houve codigo, migration, provider, template real, outbox ou envio. Proxima etapa recomendada: `Domain 8B - MessageTemplate model foundation`.
+
+## Domain 8B - MessageTemplate model foundation
+
+Status: concluido.
+
+Entregue:
+
+- `app/models/message_template.py` e relacionamento com `Workspace`;
+- migration `0013_message_template_foundation`;
+- constraints de dominio, campos nao vazios, versao positiva e janela temporal;
+- unicidade versionada por tenant, canal, provider, idioma, ambiente e conta;
+- indices para catalogo por workspace, status, canal/provider, key/idioma e ambiente;
+- `app/tests/test_message_template_model_foundation.py` com 79 cenarios coletados.
+
+Nao houve service, guard, renderer, provider, outbox ou envio. Proxima etapa recomendada: `Domain 8C - MessageTemplateService foundation`.

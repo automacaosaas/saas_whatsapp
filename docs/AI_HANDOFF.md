@@ -777,3 +777,11 @@ Status: concluido.
 Foi criado `docs/TEMPLATE_GUARD_DESIGN.md` como fonte de verdade para o futuro catalogo `MessageTemplate`, `MessageTemplateService`, `TemplateGuard`, renderer e sincronizacao. `template_key` continua apenas referencia logica; status interno, status do provider, idioma, versao, finalidade, ambiente, conta e variaveis precisam ser avaliados antes de qualquer futura entrega.
 
 Nao houve model, migration, service, provider, outbox ou chamada Meta. Proxima etapa recomendada: `Domain 8B - MessageTemplate model foundation`.
+
+## Domain 8B - MessageTemplate model foundation
+
+Status: concluido.
+
+Foram criados `MessageTemplate`, tabela `message_templates`, migration `0013_message_template_foundation` e testes de model. A identidade logica combina workspace, canal, provider, key, idioma, versao, ambiente e referencia de conta; identidades externas continuam opcionais para permitir estado `draft`.
+
+O model registra somente estado interno e ultimo estado externo conhecido. Nao existe service, guard, renderer, sincronizacao, outbox ou chamada Meta. Proxima etapa recomendada: `Domain 8C - MessageTemplateService foundation`.

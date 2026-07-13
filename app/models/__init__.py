@@ -3,6 +3,7 @@ from app.models.contact import Contact
 from app.models.consent_log import ConsentLog
 from app.models.event import Event
 from app.models.message_log import MessageLog
+from app.models.message_template import MessageTemplate
 from app.models.notification_recipient import NotificationRecipient
 from app.models.opt_out_log import OptOutLog
 from app.models.outbound_message import OutboundMessage
@@ -20,6 +21,7 @@ __all__ = [
     "ReminderJob",
     "ReminderRule",
     "MessageLog",
+    "MessageTemplate",
     "NotificationRecipient",
     "OptOutLog",
     "PendingReminder",

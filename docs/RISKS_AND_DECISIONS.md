@@ -878,3 +878,21 @@ Proxima etapa recomendada: `Domain 7C - OptOutService foundation`.
 - Channel Policy, Delivery Eligibility, RBAC, retencao e revisao juridica/LGPD continuam pendentes.
 
 Proxima etapa recomendada: `Domain 8B - MessageTemplate model foundation`.
+
+## Atualizacao Domain 8B - MessageTemplate model foundation
+
+- decisao adotada: `workspace_id` e obrigatorio; templates globais continuam adiados;
+- decisao adotada: `provider_account_reference` e obrigatoria e participa da unicidade para evitar semantica divergente de `NULL` entre bancos;
+- decisao adotada: `provider_template_id` e `provider_template_name` sao opcionais e nao sao identidades globais;
+- decisao adotada: category e purpose usam os valores consolidados da 8A nesta fundacao;
+- decisao adotada: validade temporal e validada, mas timestamps nao sao derivados automaticamente de status;
+- decisao adotada: indices priorizam consultas tenant-scoped e evitam indexar todos os campos.
+
+### Riscos adicionais
+
+- listas de provider, category e purpose exigirao migration se forem ampliadas;
+- o model nao valida combinacoes semanticas entre canal/provider/category/purpose;
+- estado externo pode estar stale e `active + approved` continua sem autorizar entrega;
+- service, guard, renderer, sincronizacao, RBAC, snapshots de job e Delivery Eligibility continuam pendentes.
+
+Proxima etapa recomendada: `Domain 8C - MessageTemplateService foundation`.

@@ -31,3 +31,4 @@ class Workspace(Base):
     reminder_jobs = relationship("ReminderJob", back_populates="workspace")
     consent_logs = relationship("ConsentLog", back_populates="workspace")
     opt_out_logs = relationship("OptOutLog", back_populates="workspace")
+    message_templates = relationship("MessageTemplate", back_populates="workspace")

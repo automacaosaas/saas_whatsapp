@@ -741,3 +741,15 @@ O catalogo futuro foi separado da decisao de entrega.
 - `TemplateGuard` sera read-only e nao substituira consentimento, opt-out, Channel Policy ou Delivery Eligibility.
 
 Nao houve implementacao. Proxima etapa recomendada: `Domain 8B - MessageTemplate model foundation`.
+
+## Domain 8B - MessageTemplate model foundation
+
+A fundacao persistente do catalogo agora existe em paralelo ao fluxo legado.
+
+- `MessageTemplate` pertence obrigatoriamente a um workspace;
+- `provider_account_reference` e obrigatoria, limitada e nao secreta para evitar ambiguidade de `NULL` na unicidade entre SQLite e PostgreSQL;
+- provider ID/name, fingerprint, schemas, components e timestamps de lifecycle sao opcionais;
+- estados `draft`, `pending`, `rejected`, `disabled`, `active` e `approved` podem ser auditados sem executar acao;
+- nao existem relacionamentos com rules, jobs, outbox, consentimento ou opt-out.
+
+Alembic avanca para `0013_message_template_foundation`. Proxima etapa recomendada: `Domain 8C - MessageTemplateService foundation`.

@@ -315,3 +315,11 @@ Ficam adiados: taxonomia completa, components definitivos, formato final de vari
 ## Estado desta sprint
 
 Nao existem `MessageTemplate`, `MessageTemplateService`, `TemplateGuard`, `TemplateRenderer`, Channel Policy, Delivery Eligibility ou integracao segura entre jobs e outbox. Este documento nao declara templates cadastrados, aprovados, sincronizados ou prontos para producao.
+
+## Atualizacao Domain 8B - MessageTemplate model foundation
+
+`MessageTemplate` foi criado na tabela `message_templates` pela migration `0013_message_template_foundation`. A fundacao implementa campos de workspace, canal, provider, key, identidade externa opcional, idioma, categoria, finalidade, versao, estados, ambiente, referencia de conta, fingerprint, JSON, lifecycle, validade, metadata e timestamps tecnicos.
+
+A identidade logica e unica por `workspace_id + channel + provider + template_key + language + version + environment + provider_account_reference`. A referencia de conta e obrigatoria e nao secreta para manter unicidade consistente em SQLite/PostgreSQL. O model aceita estados incompletos para auditoria e nao possui metodos de entrega, renderizacao ou sincronizacao.
+
+Ainda nao existem `MessageTemplateService`, `TemplateGuard`, `TemplateRenderer` ou `TemplateProviderSyncService`. Proxima etapa recomendada: `Domain 8C - MessageTemplateService foundation`.
