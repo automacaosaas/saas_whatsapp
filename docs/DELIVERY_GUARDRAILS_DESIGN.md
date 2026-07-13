@@ -554,3 +554,9 @@ Persistir `active + approved` nao cria decisao de entrega nem chama provider. Se
 O catalogo agora possui `MessageTemplateService`, limitado a criar, consultar, versionar e registrar estados conhecidos. A leitura de templates ativos representa somente o status interno; o registro de `approved` pelo provider e auditavel, mas nao consulta provider, nao cria outbox e nao concede permissao de entrega.
 
 `TemplateGuard`, renderer, Channel Policy e Delivery Eligibility continuam sendo as camadas futuras que comporao catalogo, consentimento, opt-out, recipient, ambiente e demais politicas. Nenhuma regra, job, scheduler, webhook ou provider foi integrado nesta sprint. Proxima etapa recomendada: `Domain 8D - Template compatibility and safety tests`.
+
+## Atualizacao Domain 8D - Template compatibility and safety tests
+
+`app/tests/test_message_template_safety.py` confirma que templates, status e versoes sao apenas catalogo. Nenhum deles cria/edita rules, jobs, outbox, consentimento ou opt-out; nenhuma leitura produz side effect; e nenhum valor de catalogo autoriza entrega.
+
+A composicao de guardrails continua pendente: `TemplateGuard` sera a proxima fundacao read-only, seguida futuramente por renderer, Channel Policy e Delivery Eligibility. Proxima etapa recomendada: `Domain 8E - TemplateGuard foundation`.

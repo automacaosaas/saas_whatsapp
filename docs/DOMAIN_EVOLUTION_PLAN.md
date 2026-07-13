@@ -764,3 +764,9 @@ O catalogo persistente ganhou uma camada transacional sem efeitos de entrega. `M
 - rules, jobs e outbox continuam usando apenas `template_key`, sem snapshot ou relacao com o catalogo.
 
 Nao houve migration nem integracao com provider. Proxima etapa recomendada: `Domain 8D - Template compatibility and safety tests`.
+
+## Domain 8D - Template compatibility and safety tests
+
+A camada de catalogo foi validada contra os dominios existentes sem conectar fluxos. Os safety tests confirmam que templates e seus status nao alteram Reminder, ReminderRule, ReminderJob, OutboundMessage, ConsentLog ou OptOutLog.
+
+Nenhum campo de catalogo, inclusive `template_key`, `active + approved`, ambiente, conta ou identidade externa, seleciona ou autoriza entrega. A proxima camada continuara sendo decisao read-only, nao integracao operacional: `Domain 8E - TemplateGuard foundation`.

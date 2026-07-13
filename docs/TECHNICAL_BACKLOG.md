@@ -2067,3 +2067,16 @@ Entregue:
 - 68 testes de service para isolamento, estados, versoes e ausencia de efeitos de entrega.
 
 Pendente: `TemplateGuard`, renderer, sincronizacao real, snapshot de versao nos jobs, Channel Policy e Delivery Eligibility. A criacao concorrente da mesma versao depende da constraint do banco; lock/estrategia multi-instancia continuam pendentes. O `alembic check` ainda aponta somente o drift historico dos indices de `users`, `reminders`, `pending_reminders` e `message_logs`, fora deste dominio e sem mudanca nesta sprint. Proxima sprint recomendada: `Domain 8D - Template compatibility and safety tests`.
+
+## Domain 8D - Template compatibility and safety tests
+
+Status: concluido.
+
+Entregue:
+
+- 37 safety tests dedicados ao catalogo de templates;
+- compatibilidade com Reminder/PendingReminder, rules, jobs, outbox, consentimento e opt-out;
+- cobertura de identidade exata, multi-tenancy, versoes, status interno/externo, JSON e ausencia de renderer;
+- confirmacao de que status, metadados, ambiente e chaves de template nao autorizam nem produzem entrega.
+
+Pendente: `TemplateGuard` read-only, renderer, sincronizacao, snapshot de versao em jobs, Channel Policy e Delivery Eligibility. O `alembic check` permanece somente com os quatro indices legados conhecidos de `users`, `reminders`, `pending_reminders` e `message_logs`; nao ha drift novo de `message_templates`. Proxima sprint recomendada: `Domain 8E - TemplateGuard foundation`.

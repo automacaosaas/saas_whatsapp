@@ -329,3 +329,9 @@ Ainda nao existem `MessageTemplateService`, `TemplateGuard`, `TemplateRenderer` 
 `MessageTemplateService` implementa o catalogo interno de `MessageTemplate`: criacao, busca por ID e workspace, identidade exata, filtros, versoes, status interno, estado externo conhecido e nova versao explicita. A camada valida a identidade tenant-scoped, datas e JSON e deixa o `commit` para o chamador.
 
 `list_active_templates()` significa somente `internal_status="active"`; nao exige provider aprovado e nao indica que a entrega e permitida. `record_provider_status()` registra uma observacao ja obtida, atualiza `last_synced_at` e timestamps aplicaveis, mas nao consulta provider nem altera o status interno. Nao existe `TemplateGuard`, renderer, sincronizacao, selecao para entrega ou criacao de outbox. Proxima etapa recomendada: `Domain 8D - Template compatibility and safety tests`.
+
+## Atualizacao Domain 8D - Template compatibility and safety tests
+
+Os safety tests comprovam a fronteira prevista: `MessageTemplate` e `MessageTemplateService` nao ligam `template_key` a rules/jobs, nao alteram outbox e nao decidem consentimento ou opt-out. O catalogo tambem nao renderiza componentes, acessa URLs ou consulta provider, mesmo para `active + approved` em producao.
+
+Assim, os dados necessarios para um futuro guard estao catalogados, mas nenhuma decisao de template ou entrega foi criada. Proxima etapa recomendada: `Domain 8E - TemplateGuard foundation`.

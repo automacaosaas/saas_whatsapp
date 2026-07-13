@@ -906,3 +906,12 @@ Proxima etapa recomendada: `Domain 8C - MessageTemplateService foundation`.
 - decisao adotada: nova versao exige numero explicito e nao arquiva/ativa a versao anterior automaticamente.
 
 Riscos pendentes: provider status pode ficar desatualizado, nao ha renderer/guard/Channel Policy/Delivery Eligibility, jobs ainda nao fixam snapshot de versao e concorrencia de versoes requer estrategia futura. O drift historico do `alembic check` permanece limitado aos quatro indices legados de `users`, `reminders`, `pending_reminders` e `message_logs`; nao foi alterado nesta sprint. Proxima etapa recomendada: `Domain 8D - Template compatibility and safety tests`.
+
+## Atualizacao Domain 8D - Template compatibility and safety tests
+
+- decisao confirmada: catalogo de templates permanece isolado do fluxo legado, rules, jobs, outbox, consentimento e opt-out;
+- decisao confirmada: `active`, `approved` e `active + approved` nao representam autorizacao operacional;
+- decisao confirmada: estado externo registrado localmente nao equivale a consulta ou freshness de provider;
+- decisao confirmada: `template_key` continua apenas referencia logica, sem FK ou selecao automatica de versao.
+
+Riscos pendentes: `TemplateGuard`, renderer, sincronizacao Meta, snapshot em jobs, Channel Policy, Delivery Eligibility e RBAC ainda nao existem. O provider status pode ficar desatualizado e producao permanece nao autorizada. O drift historico do Alembic continua fora deste dominio. Proxima etapa recomendada: `Domain 8E - TemplateGuard foundation`.

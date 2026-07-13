@@ -665,3 +665,17 @@ Entregue:
 - validacao de identidade, workspace, dominio, JSON, datas e duplicidade antes do `flush`.
 
 O service nao faz `commit`, nao atualiza uma versao existente de forma generica e nao produz efeitos de entrega. Nao houve migration, guard, renderer, sincronizacao, outbox ou chamada externa. Proxima etapa recomendada: `Domain 8D - Template compatibility and safety tests`.
+
+## Domain 8D - Template compatibility and safety tests
+
+Status: concluido.
+
+Entregue:
+
+- `app/tests/test_message_template_safety.py` com 37 cenarios;
+- isolamento entre templates, lembretes legados, rules, jobs, outbox, consentimento e opt-out;
+- verificacao de que provider status e campos de catalogo nao chamam provider nem criam efeitos;
+- preservacao de versoes e de identidade exata por workspace, idioma, ambiente, provider e conta;
+- auditoria de ausencia de APIs de entrega, renderer e sincronizacao.
+
+Nao houve migration, alteracao estrutural, provider, guard ou integracao funcional. Proxima etapa recomendada: `Domain 8E - TemplateGuard foundation`.

@@ -793,3 +793,11 @@ Status: concluido.
 `app/services/message_template_service.py` agora opera apenas o catalogo interno: cria registros, consulta por ID/workspace/identidade, lista escopos e versoes, lista status interno `active`, atualiza status interno, registra o ultimo status externo observado e cria nova versao explicita. A identidade inclui workspace, canal, provider, key, idioma, versao, ambiente e conta; duplicatas recebem `ValueError` antes do `flush`.
 
 O service valida dominio, JSON, timestamps UTC e isolamento por workspace. Ele usa `flush`, sem `commit`, para manter a transacao no chamador. `active` e `approved` continuam fatos de catalogo, nao autorizacao de entrega. Nao ha guard, renderer, sync Meta, provider client, outbox, alteracao de rules/jobs ou chamada externa. Proxima etapa recomendada: `Domain 8D - Template compatibility and safety tests`.
+
+## Domain 8D - Template compatibility and safety tests
+
+Status: concluido.
+
+`app/tests/test_message_template_safety.py` adiciona 37 cenarios para confirmar que catalogo e entrega permanecem separados. A suite cobre legado, rules, jobs, outbox, consentimento, opt-out, provider, identidade multi-tenant, versoes e JSON sem renderizacao.
+
+`template_key`, `internal_status="active"`, `provider_status="approved"`, a combinacao dos dois, ambiente de producao e identidade externa continuam sem efeito de entrega. Nao ha Template Guard, renderer, sync Meta, provider call, outbox ou autorizacao. Proxima etapa recomendada: `Domain 8E - TemplateGuard foundation`.

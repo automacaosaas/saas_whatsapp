@@ -735,3 +735,15 @@ O model nao se relaciona com `ReminderRule`, `ReminderJob` ou `OutboundMessage` 
 O service nao e guard, nao renderiza, nao chama Meta/WhatsApp, nao sincroniza provider, nao cria outbox e nao autoriza entrega. `active` e `approved` continuam sendo fatos de catalogo, nao permissao operacional. Os testes do service ficam em `app/tests/test_message_template_service.py`.
 
 Nao houve migration, alteracao de scheduler, webhook, parser, `ReminderRule`, `ReminderJob` ou `OutboundMessage`. Proxima etapa recomendada: `Domain 8D - Template compatibility and safety tests`.
+## Atualizacao Domain 8D - Template compatibility and safety tests
+
+`app/tests/test_message_template_safety.py` valida que o catalogo de templates e seus status permanecem isolados do runtime.
+
+- nao altera Reminder, PendingReminder, ReminderRule, ReminderJob ou OutboundMessage;
+- nao cria nem modifica ConsentLog ou OptOutLog;
+- nao chama provider, Meta/WhatsApp, renderer, scheduler ou outbox;
+- preserva isolamento por workspace e identidade por idioma, ambiente, provider, canal, conta e versao;
+- preserva versoes anteriores e nao substitui `template_key` de rules ou jobs;
+- confirma que `template_key`, `active`, `approved` e `active + approved` nao autorizam entrega.
+
+Nao houve migration, model novo, guard ou integracao funcional. Proxima etapa recomendada: `Domain 8E - TemplateGuard foundation`.
