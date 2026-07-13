@@ -730,6 +730,14 @@ Esta etapa validou a fronteira de seguranca da service sem ampliar o dominio ope
 - `scope="all"` nao foi promovido a regra de bloqueio nesta camada;
 - reentrada encerra apenas o estado historico correspondente e nao concede consentimento.
 
-Proxima etapa recomendada: `Domain 8A - Template approval and Template Guard design`.
+## Domain 8A - Template approval and Template Guard design
 
-Nao houve migration ou integracao de entrega. Proxima etapa recomendada: `Domain 7D - Opt-out compatibility and safety tests`.
+O catalogo futuro foi separado da decisao de entrega.
+
+- `MessageTemplate` representara o ultimo estado interno conhecido, isolado por workspace, canal, provider, idioma e versao;
+- `template_key` em rules/jobs nao comprova template aprovado ou permitido;
+- status interno ativo e status externo aprovado serao necessarios, nunca suficientes;
+- idioma, finalidade, categoria, ambiente, conta e variaveis serao avaliados de forma conservadora;
+- `TemplateGuard` sera read-only e nao substituira consentimento, opt-out, Channel Policy ou Delivery Eligibility.
+
+Nao houve implementacao. Proxima etapa recomendada: `Domain 8B - MessageTemplate model foundation`.

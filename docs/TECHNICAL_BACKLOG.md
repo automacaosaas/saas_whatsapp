@@ -2023,4 +2023,16 @@ Entregue:
 
 Ainda pendente: `OptOutGuard`, regra de bloqueio para `all`, Delivery Eligibility, webhook de opt-out, idempotencia especifica, reavaliacao de jobs/outbox e RBAC. Proxima sprint recomendada: `Domain 8A - Template approval and Template Guard design`.
 
-Ainda pendente: guard, webhook, idempotencia de webhook, bloqueio de jobs/outbox e Delivery Eligibility. Proxima sprint recomendada: `Domain 7D - Opt-out compatibility and safety tests`.
+## Domain 8A - Template approval and Template Guard design
+
+Status:
+Concluido.
+
+Entregue:
+
+- design do catalogo `MessageTemplate` em `docs/TEMPLATE_GUARD_DESIGN.md`;
+- campos, statuses, categorias, finalidades, versionamento, locale, variaveis e reason codes conceituais;
+- fronteiras entre catalogo, guard, renderer, sincronizacao e Delivery Eligibility;
+- politicas futuras de workspace, conta externa, ambiente, freshness, auditoria, LGPD e concorrencia.
+
+Pendente: model, migration, constraints, indices e testes de fundacao. Proxima sprint recomendada: `Domain 8B - MessageTemplate model foundation`.

@@ -291,6 +291,8 @@ A resolucao e por escopo exato, respeita `as_of`, ignora fatos futuros e favorec
 
 Os testes tambem preservam append-only, isolamento por workspace, `as_of`, escopo exato e desempate conservador. `all` nao bloqueia outros scopes nesta etapa, e reentrada nao recria consentimento. O proximo passo de bloqueio continua sendo um `OptOutGuard` explicito, mas a proxima sprint de dominio recomendada e `Domain 8A - Template approval and Template Guard design`.
 
-Nao existe `OptOutGuard`, Delivery Eligibility, integracao com webhook, jobs, outbox ou provider. Reentrada nao cria consentimento nem autoriza entrega.
+## 22. Atualizacao Domain 8A - Template approval and Template Guard design
 
-Proxima etapa recomendada: `Domain 7D - Opt-out compatibility and safety tests`.
+`docs/TEMPLATE_GUARD_DESIGN.md` define que aprovacao de template e uma decisao independente de opt-out. Um template potencialmente elegivel nao ignora `OptOutLog`, e reentrada nao aprova template. Os guardrails serao compostos somente mais tarde por `DeliveryEligibility`.
+
+Nao houve integracao com webhook, jobs, outbox ou provider. Proxima etapa recomendada: `Domain 8B - MessageTemplate model foundation`.

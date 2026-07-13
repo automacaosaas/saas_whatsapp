@@ -770,6 +770,10 @@ Status: concluido.
 
 `app/tests/test_opt_out_safety.py` adiciona 14 cenarios para confirmar que o historico de opt-out permanece isolado de webhook, parser, scheduler, jobs, outbox e provider. A suite cobre append-only, tenant, escopo exato, `as_of`, empate conservador, reentrada sem consentimento e ausencia de efeitos de entrega.
 
-Nao houve migration, model, guard ou integracao funcional. `all` continua somente um escopo historico; `OptOutGuard` e `DeliveryEligibility` permanecem pendentes. Proxima etapa recomendada: `Domain 8A - Template approval and Template Guard design`.
+## Domain 8A - Template approval and Template Guard design
 
-Nao ha guard, autorizacao de entrega, webhook, scheduler, job, outbox ou provider. Proxima etapa recomendada: `Domain 7D - Opt-out compatibility and safety tests`.
+Status: concluido.
+
+Foi criado `docs/TEMPLATE_GUARD_DESIGN.md` como fonte de verdade para o futuro catalogo `MessageTemplate`, `MessageTemplateService`, `TemplateGuard`, renderer e sincronizacao. `template_key` continua apenas referencia logica; status interno, status do provider, idioma, versao, finalidade, ambiente, conta e variaveis precisam ser avaliados antes de qualquer futura entrega.
+
+Nao houve model, migration, service, provider, outbox ou chamada Meta. Proxima etapa recomendada: `Domain 8B - MessageTemplate model foundation`.

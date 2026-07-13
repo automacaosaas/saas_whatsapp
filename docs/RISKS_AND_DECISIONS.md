@@ -862,13 +862,19 @@ Proxima etapa recomendada: `Domain 7C - OptOutService foundation`.
 - jobs, outbox e callbacks ainda nao reavaliam opt-out;
 - captura por webhook, comandos de usuario, idempotencia propria, RBAC e revisao juridica/LGPD permanecem pendentes.
 
-Proxima etapa recomendada: `Domain 8A - Template approval and Template Guard design`.
+## Atualizacao Domain 8A - Template approval and Template Guard design
+
+- decisao adotada: o catalogo futuro se chamara `MessageTemplate`, sem acoplamento a um provider comercial;
+- decisao adotada: `template_key` e referencia logica, nao prova de aprovacao ou autorizacao;
+- decisao adotada: status interno e status do provider serao separados e ambos precisarao ser compativeis;
+- decisao adotada: workspace, canal, provider, idioma, versao, ambiente e conta externa sao parte do contexto de seguranca;
+- decisao adotada: estado unknown ou stale falha de forma conservadora; nenhuma chamada externa ocorrera na avaliacao normal.
 
 ### Riscos adicionais
 
-- estado historico nao e decisao final de bloqueio;
-- opt-out ainda nao chega pelo webhook nem possui idempotencia propria;
-- jobs e outbox ainda nao reavaliam opt-out;
-- TemplateGuard, ChannelPolicy, Delivery Eligibility, RBAC e revisao juridica continuam pendentes.
+- ainda nao existe catalogo persistente, service, guard, renderer ou sincronizacao;
+- templates reais, status de provider, variaveis e contas externas nao foram verificados;
+- jobs/outbox ainda nao reavaliam aprovacao e retries nao tem politica de snapshot;
+- Channel Policy, Delivery Eligibility, RBAC, retencao e revisao juridica/LGPD continuam pendentes.
 
-Proxima etapa recomendada: `Domain 7D - Opt-out compatibility and safety tests`.
+Proxima etapa recomendada: `Domain 8B - MessageTemplate model foundation`.

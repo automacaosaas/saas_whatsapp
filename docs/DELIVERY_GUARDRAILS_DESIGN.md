@@ -537,8 +537,8 @@ Proxima etapa recomendada: `Domain 7C - OptOutService foundation`.
 
 Os safety tests de opt-out confirmam que os fatos historicos nao alteram `ReminderJob`, outbox, scheduler, webhook ou provider. A reentrada nao concede consentimento e `scope="all"` ainda nao cria bloqueio operacional fora do seu proprio escopo.
 
-Assim, nenhuma elegibilidade ou autorizacao de entrega foi ativada. `OptOutGuard`, Template Guard, ChannelPolicy e Delivery Eligibility continuam sendo camadas futuras e separadas. Proxima etapa recomendada: `Domain 8A - Template approval and Template Guard design`.
+## Atualizacao Domain 8A - Template approval and Template Guard design
 
-O futuro `OptOutGuard` continuara responsavel por combinar historico, escopo de entrega e politica de bloqueio antes de `DeliveryEligibility`. Scheduler, jobs, outbox, webhook e provider permanecem sem integracao com opt-out.
+`docs/TEMPLATE_GUARD_DESIGN.md` separa catalogo e decisao de template da entrega. O futuro `TemplateGuard` somente avaliara um registro interno por workspace, canal, provider, idioma, versao, finalidade, ambiente, conta e variaveis; ele nao cria outbox nem chama provider.
 
-Proxima etapa recomendada: `Domain 7D - Opt-out compatibility and safety tests`.
+Mesmo `internal_status=active` e `provider_status=approved` nao bastarao para entrega. Consentimento, opt-out, Channel Policy, recipient e ambiente ainda serao compostos por `DeliveryEligibility`. Proxima etapa recomendada: `Domain 8B - MessageTemplate model foundation`.

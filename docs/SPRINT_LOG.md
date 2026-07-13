@@ -623,6 +623,16 @@ Entregue:
 - verificacoes append-only, multi-tenant, `as_of`, escopo exato e empate conservador;
 - confirmacao de que reentrada nao recria consentimento nem autoriza entrega.
 
-Nao houve migration, model, guard ou alteracao funcional. Proxima etapa recomendada: `Domain 8A - Template approval and Template Guard design`.
+## Domain 8A - Template approval and Template Guard design
 
-Nao houve migration, guard, webhook, job, outbox ou provider. Proxima etapa recomendada: `Domain 7D - Opt-out compatibility and safety tests`.
+Status: concluido.
+
+Entregue:
+
+- `docs/TEMPLATE_GUARD_DESIGN.md`;
+- decisao por `MessageTemplate` e `message_templates` para o catalogo futuro;
+- fronteiras de `MessageTemplateService`, `TemplateGuard`, `TemplateRenderer` e `TemplateProviderSyncService`;
+- regras conceituais de status, idioma, versao, finalidade, variaveis, ambiente e isolamento por workspace;
+- composicao futura com consentimento, opt-out, Channel Policy e Delivery Eligibility.
+
+Nao houve codigo, migration, provider, template real, outbox ou envio. Proxima etapa recomendada: `Domain 8B - MessageTemplate model foundation`.

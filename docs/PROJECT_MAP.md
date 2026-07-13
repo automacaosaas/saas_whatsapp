@@ -708,3 +708,8 @@ Nao existe guard, entrega, webhook, job, outbox ou provider nesta camada. Proxim
 `app/tests/test_opt_out_safety.py` adiciona 14 cenarios que preservam a fronteira entre o historico de opt-out e os fluxos operacionais. A suite confirma que webhook, parser e scheduler legados nao dependem de `OptOutService`, e que fatos de opt-out nao alteram consentimento, jobs, outbox ou provider.
 
 Os testes cobrem append-only, isolamento por workspace, escopo exato, `as_of`, reentrada sem consentimento e empate temporal favoravel a `opted_out`. Nao existe `OptOutGuard` nem bloqueio operacional: `all` permanece historico e exato. Proxima etapa recomendada: `Domain 8A - Template approval and Template Guard design`.
+## Atualizacao Domain 8A - Template approval and Template Guard design
+
+`docs/TEMPLATE_GUARD_DESIGN.md` passa a ser a fonte de verdade do futuro catalogo `MessageTemplate`. `template_key` em `ReminderRule` e `ReminderJob` continua sendo apenas referencia logica: nao comprova existencia, aprovacao, idioma, versao, finalidade, ambiente, conta externa ou permissao de envio.
+
+O futuro `TemplateGuard` avaliara catalogo interno, status interno e externo, workspace, canal, provider, idioma, versao, finalidade, ambiente, conta e variaveis. Ele nao cria outbox, nao chama provider e nao substitui consentimento, opt-out, Channel Policy ou Delivery Eligibility. Nao houve model, migration ou alteracao funcional. Proxima etapa recomendada: `Domain 8B - MessageTemplate model foundation`.
