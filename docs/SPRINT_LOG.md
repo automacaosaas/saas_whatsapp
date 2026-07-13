@@ -651,3 +651,17 @@ Entregue:
 - `app/tests/test_message_template_model_foundation.py` com 79 cenarios coletados.
 
 Nao houve service, guard, renderer, provider, outbox ou envio. Proxima etapa recomendada: `Domain 8C - MessageTemplateService foundation`.
+
+## Domain 8C - MessageTemplateService foundation
+
+Status: concluido.
+
+Entregue:
+
+- `app/services/message_template_service.py`;
+- `app/tests/test_message_template_service.py` com 68 cenarios;
+- criacao, consulta segura, filtros deterministas e versoes explicitas do catalogo;
+- registro interno de status e do ultimo status externo conhecido, sem consulta de provider;
+- validacao de identidade, workspace, dominio, JSON, datas e duplicidade antes do `flush`.
+
+O service nao faz `commit`, nao atualiza uma versao existente de forma generica e nao produz efeitos de entrega. Nao houve migration, guard, renderer, sincronizacao, outbox ou chamada externa. Proxima etapa recomendada: `Domain 8D - Template compatibility and safety tests`.

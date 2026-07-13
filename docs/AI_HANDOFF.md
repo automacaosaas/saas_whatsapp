@@ -785,3 +785,11 @@ Status: concluido.
 Foram criados `MessageTemplate`, tabela `message_templates`, migration `0013_message_template_foundation` e testes de model. A identidade logica combina workspace, canal, provider, key, idioma, versao, ambiente e referencia de conta; identidades externas continuam opcionais para permitir estado `draft`.
 
 O model registra somente estado interno e ultimo estado externo conhecido. Nao existe service, guard, renderer, sincronizacao, outbox ou chamada Meta. Proxima etapa recomendada: `Domain 8C - MessageTemplateService foundation`.
+
+## Domain 8C - MessageTemplateService foundation
+
+Status: concluido.
+
+`app/services/message_template_service.py` agora opera apenas o catalogo interno: cria registros, consulta por ID/workspace/identidade, lista escopos e versoes, lista status interno `active`, atualiza status interno, registra o ultimo status externo observado e cria nova versao explicita. A identidade inclui workspace, canal, provider, key, idioma, versao, ambiente e conta; duplicatas recebem `ValueError` antes do `flush`.
+
+O service valida dominio, JSON, timestamps UTC e isolamento por workspace. Ele usa `flush`, sem `commit`, para manter a transacao no chamador. `active` e `approved` continuam fatos de catalogo, nao autorizacao de entrega. Nao ha guard, renderer, sync Meta, provider client, outbox, alteracao de rules/jobs ou chamada externa. Proxima etapa recomendada: `Domain 8D - Template compatibility and safety tests`.

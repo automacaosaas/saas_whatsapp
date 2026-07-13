@@ -720,3 +720,18 @@ A fundacao do catalogo inclui `app/models/message_template.py`, migration `0013_
 A tabela `message_templates` registra identidade tenant-scoped, canal, provider, key, idioma, categoria, finalidade, versao, estados, ambiente, referencia de conta, identidade externa opcional, JSON, lifecycle, validade e auditoria. A unicidade inclui workspace, canal, provider, key, idioma, versao, ambiente e referencia de conta.
 
 O model nao se relaciona com `ReminderRule`, `ReminderJob` ou `OutboundMessage` e nao envia, renderiza, sincroniza ou autoriza entrega. Proxima etapa recomendada: `Domain 8C - MessageTemplateService foundation`.
+## Atualizacao Domain 8C - MessageTemplateService foundation
+
+`app/services/message_template_service.py` opera somente o catalogo interno de `MessageTemplate`.
+
+- cria registros com identidade logica versionada e validada por workspace;
+- consulta por ID, workspace e identidade exata;
+- lista templates por filtros, versoes e status interno `active`;
+- atualiza somente o status interno de forma controlada;
+- registra status externo ja observado e `last_synced_at`, sem consultar provider;
+- cria uma nova versao explicita sem sobrescrever ou arquivar a anterior;
+- usa `flush` e deixa o commit para o chamador.
+
+O service nao e guard, nao renderiza, nao chama Meta/WhatsApp, nao sincroniza provider, nao cria outbox e nao autoriza entrega. `active` e `approved` continuam sendo fatos de catalogo, nao permissao operacional. Os testes do service ficam em `app/tests/test_message_template_service.py`.
+
+Nao houve migration, alteracao de scheduler, webhook, parser, `ReminderRule`, `ReminderJob` ou `OutboundMessage`. Proxima etapa recomendada: `Domain 8D - Template compatibility and safety tests`.

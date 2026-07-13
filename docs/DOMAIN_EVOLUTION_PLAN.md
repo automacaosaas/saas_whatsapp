@@ -753,3 +753,14 @@ A fundacao persistente do catalogo agora existe em paralelo ao fluxo legado.
 - nao existem relacionamentos com rules, jobs, outbox, consentimento ou opt-out.
 
 Alembic avanca para `0013_message_template_foundation`. Proxima etapa recomendada: `Domain 8C - MessageTemplateService foundation`.
+
+## Domain 8C - MessageTemplateService foundation
+
+O catalogo persistente ganhou uma camada transacional sem efeitos de entrega. `MessageTemplateService` cria e consulta templates exclusivamente no workspace, usa a identidade logica exata e preserva todas as versoes anteriores ao criar uma nova versao explicita.
+
+- status interno e status externo conhecido permanecem separados;
+- observacoes externas atualizam apenas os fatos de provider e `last_synced_at`;
+- `active` ou `approved` nao selecionam, renderizam nem autorizam entrega;
+- rules, jobs e outbox continuam usando apenas `template_key`, sem snapshot ou relacao com o catalogo.
+
+Nao houve migration nem integracao com provider. Proxima etapa recomendada: `Domain 8D - Template compatibility and safety tests`.

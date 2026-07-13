@@ -2052,3 +2052,18 @@ Entregue:
 - 79 testes de estrutura, dominio, isolamento, versionamento e ausencia de efeitos.
 
 Pendente: service de catalogo, validacoes transacionais e consultas seguras por workspace. Proxima sprint recomendada: `Domain 8C - MessageTemplateService foundation`.
+
+## Domain 8C - MessageTemplateService foundation
+
+Status: concluido.
+
+Entregue:
+
+- service de catalogo interno com isolamento por workspace e identidade logica exata;
+- criacao sem upsert, validacao de dominio/JSON/datas e `flush` sem `commit`;
+- consultas por ID, workspace, identidade, filtros, versoes e status interno ativo;
+- atualizacao controlada de status interno e registro de status externo ja observado;
+- nova versao explicita sem sobrescrever, arquivar ou ativar a versao anterior;
+- 68 testes de service para isolamento, estados, versoes e ausencia de efeitos de entrega.
+
+Pendente: `TemplateGuard`, renderer, sincronizacao real, snapshot de versao nos jobs, Channel Policy e Delivery Eligibility. A criacao concorrente da mesma versao depende da constraint do banco; lock/estrategia multi-instancia continuam pendentes. O `alembic check` ainda aponta somente o drift historico dos indices de `users`, `reminders`, `pending_reminders` e `message_logs`, fora deste dominio e sem mudanca nesta sprint. Proxima sprint recomendada: `Domain 8D - Template compatibility and safety tests`.

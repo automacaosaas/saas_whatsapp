@@ -896,3 +896,13 @@ Proxima etapa recomendada: `Domain 8B - MessageTemplate model foundation`.
 - service, guard, renderer, sincronizacao, RBAC, snapshots de job e Delivery Eligibility continuam pendentes.
 
 Proxima etapa recomendada: `Domain 8C - MessageTemplateService foundation`.
+
+## Atualizacao Domain 8C - MessageTemplateService foundation
+
+- decisao adotada: `MessageTemplateService` e um catalogo interno e mantem `commit` sob controle do chamador;
+- decisao adotada: a identidade logica e validada antes do `flush`; a constraint da tabela continua a protecao final contra concorrencia;
+- decisao adotada: `internal_status` e `provider_status` sao fatos independentes, e `active + approved` nao significa elegibilidade de entrega;
+- decisao adotada: status do provider sao somente registros observados por outro componente futuro; o service nao consulta Meta nem outro provider;
+- decisao adotada: nova versao exige numero explicito e nao arquiva/ativa a versao anterior automaticamente.
+
+Riscos pendentes: provider status pode ficar desatualizado, nao ha renderer/guard/Channel Policy/Delivery Eligibility, jobs ainda nao fixam snapshot de versao e concorrencia de versoes requer estrategia futura. O drift historico do `alembic check` permanece limitado aos quatro indices legados de `users`, `reminders`, `pending_reminders` e `message_logs`; nao foi alterado nesta sprint. Proxima etapa recomendada: `Domain 8D - Template compatibility and safety tests`.

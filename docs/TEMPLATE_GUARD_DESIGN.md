@@ -323,3 +323,9 @@ Nao existem `MessageTemplate`, `MessageTemplateService`, `TemplateGuard`, `Templ
 A identidade logica e unica por `workspace_id + channel + provider + template_key + language + version + environment + provider_account_reference`. A referencia de conta e obrigatoria e nao secreta para manter unicidade consistente em SQLite/PostgreSQL. O model aceita estados incompletos para auditoria e nao possui metodos de entrega, renderizacao ou sincronizacao.
 
 Ainda nao existem `MessageTemplateService`, `TemplateGuard`, `TemplateRenderer` ou `TemplateProviderSyncService`. Proxima etapa recomendada: `Domain 8C - MessageTemplateService foundation`.
+
+## Atualizacao Domain 8C - MessageTemplateService foundation
+
+`MessageTemplateService` implementa o catalogo interno de `MessageTemplate`: criacao, busca por ID e workspace, identidade exata, filtros, versoes, status interno, estado externo conhecido e nova versao explicita. A camada valida a identidade tenant-scoped, datas e JSON e deixa o `commit` para o chamador.
+
+`list_active_templates()` significa somente `internal_status="active"`; nao exige provider aprovado e nao indica que a entrega e permitida. `record_provider_status()` registra uma observacao ja obtida, atualiza `last_synced_at` e timestamps aplicaveis, mas nao consulta provider nem altera o status interno. Nao existe `TemplateGuard`, renderer, sincronizacao, selecao para entrega ou criacao de outbox. Proxima etapa recomendada: `Domain 8D - Template compatibility and safety tests`.

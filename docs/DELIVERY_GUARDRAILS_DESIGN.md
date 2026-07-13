@@ -548,3 +548,9 @@ Mesmo `internal_status=active` e `provider_status=approved` nao bastarao para en
 `MessageTemplate` agora persiste versoes e o ultimo estado externo conhecido por workspace, canal, provider, idioma, ambiente e conta. O relacionamento e somente com `Workspace`; rules, jobs e outbox continuam sem FK ou integracao com o catalogo.
 
 Persistir `active + approved` nao cria decisao de entrega nem chama provider. Service, `TemplateGuard`, renderer, Channel Policy e Delivery Eligibility continuam pendentes. Proxima etapa recomendada: `Domain 8C - MessageTemplateService foundation`.
+
+## Atualizacao Domain 8C - MessageTemplateService foundation
+
+O catalogo agora possui `MessageTemplateService`, limitado a criar, consultar, versionar e registrar estados conhecidos. A leitura de templates ativos representa somente o status interno; o registro de `approved` pelo provider e auditavel, mas nao consulta provider, nao cria outbox e nao concede permissao de entrega.
+
+`TemplateGuard`, renderer, Channel Policy e Delivery Eligibility continuam sendo as camadas futuras que comporao catalogo, consentimento, opt-out, recipient, ambiente e demais politicas. Nenhuma regra, job, scheduler, webhook ou provider foi integrado nesta sprint. Proxima etapa recomendada: `Domain 8D - Template compatibility and safety tests`.
