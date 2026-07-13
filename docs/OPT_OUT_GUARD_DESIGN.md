@@ -296,3 +296,11 @@ Os testes tambem preservam append-only, isolamento por workspace, `as_of`, escop
 `docs/TEMPLATE_GUARD_DESIGN.md` define que aprovacao de template e uma decisao independente de opt-out. Um template potencialmente elegivel nao ignora `OptOutLog`, e reentrada nao aprova template. Os guardrails serao compostos somente mais tarde por `DeliveryEligibility`.
 
 Nao houve integracao com webhook, jobs, outbox ou provider. Proxima etapa recomendada: `Domain 8B - MessageTemplate model foundation`.
+
+## 23. Atualizacao Domain 9A - OptOutGuard foundation
+
+`OptOutGuard` foi criado como camada read-only sobre `OptOutService`. O contexto imutavel exige workspace, contact, channel, destination, scope e `evaluated_at` timezone-aware. O resultado imutavel expõe somente decisao, reason code, instante e estados enumerados dos escopos, sem destination, referencias, reason livre ou historico.
+
+Para um scope especifico, o guard consulta o mesmo instante nos scopes exato e `all`. Qualquer `opted_out` aplicavel retorna `blocked`; depois, uma reentrada do escopo exato ou global retorna `not_blocked`; ausencia normal de historico retorna `no_active_opt_out`. O scope `all` nao e consultado duas vezes quando ele ja e o scope solicitado.
+
+O guard nao registra fatos, nao reordena historico, nao consulta consentimento, nao interpreta comandos de usuario, nao altera jobs/outbox e nao chama provider. `not_blocked` nao e Delivery Eligibility. Proxima etapa recomendada: `Domain 9B - OptOutGuard compatibility and safety tests`.

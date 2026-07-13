@@ -703,3 +703,13 @@ Status: concluido.
 - Confirmado isolamento de reminders legados, rules, jobs, outbox, ConsentLog e OptOutLog, sem renderer, provider ou autorizacao de entrega.
 
 Nao houve alteracao funcional, migration, model, scheduler, webhook, parser, outbox ou provider. O drift historico do Alembic permanece conhecido e fora de escopo. Proxima etapa recomendada: `Domain 9A - OptOutGuard foundation`.
+
+## Domain 9A - OptOutGuard foundation
+
+Status: concluido.
+
+- Criados `app/services/opt_out_guard.py` e `app/tests/test_opt_out_guard.py` com 34 testes.
+- O guard avalia os escopos exato e `all` usando o mesmo `evaluated_at`, com precedencia conservadora para `opted_out`.
+- O resultado e imutavel, minimizado e limitado a `blocked`, `not_blocked` ou `indeterminate` com reason code estavel.
+
+Nao houve migration, alteracao de model, webhook, scheduler, parser, jobs, outbox, consentimento ou provider. `not_blocked` nao autoriza entrega e `blocked` nao executa bloqueio operacional. O drift historico do Alembic permanece fora deste dominio. Proxima etapa recomendada: `Domain 9B - OptOutGuard compatibility and safety tests`.

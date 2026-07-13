@@ -771,3 +771,16 @@ Nao houve migration, model novo, guard ou integracao funcional. Proxima etapa re
 - confirma ausencia de renderer, provider, Meta/WhatsApp e autorizacao completa de entrega.
 
 O guard continua somente template-level: `eligible` nao autoriza entrega, `ineligible` nao cancela artefatos e `indeterminate` nao se converte em aprovacao. Nao houve migration, model ou integracao funcional. O drift historico do Alembic permanece fora deste dominio. Proxima etapa recomendada: `Domain 9A - OptOutGuard foundation`.
+
+## Atualizacao Domain 9A - OptOutGuard foundation
+
+`app/services/opt_out_guard.py` interpreta o historico de opt-out de forma somente leitura.
+
+- recebe workspace, contact, channel, destination, scope e instante de avaliacao;
+- consulta o estado do scope exato e do scope `all` no mesmo instante;
+- retorna `blocked`, `not_blocked` ou `indeterminate` com reason code estavel;
+- prioriza qualquer `opted_out` aplicavel sobre reentrada de outro scope;
+- nao expoe destination, historico, metadata ou reason livre no resultado;
+- nao altera OptOutLog, consentimento, rules, jobs ou outbox e nao chama provider.
+
+`not_blocked` significa somente ausencia de bloqueio por opt-out; nao autoriza entrega. Nao houve migration, model ou integracao operacional. O drift historico do Alembic permanece fora deste dominio. Os testes ficam em `app/tests/test_opt_out_guard.py`. Proxima etapa recomendada: `Domain 9B - OptOutGuard compatibility and safety tests`.

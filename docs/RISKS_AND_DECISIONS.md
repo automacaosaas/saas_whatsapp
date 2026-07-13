@@ -935,3 +935,13 @@ Riscos pendentes: guard ainda nao esta integrado a jobs/outbox, provider status 
 - decisao confirmada: guard nao consulta ConsentLog/OptOutLog, nao chama provider e nao renderiza.
 
 Riscos pendentes: guard ainda nao compoe jobs/outbox, provider status pode ficar stale, freshness exige configuracao por ambiente e rules/jobs nao possuem snapshot seguro. Renderer, sincronizacao Meta, ConsentGuard, OptOutGuard, Channel Policy, Delivery Eligibility, Delivery Guard, RBAC e producao continuam pendentes. O drift historico do Alembic segue limitado aos quatro indices legados e nao foi alterado. Proxima etapa recomendada: `Domain 9A - OptOutGuard foundation`.
+
+## Atualizacao Domain 9A - OptOutGuard foundation
+
+- decisao adotada: o guard interpreta somente opt-out vigente no scope solicitado e no scope `all`, sem decidir entrega completa;
+- decisao adotada: qualquer `opted_out` aplicavel bloqueia mesmo que o outro scope esteja `resubscribed`;
+- decisao adotada: reentrada afeta somente seu proprio scope; `all` e scope especifico nao se removem mutuamente;
+- decisao adotada: ausencia normal de fatos e `not_blocked`, enquanto estado interno inesperado e `indeterminate`;
+- decisao adotada: o guard delega tempo, `as_of`, isolamento e desempate ao `OptOutService`, sem escrever dados.
+
+Riscos pendentes: OptOutGuard ainda nao esta integrado a webhook, scheduler, jobs ou outbox; comandos de opt-out nao sao interpretados; ConsentGuard, Channel Policy, Delivery Eligibility, Delivery Guard, RBAC e revisao juridica/LGPD continuam pendentes. `not_blocked` nao autoriza producao. O drift historico do Alembic permanece fora deste dominio. Proxima etapa recomendada: `Domain 9B - OptOutGuard compatibility and safety tests`.

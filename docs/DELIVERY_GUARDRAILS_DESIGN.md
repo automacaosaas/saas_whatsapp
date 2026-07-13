@@ -572,3 +572,9 @@ A composicao de guardrails continua pendente: `TemplateGuard` sera a proxima fun
 Os testes de seguranca confirmam que o `TemplateGuard` e somente uma camada de compatibilidade do catalogo. Mesmo `eligible` nao cria outbox, nao altera job/rule, nao chama provider e nao representa autorizacao de entrega; `ineligible` nao cancela artefatos, e `indeterminate` nao vira aprovacao.
 
 Consentimento, opt-out, politica de canal, recipient e demais criterios ainda precisam de guardrails proprios antes da futura Delivery Eligibility. Nao houve integracao operacional nesta etapa. Proxima etapa recomendada: `Domain 9A - OptOutGuard foundation`.
+
+## Atualizacao Domain 9A - OptOutGuard foundation
+
+`OptOutGuard` agora fornece somente a interpretacao read-only de opt-out nos scopes exato e `all`. `blocked` nao cancela jobs nem altera outbox; `not_blocked` nao concede autorizacao de entrega; `indeterminate` nao gera fallback permissivo.
+
+Consentimento, template, recipient, politica de canal e ambiente continuam sendo guardrails independentes para a futura Delivery Eligibility. Nao houve integracao com scheduler, webhook, jobs, outbox ou provider. Proxima etapa recomendada: `Domain 9B - OptOutGuard compatibility and safety tests`.

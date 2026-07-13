@@ -2109,3 +2109,16 @@ Entregue:
 - ausencia de provider, Meta/WhatsApp, outbox e autorizacao de entrega.
 
 Pendente: `OptOutGuard`, ConsentGuard, renderer, sincronizacao de provider, snapshot seguro nos jobs, Channel Policy, Delivery Eligibility, Delivery Guard, RBAC e configuracao de freshness por ambiente. O `alembic check` ainda aponta somente os quatro indices legados conhecidos, sem drift novo de templates. Proxima sprint recomendada: `Domain 9A - OptOutGuard foundation`.
+
+## Domain 9A - OptOutGuard foundation
+
+Status: concluido.
+
+Entregue:
+
+- `OptOutGuard`, contexto e resultado imutaveis com decisoes e reason codes estaveis;
+- consulta read-only ao estado do escopo exato e do escopo `all` com um unico `evaluated_at`;
+- precedencia conservadora: qualquer `opted_out` aplicavel vence reentrada no outro escopo;
+- 34 testes de validacao, tempo, empate, isolamento, read-only e ausencia de integracao externa.
+
+Pendente: safety tests ampliados do guard, ConsentGuard, Channel Policy, renderer, sincronizacao de provider, Delivery Eligibility, Delivery Guard, integracao segura com jobs/outbox, RBAC e regras juridicas. O `alembic check` continua somente com os quatro indices legados conhecidos, sem drift de opt-out. Proxima sprint recomendada: `Domain 9B - OptOutGuard compatibility and safety tests`.

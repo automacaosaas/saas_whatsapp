@@ -817,3 +817,11 @@ Status: concluido.
 `app/tests/test_template_guard_safety.py` adiciona 30 testes de seguranca e compatibilidade. A suite confirma decisoes deterministicas, identidade exata sem fallback, precedencia, freshness, validade, schema estrutural de variaveis, imutabilidade e ausencia de dados sensiveis em `details`.
 
 As avaliacoes permanecem estritamente read-only: nao alteram templates, rules, jobs, outbox, ConsentLog ou OptOutLog; nao renderizam, nao chamam provider e nao integram o fluxo legado. `eligible` continua sendo apenas compatibilidade do template, nunca autorizacao completa de entrega. O drift historico de quatro indices do Alembic continua fora deste dominio. Proxima etapa recomendada: `Domain 9A - OptOutGuard foundation`.
+
+## Domain 9A - OptOutGuard foundation
+
+Status: concluido.
+
+Foram criados `app/services/opt_out_guard.py` e `app/tests/test_opt_out_guard.py`. `OptOutGuard.evaluate()` interpreta somente o estado de opt-out do escopo exato e, quando aplicavel, do escopo `all`, no mesmo `evaluated_at` e com isolamento por workspace, contact, channel e destination.
+
+O guard retorna `blocked`, `not_blocked` ou `indeterminate` com reason code estavel. Qualquer `opted_out` aplicavel vence reentrada no outro escopo; reentrada afeta apenas seu proprio escopo; ausencia de historico retorna `not_blocked`, nunca autorizacao de entrega. A camada e read-only, nao consulta consentimento, nao altera jobs/outbox e nao chama provider. Proxima etapa recomendada: `Domain 9B - OptOutGuard compatibility and safety tests`.

@@ -782,3 +782,9 @@ Uma decisao favoravel depende de template ativo, provider aprovado e fresco, per
 `TemplateGuard` agora possui uma suite dedicada de 30 testes de seguranca e compatibilidade. A avaliacao continua deterministica e read-only, sem fallback de identidade, sem mutacao de catalogo ou artefatos operacionais e sem consulta a provider, consentimento ou opt-out.
 
 `eligible` permanece uma resposta limitada ao template. Renderer, sincronizacao Meta, OptOutGuard, ConsentGuard, Channel Policy, Delivery Eligibility e Delivery Guard continuam pendentes. O drift historico de indices do Alembic nao foi alterado. Proxima etapa recomendada: `Domain 9A - OptOutGuard foundation`.
+
+## Domain 9A - OptOutGuard foundation
+
+`OptOutGuard` agora interpreta historico append-only por workspace, contact, channel, destination, escopo exato e `all`. A decisao e read-only, usa um unico instante para ambas as consultas e preserva a resolucao temporal e o desempate conservador do `OptOutService`.
+
+`blocked` significa somente opt-out vigente; `not_blocked` significa somente ausencia de bloqueio por opt-out; nenhum deles autoriza entrega ou muda artefatos operacionais. ConsentGuard, Channel Policy, Delivery Eligibility, Delivery Guard e integracao com jobs/outbox continuam pendentes. Proxima etapa recomendada: `Domain 9B - OptOutGuard compatibility and safety tests`.
