@@ -304,3 +304,9 @@ Nao houve integracao com webhook, jobs, outbox ou provider. Proxima etapa recome
 Para um scope especifico, o guard consulta o mesmo instante nos scopes exato e `all`. Qualquer `opted_out` aplicavel retorna `blocked`; depois, uma reentrada do escopo exato ou global retorna `not_blocked`; ausencia normal de historico retorna `no_active_opt_out`. O scope `all` nao e consultado duas vezes quando ele ja e o scope solicitado.
 
 O guard nao registra fatos, nao reordena historico, nao consulta consentimento, nao interpreta comandos de usuario, nao altera jobs/outbox e nao chama provider. `not_blocked` nao e Delivery Eligibility. Proxima etapa recomendada: `Domain 9B - OptOutGuard compatibility and safety tests`.
+
+## 24. Atualizacao Domain 9B - OptOutGuard compatibility and safety tests
+
+`app/tests/test_opt_out_guard_safety.py` comprova a fronteira operacional do guard. A suite testa scopes especificos e `all`, qualquer `opted_out` prevalecendo sobre reentrada em outro scope, o mesmo instante temporal nas leituras e empate conservador preservado pelo service.
+
+O resultado continua minimizado e imutavel. Nenhuma avaliacao cria ou altera OptOutLog, ConsentLog, rule, job, outbox ou reminder; tambem nao consulta consentimento, template ou provider. `blocked` e somente informativo e `not_blocked` nao e autorizacao de entrega. Proxima etapa recomendada: `Domain 10A - ConsentGuard foundation`.

@@ -788,3 +788,9 @@ Uma decisao favoravel depende de template ativo, provider aprovado e fresco, per
 `OptOutGuard` agora interpreta historico append-only por workspace, contact, channel, destination, escopo exato e `all`. A decisao e read-only, usa um unico instante para ambas as consultas e preserva a resolucao temporal e o desempate conservador do `OptOutService`.
 
 `blocked` significa somente opt-out vigente; `not_blocked` significa somente ausencia de bloqueio por opt-out; nenhum deles autoriza entrega ou muda artefatos operacionais. ConsentGuard, Channel Policy, Delivery Eligibility, Delivery Guard e integracao com jobs/outbox continuam pendentes. Proxima etapa recomendada: `Domain 9B - OptOutGuard compatibility and safety tests`.
+
+## Domain 9B - OptOutGuard compatibility and safety tests
+
+Os 23 safety tests do guard confirmam que a interpretacao de opt-out permanece isolada do legado, rules, jobs, outbox, consentimento, templates e provider. A decisao e deterministica, tenant-scoped, read-only e nao expoe destination ou historico.
+
+Ainda nao ha ConsentGuard, Channel Policy, Delivery Eligibility, Delivery Guard, captura de opt-out pelo webhook ou integracao operacional com jobs/outbox. Proxima etapa recomendada: `Domain 10A - ConsentGuard foundation`.

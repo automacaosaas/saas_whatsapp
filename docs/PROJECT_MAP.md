@@ -784,3 +784,15 @@ O guard continua somente template-level: `eligible` nao autoriza entrega, `ineli
 - nao altera OptOutLog, consentimento, rules, jobs ou outbox e nao chama provider.
 
 `not_blocked` significa somente ausencia de bloqueio por opt-out; nao autoriza entrega. Nao houve migration, model ou integracao operacional. O drift historico do Alembic permanece fora deste dominio. Os testes ficam em `app/tests/test_opt_out_guard.py`. Proxima etapa recomendada: `Domain 9B - OptOutGuard compatibility and safety tests`.
+
+## Atualizacao Domain 9B - OptOutGuard compatibility and safety tests
+
+`app/tests/test_opt_out_guard_safety.py` adiciona testes dedicados de seguranca e compatibilidade do guard.
+
+- confirma isolamento do legado, rules, jobs, outbox, consentimento, templates e provider;
+- confirma precedencia entre scope exato e `all`, inclusive reentrada e empates temporais;
+- confirma isolamento por workspace, contact, channel e destination;
+- confirma que o resultado e minimizado, deterministico e sem dados pessoais;
+- confirma que `blocked`, `not_blocked` e `indeterminate` nao executam efeitos operacionais.
+
+Nao houve migration, model ou integracao funcional. `blocked` nao cancela jobs e `not_blocked` nao autoriza entrega. O drift historico do Alembic permanece fora deste dominio. Proxima etapa recomendada: `Domain 10A - ConsentGuard foundation`.

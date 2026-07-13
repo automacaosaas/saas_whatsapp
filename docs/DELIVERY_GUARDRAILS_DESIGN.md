@@ -578,3 +578,9 @@ Consentimento, opt-out, politica de canal, recipient e demais criterios ainda pr
 `OptOutGuard` agora fornece somente a interpretacao read-only de opt-out nos scopes exato e `all`. `blocked` nao cancela jobs nem altera outbox; `not_blocked` nao concede autorizacao de entrega; `indeterminate` nao gera fallback permissivo.
 
 Consentimento, template, recipient, politica de canal e ambiente continuam sendo guardrails independentes para a futura Delivery Eligibility. Nao houve integracao com scheduler, webhook, jobs, outbox ou provider. Proxima etapa recomendada: `Domain 9B - OptOutGuard compatibility and safety tests`.
+
+## Atualizacao Domain 9B - OptOutGuard compatibility and safety tests
+
+Os safety tests confirmam que OptOutGuard apenas informa opt-out vigente em escopos aplicaveis. `blocked` nao cancela job, pausa rule ou altera outbox; `not_blocked` nao permite envio; `indeterminate` nao vira permissao.
+
+Consentimento, template, recipient, channel e ambiente continuam pendentes para a futura Delivery Eligibility. Nenhuma integracao operacional foi criada. Proxima etapa recomendada: `Domain 10A - ConsentGuard foundation`.

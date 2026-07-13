@@ -825,3 +825,11 @@ Status: concluido.
 Foram criados `app/services/opt_out_guard.py` e `app/tests/test_opt_out_guard.py`. `OptOutGuard.evaluate()` interpreta somente o estado de opt-out do escopo exato e, quando aplicavel, do escopo `all`, no mesmo `evaluated_at` e com isolamento por workspace, contact, channel e destination.
 
 O guard retorna `blocked`, `not_blocked` ou `indeterminate` com reason code estavel. Qualquer `opted_out` aplicavel vence reentrada no outro escopo; reentrada afeta apenas seu proprio escopo; ausencia de historico retorna `not_blocked`, nunca autorizacao de entrega. A camada e read-only, nao consulta consentimento, nao altera jobs/outbox e nao chama provider. Proxima etapa recomendada: `Domain 9B - OptOutGuard compatibility and safety tests`.
+
+## Domain 9B - OptOutGuard compatibility and safety tests
+
+Status: concluido.
+
+`app/tests/test_opt_out_guard_safety.py` adiciona 23 testes de seguranca e compatibilidade. A suite confirma precedencia entre scope exato e `all`, reentrada limitada ao proprio scope, determinismo temporal, isolamento por workspace/contact/channel/destination, resultado minimizado e ausencia de metodos perigosos.
+
+As decisoes continuam somente informativas: `blocked` nao cancela jobs nem altera outbox; `not_blocked` nao autoriza entrega; `indeterminate` nao adota fallback permissivo. O guard nao consulta consentimento, nao chama provider e nao altera logs. O drift historico dos quatro indices do Alembic continua fora de escopo. Proxima etapa recomendada: `Domain 10A - ConsentGuard foundation`.

@@ -945,3 +945,12 @@ Riscos pendentes: guard ainda nao compoe jobs/outbox, provider status pode ficar
 - decisao adotada: o guard delega tempo, `as_of`, isolamento e desempate ao `OptOutService`, sem escrever dados.
 
 Riscos pendentes: OptOutGuard ainda nao esta integrado a webhook, scheduler, jobs ou outbox; comandos de opt-out nao sao interpretados; ConsentGuard, Channel Policy, Delivery Eligibility, Delivery Guard, RBAC e revisao juridica/LGPD continuam pendentes. `not_blocked` nao autoriza producao. O drift historico do Alembic permanece fora deste dominio. Proxima etapa recomendada: `Domain 9B - OptOutGuard compatibility and safety tests`.
+
+## Atualizacao Domain 9B - OptOutGuard compatibility and safety tests
+
+- decisao confirmada: os testes consolidam que qualquer `opted_out` aplicavel vence reentrada em outro scope;
+- decisao confirmada: reentrada, ausencia de historico e `indeterminate` nao alteram records nem artefatos de entrega;
+- decisao confirmada: o guard continua isolado de consentimento, templates, jobs, outbox, webhook e provider;
+- decisao confirmada: resultado nao expoe destination, historico, metadata, reason livre ou credenciais.
+
+Riscos pendentes: OptOutGuard ainda nao bloqueia operacao real, webhook nao recebe comandos de opt-out e jobs/outbox nao reavaliam guardrails. ConsentGuard, Channel Policy, Delivery Eligibility, Delivery Guard, RBAC, retencao e revisao juridica/LGPD continuam pendentes. Producao segue nao autorizada; o drift historico do Alembic continua limitado aos quatro indices legados. Proxima etapa recomendada: `Domain 10A - ConsentGuard foundation`.

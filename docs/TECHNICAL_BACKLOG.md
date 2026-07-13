@@ -2122,3 +2122,16 @@ Entregue:
 - 34 testes de validacao, tempo, empate, isolamento, read-only e ausencia de integracao externa.
 
 Pendente: safety tests ampliados do guard, ConsentGuard, Channel Policy, renderer, sincronizacao de provider, Delivery Eligibility, Delivery Guard, integracao segura com jobs/outbox, RBAC e regras juridicas. O `alembic check` continua somente com os quatro indices legados conhecidos, sem drift de opt-out. Proxima sprint recomendada: `Domain 9B - OptOutGuard compatibility and safety tests`.
+
+## Domain 9B - OptOutGuard compatibility and safety tests
+
+Status: concluido.
+
+Entregue:
+
+- 23 testes de seguranca em `app/tests/test_opt_out_guard_safety.py`;
+- isolamento do fluxo legado, rules, jobs, outbox, consentimento, templates e provider;
+- verificacao de scopes exato/all, precedencia conservadora, tempo, empates e multi-tenancy;
+- confirmacao de resultado minimizado, read-only e sem autorizacao de entrega.
+
+Pendente: ConsentGuard, Channel Policy, renderer, sincronizacao de provider, Delivery Eligibility, Delivery Guard, integracao segura com jobs/outbox, comandos de opt-out no webhook, RBAC e regras juridicas. O `alembic check` continua somente com os quatro indices legados conhecidos, sem drift de guards. Proxima sprint recomendada: `Domain 10A - ConsentGuard foundation`.

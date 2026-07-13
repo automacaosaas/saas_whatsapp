@@ -713,3 +713,13 @@ Status: concluido.
 - O resultado e imutavel, minimizado e limitado a `blocked`, `not_blocked` ou `indeterminate` com reason code estavel.
 
 Nao houve migration, alteracao de model, webhook, scheduler, parser, jobs, outbox, consentimento ou provider. `not_blocked` nao autoriza entrega e `blocked` nao executa bloqueio operacional. O drift historico do Alembic permanece fora deste dominio. Proxima etapa recomendada: `Domain 9B - OptOutGuard compatibility and safety tests`.
+
+## Domain 9B - OptOutGuard compatibility and safety tests
+
+Status: concluido.
+
+- Criado `app/tests/test_opt_out_guard_safety.py` com 23 testes de seguranca e compatibilidade.
+- Confirmados isolamento do legado, rules, jobs, outbox, consentimento, provider e multi-tenancy.
+- Confirmados precedencia exata/all, tempo deterministico, reentrada scoped e ausencia de dados sensiveis no resultado.
+
+Nao houve alteracao funcional, migration, model, scheduler, webhook, parser, provider ou integracao de entrega. `blocked` nao produz bloqueio operacional e `not_blocked` nao autoriza envio. O drift historico do Alembic continua fora deste dominio. Proxima etapa recomendada: `Domain 10A - ConsentGuard foundation`.
