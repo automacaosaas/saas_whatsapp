@@ -809,3 +809,11 @@ Status: concluido.
 Foram criados `app/services/template_guard.py` e `app/tests/test_template_guard.py`. `TemplateGuard.evaluate()` recebe identidade exata, versao obrigatoria, finalidade, categoria, ambiente, conta, nomes de variaveis e `evaluated_at`; retorna decisao `eligible`, `ineligible` ou `indeterminate` com reason code estavel.
 
 O guard e read-only e avalia, nesta ordem: identidade, status interno, status externo conhecido, freshness explicita, validade, categoria, finalidade e schema estrutural de variaveis. `eligible` significa somente compatibilidade do template e nao considera consentimento, opt-out, recipient, Channel Policy, outbox ou envio. Proxima etapa recomendada: `Domain 8F - TemplateGuard compatibility and safety tests`.
+
+## Domain 8F - TemplateGuard compatibility and safety tests
+
+Status: concluido.
+
+`app/tests/test_template_guard_safety.py` adiciona 30 testes de seguranca e compatibilidade. A suite confirma decisoes deterministicas, identidade exata sem fallback, precedencia, freshness, validade, schema estrutural de variaveis, imutabilidade e ausencia de dados sensiveis em `details`.
+
+As avaliacoes permanecem estritamente read-only: nao alteram templates, rules, jobs, outbox, ConsentLog ou OptOutLog; nao renderizam, nao chamam provider e nao integram o fluxo legado. `eligible` continua sendo apenas compatibilidade do template, nunca autorizacao completa de entrega. O drift historico de quatro indices do Alembic continua fora deste dominio. Proxima etapa recomendada: `Domain 9A - OptOutGuard foundation`.

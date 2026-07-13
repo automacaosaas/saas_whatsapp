@@ -776,3 +776,9 @@ Nenhum campo de catalogo, inclusive `template_key`, `active + approved`, ambient
 `TemplateGuard` agora produz uma decisao read-only de compatibilidade do catalogo para uma identidade e contexto explicitos. Ele nao escolhe versao, idioma, provider, ambiente, conta ou workspace por fallback e nao consulta provider para renovar estado.
 
 Uma decisao favoravel depende de template ativo, provider aprovado e fresco, periodo valido, categoria/finalidade exatas e nomes de variaveis compativeis. Ela ainda nao e Delivery Eligibility e nao compoe consentimento, opt-out, recipient, politica de canal ou outbox. Proxima etapa recomendada: `Domain 8F - TemplateGuard compatibility and safety tests`.
+
+## Domain 8F - TemplateGuard compatibility and safety tests
+
+`TemplateGuard` agora possui uma suite dedicada de 30 testes de seguranca e compatibilidade. A avaliacao continua deterministica e read-only, sem fallback de identidade, sem mutacao de catalogo ou artefatos operacionais e sem consulta a provider, consentimento ou opt-out.
+
+`eligible` permanece uma resposta limitada ao template. Renderer, sincronizacao Meta, OptOutGuard, ConsentGuard, Channel Policy, Delivery Eligibility e Delivery Guard continuam pendentes. O drift historico de indices do Alembic nao foi alterado. Proxima etapa recomendada: `Domain 9A - OptOutGuard foundation`.

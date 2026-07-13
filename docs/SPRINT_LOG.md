@@ -693,3 +693,13 @@ Entregue:
 - leitura sem escrita em templates, rules, jobs, outbox, consentimento ou opt-out.
 
 Nao houve migration, provider, sincronizacao, renderer, outbox ou integracao de entrega. `eligible` continua sendo somente template-level. Proxima etapa recomendada: `Domain 8F - TemplateGuard compatibility and safety tests`.
+
+## Domain 8F - TemplateGuard compatibility and safety tests
+
+Status: concluido.
+
+- Criado `app/tests/test_template_guard_safety.py` com 30 testes dedicados a compatibilidade e seguranca.
+- Confirmados determinismo, reason codes, precedencia, identidade exata, freshness, validade, variaveis, imutabilidade e detalhes minimizados.
+- Confirmado isolamento de reminders legados, rules, jobs, outbox, ConsentLog e OptOutLog, sem renderer, provider ou autorizacao de entrega.
+
+Nao houve alteracao funcional, migration, model, scheduler, webhook, parser, outbox ou provider. O drift historico do Alembic permanece conhecido e fora de escopo. Proxima etapa recomendada: `Domain 9A - OptOutGuard foundation`.

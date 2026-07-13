@@ -759,3 +759,15 @@ Nao houve migration, model novo, guard ou integracao funcional. Proxima etapa re
 - nao altera templates, rules, jobs, outbox, consentimento ou opt-out.
 
 `eligible` representa apenas compatibilidade template-level e nao autoriza entrega completa. Nao houve migration, provider, renderer, sync ou integracao operacional. Os testes ficam em `app/tests/test_template_guard.py`. Proxima etapa recomendada: `Domain 8F - TemplateGuard compatibility and safety tests`.
+
+## Atualizacao Domain 8F - TemplateGuard compatibility and safety tests
+
+`app/tests/test_template_guard_safety.py` adiciona 30 testes para consolidar a fronteira do `TemplateGuard`.
+
+- confirma determinismo, identidade exata sem fallback e precedencia de reason codes;
+- cobre freshness, validade, category, purpose e schema estrutural de variaveis;
+- confirma imutabilidade, detalhes minimizados e ausencia de valores sensiveis;
+- confirma que a avaliacao nao altera template, rules, jobs, outbox, ConsentLog ou OptOutLog;
+- confirma ausencia de renderer, provider, Meta/WhatsApp e autorizacao completa de entrega.
+
+O guard continua somente template-level: `eligible` nao autoriza entrega, `ineligible` nao cancela artefatos e `indeterminate` nao se converte em aprovacao. Nao houve migration, model ou integracao funcional. O drift historico do Alembic permanece fora deste dominio. Proxima etapa recomendada: `Domain 9A - OptOutGuard foundation`.

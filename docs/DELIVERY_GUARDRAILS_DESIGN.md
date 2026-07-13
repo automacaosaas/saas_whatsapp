@@ -566,3 +566,9 @@ A composicao de guardrails continua pendente: `TemplateGuard` sera a proxima fun
 `TemplateGuard` agora avalia somente a compatibilidade de um template para contexto explicito. Sua decisao usa identidade, status interno/externo conhecido, freshness, validade, categoria, finalidade e nomes de variaveis; nenhuma avaliacao chama provider ou grava dados.
 
 `eligible` continua insuficiente para entrega: consentimento, opt-out, recipient, Channel Policy e demais controles precisam ser compostos posteriormente por Delivery Eligibility. Nenhum job, rule, outbox, scheduler, webhook ou parser foi integrado. Proxima etapa recomendada: `Domain 8F - TemplateGuard compatibility and safety tests`.
+
+## Atualizacao Domain 8F - TemplateGuard compatibility and safety tests
+
+Os testes de seguranca confirmam que o `TemplateGuard` e somente uma camada de compatibilidade do catalogo. Mesmo `eligible` nao cria outbox, nao altera job/rule, nao chama provider e nao representa autorizacao de entrega; `ineligible` nao cancela artefatos, e `indeterminate` nao vira aprovacao.
+
+Consentimento, opt-out, politica de canal, recipient e demais criterios ainda precisam de guardrails proprios antes da futura Delivery Eligibility. Nao houve integracao operacional nesta etapa. Proxima etapa recomendada: `Domain 9A - OptOutGuard foundation`.

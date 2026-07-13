@@ -925,3 +925,13 @@ Riscos pendentes: `TemplateGuard`, renderer, sincronizacao Meta, snapshot em job
 - decisao adotada: o guard nao le consentimento ou opt-out e nao escreve no catalogo.
 
 Riscos pendentes: guard ainda nao esta integrado a jobs/outbox, provider status pode estar stale, freshness precisa configuracao por ambiente e rules/jobs nao guardam snapshot de versao. Consent Guard, OptOutGuard, Channel Policy, Delivery Eligibility, RBAC e producao continuam pendentes; o drift historico do Alembic permanece fora deste dominio. Proxima etapa recomendada: `Domain 8F - TemplateGuard compatibility and safety tests`.
+
+## Atualizacao Domain 8F - TemplateGuard compatibility and safety tests
+
+- decisao confirmada: `TemplateGuard` continua estritamente read-only e template-level, inclusive para `eligible`;
+- decisao confirmada: `ineligible` nao cancela jobs, pausa rules nem altera outbox; `indeterminate` nao se converte em aprovacao;
+- decisao confirmada: identidade exata, precedencia, freshness, validade e variaveis foram consolidados por testes deterministas;
+- decisao confirmada: `details` permanece minimizado e nao inclui valores, conteudo, metadata, credenciais ou dados de contato;
+- decisao confirmada: guard nao consulta ConsentLog/OptOutLog, nao chama provider e nao renderiza.
+
+Riscos pendentes: guard ainda nao compoe jobs/outbox, provider status pode ficar stale, freshness exige configuracao por ambiente e rules/jobs nao possuem snapshot seguro. Renderer, sincronizacao Meta, ConsentGuard, OptOutGuard, Channel Policy, Delivery Eligibility, Delivery Guard, RBAC e producao continuam pendentes. O drift historico do Alembic segue limitado aos quatro indices legados e nao foi alterado. Proxima etapa recomendada: `Domain 9A - OptOutGuard foundation`.

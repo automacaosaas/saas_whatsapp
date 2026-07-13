@@ -2095,3 +2095,17 @@ Entregue:
 - 53 testes de contexto, isolamento, status, freshness, validade, variaveis, read-only e provider inexistente.
 
 Pendente: testes de compatibilidade ampliados, integracao futura com jobs, snapshot de versao, renderer, sincronizacao, Consent/OptOut Guard, Channel Policy e Delivery Eligibility. O drift historico do `alembic check` continua limitado aos quatro indices legados, sem diferenca nova de templates. Proxima sprint recomendada: `Domain 8F - TemplateGuard compatibility and safety tests`.
+
+## Domain 8F - TemplateGuard compatibility and safety tests
+
+Status: concluido.
+
+Entregue:
+
+- 30 testes de seguranca para `TemplateGuard` em `app/tests/test_template_guard_safety.py`;
+- read-only no catalogo, rules, jobs, outbox, ConsentLog e OptOutLog;
+- determinismo, identidade exata sem fallback e precedencia documentada;
+- freshness, validade, category, purpose e schema de variaveis sem renderer;
+- ausencia de provider, Meta/WhatsApp, outbox e autorizacao de entrega.
+
+Pendente: `OptOutGuard`, ConsentGuard, renderer, sincronizacao de provider, snapshot seguro nos jobs, Channel Policy, Delivery Eligibility, Delivery Guard, RBAC e configuracao de freshness por ambiente. O `alembic check` ainda aponta somente os quatro indices legados conhecidos, sem drift novo de templates. Proxima sprint recomendada: `Domain 9A - OptOutGuard foundation`.

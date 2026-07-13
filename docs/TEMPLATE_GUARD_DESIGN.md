@@ -341,3 +341,9 @@ Assim, os dados necessarios para um futuro guard estao catalogados, mas nenhuma 
 `TemplateGuard` foi criado como avaliador read-only do catalogo. Ele recebe `TemplateGuardContext`, exige a identidade completa e versao explicita e devolve `TemplateGuardResult` com decisao `eligible`, `ineligible` ou `indeterminate`, reason code estavel, ID/versao e detalhes minimizados.
 
 A precedencia e fixa: identidade, status interno, status externo, freshness de `last_synced_at`, validade, categoria, finalidade e variaveis. O schema suporta somente nomes e `required`; nao renderiza, nao interpreta tipos completos nem expõe valores. Mesmo `template_eligible` nao consulta provider, nao cria outbox e nao substitui Consent/OptOut Guard, Channel Policy ou Delivery Eligibility. Proxima etapa recomendada: `Domain 8F - TemplateGuard compatibility and safety tests`.
+
+## Atualizacao Domain 8F - TemplateGuard compatibility and safety tests
+
+Os 30 testes de `app/tests/test_template_guard_safety.py` consolidam este contrato: resultados repetiveis para entrada e relogio fixos, identidade completa sem fallback, reason code de maior precedencia, freshness/validade inclusivos e validacao somente estrutural das variaveis.
+
+O guard nao possui efeitos operacionais: nao muda template, rule, job, outbox, consentimento ou opt-out; nao renderiza conteudo, nao acessa URLs, nao chama provider e nao concede Delivery Eligibility. `details` permanece tecnico e minimizado, sem valores de variaveis, conteudo, metadata, credenciais ou dados de contato. Proxima etapa recomendada: `Domain 9A - OptOutGuard foundation`.
