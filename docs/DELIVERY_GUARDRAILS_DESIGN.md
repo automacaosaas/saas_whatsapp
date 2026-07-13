@@ -528,3 +528,11 @@ Proxima etapa recomendada: `Domain 7B - OptOutLog model foundation`.
 Ainda nao existem `OptOutService` ou `OptOutGuard`. Scheduler, jobs, outbox, webhook e provider permanecem independentes; nenhum bloqueio automatico foi ativado.
 
 Proxima etapa recomendada: `Domain 7C - OptOutService foundation`.
+
+## Atualizacao Domain 7C - OptOutService foundation
+
+`OptOutService` agora registra e consulta fatos historicos de opt-out e reentrada, com isolamento por workspace e escopo exato. Ele nao interpreta `all` como bloqueio de outro scope e nao produz resultado de elegibilidade.
+
+O futuro `OptOutGuard` continuara responsavel por combinar historico, escopo de entrega e politica de bloqueio antes de `DeliveryEligibility`. Scheduler, jobs, outbox, webhook e provider permanecem sem integracao com opt-out.
+
+Proxima etapa recomendada: `Domain 7D - Opt-out compatibility and safety tests`.

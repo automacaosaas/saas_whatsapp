@@ -276,3 +276,15 @@ Relacionamentos bidirecionais foram adicionados a `Workspace` e `Contact`, sem c
 A fundacao nao resolve estado atual, nao aplica bloqueio, nao altera job, nao cria outbox e nao chama provider. `OptOutService` e `OptOutGuard` ainda nao existem.
 
 Proxima etapa recomendada: `Domain 7C - OptOutService foundation`.
+
+## 20. Atualizacao Domain 7C - OptOutService foundation
+
+`OptOutService` foi implementado para operar somente fatos historicos de `OptOutLog`. A API inclui `register_opt_out()`, `register_resubscription()`, consultas por ID e workspace, listagem do historico, consulta do ultimo fato e `resolve_opt_out_state()`.
+
+O service valida workspace, contact e pertencimento ao workspace, channel, destination, scope, source, limites de referencia/reason e metadata. Registros sao append-only; destination recebe apenas trim externo; timestamps usam UTC, e `effective_at` recebe o valor de `captured_at` quando omitido.
+
+A resolucao e por escopo exato, respeita `as_of`, ignora fatos futuros e favorece `opted_out` em empate de `effective_at`. `scope="all"` continua sendo um escopo proprio nesta camada e ainda nao produz decisao de bloqueio para outros scopes.
+
+Nao existe `OptOutGuard`, Delivery Eligibility, integracao com webhook, jobs, outbox ou provider. Reentrada nao cria consentimento nem autoriza entrega.
+
+Proxima etapa recomendada: `Domain 7D - Opt-out compatibility and safety tests`.

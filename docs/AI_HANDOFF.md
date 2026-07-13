@@ -757,3 +757,11 @@ Status: concluido.
 Foram criados `OptOutLog`, migration `0012_opt_out_log_foundation` e testes de model. A tabela preserva historico append-only com actions `opted_out`/`resubscribed`, scopes `all`/`transactional`/`reminder`/`marketing`, fontes auditaveis e escopo multi-tenant.
 
 Nao existe `OptOutService`, `OptOutGuard`, bloqueio automatico, webhook de opt-out, integracao com jobs/outbox ou chamada de provider. Proxima etapa recomendada: `Domain 7C - OptOutService foundation`.
+
+## Domain 7C - OptOutService foundation
+
+Status: concluido.
+
+Foram criados `app/services/opt_out_service.py` e `app/tests/test_opt_out_service.py`. `OptOutState` resolve somente `opted_out`, `resubscribed` ou `unknown`; a service valida tenant/contact, preserva historico append-only e usa escopo exato com `as_of` deterministico.
+
+Nao ha guard, autorizacao de entrega, webhook, scheduler, job, outbox ou provider. Proxima etapa recomendada: `Domain 7D - Opt-out compatibility and safety tests`.

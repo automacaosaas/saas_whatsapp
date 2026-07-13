@@ -706,3 +706,18 @@ Decisoes consolidadas:
 - nao ha unique constraint historica, cascade destrutivo ou integracao de entrega.
 
 Alembic avanca para `0012_opt_out_log_foundation`. Proxima etapa recomendada: `Domain 7C - OptOutService foundation`.
+
+## Domain 7C - OptOutService foundation
+
+Esta etapa criou a camada interna de historico de opt-out, ainda separada de decisao de entrega.
+
+Decisoes consolidadas:
+
+- `OptOutService` registra novos fatos, sem update, delete ou upsert;
+- `OptOutState` expõe somente `opted_out`, `resubscribed` e `unknown`;
+- leitura e resolucao validam workspace/contact/channel/destination/scope e nao misturam tenants;
+- `effective_at` define aplicabilidade por `as_of`; fatos futuros sao ignorados;
+- empate no mesmo instante efetivo favorece `opted_out`;
+- `all` permanece escopo exato e ainda nao bloqueia entrega automaticamente.
+
+Nao houve migration ou integracao de entrega. Proxima etapa recomendada: `Domain 7D - Opt-out compatibility and safety tests`.

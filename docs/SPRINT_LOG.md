@@ -597,3 +597,18 @@ Entregue:
 - 38 testes direcionados de schema, valores, append-only, multi-tenancy e independencia de entrega.
 
 Nao houve service, guard, webhook, job, outbox ou provider. Proxima etapa recomendada: `Domain 7C - OptOutService foundation`.
+
+## Domain 7C - OptOutService foundation
+
+Status: concluido.
+
+Entregue:
+
+- `app/services/opt_out_service.py`;
+- `app/tests/test_opt_out_service.py` com 24 testes coletados;
+- registro append-only de opt-out e reentrada;
+- consultas por ID/workspace, historico, latest e estado historico;
+- validacao de workspace/contact e isolamento multi-tenant;
+- timestamps UTC, `as_of`, ordenacao deterministica e empate conservador para `opted_out`.
+
+Nao houve migration, guard, webhook, job, outbox ou provider. Proxima etapa recomendada: `Domain 7D - Opt-out compatibility and safety tests`.

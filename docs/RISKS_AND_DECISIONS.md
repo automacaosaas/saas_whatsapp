@@ -840,3 +840,20 @@ Proxima etapa recomendada: `Domain 7B - OptOutLog model foundation`.
 - webhook, RBAC, TemplateGuard, ChannelPolicy e revisao juridica continuam pendentes.
 
 Proxima etapa recomendada: `Domain 7C - OptOutService foundation`.
+
+## Atualizacao Domain 7C - OptOutService foundation
+
+- decisao adotada: `OptOutService` aceita datetime naive como UTC, seguindo `to_utc()` do projeto;
+- decisao adotada: `effective_at` pode ser anterior a `captured_at`, para representar efeito retroativo auditavel;
+- decisao adotada: empate de `effective_at` favorece `opted_out`, independentemente do ID;
+- decisao adotada: `all` e tratado como escopo exato ate existir `OptOutGuard`;
+- decisao adotada: metadata precisa ser dicionario e reason/source_reference tem limites explicitos.
+
+### Riscos adicionais
+
+- estado historico nao e decisao final de bloqueio;
+- opt-out ainda nao chega pelo webhook nem possui idempotencia propria;
+- jobs e outbox ainda nao reavaliam opt-out;
+- TemplateGuard, ChannelPolicy, Delivery Eligibility, RBAC e revisao juridica continuam pendentes.
+
+Proxima etapa recomendada: `Domain 7D - Opt-out compatibility and safety tests`.

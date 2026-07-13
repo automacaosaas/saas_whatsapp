@@ -1995,3 +1995,18 @@ Entregue:
 - testes de persistencia, append-only, multi-tenancy e ausencia de side effects.
 
 Pendente: `OptOutService`, validacao contact/workspace, resolucao temporal e guard. Proxima sprint recomendada: `Domain 7C - OptOutService foundation`.
+
+## Domain 7C - OptOutService foundation
+
+Status:
+Concluido.
+
+Entregue:
+
+- service append-only para opt-out e reentrada;
+- enum historico `OptOutState`;
+- consultas seguras e isoladas por workspace;
+- historico, latest, `as_of` e resolucao deterministica;
+- validacoes de tenant, contact, scope, channel, destination, source, reason, metadata e timestamp.
+
+Ainda pendente: guard, webhook, idempotencia de webhook, bloqueio de jobs/outbox e Delivery Eligibility. Proxima sprint recomendada: `Domain 7D - Opt-out compatibility and safety tests`.

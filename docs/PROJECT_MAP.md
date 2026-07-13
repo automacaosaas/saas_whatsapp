@@ -696,3 +696,10 @@ A tabela `opt_out_logs` registra workspace, contact, channel, destination, scope
 O model nao resolve estado, nao bloqueia entrega, nao cria outbox e nao chama provider. A validacao de contact dentro do workspace e a resolucao temporal ficam para `OptOutService`.
 
 Proxima etapa recomendada: `Domain 7C - OptOutService foundation`.
+## Atualizacao Domain 7C - OptOutService foundation
+
+`app/services/opt_out_service.py` registra e consulta fatos append-only de `OptOutLog`. A API inclui registro de opt-out/reentrada, busca por ID e workspace, historico, latest e resolucao de `opted_out`, `resubscribed` ou `unknown`.
+
+O service valida workspace, contact e pertencimento, channel, destination, scope, source e limites de auditoria. A resolucao usa `effective_at`, `as_of`, escopo exato e desempate conservador para `opted_out`. `all` ainda nao e aplicado como bloqueio de outros scopes.
+
+Nao existe guard, entrega, webhook, job, outbox ou provider nesta camada. Proxima etapa recomendada: `Domain 7D - Opt-out compatibility and safety tests`.
