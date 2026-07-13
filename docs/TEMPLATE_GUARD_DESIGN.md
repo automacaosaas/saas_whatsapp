@@ -335,3 +335,9 @@ Ainda nao existem `MessageTemplateService`, `TemplateGuard`, `TemplateRenderer` 
 Os safety tests comprovam a fronteira prevista: `MessageTemplate` e `MessageTemplateService` nao ligam `template_key` a rules/jobs, nao alteram outbox e nao decidem consentimento ou opt-out. O catalogo tambem nao renderiza componentes, acessa URLs ou consulta provider, mesmo para `active + approved` em producao.
 
 Assim, os dados necessarios para um futuro guard estao catalogados, mas nenhuma decisao de template ou entrega foi criada. Proxima etapa recomendada: `Domain 8E - TemplateGuard foundation`.
+
+## Atualizacao Domain 8E - TemplateGuard foundation
+
+`TemplateGuard` foi criado como avaliador read-only do catalogo. Ele recebe `TemplateGuardContext`, exige a identidade completa e versao explicita e devolve `TemplateGuardResult` com decisao `eligible`, `ineligible` ou `indeterminate`, reason code estavel, ID/versao e detalhes minimizados.
+
+A precedencia e fixa: identidade, status interno, status externo, freshness de `last_synced_at`, validade, categoria, finalidade e variaveis. O schema suporta somente nomes e `required`; nao renderiza, nao interpreta tipos completos nem expõe valores. Mesmo `template_eligible` nao consulta provider, nao cria outbox e nao substitui Consent/OptOut Guard, Channel Policy ou Delivery Eligibility. Proxima etapa recomendada: `Domain 8F - TemplateGuard compatibility and safety tests`.

@@ -2080,3 +2080,18 @@ Entregue:
 - confirmacao de que status, metadados, ambiente e chaves de template nao autorizam nem produzem entrega.
 
 Pendente: `TemplateGuard` read-only, renderer, sincronizacao, snapshot de versao em jobs, Channel Policy e Delivery Eligibility. O `alembic check` permanece somente com os quatro indices legados conhecidos de `users`, `reminders`, `pending_reminders` e `message_logs`; nao ha drift novo de `message_templates`. Proxima sprint recomendada: `Domain 8E - TemplateGuard foundation`.
+
+## Domain 8E - TemplateGuard foundation
+
+Status: concluido.
+
+Entregue:
+
+- guard read-only com `evaluate()` e resultado estruturado de compatibilidade template-level;
+- enums estaveis de decisao e reason code, contexto de identidade exata e versao obrigatoria;
+- freshness obrigatoria e configurada no construtor, sem chamada de provider;
+- precedencia: identidade, status interno, status externo, freshness, validade, categoria, finalidade e variaveis;
+- schema minimo de nomes/requisitos de variaveis, sem renderizacao ou interpretacao completa de tipos;
+- 53 testes de contexto, isolamento, status, freshness, validade, variaveis, read-only e provider inexistente.
+
+Pendente: testes de compatibilidade ampliados, integracao futura com jobs, snapshot de versao, renderer, sincronizacao, Consent/OptOut Guard, Channel Policy e Delivery Eligibility. O drift historico do `alembic check` continua limitado aos quatro indices legados, sem diferenca nova de templates. Proxima sprint recomendada: `Domain 8F - TemplateGuard compatibility and safety tests`.

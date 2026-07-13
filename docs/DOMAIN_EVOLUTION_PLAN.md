@@ -770,3 +770,9 @@ Nao houve migration nem integracao com provider. Proxima etapa recomendada: `Dom
 A camada de catalogo foi validada contra os dominios existentes sem conectar fluxos. Os safety tests confirmam que templates e seus status nao alteram Reminder, ReminderRule, ReminderJob, OutboundMessage, ConsentLog ou OptOutLog.
 
 Nenhum campo de catalogo, inclusive `template_key`, `active + approved`, ambiente, conta ou identidade externa, seleciona ou autoriza entrega. A proxima camada continuara sendo decisao read-only, nao integracao operacional: `Domain 8E - TemplateGuard foundation`.
+
+## Domain 8E - TemplateGuard foundation
+
+`TemplateGuard` agora produz uma decisao read-only de compatibilidade do catalogo para uma identidade e contexto explicitos. Ele nao escolhe versao, idioma, provider, ambiente, conta ou workspace por fallback e nao consulta provider para renovar estado.
+
+Uma decisao favoravel depende de template ativo, provider aprovado e fresco, periodo valido, categoria/finalidade exatas e nomes de variaveis compativeis. Ela ainda nao e Delivery Eligibility e nao compoe consentimento, opt-out, recipient, politica de canal ou outbox. Proxima etapa recomendada: `Domain 8F - TemplateGuard compatibility and safety tests`.

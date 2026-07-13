@@ -747,3 +747,15 @@ Nao houve migration, alteracao de scheduler, webhook, parser, `ReminderRule`, `R
 - confirma que `template_key`, `active`, `approved` e `active + approved` nao autorizam entrega.
 
 Nao houve migration, model novo, guard ou integracao funcional. Proxima etapa recomendada: `Domain 8E - TemplateGuard foundation`.
+## Atualizacao Domain 8E - TemplateGuard foundation
+
+`app/services/template_guard.py` avalia compatibilidade do catalogo de templates de forma somente leitura.
+
+- recebe identidade completa, versao obrigatoria, categoria, finalidade, variaveis e instante de avaliacao;
+- retorna decisao `eligible`, `ineligible` ou `indeterminate` com reason code estavel;
+- exige freshness explicita de `last_synced_at` configurada pelo chamador;
+- avalia em ordem: identidade, status interno, status externo, freshness, validade, categoria, finalidade e variaveis;
+- valida somente nomes e obrigatoriedade de variaveis, sem renderizar ou interpretar tipos completos;
+- nao altera templates, rules, jobs, outbox, consentimento ou opt-out.
+
+`eligible` representa apenas compatibilidade template-level e nao autoriza entrega completa. Nao houve migration, provider, renderer, sync ou integracao operacional. Os testes ficam em `app/tests/test_template_guard.py`. Proxima etapa recomendada: `Domain 8F - TemplateGuard compatibility and safety tests`.

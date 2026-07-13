@@ -560,3 +560,9 @@ O catalogo agora possui `MessageTemplateService`, limitado a criar, consultar, v
 `app/tests/test_message_template_safety.py` confirma que templates, status e versoes sao apenas catalogo. Nenhum deles cria/edita rules, jobs, outbox, consentimento ou opt-out; nenhuma leitura produz side effect; e nenhum valor de catalogo autoriza entrega.
 
 A composicao de guardrails continua pendente: `TemplateGuard` sera a proxima fundacao read-only, seguida futuramente por renderer, Channel Policy e Delivery Eligibility. Proxima etapa recomendada: `Domain 8E - TemplateGuard foundation`.
+
+## Atualizacao Domain 8E - TemplateGuard foundation
+
+`TemplateGuard` agora avalia somente a compatibilidade de um template para contexto explicito. Sua decisao usa identidade, status interno/externo conhecido, freshness, validade, categoria, finalidade e nomes de variaveis; nenhuma avaliacao chama provider ou grava dados.
+
+`eligible` continua insuficiente para entrega: consentimento, opt-out, recipient, Channel Policy e demais controles precisam ser compostos posteriormente por Delivery Eligibility. Nenhum job, rule, outbox, scheduler, webhook ou parser foi integrado. Proxima etapa recomendada: `Domain 8F - TemplateGuard compatibility and safety tests`.

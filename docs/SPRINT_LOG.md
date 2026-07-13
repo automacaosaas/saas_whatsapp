@@ -679,3 +679,17 @@ Entregue:
 - auditoria de ausencia de APIs de entrega, renderer e sincronizacao.
 
 Nao houve migration, alteracao estrutural, provider, guard ou integracao funcional. Proxima etapa recomendada: `Domain 8E - TemplateGuard foundation`.
+
+## Domain 8E - TemplateGuard foundation
+
+Status: concluido.
+
+Entregue:
+
+- `TemplateGuard`, contexto/resultados imutaveis e enums de decisao/reason code;
+- 53 testes em `app/tests/test_template_guard.py`;
+- identidade exata, versao obrigatoria, freshness configurada pelo chamador e precedencia deterministica;
+- verificacao de status, validade, categoria, finalidade e nomes de variaveis sem renderer;
+- leitura sem escrita em templates, rules, jobs, outbox, consentimento ou opt-out.
+
+Nao houve migration, provider, sincronizacao, renderer, outbox ou integracao de entrega. `eligible` continua sendo somente template-level. Proxima etapa recomendada: `Domain 8F - TemplateGuard compatibility and safety tests`.

@@ -915,3 +915,13 @@ Riscos pendentes: provider status pode ficar desatualizado, nao ha renderer/guar
 - decisao confirmada: `template_key` continua apenas referencia logica, sem FK ou selecao automatica de versao.
 
 Riscos pendentes: `TemplateGuard`, renderer, sincronizacao Meta, snapshot em jobs, Channel Policy, Delivery Eligibility e RBAC ainda nao existem. O provider status pode ficar desatualizado e producao permanece nao autorizada. O drift historico do Alembic continua fora deste dominio. Proxima etapa recomendada: `Domain 8E - TemplateGuard foundation`.
+
+## Atualizacao Domain 8E - TemplateGuard foundation
+
+- decisao adotada: `eligible` significa somente compatibilidade do template; nao e autorizacao completa de entrega;
+- decisao adotada: versao, identidade tenant-scoped e freshness de provider sao obrigatorias e nao possuem fallback;
+- decisao adotada: freshness e responsabilidade explicita do chamador via `provider_status_max_age`, sem default global silencioso;
+- decisao adotada: variaveis sao verificadas apenas por nomes e obrigatoriedade, sem renderer ou validacao completa de tipos;
+- decisao adotada: o guard nao le consentimento ou opt-out e nao escreve no catalogo.
+
+Riscos pendentes: guard ainda nao esta integrado a jobs/outbox, provider status pode estar stale, freshness precisa configuracao por ambiente e rules/jobs nao guardam snapshot de versao. Consent Guard, OptOutGuard, Channel Policy, Delivery Eligibility, RBAC e producao continuam pendentes; o drift historico do Alembic permanece fora deste dominio. Proxima etapa recomendada: `Domain 8F - TemplateGuard compatibility and safety tests`.

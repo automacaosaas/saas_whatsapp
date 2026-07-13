@@ -801,3 +801,11 @@ Status: concluido.
 `app/tests/test_message_template_safety.py` adiciona 37 cenarios para confirmar que catalogo e entrega permanecem separados. A suite cobre legado, rules, jobs, outbox, consentimento, opt-out, provider, identidade multi-tenant, versoes e JSON sem renderizacao.
 
 `template_key`, `internal_status="active"`, `provider_status="approved"`, a combinacao dos dois, ambiente de producao e identidade externa continuam sem efeito de entrega. Nao ha Template Guard, renderer, sync Meta, provider call, outbox ou autorizacao. Proxima etapa recomendada: `Domain 8E - TemplateGuard foundation`.
+
+## Domain 8E - TemplateGuard foundation
+
+Status: concluido.
+
+Foram criados `app/services/template_guard.py` e `app/tests/test_template_guard.py`. `TemplateGuard.evaluate()` recebe identidade exata, versao obrigatoria, finalidade, categoria, ambiente, conta, nomes de variaveis e `evaluated_at`; retorna decisao `eligible`, `ineligible` ou `indeterminate` com reason code estavel.
+
+O guard e read-only e avalia, nesta ordem: identidade, status interno, status externo conhecido, freshness explicita, validade, categoria, finalidade e schema estrutural de variaveis. `eligible` significa somente compatibilidade do template e nao considera consentimento, opt-out, recipient, Channel Policy, outbox ou envio. Proxima etapa recomendada: `Domain 8F - TemplateGuard compatibility and safety tests`.
