@@ -843,3 +843,21 @@ Status: concluido.
 - commit: registrado no historico Git da sprint; nenhum codigo, migration ou integracao operacional foi criado.
 
 Proxima etapa recomendada: `Domain 12B - DeliveryEligibility foundation`, com GPT-5.6 Sol e Reasoning Extra High.
+
+## Domain 12B - DeliveryEligibility foundation
+
+Status: concluido.
+
+- objetivo: implementar a composicao read-only dos quatro guards obrigatorios;
+- criados `DeliveryEligibilityContext`, `DeliveryEligibilityDecision`, `DeliveryEligibilityReason`, `GuardDecisionSummary`, `DeliveryEligibilityResult` e `DeliveryEligibilityService`;
+- implementado mapeamento imutavel dos cinco purposes aprovados, com `authentication` rejeitado e sem fallback;
+- implementados contexto canonico, instante unico, subcontextos internos, ordem fixa e ausencia de short-circuit para retornos normais;
+- implementada agregacao fail-closed com bloqueio explicito acima de indeterminate, reasons canonicas e summaries minimizados;
+- implementada validacao de tipo, enum, reason, estado, referencia, instante e dimensoes dos resultados dos guards;
+- excecoes inesperadas sao propagadas e nenhum efeito operacional, persistencia, job, outbox ou provider foi adicionado;
+- criado `app/tests/test_delivery_eligibility_service.py` com testes de mapeamento, contexto, tempo, agregacao, determinismo, imutabilidade, minimizacao e contratos invalidos;
+- arquivos de continuidade atualizados; nenhuma migration, model, schema ou guard existente foi alterado;
+- validacao final: `1243 passed`; `alembic current` e `alembic heads` em `0014_channel_policy_rule_foundation (head)`;
+- `alembic check` permaneceu limitado aos quatro indices historicos conhecidos em `users`, `reminders`, `pending_reminders` e `message_logs`.
+
+Commit e push estao registrados no historico Git desta sprint. Proxima etapa recomendada: `Domain 12C - DeliveryEligibility compatibility and safety tests`, com GPT-5.6 Terra e Reasoning High.

@@ -2,7 +2,7 @@
 
 ## 1. Objetivo
 
-Definir a arquitetura futura de `DeliveryEligibilityService`, componente read-only que combinara `OptOutGuard`, `ConsentGuard`, `ChannelPolicyGuard` e `TemplateGuard` para responder se todos os guardrails obrigatorios foram satisfeitos para um contexto concreto.
+Definir a arquitetura de `DeliveryEligibilityService`, componente read-only que combina `OptOutGuard`, `ConsentGuard`, `ChannelPolicyGuard` e `TemplateGuard` para responder se todos os guardrails obrigatorios foram satisfeitos para um contexto concreto.
 
 `eligible` significara somente elegibilidade de politica e conformidade. Nao significara outbox criada, job reservado, destination tecnicamente valida, provider disponivel ou mensagem enviada.
 
@@ -314,12 +314,11 @@ A primeira versao usara lista fechada e injecao explicita dos quatro guards. Nao
 
 ## 26. Plano de implementacao
 
-1. Domain 12A - Delivery Eligibility design.
-2. Domain 12B - `DeliveryEligibilityService` foundation. Modelo recomendado: GPT-5.6 Sol; Reasoning recomendado: Extra High.
-3. Domain 12C - compatibility and safety tests.
-4. Domain 13A - Delivery Guard design.
-
-Antes da 12B: preservar a matriz canonica aprovada e decidir se sera criada excecao tipada comum para falhas conhecidas.
+1. Domain 12A - Delivery Eligibility design, concluida.
+2. Domain 12A.1 - purpose mapping decision, concluida.
+3. Domain 12B - `DeliveryEligibilityService` foundation, concluida.
+4. Domain 12C - compatibility and safety tests, proxima.
+5. Domain 13A - Delivery Guard design, futura.
 
 ## 27. Criterios de aceite futuros
 
@@ -333,3 +332,17 @@ Antes da 12B: preservar a matriz canonica aprovada e decidir se sera criada exce
 - nenhuma persistencia, job, outbox ou provider;
 - resultado minimizado e sem dados pessoais;
 - testes cobrindo matriz, falhas, multi-tenancy, determinismo e read-only.
+
+## 28. Implementacao Domain 12B
+
+A foundation foi implementada em `app/services/delivery_eligibility_service.py`, com API publica `DeliveryEligibilityService.evaluate(context)`. O modulo define `DeliveryEligibilityContext`, `DeliveryEligibilityDecision`, `DeliveryEligibilityReason`, `GuardDecisionSummary` e `DeliveryEligibilityResult` como tipos fechados ou dataclasses imutaveis.
+
+O contexto canonico real contem workspace, contact, channel, destination, purpose, recipient role, environment, identidade completa do template, variables e `evaluated_at` opcional. O service valida os campos antes dos guards, rejeita wildcards, datetime naive, purpose sem mapeamento e `authentication`, normaliza somente destination e instante UTC e deriva internamente consent type e opt-out scope.
+
+A ordem real e fixa: OptOut, Consent, Channel Policy e Template. Os quatro sao chamados uma vez nos retornos normais, sem short-circuit. Somente `not_blocked + satisfied + allowed + eligible` produz `eligible`; qualquer negativo explicito produz `not_eligible`, inclusive junto de `indeterminate`; sem negativo, qualquer incerteza ou contrato invalido produz `indeterminate`.
+
+Reason codes e ordem canonica seguem a secao 10. Os summaries guardam somente decision, reason e referencias tecnicas opcionais; destination, variables, detalhes completos dos guards e dados pessoais nao aparecem no resultado. Resultados com tipo, enum, reason, estado, referencia, instante ou dimensao incompatíveis nunca produzem elegibilidade.
+
+Excecoes inesperadas dos guards sao propagadas sem `except Exception`. O chamador deve construir os quatro guards sobre a mesma sessao e transacao read-only; o service nao cria sessao e nao executa add, flush, commit ou rollback. O instante unico fornece consistencia logica, nao snapshot transacional forte. Nao existe integracao com ReminderJob, scheduler, outbox, provider ou WhatsApp real.
+
+Os testes centrais estao em `app/tests/test_delivery_eligibility_service.py`. A proxima etapa e `Domain 12C - DeliveryEligibility compatibility and safety tests`.

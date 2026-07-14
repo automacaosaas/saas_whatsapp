@@ -1067,3 +1067,17 @@ Riscos pendentes: os guards nao compartilham hoje uma taxonomia tipada de exceco
 - decisao adotada: a matriz so deriva ConsentGuard e OptOutGuard; Channel Policy e Template Guard continuam obrigatorios para uma futura elegibilidade positiva.
 
 Riscos residuais: `follow_up` pode requerer subtipos futuros; autenticacao continua sem politica propria; marketing, autenticacao e dados clinicos podem exigir revisao juridica; e a Domain 12B deve implementar a matriz de modo deterministico e fail-closed. Producao nao e autorizada.
+
+## Atualizacao Domain 12B - DeliveryEligibility foundation
+
+- decisao adotada: `DeliveryEligibilityService` recebe um unico contexto canonico e constroi os quatro subcontextos internamente;
+- decisao adotada: OptOut, Consent, Channel Policy e Template sao obrigatorios e avaliados nessa ordem, sem short-circuit em retornos normais;
+- decisao adotada: todos compartilham um unico instante UTC e o mesmo workspace nas dimensoes aplicaveis;
+- decisao adotada: somente quatro positivos produzem `eligible`; qualquer negativo explicito produz `not_eligible` e prevalece sobre indeterminate;
+- decisao adotada: reasons e summaries sao imutaveis, ordenados e minimizados, sem destination, variables ou resultados completos;
+- decisao adotada: contrato de guard invalido produz `indeterminate` salvo quando outro guard ja fornece bloqueio explicito;
+- decisao adotada: excecoes inesperadas sao propagadas e nao convertidas silenciosamente;
+- decisao adotada: os quatro guards devem ser construidos pelo chamador sobre a mesma sessao e transacao read-only;
+- decisao adotada: eligibility nao cria job, outbox, lock, mensagem ou autorizacao operacional.
+
+Riscos residuais: o instante comum nao garante snapshot transacional forte; PostgreSQL ainda precisa validacao; `follow_up` depende de classificacao correta pelo chamador; `authentication` segue bloqueado; e nao existe integracao com jobs, outbox, provider ou Delivery Guard. Producao permanece nao autorizada. Proxima etapa recomendada: `Domain 12C - DeliveryEligibility compatibility and safety tests`.

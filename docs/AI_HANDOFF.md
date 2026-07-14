@@ -915,3 +915,15 @@ Status: concluido como decisao documental.
 Foi criado `docs/DELIVERY_ELIGIBILITY_PURPOSE_MAPPING_DECISION.md` como fonte canonica dos mapeamentos aprovados. A matriz permite `appointment_reminder -> reminder/reminder`, `appointment_confirmation -> confirmation/transactional`, `reschedule -> transactional/transactional`, `follow_up` operacional -> `support/transactional` e `marketing_campaign -> marketing/marketing`.
 
 `authentication` permanece conhecido pelos catalogos, porem bloqueado sem mapeamento de elegibilidade. Purpose desconhecido, ambiguo, nao aprovado ou incompleto deve falhar na validacao, sem fallback ou conversao silenciosa para `indeterminate`. Nenhum codigo, migration, guard ou integracao operacional foi criado. Proxima etapa recomendada: `Domain 12B - DeliveryEligibility foundation`, com GPT-5.6 Sol e Reasoning Extra High.
+
+## Domain 12B - DeliveryEligibility foundation
+
+Status: concluido como foundation read-only.
+
+Foram criados `app/services/delivery_eligibility_service.py` e `app/tests/test_delivery_eligibility_service.py`. `DeliveryEligibilityService.evaluate()` recebe um unico `DeliveryEligibilityContext`, valida a entrada, deriva consent type e opt-out scope da matriz aprovada, resolve um unico instante UTC e constroi internamente os contextos de OptOut, Consent, Channel Policy e Template.
+
+Os quatro guards sao obrigatorios e avaliados uma vez na ordem canonica, sem short-circuit nos retornos normais. Somente quatro positivos produzem `eligible`; qualquer negativo explicito produz `not_eligible` e prevalece sobre `indeterminate`; incerteza sem negativo produz `indeterminate`. Reasons e summaries sao ordenados, imutaveis e minimizados. Contrato de guard invalido nunca vira positivo, enquanto excecao inesperada e propagada.
+
+O componente nao cria sessao, nao persiste, nao cria job ou outbox e nao chama provider. A mesma sessao read-only e contrato do chamador; o instante comum nao garante snapshot forte e PostgreSQL ainda deve ser validado antes de producao. `follow_up` depende da classificacao previa do chamador e `authentication` segue bloqueado.
+
+Validacao final local: `1243 passed`; `alembic current` e `alembic heads` em `0014_channel_policy_rule_foundation (head)`. `alembic check` continua apontando somente os quatro indices historicos conhecidos em `users`, `reminders`, `pending_reminders` e `message_logs`. O working tree deve estar limpo e sincronizado com `origin/main` ao concluir o commit desta sprint. Proxima etapa recomendada: `Domain 12C - DeliveryEligibility compatibility and safety tests`, com GPT-5.6 Terra e Reasoning High.

@@ -103,3 +103,7 @@ A Domain 12B devera implementar a derivacao de modo deterministico e fail-closed
 ## 19. Decisoes futuras
 
 Uma sprint propria devera decidir a politica de `authentication` antes de qualquer uso operacional. A classificacao de `follow_up` podera evoluir para subtipos ou novos purposes quando houver necessidade real. Revisao juridica e de LGPD permanece pendente antes de producao.
+
+## 20. Consumo pela Domain 12B
+
+`app/services/delivery_eligibility_service.py` consome esta matriz por uma estrutura interna imutavel e fechada. O chamador fornece somente `purpose`; consent type e opt-out scope sao derivados pelo service sem override ou fallback. `authentication` e qualquer chave ausente continuam erro de validacao antes dos guards. Esta implementacao nao altera a matriz nem autoriza entrega.

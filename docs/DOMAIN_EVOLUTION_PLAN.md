@@ -847,18 +847,24 @@ Os cenarios confirmam ranking, conflitos, duplicatas, ordem aleatoria, menor ID 
 
 Status: design concluido, sem implementacao.
 
-A evolucao futura adicionara `DeliveryEligibilityService` como uma camada de composicao read-only. Ela recebera um contexto canonico, derivara subcontextos consistentes e agregara obrigatoriamente OptOut, Consent, Channel Policy e Template no mesmo instante logico.
+A evolucao adicionou `DeliveryEligibilityService` como uma camada de composicao read-only. Ela recebe um contexto canonico, deriva subcontextos consistentes e agrega obrigatoriamente OptOut, Consent, Channel Policy e Template no mesmo instante logico.
 
 Domain 12A.1 concluiu e aprovou a matriz `purpose -> consent_type/opt_out_scope`, registrada em `docs/DELIVERY_ELIGIBILITY_PURPOSE_MAPPING_DECISION.md`. `authentication` permanece bloqueado e a evolucao de subtipos de `follow_up` e futura, sem bloquear a foundation.
 
-Bloqueadores para `Domain 12B`:
+Domain 12B implementou a foundation read-only com contexto canonico, quatro guards obrigatorios, instante unico, mapeamento fechado, agregacao fail-closed e resultado minimizado. Excecoes inesperadas sao propagadas porque ainda nao existe taxonomia tipada comum.
 
-- decidir uma taxonomia tipada de falhas conhecidas dos guards antes de converter excecoes em `indeterminate`;
+Pendencias para evolucao segura:
+
+- ampliar compatibility e safety tests na Domain 12C;
 - preservar a fronteira com Delivery Guard, jobs, outbox e provider;
 - testar a consistencia de snapshot no PostgreSQL antes de uso produtivo.
 
-Proxima etapa recomendada: `Domain 12B - DeliveryEligibility foundation`, com GPT-5.6 Sol e Reasoning Extra High.
+Proxima etapa recomendada: `Domain 12C - DeliveryEligibility compatibility and safety tests`, com GPT-5.6 Terra e Reasoning High.
 
 ## Domain 12A.1 - Purpose, Consent and Opt-Out Mapping Decision
 
-Status: concluida, somente documental. A matriz aprovada fecha os cinco pares permitidos e bloqueia `authentication` sem fallback. Domain 12B e a proxima etapa de foundation; Domain 12C permanece posterior para testes de compatibilidade e seguranca.
+Status: concluida, somente documental. A matriz aprovada fecha os cinco pares permitidos e bloqueia `authentication` sem fallback.
+
+## Domain 12B - DeliveryEligibility foundation
+
+Status: concluida. A foundation compoe os quatro guards de forma read-only, deterministica e sem integracao operacional. Domain 12C e a proxima etapa para testes ampliados de compatibilidade e seguranca.

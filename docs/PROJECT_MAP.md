@@ -857,15 +857,24 @@ Alembic permanece em `0014_channel_policy_rule_foundation`; o drift de quatro in
 
 ## Domain 12A - Delivery Eligibility design
 
-- `docs/DELIVERY_ELIGIBILITY_DESIGN.md`: especificacao da futura composicao read-only entre `OptOutGuard`, `ConsentGuard`, `ChannelPolicyGuard` e `TemplateGuard`.
-- Estado atual: somente design; `DeliveryEligibilityService` ainda nao existe em codigo.
+- `docs/DELIVERY_ELIGIBILITY_DESIGN.md`: especificacao da composicao read-only entre `OptOutGuard`, `ConsentGuard`, `ChannelPolicyGuard` e `TemplateGuard`.
+- Estado atual: design concluido e consumido pela foundation da Domain 12B.
 - Decisao central: apenas os quatro estados positivos produzem `eligible`; bloqueios explicitos vencem estados indeterminados e qualquer incerteza permanece fail-closed.
 - Fronteira: Delivery Eligibility nao cria job, outbox, lock, tentativa nem envio e nao chama provider.
 - Banco: nenhuma alteracao; Alembic permanece em `0014_channel_policy_rule_foundation`.
-- Proxima etapa: `Domain 12B - DeliveryEligibility foundation`, pronta para foundation documental e de codigo controlada.
+- Proxima etapa: `Domain 12C - DeliveryEligibility compatibility and safety tests`.
 
 ## Domain 12A.1 - Purpose, Consent and Opt-Out Mapping Decision
 
 `docs/DELIVERY_ELIGIBILITY_PURPOSE_MAPPING_DECISION.md` is the canonical source for the approved purpose, consent type, and opt-out scope mappings. Approved pairs are `appointment_reminder -> reminder/reminder`, `appointment_confirmation -> confirmation/transactional`, `reschedule -> transactional/transactional`, operational `follow_up -> support/transactional`, and `marketing_campaign -> marketing/marketing`.
 
 `authentication` remains blocked without an approved eligibility mapping. Unknown, ambiguous, unapproved, or incomplete mappings must fail validation without fallback. Domain 12B - DeliveryEligibility foundation is the next implementation sprint; no code or schema changed in Domain 12A.1.
+## Domain 12B - DeliveryEligibility foundation
+
+- `app/services/delivery_eligibility_service.py`: composicao read-only dos quatro guards obrigatorios, com contexto canonico, instante unico e mapeamento fechado de purpose.
+- `app/tests/test_delivery_eligibility_service.py`: testes de contexto, mapeamento, agregacao, determinismo, imutabilidade, minimizacao e contratos invalidos.
+- Somente quatro resultados positivos produzem `eligible`; negativo explicito prevalece sobre indeterminate e qualquer incerteza permanece fail-closed.
+- Os guards sao avaliados uma vez, na ordem OptOut, Consent, Channel Policy e Template, sem short-circuit nos retornos normais.
+- O resultado agregado e minimizado e nao expoe destination, variables, metadata ou resultados completos dos guards.
+- Nao ha sessao, escrita, migration, job, outbox, scheduler, webhook, provider ou envio no componente.
+- Alembic permanece em `0014_channel_policy_rule_foundation`; a proxima etapa e `Domain 12C - DeliveryEligibility compatibility and safety tests`.

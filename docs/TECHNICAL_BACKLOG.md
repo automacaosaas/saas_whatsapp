@@ -2262,4 +2262,18 @@ Entregue:
 - resultado agregado minimizado e separacao estrita de Delivery Guard e execucao;
 - matriz de purpose para consent type e opt-out scope, aprovada na Domain 12A.1 e centralizada em `docs/DELIVERY_ELIGIBILITY_PURPOSE_MAPPING_DECISION.md`.
 
-Pendente para `Domain 12B`: definir o tratamento tipado de falhas conhecidas, implementar somente a foundation read-only e criar testes da matriz, multi-tenancy, determinismo e ausencia de mutacao. `authentication` exige decisao propria futura; possiveis subtipos ou purposes para `follow_up` tambem sao futuros e nao bloqueiam a 12B. Delivery Guard, jobs, outbox, provider, locks, rate limits e envio permanecem fora do escopo. Alembic segue em `0014`; o drift historico continua limitado aos quatro indices legados.
+## Domain 12B - DeliveryEligibility foundation
+
+Status: concluido.
+
+Entregue:
+
+- service read-only com quatro guards obrigatorios e API publica limitada a `evaluate`;
+- contexto canonico, instante unico UTC e construcao interna dos quatro subcontextos;
+- mapeamento imutavel dos cinco purposes aprovados, sem `authentication` ou fallback;
+- matriz agregada `eligible`, `not_eligible` e `indeterminate`, sem short-circuit normal;
+- reasons canonicas, primary reason deterministica e summaries minimizados;
+- validacao fail-closed de contratos retornados e propagacao de excecoes inesperadas;
+- testes centrais de mapeamento, multi-tenancy, tempo, agregacao, imutabilidade, minimizacao e contratos invalidos.
+
+Pendente para `Domain 12C`: safety tests ampliados, isolamento do legado, ausencia de writes em tabelas reais, integracao ampla com guards reais, regressao de scheduler e protecao contra ativacao operacional. Tambem permanecem pendentes politica de `authentication`, possivel evolucao de `follow_up`, validacao PostgreSQL, Delivery Guard e futura integracao com jobs/outbox/provider. Alembic segue em `0014`; o drift historico continua limitado aos quatro indices legados.
