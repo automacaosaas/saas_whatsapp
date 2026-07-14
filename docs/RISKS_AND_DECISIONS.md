@@ -1112,3 +1112,23 @@ Riscos residuais: o mesmo instante UTC nao oferece snapshot transacional forte; 
 Bloqueadores encontrados: `ReminderJob` possui tentativas opcionais; lock sem expiracao ou lease; `OutboundMessage` nao possui workspace/job reverso; as chaves idempotentes de job e outbox nao possuem contrato comum; environment, destination e provider route nao formam snapshot operacional no job/outbox; provider capability, delivery windows, frequencia e rate limits nao existem para o dominio novo.
 
 Riscos residuais: TOCTOU, concorrencia multi-instancia, ausencia de snapshot PostgreSQL validado, outbox duplicada, lock preso, tentativa ambigua, route/destination incorretas, vazamento cross-tenant e habilitacao acidental de producao. Proxima etapa recomendada: `Domain 13A.1 - Delivery preparation schema and binding decision`, antes de qualquer implementacao do core.
+
+## Atualizacao Domain 13A.1 - Delivery preparation schema and binding decision
+
+- decisao adotada: `OutboundMessage.reminder_job_id` sera o vinculo canonico e `ReminderJob.outbound_message_id` sera deprecado em fases;
+- decisao adotada: um job tera zero ou uma outbox, protegida por `UNIQUE(reminder_job_id)`;
+- decisao adotada: outbox de job tera workspace e FK composta para impedir mismatch tenant/job;
+- decisao adotada: dual-write permanente e proibido; durante transicao, o campo antigo e somente derivado/read-only;
+- decisao adotada: job e outbox mantem idempotency keys distintas; unique do FK fornece a garantia principal;
+- decisao adotada: lease completa usa owner, acquisition time, expiration e token obrigatorio;
+- decisao adotada: tentativa do job e incrementada em novo claim e nao se mistura com dispatch retry;
+- decisao adotada: null em attempts nao significa zero ou ilimitado;
+- decisao adotada: environment pertence ao job e ao snapshot da outbox; runtime nao sobrescreve;
+- decisao adotada: provider route e destination sao snapshots imutaveis da outbox;
+- decisao adotada: eligibility e evidence interna da mesma operacao e usa freshness configuravel sem default permissivo;
+- decisao adotada: legado permanece com reverse link nulo e campos atuais; backfill nao infere workspace por user;
+- decisao adotada: producao continua nao autorizada.
+
+Riscos residuais: migration e backfill ainda nao existem; dados locais podem conter links, attempts ou locks inconsistentes; composite FK, unique conflict e claim concorrente precisam de PostgreSQL; `user_id` e `phone_number` exigem transicao cuidadosa; destination validation e provider capability continuam ausentes; TOCTOU permanece ate a orquestracao transacional.
+
+Proxima etapa: `Domain 13B - Delivery preparation schema foundation`, com GPT-5.6 Sol e Reasoning Extra High.

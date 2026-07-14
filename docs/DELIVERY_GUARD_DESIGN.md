@@ -759,3 +759,22 @@ Reasoning: High
 Justificativa: o core do guard nao consegue produzir um `passed` seguro e util enquanto nao houver contrato para binding de eligibility, invariantes de tentativa, lease/expiracao e prova tenant-scoped de ausencia de outbox. A 13A.1 deve ser documental e fechar essas decisoes antes de qualquer migration.
 
 Somente depois da decisao e da eventual foundation de schema a `Domain 13B - DeliveryGuard core foundation` deve ser iniciada.
+
+## 44. Atualizacao Domain 13A.1 - Schema and binding decision
+
+`docs/DELIVERY_PREPARATION_SCHEMA_BINDING_DECISION.md` fecha os bloqueadores identificados neste design.
+
+Decisoes canonicas:
+
+- `OutboundMessage.reminder_job_id` sera o vinculo editavel canonico;
+- cardinalidade sera job 0..1 outbox, protegida por `UNIQUE(reminder_job_id)`;
+- `ReminderJob.outbound_message_id` sera deprecado em fases e nunca recebera dual-write permanente;
+- outbox de job tera workspace e FK composta tenant-scoped;
+- lease usara `locked_at`, `locked_by`, `lock_expires_at` e `lock_token` all-or-none;
+- tentativa do job representa preparacao e incrementa no novo claim; tentativa da outbox representa dispatch;
+- environment pertence ao job e e copiado para o snapshot da outbox;
+- provider route pertence ao snapshot da outbox;
+- eligibility sera evidence imutavel da mesma operacao, com freshness configuravel e reevaluacao autoritativa;
+- destination generica sera canonica no novo dominio; `phone_number` permanece legado.
+
+O roadmap anterior e substituido pela sequencia fechada na decisao: `Domain 13B - Delivery preparation schema foundation`, depois safety tests, claim/lease services e somente entao `DeliveryGuard` core. Nenhuma migration ou integracao foi criada na 13A.1.

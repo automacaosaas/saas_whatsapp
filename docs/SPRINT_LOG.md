@@ -894,3 +894,23 @@ Status: concluido.
 Validacao final: `1269 passed in 244.97s`; Alembic current/heads em `0014_channel_policy_rule_foundation (head)` e `alembic check` somente com os quatro indices historicos. Commit da sprint: `Document delivery guard design`.
 
 Proxima etapa recomendada: `Domain 13A.1 - Delivery preparation schema and binding decision`, exclusivamente documental.
+
+## Domain 13A.1 - Delivery preparation schema and binding decision
+
+Status: concluido.
+
+- criado `docs/DELIVERY_PREPARATION_SCHEMA_BINDING_DECISION.md`;
+- revalidados models, migrations, services, scheduler, retry e idempotencia atuais;
+- analisados link no job, reverse link na outbox e tabela associativa;
+- escolhido `OutboundMessage.reminder_job_id` como unica fonte canonica futura;
+- definida cardinalidade 0..1 e `UNIQUE(reminder_job_id)` como garantia atomica;
+- definido workspace direto e FK composta para impedir binding cross-tenant;
+- proibido dual-write permanente e planejada remocao faseada do link antigo;
+- definidos lease all-or-none, token obrigatorio, tentativa de preparacao, environment, route e eligibility freshness;
+- documentados snapshot, migration, backfill, downgrade e validacao PostgreSQL;
+- identificada necessidade de destination generica e compatibilidade de `user_id`/`phone_number`;
+- nenhum codigo, teste, model, schema ou migration foi alterado.
+
+Validacao final: `1269 passed in 189.43s`; Alembic current/heads em `0014_channel_policy_rule_foundation (head)`; `alembic check` limitado aos quatro indices historicos. Commit da sprint: `Decide delivery preparation schema bindings`.
+
+Proxima etapa: `Domain 13B - Delivery preparation schema foundation`, com GPT-5.6 Sol e Reasoning Extra High.

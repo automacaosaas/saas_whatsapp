@@ -951,3 +951,17 @@ A auditoria confirmou bloqueadores anteriores ao core: tentativas opcionais no j
 Nenhum codigo, teste, model, migration, schema, lock, outbox ou provider foi alterado. Commit da sprint: `Document delivery guard design`. Validacao final: `1269 passed in 244.97s`; Alembic em `0014_channel_policy_rule_foundation (head)` e drift limitado aos quatro indices historicos. Producao continua nao autorizada.
 
 Proxima sprint recomendada: `Domain 13A.1 - Delivery preparation schema and binding decision`, documental, antes de qualquer migration ou `DeliveryGuard` core.
+
+## Domain 13A.1 - Delivery preparation schema and binding decision
+
+Status: concluido como decisao documental; nenhuma migration ou integracao operacional criada.
+
+Documento principal: `docs/DELIVERY_PREPARATION_SCHEMA_BINDING_DECISION.md`.
+
+Decisoes: reverse link em `OutboundMessage.reminder_job_id`, cardinalidade 0..1 por unique, workspace/FK composta na outbox, deprecacao faseada do link antigo, lease com token/owner/expiracao, tentativas de preparacao separadas do dispatch, environment no job, route no snapshot da outbox e eligibility evidence fresca da mesma operacao.
+
+O legado permanece com `reminder_job_id` nulo e continua usando `user_id`, `reminder_id` e `phone_number`. Novos recipients/canais exigirao destination generica e nullability condicional dos campos legados. Dual-write permanente e proibido.
+
+Nenhum codigo, teste, model, schema, claim, outbox ou provider foi alterado. Commit da sprint: `Decide delivery preparation schema bindings`. Validacao final: `1269 passed in 189.43s`; Alembic permanece em `0014_channel_policy_rule_foundation (head)` e producao continua nao autorizada.
+
+Proxima sprint: `Domain 13B - Delivery preparation schema foundation`, com GPT-5.6 Sol e Reasoning Extra High.

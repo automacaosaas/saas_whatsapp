@@ -897,3 +897,13 @@ Alembic permanece em `0014_channel_policy_rule_foundation`; o drift de quatro in
 - Lacunas atuais: tentativa opcional, lock sem expiracao, vinculo job/outbox insuficiente e ausencia de snapshot de environment/destination/route.
 - Nenhum codigo, teste, model, schema ou migration foi alterado.
 - Proxima etapa: `Domain 13A.1 - Delivery preparation schema and binding decision`, documental.
+## Domain 13A.1 - Delivery preparation schema and binding decision
+
+- `docs/DELIVERY_PREPARATION_SCHEMA_BINDING_DECISION.md`: fonte canonica para schema, binding, lease, attempts, environment, route, migration e backfill.
+- Fluxo futuro: `ReminderJob -> DeliveryEligibilityService -> DeliveryGuard -> DeliveryPreparationService -> OutboundMessage tenant-scoped -> Dispatcher -> Provider`.
+- Vinculo canonico: `OutboundMessage.reminder_job_id`; o link antigo no job sera deprecado.
+- Cardinalidade: zero ou uma outbox por job, protegida por unique no banco.
+- Lease futura: `locked_at`, `locked_by`, `lock_expires_at` e `lock_token`.
+- Outbox de job tera workspace, destination generica, environment, purpose e provider route como snapshot.
+- Nenhuma migration ou integracao operacional foi criada.
+- Proxima etapa: `Domain 13B - Delivery preparation schema foundation`.

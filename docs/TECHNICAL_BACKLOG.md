@@ -2358,3 +2358,62 @@ Itens: quiet hours, janela util, frequencia por contato/workspace/route, quotas 
 Status: futuro.
 
 Itens: composicao de eligibility e guard, transacao, claim, revalidacao, outbox, auditoria e handoff para dispatcher, sem acoplar provider ao dominio.
+
+## Atualizacao Domain 13A.1 - Delivery preparation schema and binding decision
+
+Status: concluido.
+
+Decisoes fechadas:
+
+- reverse link `OutboundMessage.reminder_job_id` canonico;
+- cardinalidade 0..1 e unique atomica por job;
+- workspace/FK composta na outbox;
+- link antigo deprecado e sem dual-write permanente;
+- lease com `locked_at`, `locked_by`, `lock_expires_at` e `lock_token`;
+- tentativa do job para preparacao e tentativa da outbox para dispatch;
+- environment persistido no job e copiado para outbox;
+- destination generica, purpose e route snapshot na outbox;
+- eligibility evidence in-memory, binding completo e freshness configuravel;
+- migration faseada, backfill fail-closed e validacao PostgreSQL obrigatoria.
+
+## Domain 13B - Delivery preparation schema foundation
+
+Status: proxima sprint.
+
+Objetivo:
+
+- alterar models sem ativar runtime;
+- criar migration aditiva;
+- adicionar colunas nullable de transicao;
+- criar unique/FK/checks e indices aprovados quando seguros;
+- preservar o scheduler/outbox legado;
+- testar upgrade/downgrade e banco limpo;
+- nao implementar claim, DeliveryGuard, orquestracao ou provider.
+
+Modelo recomendado: GPT-5.6 Sol. Reasoning: Extra High.
+
+## Domain 13C - Delivery preparation schema safety tests
+
+Status: futuro.
+
+Itens: fixtures legadas, backfill, conflitos, nullability, composite FK, unique nullable, SQLite/PostgreSQL e ausencia de ativacao operacional.
+
+## Domain 13D - Claim and lease service foundation
+
+Status: futuro.
+
+Itens: update condicional tenant-scoped, owner/token/expiry, incremento atomico de attempt e API sem provider.
+
+## Domain 13E - Claim and lease concurrency safety
+
+Status: futuro.
+
+Itens: reacquisicao, token antigo, renewal/release, crashes, concorrencia PostgreSQL e isolamento.
+
+## Domain 13F - DeliveryGuard core foundation
+
+Status: futuro, depois do schema e claim foundations.
+
+## Domain 13G - DeliveryGuard safety tests
+
+Status: futuro.

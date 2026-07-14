@@ -884,3 +884,13 @@ Status: concluida, exclusivamente documental.
 A evolucao nao pode seguir diretamente para o core: o schema atual nao prova ausencia tenant-scoped de outbox para um job, lock metadata nao possui lease/expiracao, tentativas do job sao opcionais e environment/destination/route nao formam snapshot operacional confiavel.
 
 Proxima etapa: `Domain 13A.1 - Delivery preparation schema and binding decision`, documental. Ela deve fechar binding eligibility/context, job/outbox, lease, invariantes de tentativa e snapshot operacional antes de qualquer migration.
+
+## Domain 13A.1 - Delivery preparation schema and binding decision
+
+Status: concluida, exclusivamente documental.
+
+A decisao canonica escolhe reverse link na outbox, uma outbox por job, tenant scope direto, lease completa com token, attempts de preparacao separados do dispatch e snapshots imutaveis de environment, destination, purpose e provider route.
+
+O link antigo no job sera deprecado sem dual-write permanente. O legado permanece funcional por nullability condicional, e dados nao inferiveis no backfill falham de forma fechada. Nenhuma migration foi criada.
+
+Proxima etapa: `Domain 13B - Delivery preparation schema foundation`, restrita a model/migration/constraints/indices e testes de schema, sem claim, guard, scheduler ou provider.

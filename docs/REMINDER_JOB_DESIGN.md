@@ -540,3 +540,18 @@ Relacao futura:
 Sem integracao com scheduler/outbox nesta sprint.
 
 Proxima etapa recomendada: `Domain 6C - ConsentLogService foundation`.
+
+## Atualizacao Domain 13A.1 - Delivery preparation schema and binding decision
+
+As decisoes futuras de `ReminderJob` foram fechadas em `docs/DELIVERY_PREPARATION_SCHEMA_BINDING_DECISION.md`:
+
+- `ReminderJob.outbound_message_id` deixa de ser fonte canonica e sera deprecado em fases;
+- reverse link na outbox e `UNIQUE(reminder_job_id)` garantem no maximo uma outbox por job;
+- `environment` pertence ao job e devera ser explicito em novos registros;
+- lease completa complementa `locked_at`/`locked_by` com `lock_expires_at` e `lock_token`;
+- `attempt_count` representa tentativas de preparacao e sera incrementado ao adquirir novo claim;
+- `max_attempts` e `attempt_count` nao aceitam semantica permissiva quando nulos;
+- status `sent_to_outbox` representa outbox persistida, nao mensagem enviada;
+- claim, revalidacao e outbox pertencem a futura preparacao transacional, nunca ao job ou guard isoladamente.
+
+Nenhuma alteracao de model ou migration ocorreu nesta sprint. Proxima etapa: `Domain 13B - Delivery preparation schema foundation`.

@@ -661,3 +661,11 @@ DeliveryEligibilityService
 `passed` permite somente tentar a preparacao transacional. A ausencia observada de lock ou outbox nao oferece exclusividade nem idempotencia. O schema atual ainda possui bloqueadores: tentativas opcionais, lock sem expiracao, vinculo job/outbox insuficiente e ausencia de snapshot de environment/destination/route.
 
 Proxima etapa recomendada: `Domain 13A.1 - Delivery preparation schema and binding decision`, documental, antes do core do guard.
+
+## Atualizacao Domain 13A.1 - Delivery preparation schema and binding decision
+
+O novo documento canonico `docs/DELIVERY_PREPARATION_SCHEMA_BINDING_DECISION.md` define a ponte persistente sem atribuir mutacao aos guardrails.
+
+`OutboundMessage.reminder_job_id` sera o vinculo canonico, com no maximo uma outbox por job, workspace tenant-scoped e snapshot de environment, destination, purpose e provider route. O link antigo no job sera apenas compatibilidade read-only durante a transicao.
+
+Claim e lease pertencem a futura preparacao transacional e usam owner, token e expiracao. Delivery Eligibility e Delivery Guard permanecem read-only; o provider continua fora da transacao. Proxima etapa: `Domain 13B - Delivery preparation schema foundation`.
