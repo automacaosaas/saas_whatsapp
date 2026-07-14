@@ -824,3 +824,9 @@ Esta etapa nao resolve regras, nao escolhe precedencia e nao autoriza entrega. C
 `ChannelPolicyService` passa a administrar o catalogo persistente sem interpretar a politica. Ele cria regras com validacao e duplicata exata, consulta por identidade tenant-scoped, lista dimensoes administrativas e retorna candidatas ativas e vigentes para um futuro guard. A listagem de candidatas inclui todas as regras aplicaveis, inclusive allow e deny conflitantes, em ordem neutra e deterministica.
 
 Status pode ser atualizado sem transicao implicita; vigencia pode ser alterada somente em `draft`, preservando registros historicos. Nao ha commit interno, regra default, resolucao de especificidade, decisao, guard, Delivery Eligibility ou integracao operacional. Proxima etapa recomendada: `Domain 11D - ChannelPolicyService compatibility and safety tests`.
+
+## Domain 11D - ChannelPolicyService compatibility and safety tests
+
+Os safety tests consolidam `ChannelPolicyService` como uma camada tenant-scoped, transacionalmente reversivel e somente administrativa. Eles verificam que create/update usam `flush` sem commit, queries nao mutam registros e o rollback do chamador desfaz escrita e updates.
+
+A suite tambem confirma que candidatas preservam conflitos, ordem neutra e vigencia inclusiva, sem escolher efeito ou tornar lista vazia em default deny. O service segue isolado de legado, guards, provider, jobs e outbox. Proxima etapa recomendada: `Domain 11E - ChannelPolicyGuard foundation`.

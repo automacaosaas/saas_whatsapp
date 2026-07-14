@@ -1006,3 +1006,14 @@ Riscos pendentes: ate o service existir, chamadas diretas ao ORM podem gravar du
 - decisao adotada: alteracoes semanticas de dimensoes, effect, source, reason ou metadata exigem nova regra.
 
 Riscos pendentes: sem unique constraint, transacoes simultaneas ainda podem inserir a mesma regra antes de uma futura estrategia de concorrencia; guard ainda nao resolve conflitos nem torna default deny operacional. Nao ha endpoint/UI, RBAC, cache, Delivery Eligibility, Delivery Guard, provider capability ou integracao com jobs/outbox. O drift historico do Alembic continua limitado aos quatro indices legados e producao segue nao autorizada. Proxima etapa recomendada: `Domain 11D - ChannelPolicyService compatibility and safety tests`.
+
+## Atualizacao Domain 11D - ChannelPolicyService compatibility and safety tests
+
+- decisao confirmada: allow e deny permanecem somente dados de catalogo; nenhuma operacao altera reminder, rule, job, outbox, template, consentimento ou opt-out;
+- decisao confirmada: consultas e candidatas sao read-only, deterministicas e nao aplicam default deny operacional;
+- decisao confirmada: metadata usa igualdade estrutural para duplicata, enquanto listas permanecem sensiveis a ordem;
+- decisao confirmada: rollback e commit continuam sob controle do chamador; o service so usa flush;
+- decisao confirmada: alteracao de vigencia exige `draft`; dimensoes semanticas nao possuem update generico;
+- decisao confirmada: webhook, parser, scheduler, guards e provider permanecem fora do dominio.
+
+Riscos pendentes: a ausencia de unique constraint ainda deixa janela de corrida entre transacoes simultaneas; `ChannelPolicyGuard` ainda nao resolve conflitos, especificidade ou default deny. Endpoint/UI, RBAC, cache, Delivery Eligibility, Delivery Guard, provider capability, quiet hours, frequencia e integracao operacional continuam pendentes. O drift historico do Alembic segue limitado aos quatro indices conhecidos e producao permanece nao autorizada. Proxima etapa recomendada: `Domain 11E - ChannelPolicyGuard foundation`.

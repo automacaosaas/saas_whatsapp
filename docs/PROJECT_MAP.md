@@ -830,3 +830,11 @@ Foi adicionado `app/services/channel_policy_service.py`, responsavel somente pel
 A criacao valida workspace, dominios, trim, timestamps, periodo, source, reason e metadata JSON; usa `flush()` sem commit. Duplicata exata usa pre-filtro por campos escalares dentro do workspace e compara source, reason e metadata estruturalmente em Python. Conflitos, efeitos opostos e periodos distintos continuam coexistindo.
 
 A listagem de candidatas exige workspace, channel e environment exatos, status `active`, vigencia inclusiva e equality ou wildcard explicito para purpose e recipient role. Ela retorna todas as regras aplicaveis em ordem neutra, sem resolver especificidade, allow/deny ou default deny. Nao ha guard, Delivery Eligibility, integracao com jobs/outbox, provider, webhook ou scheduler. Proxima etapa recomendada: `Domain 11D - ChannelPolicyService compatibility and safety tests`.
+
+## Atualizacao Domain 11D - ChannelPolicyService compatibility and safety tests
+
+Foi criado `app/tests/test_channel_policy_service_safety.py` com testes dedicados de compatibilidade e seguranca. A suite confirma que os modulos legados de webhook, parser e scheduler nao importam `ChannelPolicyService` e que criar ou consultar regras nao altera reminders, pending reminders, rules, jobs, outbox, templates ou logs.
+
+Os testes confirmam isolamento por workspace, duplicata exata com metadata estrutural, conflitos allow/deny preservados, colecao vazia sem default deny, vigencia inclusiva, normalizacao UTC de datetime ingenuo, ordem deterministica e consultas read-only. Criacao e updates usam `flush()` sem commit e o rollback do chamador desfaz as mudancas; somente `draft` altera vigencia.
+
+A API permanece limitada a administracao persistente, sem update generico, guard, decisao, provider, Delivery Eligibility, webhook, scheduler ou outbox. O risco de concorrencia sem unique constraint permanece documentado. Proxima etapa recomendada: `Domain 11E - ChannelPolicyGuard foundation`.

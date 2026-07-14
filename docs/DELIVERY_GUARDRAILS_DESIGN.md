@@ -614,3 +614,9 @@ Um registro `allow` continua sendo apenas dado armazenado; nao habilita job, out
 `ChannelPolicyService` agora administra somente dados persistidos. Ele retorna regras candidatas ativas e vigentes, mas conserva todas as combinacoes aplicaveis; a ordem neutra nao e precedencia e nao representa decisao. Uma lista vazia permanece apenas uma lista vazia, sem default deny operacional.
 
 Mesmo uma regra `allow`, `active` e `production` nao habilita entrega; uma regra `deny` nao cancela ou pausa artefatos. O service nao compoe TemplateGuard, ConsentGuard ou OptOutGuard, nao cria outbox e nao chama provider. Delivery Eligibility continua sendo a futura camada de composicao. Proxima etapa recomendada: `Domain 11D - ChannelPolicyService compatibility and safety tests`.
+
+## Atualizacao Domain 11D - ChannelPolicyService compatibility and safety tests
+
+Os safety tests confirmam que a camada de catalogo nao se transforma em guardrail operacional. Allow nao cria permissao de entrega, deny nao executa bloqueio, lista vazia nao grava deny e conflitos continuam retornados sem regra vencedora.
+
+As consultas e updates permanecem isolados de reminders, rules, jobs, outbox, templates, guards e provider. A composicao de sinais e a aplicacao fail-closed permanecem exclusivamente futuras, em Delivery Eligibility e no `ChannelPolicyGuard`. Proxima etapa recomendada: `Domain 11E - ChannelPolicyGuard foundation`.

@@ -165,3 +165,9 @@ Não foi criada unicidade no banco. Períodos opcionais com `NULL` possuem compo
 Uma duplicata exata tem todos os campos de negócio iguais após trim e normalização temporal: workspace, dimensões, effect, status, período, source, reason e metadata. O pre-filtro ocorre no banco somente para campos escalares e metadata é comparada estruturalmente em Python; por isso a ordem de chaves não altera a comparação, mas listas continuam ordenadas. Regras com efeito, status, período, source, reason ou metadata diferentes continuam coexistindo.
 
 As candidatas exigem workspace/channel/environment exatos, status `active`, período inclusivo e purpose/recipient role exatos ou `all`. A lista inclui conflitos e usa ordem neutra; ela não calcula especificidade, vencedor, `allowed`, `not_allowed` ou default deny. Não existem guard, Delivery Eligibility, jobs, outbox, provider ou endpoint nesta etapa. Próxima etapa recomendada: `Domain 11D — ChannelPolicyService compatibility and safety tests`.
+
+## Atualização Domain 11D — segurança e compatibilidade
+
+`app/tests/test_channel_policy_service_safety.py` consolida o limite da camada de catálogo com 17 testes. A suíte confirma que allow/deny não mutam reminders, rules, jobs, outbox, templates ou logs, e que webhook, parser e scheduler legados não importam o service.
+
+Duplicata exata continua tenant-scoped e estrutural para metadata; conflitos e períodos continuam coexistindo. Candidatas são determinísticas, inclusivas nas fronteiras temporais e read-only, sem precedência ou default deny operacional. Criação e updates usam `flush()` e podem ser revertidos pelo rollback do chamador; somente `draft` altera vigência. Não há guard, decisão, provider, Delivery Eligibility ou integração operacional. Próxima etapa recomendada: `Domain 11E — ChannelPolicyGuard foundation`.

@@ -873,3 +873,11 @@ Status: concluido.
 Foi criado `app/services/channel_policy_service.py` com criacao, consultas tenant-scoped, listagem administrativa, listagem de candidatas, atualizacao de status e alteracao de vigencia somente para regras `draft`. Todos os metodos que escrevem usam `flush()` e deixam o commit sob controle do chamador.
 
 `create_rule()` normaliza strings por trim, valida workspace, dominios, periodo, source, reason e metadata JSON. Duplicata exata compara todos os campos de negocio, inclusive source, reason e metadata; o pre-filtro SQL fica restrito ao workspace e campos escalares, enquanto metadata e comparada estruturalmente em Python. Conflitos, sobreposicoes e efeitos opostos continuam preservados. O service nao resolve politica, nao aplica default deny, nao chama guards ou provider e nao integra jobs/outbox. Proxima etapa recomendada: `Domain 11D - ChannelPolicyService compatibility and safety tests`.
+
+## Domain 11D - ChannelPolicyService compatibility and safety tests
+
+Status: concluido.
+
+Foi criado `app/tests/test_channel_policy_service_safety.py` com 17 testes dedicados. A suite confirma que webhook, parser e scheduler legados nao importam o service, e que regras allow/deny, consultas e updates nao alteram reminders, pending reminders, rules, jobs, outbox, templates ou opt-out.
+
+Os testes cobrem isolamento por workspace, duplicata estrutural de metadata, conflitos intencionais, lista vazia sem default deny, vigencia inclusiva, normalizacao UTC de datetimes ingenuos, rollback do chamador, ordenacao deterministica, consultas read-only e API limitada. Nenhum guard ou provider e chamado; nenhuma decisao de politica e produzida. Proxima etapa recomendada: `Domain 11E - ChannelPolicyGuard foundation`.

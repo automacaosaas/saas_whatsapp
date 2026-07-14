@@ -778,3 +778,14 @@ Status: concluido.
 - Duplicata exata e bloqueada sem impedir conflitos intencionais, periodos distintos ou registros em outro workspace.
 
 O service nao escolhe regra, nao resolve allow/deny, nao transforma lista vazia em default deny e nao cria efeito operacional. Alembic continua em `0014`; o drift historico de quatro indices permanece fora de escopo. Proxima etapa recomendada: `Domain 11D - ChannelPolicyService compatibility and safety tests`.
+
+## Domain 11D - ChannelPolicyService compatibility and safety tests
+
+Status: concluido.
+
+- Criado `app/tests/test_channel_policy_service_safety.py` com 17 testes de compatibilidade e seguranca.
+- Confirmados isolamento do webhook/parser/scheduler legados, multi-tenancy e ausencia de mutacao em reminders, rules, jobs, outbox, templates e logs.
+- Confirmados duplicata exata com metadata estrutural, conflitos preservados, vigencia inclusiva, datetime ingenuo em UTC e rollback controlado pelo chamador.
+- Confirmadas lista vazia sem default deny operacional, ordem deterministica sem precedencia e API sem metodos perigosos.
+
+Nao houve alteracao funcional, migration, schema, model, guard, provider ou integracao operacional. O drift historico do Alembic continua limitado aos quatro indices conhecidos. Proxima etapa recomendada: `Domain 11E - ChannelPolicyGuard foundation`.

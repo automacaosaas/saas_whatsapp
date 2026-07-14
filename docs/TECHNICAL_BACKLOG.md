@@ -2204,3 +2204,17 @@ Entregue:
 - 41 testes de service e compatibilidade com os dominios relacionados.
 
 Pendente: testes de seguranca ampliados, `ChannelPolicyGuard`, Delivery Eligibility, Delivery Guard, integracao com jobs/outbox, RBAC, cache/invalidation, provider capability, quiet hours e frequencia. O service nao resolve conflito, nao aplica default deny e nao cria regra default. Alembic segue em `0014`; o `alembic check` continua limitado aos quatro indices legados conhecidos. Proxima sprint recomendada: `Domain 11D - ChannelPolicyService compatibility and safety tests`.
+
+## Domain 11D - ChannelPolicyService compatibility and safety tests
+
+Status: concluido.
+
+Entregue:
+
+- 17 safety tests em `app/tests/test_channel_policy_service_safety.py`;
+- verificacao de compatibilidade com legado, reminders, rules, jobs, outbox, templates, guards e provider;
+- verificacao de duplicata exata, metadata estrutural, conflitos, isolamento multi-tenant e risco de concorrencia sem unique constraint;
+- verificacao de vigencia inclusiva, UTC para datetimes ingenuos, determinismo e consultas read-only;
+- verificacao de updates restritos, rollback do chamador, ausencia de update generico e API sem metodos perigosos.
+
+Pendente: `ChannelPolicyGuard`, seus safety tests, Delivery Eligibility, Delivery Guard, integracao com jobs/outbox, RBAC, cache/invalidation, provider capability, quiet hours e frequencia. Default deny ainda nao opera e conflitos ainda nao sao resolvidos. Alembic segue em `0014`; o drift historico permanece limitado aos quatro indices legados. Proxima sprint recomendada: `Domain 11E - ChannelPolicyGuard foundation`.
