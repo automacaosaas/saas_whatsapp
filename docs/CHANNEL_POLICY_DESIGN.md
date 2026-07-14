@@ -179,3 +179,9 @@ Duplicata exata continua tenant-scoped e estrutural para metadata; conflitos e p
 A decisao usa `exact/exact > exact/all > all/exact > all/all`. Sem candidata, retorna `not_allowed/no_matching_policy`; no maior nivel, qualquer deny retorna `not_allowed/channel_policy_denied`; somente allows retornam `allowed/channel_policy_allowed`. Candidato estruturalmente incompativel retorna `indeterminate/state_indeterminate`. O ID representativo e o menor ID elegivel no nivel vencedor, mantendo o resultado independente da ordem retornada.
 
 O resultado e minimizado e nao contem workspace, source, reason administrativo, metadata, destino, provider ou candidatos. O guard nao persiste defaults, nao altera regras e nao integra jobs, outbox, provider ou outros guards. `allowed` continua somente channel-policy-level; Delivery Eligibility permanece futura. Proxima etapa recomendada: `Domain 11F - ChannelPolicyGuard compatibility and safety tests`.
+
+## Atualizacao Domain 11F - safety e compatibilidade
+
+`app/tests/test_channel_policy_guard_safety.py` confirma que a interpretacao da politica nao atravessa a fronteira para o dominio operacional. Sem candidata, o default deny nao grava regra; allow nao cria permissao de entrega; deny nao cancela artefatos; e indeterminate nao cria fallback permissivo.
+
+Os testes repetem a matriz `exact/exact > exact/all > all/exact > all/all`, garantindo que regras inferiores sao descartadas e que deny vence apenas o empate do maior nivel. Duplicatas usam o menor ID elegivel em ordens direta, inversa e aleatoria. O guard continua read-only, tenant-scoped, minimizado e separado de legado, outros guards, jobs, outbox e provider. Proxima etapa recomendada: `Domain 12A - Delivery Eligibility design`.

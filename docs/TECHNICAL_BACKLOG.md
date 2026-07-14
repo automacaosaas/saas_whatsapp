@@ -2233,3 +2233,17 @@ Entregue:
 - testes de matching, conflitos, duplicatas, ordem, isolamento tenant-scoped e ausencia de mutacao.
 
 Pendente: safety tests ampliados do guard, Delivery Eligibility, Delivery Guard, integracao com jobs/outbox, composicao com template/consent/opt-out, RBAC, cache/invalidation, provider capability, quiet hours e frequencia. `allowed` nao autoriza entrega e `deny` nao executa bloqueio operacional. Alembic segue em `0014`; o drift historico continua limitado aos quatro indices legados. Proxima sprint recomendada: `Domain 11F - ChannelPolicyGuard compatibility and safety tests`.
+
+## Domain 11F - ChannelPolicyGuard compatibility and safety tests
+
+Status: concluido.
+
+Entregue:
+
+- 33 testes safety em `app/tests/test_channel_policy_guard_safety.py`;
+- isolamento do legado e ausencia de mutacao em reminders, rules, jobs, outbox, consentimento, opt-out e templates;
+- default deny sem persistencia, allow sem autorizacao operacional, deny sem bloqueio operacional e indeterminate fail-closed;
+- prioridade `exact/exact > exact/all > all/exact > all/all`, conflitos por deny e menor ID deterministico;
+- verificacao de consulta unica, contexto concreto, UTC, isolamento tenant-scoped e resultado minimizado.
+
+Pendente: `Domain 12A - Delivery Eligibility design`, inicialmente documental; depois Delivery Guard, integracao com jobs/outbox, composicao de template/consent/opt-out, RBAC, cache/invalidation, provider capability, quiet hours e frequencia. Alembic segue em `0014`; o drift historico permanece limitado aos quatro indices legados.

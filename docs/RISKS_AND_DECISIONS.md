@@ -1029,3 +1029,14 @@ Riscos pendentes: a ausencia de unique constraint ainda deixa janela de corrida 
 - decisao adotada: `allowed` representa apenas Channel Policy e nao e autorizacao de entrega.
 
 Riscos pendentes: o guard ainda nao esta integrado a jobs, outbox ou outros guards; Delivery Eligibility e Delivery Guard nao existem. A ausencia de unique constraint preserva uma janela de concorrencia no catalogo. Endpoint/UI, RBAC, cache/invalidation, provider capability, quiet hours e frequencia continuam pendentes. O drift historico do Alembic segue limitado aos quatro indices conhecidos e producao permanece nao autorizada. Proxima etapa recomendada: `Domain 11F - ChannelPolicyGuard compatibility and safety tests`.
+
+## Atualizacao Domain 11F - ChannelPolicyGuard compatibility and safety tests
+
+- decisao confirmada: default deny e uma resposta read-only, sem regra deny persistida ou bloqueio operacional;
+- decisao confirmada: `allowed` continua somente channel-policy-level e nao permite entrega completa;
+- decisao confirmada: `not_allowed` nao cancela job, pausa rule ou altera outbox;
+- decisao confirmada: `indeterminate` e fail-closed e nunca se converte em allow;
+- decisao confirmada: ranking e conflito sao independentes de ordem, ID e niveis inferiores;
+- decisao confirmada: candidatos inconsistentes, dados administrativos e informacoes de outro workspace nao vazam no resultado.
+
+Riscos pendentes: Channel Policy ainda nao esta integrado a jobs, outbox, template, consentimento ou opt-out; Delivery Eligibility e Delivery Guard nao existem. A ausencia de unique constraint preserva uma janela de concorrencia no catalogo. Endpoint/UI, RBAC, cache/invalidation, provider capability, quiet hours e frequencia continuam pendentes. O drift historico do Alembic segue limitado aos quatro indices conhecidos e producao permanece nao autorizada. Proxima etapa recomendada: `Domain 12A - Delivery Eligibility design`.

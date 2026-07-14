@@ -801,3 +801,15 @@ Status: concluido.
 - Candidatos estruturalmente inesperados retornam `indeterminate`; nao existe fallback permissivo.
 
 Nao houve migration, model, schema, endpoint, job, outbox, provider ou composicao com TemplateGuard, ConsentGuard e OptOutGuard. `allowed` e apenas decisao de Channel Policy e nao autoriza entrega. Alembic segue em `0014`; o drift historico permanece limitado aos quatro indices legados. Proxima etapa recomendada: `Domain 11F - ChannelPolicyGuard compatibility and safety tests`.
+
+## Domain 11F - ChannelPolicyGuard compatibility and safety tests
+
+Status: concluido.
+
+- Criado `app/tests/test_channel_policy_guard_safety.py` com 33 testes de compatibilidade e seguranca.
+- Confirmados isolamento de webhook/parser/scheduler legados e ausencia de chamadas a outros guards ou provider.
+- Confirmado que default deny, allow, deny e indeterminate nao criam ou alteram reminders, rules, jobs, outbox, consentimento, opt-out ou templates.
+- Confirmados ranking completo, deny somente no maior nivel, descarte de regras inferiores, ordem deterministica e menor ID elegivel.
+- Confirmados contexto concreto, UTC para datetime ingenuo, isolamento por workspace e resultado minimizado.
+
+Nao houve alteracao funcional, migration, model, schema, endpoint ou integracao operacional. `allowed` nao autoriza entrega, `not_allowed` nao executa bloqueio e `indeterminate` nunca e permissivo. Alembic segue em `0014`; o drift historico continua limitado aos quatro indices conhecidos. Proxima etapa recomendada: `Domain 12A - Delivery Eligibility design`.

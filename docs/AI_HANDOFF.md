@@ -889,3 +889,11 @@ Status: concluido.
 Foi criado `app/services/channel_policy_guard.py` com `ChannelPolicyGuard.evaluate(context)`. O contexto e imutavel, concreto e sem dados pessoais; o resultado imutavel expoe apenas decisao, reason code, instante normalizado, dimensoes avaliadas e um ID representativo. O guard consulta `ChannelPolicyService.list_candidate_rules()` uma vez, aplica default deny quando a lista esta vazia e resolve somente a politica interna do canal.
 
 A precedencia e `exact/exact > exact/all > all/exact > all/all`. Somente o maior nivel participa da decisao; `deny` vence empate nesse nivel e o menor ID elegivel e a regra representativa deterministica. Candidatos estruturalmente invalidos retornam `indeterminate`, nunca `allowed`. O guard nao cria ou altera dados, nao chama outros guards, jobs, outbox ou provider, e `allowed` nao autoriza entrega completa. Alembic permanece em `0014`; o drift historico de quatro indices continua fora de escopo. Proxima etapa recomendada: `Domain 11F - ChannelPolicyGuard compatibility and safety tests`.
+
+## Domain 11F - ChannelPolicyGuard compatibility and safety tests
+
+Status: concluido.
+
+Foi criado `app/tests/test_channel_policy_guard_safety.py` com 33 testes dedicados. A suite confirma que o guard permanece isolado do webhook, parser e scheduler legados e que as decisoes `allowed`, `not_allowed` e `indeterminate` nao alteram reminders, pending reminders, rules, jobs, outbox, consentimento, opt-out ou templates.
+
+Os testes verificam consulta unica ao service, contexto normalizado, default deny sem persistencia, ranking `exact/exact > exact/all > all/exact > all/all`, descarte dos niveis inferiores, deny em empate, duplicatas e menor ID deterministico. Candidatos inconsistentes retornam `indeterminate` sem fallback permissivo; o resultado segue minimizado e tenant-scoped. Nao ha provider, composicao de guards ou autorizacao completa de entrega. Alembic permanece em `0014`; o drift de quatro indices continua conhecido. Proxima etapa recomendada: `Domain 12A - Delivery Eligibility design`.

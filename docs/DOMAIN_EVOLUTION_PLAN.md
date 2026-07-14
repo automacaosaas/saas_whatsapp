@@ -836,3 +836,9 @@ A suite tambem confirma que candidatas preservam conflitos, ordem neutra e vigen
 `ChannelPolicyGuard` agora interpreta exclusivamente as candidatas retornadas por `ChannelPolicyService`. O contexto exige workspace, channel, purpose, recipient role, environment e instante concreto; wildcards pertencem somente as regras persistidas. A resposta minimizada contem decisao, reason code, dimensoes avaliadas, instante UTC e um ID representativo, sem source, metadata, destino ou candidatos completos.
 
 Sem candidata, o guard devolve `not_allowed/no_matching_policy`. Regras sao comparadas por `exact/exact > exact/all > all/exact > all/all`; somente o maior nivel e analisado e `deny` vence empate. Inconsistencia estrutural devolve `indeterminate/state_indeterminate`; nunca ha elevacao para allow. O componente e read-only, nao compoe outros guards e nao altera jobs, outbox ou provider. Proxima etapa recomendada: `Domain 11F - ChannelPolicyGuard compatibility and safety tests`.
+
+## Domain 11F - ChannelPolicyGuard compatibility and safety tests
+
+Os safety tests consolidam a fronteira do `ChannelPolicyGuard`: ele nao cria efeito operacional para qualquer decisao e nao participa dos fluxos legados. A suite observa contagens, estados e campos relevantes de reminders, pending reminders, rules, jobs, outbox, consentimento, opt-out e templates antes e depois da avaliacao.
+
+Os cenarios confirmam ranking, conflitos, duplicatas, ordem aleatoria, menor ID vencedor, contexto concreto, UTC e isolamento por workspace. Default deny permanece somente uma decisao em memoria; `allowed` nao e autorizacao completa, `not_allowed` nao bloqueia artefatos e `indeterminate` nao se torna permissivo. Proxima etapa recomendada: `Domain 12A - Delivery Eligibility design`.

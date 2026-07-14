@@ -846,3 +846,11 @@ A API permanece limitada a administracao persistente, sem update generico, guard
 A decisao usa `exact/exact > exact/all > all/exact > all/all`. Sem candidata, retorna `not_allowed/no_matching_policy`; no maior nivel, deny vence allow. Candidatos estruturalmente inesperados retornam `indeterminate/state_indeterminate`. O menor ID elegivel representa o resultado de forma deterministica. O guard nao grava dados, nao chama outros guards, jobs, outbox ou provider, e `allowed` nao autoriza entrega completa.
 
 `app/tests/test_channel_policy_guard.py` cobre validacao de contexto, matching, especificidade, conflitos, duplicatas, determinismo, isolamento por workspace, normalizacao UTC, resultado minimizado e ausencia de mutacao. Alembic permanece em `0014_channel_policy_rule_foundation`; o drift de quatro indices historicos continua fora de escopo. Proxima etapa recomendada: `Domain 11F - ChannelPolicyGuard compatibility and safety tests`.
+
+## Domain 11F - ChannelPolicyGuard compatibility and safety tests
+
+`app/tests/test_channel_policy_guard_safety.py` adiciona 33 testes de seguranca e compatibilidade para a camada Channel Policy. A suite confirma que webhook, parser e scheduler legados nao importam o guard e que avaliar `allowed`, `not_allowed`, `indeterminate` ou default deny nao altera reminders, pending reminders, rules, jobs, outbox, consentimento, opt-out ou templates.
+
+Os testes verificam consulta unica ao service, contexto concreto com UTC, ranking `exact/exact > exact/all > all/exact > all/all`, descarte de niveis inferiores, deny em empate, duplicatas, menor ID deterministico e isolamento por workspace. Candidatos inconsistentes retornam `indeterminate` sem fallback permissivo e o resultado nao expoe dados administrativos. Nenhuma regra e persistida automaticamente, nenhum provider e chamado e `allowed` nao autoriza entrega completa.
+
+Alembic permanece em `0014_channel_policy_rule_foundation`; o drift de quatro indices historicos continua fora de escopo. Proxima etapa recomendada: `Domain 12A - Delivery Eligibility design`.

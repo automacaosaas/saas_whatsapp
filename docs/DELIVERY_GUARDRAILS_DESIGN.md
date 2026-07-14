@@ -626,3 +626,9 @@ As consultas e updates permanecem isolados de reminders, rules, jobs, outbox, te
 `ChannelPolicyGuard` passou a interpretar, de forma read-only, somente a politica interna de canal. Ele consulta candidatas ativas e vigentes uma unica vez pelo service, aplica default deny sem gravar dados e resolve `exact/exact > exact/all > all/exact > all/all`; deny vence somente em empate do maior nivel.
 
 O resultado minimizado informa `allowed`, `not_allowed` ou `indeterminate` com reason code estavel e ID representativo deterministico. Candidatos inconsistentes nunca viram allow. O guard nao chama TemplateGuard, ConsentGuard ou OptOutGuard, nao altera jobs/outbox e nao chama provider. Mesmo `allowed` nao representa autorizacao de entrega; a composicao continua reservada a Delivery Eligibility. Proxima etapa recomendada: `Domain 11F - ChannelPolicyGuard compatibility and safety tests`.
+
+## Atualizacao Domain 11F - ChannelPolicyGuard safety
+
+Os testes de seguranca confirmam que Channel Policy nao e Delivery Eligibility. As decisoes do guard nao criam reminders, rules, jobs ou outbox, nao alteram consentimento, opt-out ou template, e nao acionam outro guard ou provider. O default deny nao persiste regra, deny nao bloqueia artefatos e allow nao autoriza entrega.
+
+A resolucao permanece deterministica: maior especificidade primeiro, deny somente no empate, menor ID elegivel e estado inconsistente tratado como `indeterminate`. A futura composicao continua responsabilidade exclusiva de Delivery Eligibility. Proxima etapa recomendada: `Domain 12A - Delivery Eligibility design`.
