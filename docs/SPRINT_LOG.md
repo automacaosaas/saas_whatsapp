@@ -876,3 +876,21 @@ Status: concluido.
 Validacoes: `26 passed` na nova safety suite, `108 passed` junto da foundation, `354 passed` nos guards e fluxos legados relevantes, e `1269 passed` em `204.90s` na suite completa. Alembic current e heads permaneceram em `0014_channel_policy_rule_foundation (head)`; `alembic check` continuou limitado aos quatro indices historicos conhecidos.
 
 O commit e o push estao registrados no historico Git desta sprint. Proxima etapa recomendada: `Domain 13A - Delivery Guard design`, somente documental, com GPT-5.6 Sol e Reasoning High.
+
+## Domain 13A - Delivery Guard design
+
+Status: concluido.
+
+- criado `docs/DELIVERY_GUARD_DESIGN.md`;
+- auditados schema, migrations, services e safety tests reais de `ReminderJob` e `OutboundMessage`;
+- confirmado que o scheduler processa somente `Reminder` legado e ignora `ReminderJob`;
+- definido `DeliveryGuard` read-only com API `evaluate(context)` e decisions `passed`, `blocked` e `indeterminate`;
+- definidos contexto canonico, evidence de eligibility, freshness, reason codes, ordem e resultado minimizado;
+- documentadas fronteiras com claim, lease, outbox, dispatcher, provider e futura transacao;
+- identificados bloqueadores de tentativas opcionais, lease ausente, environment/route ausentes e binding job/outbox insuficiente;
+- preservadas producao desabilitada, Domain 12 inalterada e ausencia de integracao operacional;
+- nenhum codigo, teste, model, schema ou migration foi criado.
+
+Validacao final: `1269 passed in 244.97s`; Alembic current/heads em `0014_channel_policy_rule_foundation (head)` e `alembic check` somente com os quatro indices historicos. Commit da sprint: `Document delivery guard design`.
+
+Proxima etapa recomendada: `Domain 13A.1 - Delivery preparation schema and binding decision`, exclusivamente documental.

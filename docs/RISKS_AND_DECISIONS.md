@@ -1093,3 +1093,22 @@ Riscos residuais: o instante comum nao garante snapshot transacional forte; Post
 - evidencia testada: excecoes inesperadas continuam propagadas e `authentication` permanece erro de validacao.
 
 Riscos residuais: o mesmo instante UTC nao oferece snapshot transacional forte; PostgreSQL ainda precisa validacao; `follow_up` depende da classificacao do chamador; `authentication` segue bloqueado; eligibility nao autoriza entrega; Delivery Guard ainda nao existe; e jobs, outbox e provider seguem desconectados. Proxima etapa recomendada: `Domain 13A - Delivery Guard design`.
+
+## Atualizacao Domain 13A - Delivery Guard design
+
+- decisao adotada: o componente oficial sera `DeliveryGuard`, alinhado aos guards existentes, com API conceitual unica `evaluate(context)`;
+- decisao adotada: o guard sera estritamente read-only e nao executara flush, commit, rollback, claim, lock, retry, outbox ou provider;
+- decisao adotada: `passed` apenas permite tentar a futura transacao e nunca autoriza envio;
+- decisao adotada: eligibility sera evidence imutavel produzida na mesma operacao, nunca booleano fornecido externamente;
+- decisao adotada: eligibility stale, divergente ou sem binding suficiente nao produz positivo;
+- decisao adotada: qualquer bloqueio explicito vence `indeterminate`, preservando diagnostico completo;
+- decisao adotada: verificar ausencia de lock nao equivale a adquirir lock;
+- decisao adotada: verificar ausencia de outbox nao garante idempotencia nem impede corrida;
+- decisao adotada: dependencia obrigatoria ausente falha de forma fechada;
+- decisao adotada: claim, lease e criacao idempotente de outbox pertencem a futura preparacao transacional;
+- decisao adotada: um unico instante logico nao garante snapshot forte;
+- decisao adotada: producao continua nao autorizada.
+
+Bloqueadores encontrados: `ReminderJob` possui tentativas opcionais; lock sem expiracao ou lease; `OutboundMessage` nao possui workspace/job reverso; as chaves idempotentes de job e outbox nao possuem contrato comum; environment, destination e provider route nao formam snapshot operacional no job/outbox; provider capability, delivery windows, frequencia e rate limits nao existem para o dominio novo.
+
+Riscos residuais: TOCTOU, concorrencia multi-instancia, ausencia de snapshot PostgreSQL validado, outbox duplicada, lock preso, tentativa ambigua, route/destination incorretas, vazamento cross-tenant e habilitacao acidental de producao. Proxima etapa recomendada: `Domain 13A.1 - Delivery preparation schema and binding decision`, antes de qualquer implementacao do core.

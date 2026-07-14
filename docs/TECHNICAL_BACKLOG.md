@@ -2279,3 +2279,82 @@ Entregue:
 Domain 12C concluida: safety tests ampliados comprovam isolamento do legado, ausencia de writes em tabelas reais, integracao dos quatro guards reais, regressao protegida de scheduler e ausencia de ativacao operacional.
 
 Permanecem pendentes: politica propria para `authentication`, possivel subdivisao de `follow_up`, validacao PostgreSQL, snapshot transacional, Delivery Guard, idempotencia, locks, outbox, provider capability, destination validation e integracao operacional. Alembic segue em `0014`; o drift historico continua limitado aos quatro indices legados.
+
+## Domain 13A - Delivery Guard design
+
+Status: concluido.
+
+Entregue:
+
+- design de `DeliveryGuard.evaluate(context)` estritamente read-only;
+- decisions `passed`, `blocked` e `indeterminate` com precedencia fail-closed;
+- contexto canonico, eligibility evidence da mesma operacao, freshness e binding;
+- matriz real de status do job, tentativas, lock/lease, idempotencia e outbox;
+- fronteira explicita entre guard, claim, preparacao transacional, dispatcher e provider;
+- inventario de lacunas do schema e plano de evolucao;
+- separacao de destination, provider capability, delivery window, frequency e rate limit em foundations proprias.
+
+Pendente antes do core:
+
+- definir contrato canonico job/outbox e chave idempotente de preparacao;
+- definir lease/expiracao/owner e claim atomico;
+- tornar tentativas nao ambiguas;
+- definir snapshot tenant-scoped de environment, destination e provider route;
+- definir binding completo da eligibility e politica de freshness;
+- validar estrategia em PostgreSQL.
+
+Proxima sprint: `Domain 13A.1 - Delivery preparation schema and binding decision`, documental.
+
+## Domain 13A.1 - Delivery preparation schema and binding decision
+
+Status: planejado.
+
+Objetivo: fechar, sem implementar, o contrato persistente e transacional necessario para que o futuro Delivery Guard possa produzir `passed` util e para que a preparacao resolva concorrencia com seguranca.
+
+Escopo:
+
+- binding `ReminderJob` <-> `OutboundMessage` tenant-scoped;
+- idempotency key canonica da preparacao;
+- lease, owner, expiracao, token/version e claim condicional;
+- invariantes de `attempt_count`, `max_attempts` e `next_attempt_at`;
+- snapshot/referencia de environment, destination e provider route;
+- binding e freshness de eligibility;
+- compatibilidade com legado e plano PostgreSQL.
+
+Nao implementar migration, service, worker, scheduler ou provider nesta decisao.
+
+## Domain 13B - DeliveryGuard core foundation
+
+Status: bloqueado ate 13A.1 e eventual foundation de schema.
+
+Escopo futuro: implementar somente a avaliacao read-only e tenant-scoped definida em `docs/DELIVERY_GUARD_DESIGN.md`, sem claim, outbox, dispatcher ou provider.
+
+## Domain 13C - DeliveryGuard compatibility and safety tests
+
+Status: futuro.
+
+Escopo futuro: provar fail-closed, read-only, multi-tenancy, freshness, estados de job, tentativas, lock/outbox observaveis, minimizacao e ausencia de integracao externa.
+
+## Domain 14 - Claim, lease e idempotencia transacional
+
+Status: futuro.
+
+Itens: claim atomico, lease, lock owner, expiracao, revalidacao, unique constraint, criacao/reuso de outbox e testes reais de concorrencia PostgreSQL.
+
+## Domain 15 - Destination e provider capability
+
+Status: futuro.
+
+Itens: destination validation, allowlist, provider route, capability, environment, numeros controlados e kill switch tenant-scoped.
+
+## Domain 16 - Delivery windows, frequency e rate limits
+
+Status: futuro.
+
+Itens: quiet hours, janela util, frequencia por contato/workspace/route, quotas e rate limits concorrentes.
+
+## Domain 17 - Delivery orchestration
+
+Status: futuro.
+
+Itens: composicao de eligibility e guard, transacao, claim, revalidacao, outbox, auditoria e handoff para dispatcher, sem acoplar provider ao dominio.

@@ -642,3 +642,22 @@ Somente a combinacao `not_blocked + satisfied + allowed + eligible` produzira el
 A matriz de purpose para consent type e opt-out scope foi formalmente aprovada na Domain 12A.1 e esta registrada em `docs/DELIVERY_ELIGIBILITY_PURPOSE_MAPPING_DECISION.md`. Os pares aprovados sao `appointment_reminder -> reminder/reminder`, `appointment_confirmation -> confirmation/transactional`, `reschedule -> transactional/transactional`, `follow_up` operacional -> `support/transactional` e `marketing_campaign -> marketing/marketing`. `authentication` permanece bloqueado, sem mapeamento aprovado.
 
 A matriz somente deriva subcontextos de consentimento e opt-out; ela nao autoriza entrega nem substitui Channel Policy ou Template Guard. A proxima etapa recomendada e `Domain 12B - DeliveryEligibility foundation`, com GPT-5.6 Sol e Reasoning Extra High.
+
+## Atualizacao Domain 13A - Delivery Guard design
+
+`docs/DELIVERY_GUARD_DESIGN.md` formaliza a fronteira operacional posterior a Delivery Eligibility. O componente oficial sera `DeliveryGuard`, estritamente read-only, com decisions `passed`, `blocked` e `indeterminate`. Ele observa eligibility fresca, job tenant-scoped, status, horario, tentativas, lock/lease, outbox e dimensoes operacionais, mas nao adquire claim, nao cria outbox e nao chama provider.
+
+O mapa futuro fica:
+
+```text
+DeliveryEligibilityService
+-> DeliveryGuard
+-> DeliveryPreparationService transacional
+-> OutboundMessage
+-> Dispatcher
+-> Provider
+```
+
+`passed` permite somente tentar a preparacao transacional. A ausencia observada de lock ou outbox nao oferece exclusividade nem idempotencia. O schema atual ainda possui bloqueadores: tentativas opcionais, lock sem expiracao, vinculo job/outbox insuficiente e ausencia de snapshot de environment/destination/route.
+
+Proxima etapa recomendada: `Domain 13A.1 - Delivery preparation schema and binding decision`, documental, antes do core do guard.

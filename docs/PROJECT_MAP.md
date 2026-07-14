@@ -887,3 +887,13 @@ Alembic permanece em `0014_channel_policy_rule_foundation`; o drift de quatro in
 - Cobre elegibilidade completa, bloqueios, isolamento por workspace/destination, purpose aprovado, `authentication`, short-circuit, imutabilidade e minimizacao.
 - Confirma que `evaluate` nao grava dados, nao cria jobs/outbox, nao altera scheduler, webhook ou endpoints, e nao chama provider ou WhatsApp real.
 - Proxima etapa: `Domain 13A - Delivery Guard design`, exclusivamente documental.
+
+## Domain 13A - Delivery Guard design
+
+- `docs/DELIVERY_GUARD_DESIGN.md`: especificacao read-only da seguranca operacional entre eligibility e preparacao transacional.
+- Nome e API: `DeliveryGuard.evaluate(context)`, com `passed`, `blocked` e `indeterminate`.
+- Fluxo futuro: `DeliveryEligibilityService -> DeliveryGuard -> DeliveryPreparationService transacional -> OutboundMessage -> Dispatcher -> Provider`.
+- O guard observa job, freshness, tentativas, lock/lease, outbox e dimensoes operacionais, mas nao adquire lock, nao cria outbox e nao chama provider.
+- Lacunas atuais: tentativa opcional, lock sem expiracao, vinculo job/outbox insuficiente e ausencia de snapshot de environment/destination/route.
+- Nenhum codigo, teste, model, schema ou migration foi alterado.
+- Proxima etapa: `Domain 13A.1 - Delivery preparation schema and binding decision`, documental.

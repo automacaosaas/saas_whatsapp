@@ -937,3 +937,17 @@ Foi criado `app/tests/test_delivery_eligibility_safety.py`, com cenarios integra
 A avaliacao foi comprovada read-only: nao cria ou altera consent logs, opt-out logs, templates, policies, events, recipients, rules, jobs, outbox, reminders, pending reminders ou message logs; nao executa flush, commit ou rollback; e nao chama WhatsAppService ou outra integracao externa. O fluxo legado, scheduler e rotas continuam sem referencia ao service. Nenhuma migration ou codigo de producao foi alterado.
 
 Checkpoint final desta sprint: `1269 passed` em `204.90s`; Alembic current e heads em `0014_channel_policy_rule_foundation (head)`; e `alembic check` limitado aos quatro indices historicos conhecidos. O working tree fica limpo apos commit/push. Riscos mantidos: o instante comum nao garante snapshot forte, PostgreSQL nao foi validado, `follow_up` depende do chamador e `authentication` segue bloqueado. Proxima sprint: `Domain 13A - Delivery Guard design`, exclusivamente documental, com GPT-5.6 Sol e Reasoning High.
+
+## Domain 13A - Delivery Guard design
+
+Status: concluido como design exclusivamente read-only, sem integracao operacional.
+
+Documento principal: `docs/DELIVERY_GUARD_DESIGN.md`.
+
+O design confirma `DeliveryGuard.evaluate(context)` como a unica API conceitual e separa eligibility de seguranca operacional e da futura preparacao transacional. As decisions sao `passed`, `blocked` e `indeterminate`; `passed` permite apenas tentar a transacao futura e nunca significa lock adquirido, outbox criada, provider chamado ou mensagem enviada.
+
+A auditoria confirmou bloqueadores anteriores ao core: tentativas opcionais no job, lock sem lease/expiracao, ausencia de environment/route no job e vinculo job/outbox insuficiente para provar tenant-scoped que nenhuma outbox existe. Eligibility devera chegar como evidence imutavel da mesma operacao, com freshness e binding; booleano externo nao sera aceito.
+
+Nenhum codigo, teste, model, migration, schema, lock, outbox ou provider foi alterado. Commit da sprint: `Document delivery guard design`. Validacao final: `1269 passed in 244.97s`; Alembic em `0014_channel_policy_rule_foundation (head)` e drift limitado aos quatro indices historicos. Producao continua nao autorizada.
+
+Proxima sprint recomendada: `Domain 13A.1 - Delivery preparation schema and binding decision`, documental, antes de qualquer migration ou `DeliveryGuard` core.

@@ -874,3 +874,13 @@ Status: concluida. A foundation compoe os quatro guards de forma read-only, dete
 Status: concluida. Os safety tests usam os quatro guards reais e dados SQLite tenant-scoped para provar composicao fail-closed, ausencia de mutacao, isolamento de workspace/destination e desconexao de legado, jobs, outbox, scheduler, provider e rotas. Nenhuma integracao operacional foi criada.
 
 Proxima etapa: `Domain 13A - Delivery Guard design`, exclusivamente documental. Ela deve separar eligibility de seguranca operacional sem conectar jobs, outbox ou provider nesta fase.
+
+## Domain 13A - Delivery Guard design
+
+Status: concluida, exclusivamente documental.
+
+`docs/DELIVERY_GUARD_DESIGN.md` define o futuro `DeliveryGuard` como observador read-only entre `DeliveryEligibilityService` e a preparacao transacional. O guard usa contexto imutavel, eligibility evidence da mesma operacao, freshness, leitura tenant-scoped do job e composicao fail-closed com `passed`, `blocked` e `indeterminate`.
+
+A evolucao nao pode seguir diretamente para o core: o schema atual nao prova ausencia tenant-scoped de outbox para um job, lock metadata nao possui lease/expiracao, tentativas do job sao opcionais e environment/destination/route nao formam snapshot operacional confiavel.
+
+Proxima etapa: `Domain 13A.1 - Delivery preparation schema and binding decision`, documental. Ela deve fechar binding eligibility/context, job/outbox, lease, invariantes de tentativa e snapshot operacional antes de qualquer migration.
