@@ -590,3 +590,9 @@ Consentimento, template, recipient, channel e ambiente continuam pendentes para 
 `ConsentGuard` agora interpreta, de forma isolada, o estado de consentimento de uma identidade exata: workspace, contact, channel, destination, consent type e instante. Ele consulta somente `ConsentLogService` e devolve `satisfied`, `not_satisfied` ou `indeterminate` com reason code estavel e resultado minimizado.
 
 Somente `granted` e `satisfied`; revogacao, expiracao e ausencia de historico nao satisfazem. A resolucao de `as_of`, expiracao e empate por revogacao permanece no service. O guard nao combina opt-out, templates, recipient, channel ou ambiente e nao altera jobs/outbox. Uma futura Delivery Eligibility devera compor esses sinais; `satisfied` isoladamente nao permite entrega. Proxima etapa recomendada: `Domain 10B - ConsentGuard compatibility and safety tests`.
+
+## Atualizacao Domain 10B - ConsentGuard compatibility and safety tests
+
+Os safety tests confirmam que ConsentGuard nao transforma uma decisao de consentimento em efeito operacional. Nenhuma decisao cria ou altera logs, rules, jobs ou outbox; o resultado continua minimizado e nao contem destination, historico ou dados sensiveis.
+
+O guard continua independente de OptOutGuard, TemplateGuard, provider e fluxo legado. A futura Delivery Eligibility devera combinar os guardrails de forma explicita; a conclusao desta suite nao autoriza entrega nem producao. Proxima etapa recomendada: `Domain 11A - Channel Policy design`.

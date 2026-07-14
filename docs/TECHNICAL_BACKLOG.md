@@ -2148,3 +2148,16 @@ Entregue:
 - 25 testes de contexto, tempo, empate, isolamento, minimizacao e ausencia de escrita.
 
 Pendente: testes de compatibilidade ampliados do guard, captura operacional de consentimento, composicao com OptOutGuard e TemplateGuard, Channel Policy, Delivery Eligibility, Delivery Guard, integracao segura com jobs/outbox, RBAC e regras juridicas. `satisfied` nao autoriza entrega. O `alembic check` continua limitado aos quatro indices legados conhecidos. Proxima sprint recomendada: `Domain 10B - ConsentGuard compatibility and safety tests`.
+
+## Domain 10B - ConsentGuard compatibility and safety tests
+
+Status: concluido.
+
+Entregue:
+
+- 24 testes de safety em `app/tests/test_consent_guard_safety.py`;
+- compatibilidade com legado, rules, jobs, outbox, OptOutGuard e TemplateGuard por separacao explicita;
+- verificacao de identidade exata, tipo sem fallback, tempo, expiracao, empate, multi-tenancy e resultado minimizado;
+- confirmacao read-only para logs e artefatos operacionais, sem autorizacao completa de entrega.
+
+Pendente: Channel Policy, composicao de guardrails por Delivery Eligibility, Delivery Guard, captura operacional de consentimento, integracao segura com jobs/outbox, renderer, sincronizacao de provider, RBAC e regras juridicas. O `alembic check` continua limitado aos quatro indices legados conhecidos. Proxima sprint recomendada: `Domain 11A - Channel Policy design`.

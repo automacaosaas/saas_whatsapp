@@ -964,3 +964,13 @@ Riscos pendentes: OptOutGuard ainda nao bloqueia operacao real, webhook nao rece
 - decisao adotada: `satisfied` e somente consent-level, nunca autorizacao completa de entrega.
 
 Riscos pendentes: ConsentGuard ainda nao esta integrado a jobs/outbox; OptOutGuard e TemplateGuard ainda nao compoem decisao; webhook nao captura consentimento operacionalmente; Channel Policy, Delivery Eligibility, Delivery Guard, RBAC, renderer e sincronizacao de provider continuam pendentes. Producao segue nao autorizada e o drift historico do Alembic permanece limitado aos quatro indices legados. Proxima etapa recomendada: `Domain 10B - ConsentGuard compatibility and safety tests`.
+
+## Atualizacao Domain 10B - ConsentGuard compatibility and safety tests
+
+- decisao confirmada: `satisfied` permanece uma resposta exclusiva ao consentimento exato, sem permissao de entrega;
+- decisao confirmada: `not_satisfied` e `indeterminate` nao cancelam, pausam ou alteram artefatos operacionais;
+- decisao confirmada: tipo, channel, destination, contact e workspace nao possuem fallback;
+- decisao confirmada: a fronteira `as_of >= expires_at` e o empate por revogacao sao delegados ao `ConsentLogService`;
+- decisao confirmada: os testes comprovam ausencia de escrita e de composicao com OptOutGuard ou TemplateGuard.
+
+Riscos pendentes: ConsentGuard ainda nao compoe jobs/outbox, webhook nao captura consentimento operacionalmente e a idempotencia desse futuro fluxo precisa validacao integrada. Channel Policy, Delivery Eligibility, Delivery Guard, renderer, sincronizacao de provider, RBAC e revisao juridica/LGPD permanecem pendentes. Producao continua nao autorizada; o drift historico do Alembic segue limitado aos quatro indices legados. Proxima etapa recomendada: `Domain 11A - Channel Policy design`.

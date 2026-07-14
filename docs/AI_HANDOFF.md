@@ -841,3 +841,11 @@ Status: concluido.
 Foram criados `app/services/consent_guard.py` e `app/tests/test_consent_guard.py`. `ConsentGuard.evaluate()` usa somente `ConsentLogService.resolve_consent_state()` para uma identidade exata de workspace, contact, channel, destination, consent type e instante avaliado.
 
 Somente `granted` retorna `satisfied`; `revoked`, `expired` e `unknown` retornam `not_satisfied`; estado inesperado retorna `indeterminate`. O resultado imutavel contem apenas decisao, reason code, instante, tipo e estado. O guard delega `as_of`, expiracao e empate que favorece revogacao ao service, nao tem fallback entre tipos e nao altera registros. `satisfied` nao autoriza entrega. Proxima etapa recomendada: `Domain 10B - ConsentGuard compatibility and safety tests`.
+
+## Domain 10B - ConsentGuard compatibility and safety tests
+
+Status: concluido.
+
+Foi criado `app/tests/test_consent_guard_safety.py` com 24 testes de compatibilidade e seguranca. A suite confirma separacao do fluxo legado, rules, jobs e outbox; identidade exata sem fallback; fronteiras de `as_of` e expiracao; empate por revogacao; isolamento de workspace e ausencia de efeitos externos.
+
+`satisfied` continua somente consent-level, `not_satisfied` nao executa bloqueio operacional e `indeterminate` nao recebe fallback permissivo. Nenhum ConsentLog, OptOutLog, rule, job ou outbox e alterado durante a avaliacao. Proxima etapa recomendada: `Domain 11A - Channel Policy design`.

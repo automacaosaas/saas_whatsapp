@@ -800,3 +800,9 @@ Ainda nao ha ConsentGuard, Channel Policy, Delivery Eligibility, Delivery Guard,
 `ConsentGuard` adiciona uma interpretacao isolada e read-only do historico de consentimento. A consulta exige workspace, contact, channel, destination e consent type exatos; nao ha heranca nem fallback entre tipos. O `ConsentLogService` continua sendo a fonte unica para isolamento multi-tenant, `as_of`, expiracao e desempate por revogacao.
 
 `satisfied` significa somente que o consentimento solicitado esta `granted`; nao compoe opt-out, template, politica de canal, recipient ou entrega. `not_satisfied` cobre `revoked`, `expired` e `unknown`, de forma conservadora. A composicao continua pendente para Delivery Eligibility. Proxima etapa recomendada: `Domain 10B - ConsentGuard compatibility and safety tests`.
+
+## Domain 10B - ConsentGuard compatibility and safety tests
+
+Os safety tests consolidam `ConsentGuard` como uma leitura isolada e deterministica de consentimento. Eles verificam que fatos de consentimento nao atravessam workspace, contact, channel, destination ou tipo, e que o resultado nao cria efeitos no dominio legado ou nos artefatos novos.
+
+O guard continua sem composicao com opt-out ou templates. Channel Policy, Delivery Eligibility e Delivery Guard permanecem as proximas camadas antes de qualquer integracao operacional. Proxima etapa recomendada: `Domain 11A - Channel Policy design`.

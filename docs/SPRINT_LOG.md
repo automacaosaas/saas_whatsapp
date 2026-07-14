@@ -734,3 +734,14 @@ Status: concluido.
 - Contexto e resultado sao imutaveis, deterministas e minimizados; o guard nao grava logs nem altera rules, jobs ou outbox.
 
 Nao houve migration, model, scheduler, webhook, parser, integracao com outros guards ou integracao de entrega. `satisfied` nao e permissao completa de entrega. O drift historico do Alembic permanece fora deste dominio. Proxima etapa recomendada: `Domain 10B - ConsentGuard compatibility and safety tests`.
+
+## Domain 10B - ConsentGuard compatibility and safety tests
+
+Status: concluido.
+
+- Criado `app/tests/test_consent_guard_safety.py` com 24 testes dedicados.
+- Confirmados legado independente, rules/jobs/outbox read-only, isolamento multi-tenant e ausencia de composicao com outros guards.
+- Confirmados consent type exato, tempo deterministico, `as_of`, expiracao na fronteira e revogacao vencedora em empate.
+- Confirmados resultado minimizado, API sem metodos operacionais e ausencia de chamadas externas.
+
+Nao houve migration, model, scheduler, webhook, parser, provider ou integracao de entrega. `satisfied` nao autoriza entrega completa. O drift historico do Alembic continua fora de escopo. Proxima etapa recomendada: `Domain 11A - Channel Policy design`.

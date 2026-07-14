@@ -802,3 +802,9 @@ Nao houve migration, model ou integracao funcional. `blocked` nao cancela jobs e
 Foi adicionado `app/services/consent_guard.py` com `ConsentGuard`, uma camada read-only para interpretar consentimento no contexto exato de workspace, contact, channel, destination, consent type e instante avaliado. O guard consulta somente `ConsentLogService.resolve_consent_state()`; o service continua responsavel por isolamento, `as_of`, expiracao e empate que favorece revogacao.
 
 O resultado e imutavel e minimizado para decisao, reason code, instante, consent type e estado. `granted` retorna `satisfied`; `revoked`, `expired` e `unknown` retornam `not_satisfied`; estado inesperado retorna `indeterminate`. Nao ha fallback entre tipos, escrita de logs, integracao com outros guards, jobs, outbox, scheduler, webhook ou parser. `satisfied` nao autoriza entrega. Proxima etapa recomendada: `Domain 10B - ConsentGuard compatibility and safety tests`.
+
+## Atualizacao Domain 10B - ConsentGuard compatibility and safety tests
+
+Foi criado `app/tests/test_consent_guard_safety.py` para consolidar a seguranca de `ConsentGuard`. A suite confirma que a avaliacao usa apenas a identidade e o consent type exatos, preserva o comportamento temporal do service, favorece revogacao em empate e nao usa fallback entre workspace, contact, channel, destination ou tipo.
+
+Os testes tambem comprovam que qualquer decisao permanece read-only para ConsentLog, OptOutLog, reminders, rules, jobs e outbox. Nao existe composicao com OptOutGuard ou TemplateGuard, chamada externa ou autorizacao completa de entrega. `satisfied` continua sendo apenas consent-level. Proxima etapa recomendada: `Domain 11A - Channel Policy design`.
