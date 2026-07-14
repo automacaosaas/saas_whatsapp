@@ -786,3 +786,9 @@ A migration `0015_delivery_preparation_schema_foundation` materializa o reverse 
 Isso remove bloqueadores estruturais, mas nao torna `passed` operacional: claim nao existe, a lease nao e adquirida, eligibility nao e reevaluada em transacao e nenhuma outbox e criada por job. O check de snapshot completo permanece transitivo para aceitar backfill sem environment/route inferiveis. TOCTOU continua aberto ate a futura camada transacional.
 
 Proxima etapa: `Domain 13C - Delivery preparation schema compatibility and safety tests`, antes de claim ou do core do guard.
+
+## 46. Atualizacao Domain 13C - Schema safety
+
+A fundacao persistente foi validada por safety tests portateis para unique, FK composta, tenant scope, dual-FK, ORM, migration, lease, attempts, environment, snapshots e legado. Nenhum `DeliveryGuard`, claim, lease operacional, criacao de outbox ou provider foi implementado.
+
+Cinco testes PostgreSQL foram preparados para migration, constraints e insert concorrente, mas nao foram executados porque nao havia banco PostgreSQL de teste configurado e o Docker local estava indisponivel. Assim, o schema esta protegido no escopo SQLite, mas ainda nao esta autorizado para iniciar claim. A proxima etapa deve ser a validacao PostgreSQL bloqueante da Domain 13C, nao a implementacao do claim.

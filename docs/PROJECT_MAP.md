@@ -920,3 +920,13 @@ Alembic permanece em `0014_channel_policy_rule_foundation`; o drift de quatro in
 - Schema disponivel nao significa fluxo operacional: nenhum claim, guard, scheduler, dispatcher ou provider foi conectado.
 - Alembic atual: `0015_delivery_preparation_schema_foundation (head)`.
 - Proxima etapa: `Domain 13C - Delivery preparation schema compatibility and safety tests`.
+
+## Domain 13C - Delivery preparation schema compatibility and safety tests
+
+- `app/tests/test_delivery_preparation_schema_safety.py`: 34 testes SQLite para unique, FK composta, dual-FK, ORM, lease, attempts, environment, snapshots e ciclos de migration.
+- `app/tests/test_delivery_preparation_postgresql.py`: 5 testes opt-in para constraints reais, concorrencia, migration e `alembic check` em schema PostgreSQL descartavel.
+- Safety portatil aprovada; model e migration permanecem inalterados.
+- PostgreSQL nao executado por ausencia de URL explicita de teste e Docker local indisponivel.
+- Estado: schema foundation -> compatibility and safety portatil validada -> PostgreSQL ainda bloqueante -> claim ainda nao implementado.
+- Alembic atual: `0015_delivery_preparation_schema_foundation (head)`.
+- Proxima etapa: `Domain 13C.1 - PostgreSQL delivery preparation safety validation`.

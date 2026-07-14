@@ -902,3 +902,19 @@ Status: concluida.
 A migration `0015_delivery_preparation_schema_foundation` adiciona reverse link unico, workspace/FK composta, environment, destination, snapshots de route e campos de lease. Backfill e downgrade falham de forma fechada quando dados nao cabem deterministicamente no contrato.
 
 Schema disponivel nao significa runtime habilitado: claim, preparacao, guard, scheduler de jobs e provider continuam ausentes. A sequencia aprovada permanece: `Domain 13A` concluida, `Domain 13A.1` concluida, `Domain 13B` concluida e `Domain 13C` como proxima etapa de compatibilidade/safety, incluindo PostgreSQL.
+
+## Domain 13C - Delivery preparation schema compatibility and safety tests
+
+Status: concluida no escopo portatil; gate PostgreSQL pendente.
+
+SQLite validou schema real, unique, FK composta, tenant scope, dual-FK sem dual-write, ORM, backfill, downgrade, re-upgrade, lease, attempts, environment, snapshots e compatibilidade legado. Cinco testes PostgreSQL opt-in foram implementados, mas nao executados porque nao havia infraestrutura de teste segura disponivel.
+
+Sequencia atual:
+
+- Domain 13A - concluida;
+- Domain 13A.1 - concluida;
+- Domain 13B - concluida;
+- Domain 13C - safety portatil concluida, PostgreSQL bloqueado;
+- Domain 13D - nao autorizada.
+
+Proxima etapa obrigatoria: `Domain 13C.1 - PostgreSQL delivery preparation safety validation`. Somente depois de base/head, ciclos 0014/0015, FK composta e unique concorrente aprovados em PostgreSQL, recomendar `Domain 13D - Claim and lease service design`.

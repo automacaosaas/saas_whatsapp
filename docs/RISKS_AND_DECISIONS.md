@@ -1150,3 +1150,26 @@ Decisoes implementadas:
 Riscos restantes: snapshot completo ainda depende do futuro service para registros de job; par de lock legado nao e claim; PostgreSQL e concorrencia nao foram validados; a dual-FK temporaria aumenta complexidade; claim, recovery, DeliveryGuard, DestinationGuard e ProviderCapabilityGuard nao existem. Producao continua nao autorizada.
 
 Proxima etapa: `Domain 13C - Delivery preparation schema compatibility and safety tests`.
+
+## Atualizacao Domain 13C - Delivery preparation schema compatibility and safety
+
+Garantias comprovadas em SQLite:
+
+- uma outbox por job e multiplos `NULL` legados;
+- binding composto tenant-scoped e rejeicao cross-workspace;
+- rollback preserva a outbox vencedora e permite reutilizar a sessao;
+- relacionamentos ORM nao sao ambiguos e o link legado e view-only;
+- nenhuma sincronizacao automatica entre as duas FKs;
+- backfill e downgrade falham de forma fechada;
+- lease, attempts, environment e snapshots obedecem as constraints atuais;
+- legado nao cria job/outbox automaticamente e nenhum provider foi ativado.
+
+Limites confirmados:
+
+- o banco nao impede toda divergencia entre link legado e canonico;
+- environment de job e outbox pode divergir;
+- snapshot completo ainda depende do futuro service;
+- SQLite nao comprova insert concorrente, isolamento, row locks, deadlocks ou claim multi-worker;
+- PostgreSQL nao foi executado neste ambiente, embora cinco testes opt-in tenham sido implementados.
+
+Decisao: nao iniciar claim, lease service ou preparacao transacional enquanto a suite PostgreSQL isolada nao passar. Producao continua nao autorizada. Proxima etapa: `Domain 13C.1 - PostgreSQL delivery preparation safety validation`.

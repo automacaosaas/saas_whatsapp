@@ -977,3 +977,15 @@ O backfill e fail-closed e somente deriva reverse link/workspace univocos, desti
 Foram criados 30 testes de model/schema e 7 testes de migration. Resultado final: `1306 passed in 241.85s`; Alembic current/heads em `0015_delivery_preparation_schema_foundation (head)`; `alembic check` somente com `ix_users_id`, `ix_reminders_id`, `ix_pending_reminders_id` e `ix_message_logs_id`. Commit da sprint: `Add delivery preparation schema foundation`.
 
 Nenhum claim, lease operacional, DeliveryGuard, scheduler, dispatcher ou provider foi conectado. Producao continua nao autorizada. Proxima sprint: `Domain 13C - Delivery preparation schema compatibility and safety tests`, com validacao PostgreSQL antes de claim.
+
+## Domain 13C - Delivery preparation schema compatibility and safety tests
+
+Status: safety portatil concluida; gate PostgreSQL bloqueado.
+
+Foram criados `app/tests/test_delivery_preparation_schema_safety.py` e `app/tests/test_delivery_preparation_postgresql.py`. A suite portatil cobre unique, FK composta, tenant scope, dual-FK sem dual-write, ORM, lease, attempts, environment, snapshots, backfill, downgrade, re-upgrade, correspondencia model/schema e legado. A suite PostgreSQL opt-in cobre banco limpo, constraints, nulos, FK cross-workspace, insert concorrente, migration e `alembic check`.
+
+PostgreSQL nao foi executado: `DELIVERY_PREPARATION_POSTGRESQL_URL` estava ausente e o Docker local nao estava ativo. Nao alegar concorrencia aprovada. Resultado final local: `1340 passed, 5 skipped in 137.99s`; os cinco skips sao exclusivamente PostgreSQL. Alembic permanece em `0015_delivery_preparation_schema_foundation (head)` e o drift continua limitado aos quatro indices historicos.
+
+Nenhum codigo de producao ou migration foi alterado. Commit planejado: `Add delivery preparation schema safety tests`. Working tree deve terminar limpa apos commit/push. Claim, recovery, preparacao transacional, guard, scheduler de jobs e provider continuam inexistentes; producao nao autorizada.
+
+Proxima etapa: `Domain 13C.1 - PostgreSQL delivery preparation safety validation`. Somente depois da aprovacao PostgreSQL recomendar `Domain 13D - Claim and lease service design`.

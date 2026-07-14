@@ -675,3 +675,9 @@ Claim e lease pertencem a futura preparacao transacional e usam owner, token e e
 O schema da migration `0015` agora possui o binding tenant-scoped e os campos necessarios para uma futura preparacao. Guardrails continuam read-only: nenhum componente deste dominio adquire lease, incrementa tentativa, grava outbox ou chama provider.
 
 O estado legado de lock permanece representavel apenas para compatibilidade e deve ser tratado como indeterminado. A proxima sprint e `Domain 13C - Delivery preparation schema compatibility and safety tests`.
+
+## Atualizacao Domain 13C - Delivery preparation schema safety
+
+Safety tests confirmaram, em SQLite, cardinalidade 0..1, FK composta tenant-scoped, ausencia de dual-write, relacionamentos ORM explicitos e ciclos fail-closed de migration. Os guardrails permanecem somente leitura e nenhum componente adquiriu lease, incrementou tentativa, criou outbox ou chamou provider.
+
+PostgreSQL continua como gate: os testes opt-in foram implementados, mas nao executados por ausencia de infraestrutura local segura. Resultados SQLite nao autorizam claim multi-worker nem substituem isolamento PostgreSQL.

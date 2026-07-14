@@ -563,3 +563,11 @@ Nenhuma alteracao de model ou migration ocorreu nesta sprint. Proxima etapa: `Do
 A lease estrutural aceita ausencia completa, o par legado `locked_at`/`locked_by` ou estado completo com token e expiracao posterior. O par legado nao representa claim. Nenhum token e gerado e nenhuma tentativa e incrementada pelo model.
 
 O link antigo `outbound_message_id` foi preservado como compatibilidade view-only no relacionamento ORM. O link canonico e `OutboundMessage.reminder_job_id`; nao existe dual-write. Proxima etapa: `Domain 13C - Delivery preparation schema compatibility and safety tests`.
+
+## Atualizacao Domain 13C - Compatibility and safety
+
+Os safety tests comprovaram que lease ausente, par legado e lease completa permanecem estados distintos. Lease completa pode ser limpa de forma atomica; token isolado, owner vazio e expiracao menor ou igual a aquisicao sao rejeitados. Nenhuma aquisicao, renovacao ou liberacao foi implementada.
+
+`attempt_count` e `max_attempts` continuam estruturais: nulos legados, zero tentativas e contador igual ou maior que o limite sao representaveis, enquanto negativos e limite nao positivo falham. Nenhum teste ou service atribuiu semantica de retry operacional. Environment divergente entre job e outbox ainda e permitido pelo banco e devera ser bloqueado pelo futuro service.
+
+A validacao PostgreSQL continua pendente; claim nao deve ser iniciado antes dela.

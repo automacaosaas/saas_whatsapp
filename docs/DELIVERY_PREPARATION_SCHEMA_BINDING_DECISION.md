@@ -797,3 +797,31 @@ Limites transitivos:
 Validacoes: `37 passed` nos novos testes, `220 passed` na regressao direcionada e `1306 passed in 241.85s` na suite completa. Alembic current/heads em `0015_delivery_preparation_schema_foundation (head)` e check limitado aos quatro indices historicos.
 
 Proxima sprint: `Domain 13C - Delivery preparation schema compatibility and safety tests`, com foco em PostgreSQL, constraints transitivas e cenarios adicionais de migration, sem claim operacional.
+
+## 38. Atualizacao Domain 13C - Compatibility and safety
+
+A fundacao 13B recebeu uma camada adicional de safety tests sem alteracao de model, migration ou runtime. Em SQLite foram comprovados:
+
+- unique por `reminder_job_id`, rollback utilizavel e preservacao da primeira outbox;
+- multiplos `NULL` legados e jobs distintos;
+- FK composta, rejeicao cross-workspace, update invalido e delete restrito;
+- relacionamentos ORM explicitos, fonte canonica e fonte legada view-only;
+- ausencia de dual-write e representacao controlada de estados consistentes, legados e divergentes;
+- lease estrutural, attempts, environment e snapshots imutaveis;
+- backfill deterministico, conflitos fail-closed, downgrade bloqueado, downgrade valido e re-upgrade;
+- correspondencia entre models e schema migrado;
+- compatibilidade do fluxo legado e ausencia de efeitos operacionais.
+
+O banco impede uma segunda outbox para o mesmo job e binding cross-workspace, mas nao impede toda divergencia entre as duas FKs transitivas. O service futuro devera rejeitar environment divergente, links legado/canonico incompativeis e snapshots incompletos. Remover o relacionamento canonico pelo ORM limpa o par composto `workspace_id`/`reminder_job_id`, sem alterar `ReminderJob.outbound_message_id`.
+
+Foram implementados cinco testes PostgreSQL opt-in em `app/tests/test_delivery_preparation_postgresql.py`, com guardrail que exige URL explicita e nome de banco contendo `test`, alem de schema descartavel por execucao. Neste ambiente, `DELIVERY_PREPARATION_POSTGRESQL_URL` nao estava configurada e o Docker local estava indisponivel. Portanto, concorrencia real, migration PostgreSQL e isolamento entre sessoes continuam nao comprovados.
+
+Execucao obrigatoria antes de claim:
+
+```powershell
+$env:DELIVERY_PREPARATION_POSTGRESQL_URL = "postgresql+psycopg://usuario:senha@localhost:5432/saas_whatsapp_test"
+$env:REQUIRE_DELIVERY_PREPARATION_POSTGRESQL = "1"
+.\.venv\Scripts\python.exe -m pytest -q app/tests/test_delivery_preparation_postgresql.py
+```
+
+Resultado local: `34 passed` na nova safety suite portatil; `5 skipped` PostgreSQL; suite completa `1340 passed, 5 skipped in 137.99s`. Nenhum defeito objetivo exigiu alteracao da 13B. Claim continua bloqueado ate a aprovacao PostgreSQL.

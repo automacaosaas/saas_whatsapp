@@ -2431,3 +2431,28 @@ Status: futuro, depois do schema e claim foundations.
 ## Domain 13G - DeliveryGuard safety tests
 
 Status: futuro.
+
+## Atualizacao Domain 13C - Delivery preparation schema safety
+
+Status: safety SQLite concluida; PostgreSQL pendente.
+
+Concluido:
+
+- unique em sessao unica, rollback e multiplos nulos SQLite;
+- FK composta e cross-workspace SQLite;
+- dual-FK, ORM e ausencia de dual-write;
+- backfill, downgrade, re-upgrade e banco limpo SQLite;
+- lease estrutural, attempts, environment e snapshots;
+- compatibilidade legado e ausencia de runtime operacional;
+- testes PostgreSQL opt-in implementados.
+
+Pendente e bloqueante:
+
+- executar `base -> head` em PostgreSQL;
+- executar `0014 -> 0015 -> 0014 -> 0015` em PostgreSQL;
+- aprovar unique concorrente com duas sessoes;
+- aprovar FK composta cross-workspace em PostgreSQL;
+- aprovar semantica de multiplos `NULL` e `alembic check` PostgreSQL;
+- somente depois iniciar claim design/service, lease recovery e preparation transaction.
+
+Continuam futuros: `DeliveryGuard`, `DestinationGuard`, `ProviderCapabilityGuard`, orchestration e producao.

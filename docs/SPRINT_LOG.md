@@ -933,3 +933,21 @@ Status: concluido.
 Validacoes: `37 passed` nos novos testes, `220 passed` na regressao direcionada e `1306 passed in 241.85s` na suite completa. Alembic current/heads em `0015_delivery_preparation_schema_foundation (head)`; check limitado aos quatro indices historicos. Commit: `Add delivery preparation schema foundation`.
 
 Proxima etapa: `Domain 13C - Delivery preparation schema compatibility and safety tests`, priorizando PostgreSQL e constraints transitivas antes de claim.
+
+## Domain 13C - Delivery preparation schema compatibility and safety tests
+
+Status: concluida no escopo portatil; validacao PostgreSQL bloqueada.
+
+- criados 34 safety tests portateis para constraints, ORM, dual-FK, migration, lease, attempts, snapshots e legado;
+- criados 5 testes PostgreSQL opt-in com banco nomeado como teste e schema descartavel;
+- comprovados rollback utilizavel, preservacao da primeira outbox e rejeicao cross-workspace em SQLite;
+- comprovados backfill deterministico, downgrade fail-closed, downgrade valido e re-upgrade;
+- documentado que o banco ainda permite environment divergente e determinados estados dual-FK;
+- confirmada ausencia de claim, lease operacional, outbox service, scheduler de jobs, dispatcher e provider;
+- nenhum model, service, migration ou codigo de producao foi alterado.
+
+PostgreSQL: nao executado porque a URL explicita de teste estava ausente e o Docker local indisponivel. Os testes foram implementados, mas os resultados de concorrencia e migration PostgreSQL permanecem bloqueadores.
+
+Validacoes: `71 passed, 5 skipped` no conjunto 13B/13C; `291 passed` na regressao operacional; `1340 passed, 5 skipped in 137.99s` na suite completa. Alembic current/heads em `0015_delivery_preparation_schema_foundation (head)`; check limitado aos quatro indices historicos. Commit: `Add delivery preparation schema safety tests`.
+
+Proxima etapa: `Domain 13C.1 - PostgreSQL delivery preparation safety validation`; nao avancar para claim antes da aprovacao.
