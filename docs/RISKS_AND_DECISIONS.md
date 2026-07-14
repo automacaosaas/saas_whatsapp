@@ -1081,3 +1081,15 @@ Riscos residuais: `follow_up` pode requerer subtipos futuros; autenticacao conti
 - decisao adotada: eligibility nao cria job, outbox, lock, mensagem ou autorizacao operacional.
 
 Riscos residuais: o instante comum nao garante snapshot transacional forte; PostgreSQL ainda precisa validacao; `follow_up` depende de classificacao correta pelo chamador; `authentication` segue bloqueado; e nao existe integracao com jobs, outbox, provider ou Delivery Guard. Producao permanece nao autorizada. Proxima etapa recomendada: `Domain 12C - DeliveryEligibility compatibility and safety tests`.
+
+## Atualizacao Domain 12C - DeliveryEligibility compatibility and safety tests
+
+- evidencia testada: o service permanece read-only com os quatro guards obrigatorios reais;
+- evidencia testada: retornos normais avaliam todos os guards e bloqueio explicito prevalece sobre `indeterminate`;
+- evidencia testada: workspace, contact, channel, destination, consent type e opt-out scope nao possuem fallback entre tenants ou dimensoes;
+- evidencia testada: nenhuma avaliacao cria ou altera job, outbox, logs, regras, templates, consentimento ou opt-out;
+- evidencia testada: nao ha flush, commit, rollback, chamada externa, provider, scheduler, webhook ou endpoint novo;
+- evidencia testada: resultado permanece minimizado, imutavel e sem destination, variables ou objetos ORM completos;
+- evidencia testada: excecoes inesperadas continuam propagadas e `authentication` permanece erro de validacao.
+
+Riscos residuais: o mesmo instante UTC nao oferece snapshot transacional forte; PostgreSQL ainda precisa validacao; `follow_up` depende da classificacao do chamador; `authentication` segue bloqueado; eligibility nao autoriza entrega; Delivery Guard ainda nao existe; e jobs, outbox e provider seguem desconectados. Proxima etapa recomendada: `Domain 13A - Delivery Guard design`.

@@ -345,4 +345,12 @@ Reason codes e ordem canonica seguem a secao 10. Os summaries guardam somente de
 
 Excecoes inesperadas dos guards sao propagadas sem `except Exception`. O chamador deve construir os quatro guards sobre a mesma sessao e transacao read-only; o service nao cria sessao e nao executa add, flush, commit ou rollback. O instante unico fornece consistencia logica, nao snapshot transacional forte. Nao existe integracao com ReminderJob, scheduler, outbox, provider ou WhatsApp real.
 
-Os testes centrais estao em `app/tests/test_delivery_eligibility_service.py`. A proxima etapa e `Domain 12C - DeliveryEligibility compatibility and safety tests`.
+Os testes centrais estao em `app/tests/test_delivery_eligibility_service.py` e os safety tests integrados estao em `app/tests/test_delivery_eligibility_safety.py`. A proxima etapa e `Domain 13A - Delivery Guard design`.
+
+## 29. Compatibility and safety tests Domain 12C
+
+A Domain 12C exercita os quatro guards reais sobre a mesma sessao SQLite, com dados tenant-scoped reais de consentimento, opt-out, Channel Policy e templates. Ela prova o caminho completo elegivel, bloqueios por opt-out especifico e `all`, consentimento ausente/revogado/expirado, default deny e deny explicito de policy, e template ausente ou desabilitado.
+
+Os testes tambem verificam o mapeamento aprovado de purpose, isolamento por workspace e destination, `authentication` bloqueado antes de qualquer guard, precedencia de bloqueio sobre `indeterminate`, ausencia de short-circuit normal, resultado imutavel e minimizado, e propagacao de falhas inesperadas.
+
+Durante `evaluate()`, snapshots de tabelas e eventos da sessao confirmam ausencia de inserts, updates, deletes, flush, commit e rollback. ReminderJob, OutboundMessage, scheduler, webhook, rotas FastAPI, WhatsAppService e qualquer envio externo permanecem desconectados. O mesmo `evaluated_at` e compartilhado pelos quatro guards, mas continua sem garantir snapshot transacional forte; PostgreSQL ainda exige validacao antes de producao.

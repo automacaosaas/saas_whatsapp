@@ -867,4 +867,10 @@ Status: concluida, somente documental. A matriz aprovada fecha os cinco pares pe
 
 ## Domain 12B - DeliveryEligibility foundation
 
-Status: concluida. A foundation compoe os quatro guards de forma read-only, deterministica e sem integracao operacional. Domain 12C e a proxima etapa para testes ampliados de compatibilidade e seguranca.
+Status: concluida. A foundation compoe os quatro guards de forma read-only, deterministica e sem integracao operacional. A Domain 12C concluiu os testes ampliados de compatibilidade e seguranca.
+
+## Domain 12C - DeliveryEligibility compatibility and safety tests
+
+Status: concluida. Os safety tests usam os quatro guards reais e dados SQLite tenant-scoped para provar composicao fail-closed, ausencia de mutacao, isolamento de workspace/destination e desconexao de legado, jobs, outbox, scheduler, provider e rotas. Nenhuma integracao operacional foi criada.
+
+Proxima etapa: `Domain 13A - Delivery Guard design`, exclusivamente documental. Ela deve separar eligibility de seguranca operacional sem conectar jobs, outbox ou provider nesta fase.

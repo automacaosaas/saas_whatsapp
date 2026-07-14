@@ -927,3 +927,13 @@ Os quatro guards sao obrigatorios e avaliados uma vez na ordem canonica, sem sho
 O componente nao cria sessao, nao persiste, nao cria job ou outbox e nao chama provider. A mesma sessao read-only e contrato do chamador; o instante comum nao garante snapshot forte e PostgreSQL ainda deve ser validado antes de producao. `follow_up` depende da classificacao previa do chamador e `authentication` segue bloqueado.
 
 Validacao final local: `1243 passed`; `alembic current` e `alembic heads` em `0014_channel_policy_rule_foundation (head)`. `alembic check` continua apontando somente os quatro indices historicos conhecidos em `users`, `reminders`, `pending_reminders` e `message_logs`. O working tree deve estar limpo e sincronizado com `origin/main` ao concluir o commit desta sprint. Proxima etapa recomendada: `Domain 12C - DeliveryEligibility compatibility and safety tests`, com GPT-5.6 Terra e Reasoning High.
+
+## Domain 12C - DeliveryEligibility compatibility and safety tests
+
+Status: concluido.
+
+Foi criado `app/tests/test_delivery_eligibility_safety.py`, com cenarios integrados sobre guards e services reais, sessao SQLite e dados tenant-scoped. A suite prova elegibilidade completa, todos os bloqueios principais, isolamento entre workspaces e destination, consumo da matriz aprovada, `authentication` bloqueado, precedence fail-closed e ausencia de short-circuit normal.
+
+A avaliacao foi comprovada read-only: nao cria ou altera consent logs, opt-out logs, templates, policies, events, recipients, rules, jobs, outbox, reminders, pending reminders ou message logs; nao executa flush, commit ou rollback; e nao chama WhatsAppService ou outra integracao externa. O fluxo legado, scheduler e rotas continuam sem referencia ao service. Nenhuma migration ou codigo de producao foi alterado.
+
+Checkpoint final desta sprint: `1269 passed` em `204.90s`; Alembic current e heads em `0014_channel_policy_rule_foundation (head)`; e `alembic check` limitado aos quatro indices historicos conhecidos. O working tree fica limpo apos commit/push. Riscos mantidos: o instante comum nao garante snapshot forte, PostgreSQL nao foi validado, `follow_up` depende do chamador e `authentication` segue bloqueado. Proxima sprint: `Domain 13A - Delivery Guard design`, exclusivamente documental, com GPT-5.6 Sol e Reasoning High.

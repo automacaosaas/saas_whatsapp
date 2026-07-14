@@ -2276,4 +2276,6 @@ Entregue:
 - validacao fail-closed de contratos retornados e propagacao de excecoes inesperadas;
 - testes centrais de mapeamento, multi-tenancy, tempo, agregacao, imutabilidade, minimizacao e contratos invalidos.
 
-Pendente para `Domain 12C`: safety tests ampliados, isolamento do legado, ausencia de writes em tabelas reais, integracao ampla com guards reais, regressao de scheduler e protecao contra ativacao operacional. Tambem permanecem pendentes politica de `authentication`, possivel evolucao de `follow_up`, validacao PostgreSQL, Delivery Guard e futura integracao com jobs/outbox/provider. Alembic segue em `0014`; o drift historico continua limitado aos quatro indices legados.
+Domain 12C concluida: safety tests ampliados comprovam isolamento do legado, ausencia de writes em tabelas reais, integracao dos quatro guards reais, regressao protegida de scheduler e ausencia de ativacao operacional.
+
+Permanecem pendentes: politica propria para `authentication`, possivel subdivisao de `follow_up`, validacao PostgreSQL, snapshot transacional, Delivery Guard, idempotencia, locks, outbox, provider capability, destination validation e integracao operacional. Alembic segue em `0014`; o drift historico continua limitado aos quatro indices legados.

@@ -861,3 +861,18 @@ Status: concluido.
 - `alembic check` permaneceu limitado aos quatro indices historicos conhecidos em `users`, `reminders`, `pending_reminders` e `message_logs`.
 
 Commit e push estao registrados no historico Git desta sprint. Proxima etapa recomendada: `Domain 12C - DeliveryEligibility compatibility and safety tests`, com GPT-5.6 Terra e Reasoning High.
+
+## Domain 12C - DeliveryEligibility compatibility and safety tests
+
+Status: concluido.
+
+- criado `app/tests/test_delivery_eligibility_safety.py` com guards e services reais em sessao SQLite;
+- comprovados cenario elegivel, opt-out especifico/global, consentimento ausente/revogado/expirado, default deny, deny explicito e template ineligivel;
+- comprovados isolamento por workspace e destination, matriz de purpose, `authentication` bloqueado e `follow_up` sem inferencia de conteudo;
+- comprovados bloqueio acima de `indeterminate`, quatro avaliacoes em ordem fixa e propagacao de excecao inesperada;
+- comprovada ausencia de writes, flush, commit, rollback, ReminderJob, outbox, provider, scheduler, webhook ou endpoint novo;
+- nenhum codigo de producao, model, schema ou migration foi alterado.
+
+Validacoes: `26 passed` na nova safety suite, `108 passed` junto da foundation, `354 passed` nos guards e fluxos legados relevantes, e `1269 passed` em `204.90s` na suite completa. Alembic current e heads permaneceram em `0014_channel_policy_rule_foundation (head)`; `alembic check` continuou limitado aos quatro indices historicos conhecidos.
+
+O commit e o push estao registrados no historico Git desta sprint. Proxima etapa recomendada: `Domain 13A - Delivery Guard design`, somente documental, com GPT-5.6 Sol e Reasoning High.

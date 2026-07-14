@@ -868,7 +868,8 @@ Alembic permanece em `0014_channel_policy_rule_foundation`; o drift de quatro in
 
 `docs/DELIVERY_ELIGIBILITY_PURPOSE_MAPPING_DECISION.md` is the canonical source for the approved purpose, consent type, and opt-out scope mappings. Approved pairs are `appointment_reminder -> reminder/reminder`, `appointment_confirmation -> confirmation/transactional`, `reschedule -> transactional/transactional`, operational `follow_up -> support/transactional`, and `marketing_campaign -> marketing/marketing`.
 
-`authentication` remains blocked without an approved eligibility mapping. Unknown, ambiguous, unapproved, or incomplete mappings must fail validation without fallback. Domain 12B - DeliveryEligibility foundation is the next implementation sprint; no code or schema changed in Domain 12A.1.
+`authentication` remains blocked without an approved eligibility mapping. Unknown, ambiguous, unapproved, or incomplete mappings must fail validation without fallback. The approved mapping is consumed by the completed Domain 12B foundation and protected by Domain 12C safety tests.
+
 ## Domain 12B - DeliveryEligibility foundation
 
 - `app/services/delivery_eligibility_service.py`: composicao read-only dos quatro guards obrigatorios, com contexto canonico, instante unico e mapeamento fechado de purpose.
@@ -877,4 +878,12 @@ Alembic permanece em `0014_channel_policy_rule_foundation`; o drift de quatro in
 - Os guards sao avaliados uma vez, na ordem OptOut, Consent, Channel Policy e Template, sem short-circuit nos retornos normais.
 - O resultado agregado e minimizado e nao expoe destination, variables, metadata ou resultados completos dos guards.
 - Nao ha sessao, escrita, migration, job, outbox, scheduler, webhook, provider ou envio no componente.
-- Alembic permanece em `0014_channel_policy_rule_foundation`; a proxima etapa e `Domain 12C - DeliveryEligibility compatibility and safety tests`.
+- Alembic permanece em `0014_channel_policy_rule_foundation`; a proxima etapa e `Domain 13A - Delivery Guard design`.
+
+## Domain 12C - DeliveryEligibility compatibility and safety tests
+
+- `app/tests/test_delivery_eligibility_safety.py`: testes integrados com os quatro guards e services reais, sessao SQLite e dados tenant-scoped.
+- Estado atual: design concluido, mapeamento aprovado, foundation concluida e safety tests concluidos, sem integracao operacional.
+- Cobre elegibilidade completa, bloqueios, isolamento por workspace/destination, purpose aprovado, `authentication`, short-circuit, imutabilidade e minimizacao.
+- Confirma que `evaluate` nao grava dados, nao cria jobs/outbox, nao altera scheduler, webhook ou endpoints, e nao chama provider ou WhatsApp real.
+- Proxima etapa: `Domain 13A - Delivery Guard design`, exclusivamente documental.
