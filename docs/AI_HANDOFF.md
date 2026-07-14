@@ -849,3 +849,11 @@ Status: concluido.
 Foi criado `app/tests/test_consent_guard_safety.py` com 24 testes de compatibilidade e seguranca. A suite confirma separacao do fluxo legado, rules, jobs e outbox; identidade exata sem fallback; fronteiras de `as_of` e expiracao; empate por revogacao; isolamento de workspace e ausencia de efeitos externos.
 
 `satisfied` continua somente consent-level, `not_satisfied` nao executa bloqueio operacional e `indeterminate` nao recebe fallback permissivo. Nenhum ConsentLog, OptOutLog, rule, job ou outbox e alterado durante a avaliacao. Proxima etapa recomendada: `Domain 11A - Channel Policy design`.
+
+## Domain 11A - Channel Policy design
+
+Status: concluido.
+
+Foi criado `docs/CHANNEL_POLICY_DESIGN.md`, exclusivamente documental. O design adota `ChannelPolicyRule` por workspace, com channel e environment exatos, `purpose` e `recipient_role` com wildcard explicito `all`, efeito `allow` ou `deny`, vigencia inclusiva e ausencia de regra em modo fail-closed.
+
+O futuro guard sera read-only e channel-policy-level: maior especificidade vence, `deny` vence empate e `indeterminate` nunca permite. Nao ha model, migration, service, guard, integracao com jobs/outbox, provider ou Delivery Eligibility. Proxima etapa recomendada: `Domain 11B - ChannelPolicyRule model foundation`.

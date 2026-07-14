@@ -974,3 +974,13 @@ Riscos pendentes: ConsentGuard ainda nao esta integrado a jobs/outbox; OptOutGua
 - decisao confirmada: os testes comprovam ausencia de escrita e de composicao com OptOutGuard ou TemplateGuard.
 
 Riscos pendentes: ConsentGuard ainda nao compoe jobs/outbox, webhook nao captura consentimento operacionalmente e a idempotencia desse futuro fluxo precisa validacao integrada. Channel Policy, Delivery Eligibility, Delivery Guard, renderer, sincronizacao de provider, RBAC e revisao juridica/LGPD permanecem pendentes. Producao continua nao autorizada; o drift historico do Alembic segue limitado aos quatro indices legados. Proxima etapa recomendada: `Domain 11A - Channel Policy design`.
+
+## Atualizacao Domain 11A - Channel Policy design
+
+- decisao adotada: a futura entidade sera `ChannelPolicyRule`, isolada por workspace e sem politica global silenciosa;
+- decisao adotada: channel e environment sao exatos; purpose e recipient role usam somente wildcard explicito `all`;
+- decisao adotada: ausencia de regra retorna `not_allowed`, para evitar habilitacao acidental;
+- decisao adotada: regras ativas e vigentes usam maior especificidade e `deny` vence empate;
+- decisao adotada: provider, destination, preferencias individuais, quiet hours e frequencia permanecem fora desta politica.
+
+Riscos pendentes: default deny exigira configuracao cuidadosa antes de qualquer integracao; regras genericas, ambientes errados e conflitos podem ampliar ou bloquear permissoes. Model, service, guard, Delivery Eligibility, Delivery Guard, RBAC, cache/invalidation, provider capability e revisao juridica/LGPD continuam pendentes. Producao segue nao autorizada e o drift historico do Alembic permanece limitado aos quatro indices legados. Proxima etapa recomendada: `Domain 11B - ChannelPolicyRule model foundation`.

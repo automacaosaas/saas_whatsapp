@@ -2161,3 +2161,16 @@ Entregue:
 - confirmacao read-only para logs e artefatos operacionais, sem autorizacao completa de entrega.
 
 Pendente: Channel Policy, composicao de guardrails por Delivery Eligibility, Delivery Guard, captura operacional de consentimento, integracao segura com jobs/outbox, renderer, sincronizacao de provider, RBAC e regras juridicas. O `alembic check` continua limitado aos quatro indices legados conhecidos. Proxima sprint recomendada: `Domain 11A - Channel Policy design`.
+
+## Domain 11A - Channel Policy design
+
+Status: concluido.
+
+Entregue:
+
+- `docs/CHANNEL_POLICY_DESIGN.md` com a proposta de `ChannelPolicyRule` e tabela futura `channel_policy_rules`;
+- campos, constraints, identidade, historico, indices e isolamento multi-tenant documentados;
+- matching fail-closed com channel/environment exatos, purpose/role explicitos ou `all`, vigencia inclusiva e `deny` vencedor em empate;
+- fronteiras claras entre politica interna, provider, template, consentimento, opt-out e entrega.
+
+Pendente: model, service, safety tests e guard de Channel Policy; Delivery Eligibility, Delivery Guard, integracao com jobs/outbox, provider capability, quiet hours, frequencia, RBAC, cache e regras juridicas. O `alembic check` continua limitado aos quatro indices legados conhecidos. Proxima sprint recomendada: `Domain 11B - ChannelPolicyRule model foundation`.

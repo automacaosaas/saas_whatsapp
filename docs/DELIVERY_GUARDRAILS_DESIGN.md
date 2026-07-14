@@ -596,3 +596,9 @@ Somente `granted` e `satisfied`; revogacao, expiracao e ausencia de historico na
 Os safety tests confirmam que ConsentGuard nao transforma uma decisao de consentimento em efeito operacional. Nenhuma decisao cria ou altera logs, rules, jobs ou outbox; o resultado continua minimizado e nao contem destination, historico ou dados sensiveis.
 
 O guard continua independente de OptOutGuard, TemplateGuard, provider e fluxo legado. A futura Delivery Eligibility devera combinar os guardrails de forma explicita; a conclusao desta suite nao autoriza entrega nem producao. Proxima etapa recomendada: `Domain 11A - Channel Policy design`.
+
+## Atualizacao Domain 11A - Channel Policy design
+
+`docs/CHANNEL_POLICY_DESIGN.md` define a futura politica interna de canal como guardrail independente: um workspace podera permitir ou negar um channel para purpose, recipient role e environment explicitos. A ausencia de regra e fail-closed, e a maior especificidade vence antes de `deny` resolver empates.
+
+Uma decisao futura `allowed` sera somente channel-policy-level. Ela nao consulta nem substitui template, consentimento, opt-out, provider, destination ou execucao; Delivery Eligibility permanecera responsavel pela composicao read-only desses sinais. Proxima etapa recomendada: `Domain 11B - ChannelPolicyRule model foundation`.

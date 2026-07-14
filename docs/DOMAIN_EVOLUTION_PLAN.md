@@ -806,3 +806,9 @@ Ainda nao ha ConsentGuard, Channel Policy, Delivery Eligibility, Delivery Guard,
 Os safety tests consolidam `ConsentGuard` como uma leitura isolada e deterministica de consentimento. Eles verificam que fatos de consentimento nao atravessam workspace, contact, channel, destination ou tipo, e que o resultado nao cria efeitos no dominio legado ou nos artefatos novos.
 
 O guard continua sem composicao com opt-out ou templates. Channel Policy, Delivery Eligibility e Delivery Guard permanecem as proximas camadas antes de qualquer integracao operacional. Proxima etapa recomendada: `Domain 11A - Channel Policy design`.
+
+## Domain 11A - Channel Policy design
+
+O design de Channel Policy define uma camada futura, independente e por workspace, para decidir somente se um canal e permitido pela politica interna em um contexto de channel, purpose, recipient role e environment. A ausencia de regra e `not_allowed`; a decisao nao e capacidade tecnica nem autorizacao de entrega.
+
+O futuro guard avaliara regras ativas e vigentes por especificidade deterministica, com `deny` vencedor em empate. Consentimento, opt-out, template, provider e execucao permanecem fora da camada e serao compostos futuramente por Delivery Eligibility. Proxima etapa recomendada: `Domain 11B - ChannelPolicyRule model foundation`.

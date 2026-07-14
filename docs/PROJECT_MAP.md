@@ -808,3 +808,9 @@ O resultado e imutavel e minimizado para decisao, reason code, instante, consent
 Foi criado `app/tests/test_consent_guard_safety.py` para consolidar a seguranca de `ConsentGuard`. A suite confirma que a avaliacao usa apenas a identidade e o consent type exatos, preserva o comportamento temporal do service, favorece revogacao em empate e nao usa fallback entre workspace, contact, channel, destination ou tipo.
 
 Os testes tambem comprovam que qualquer decisao permanece read-only para ConsentLog, OptOutLog, reminders, rules, jobs e outbox. Nao existe composicao com OptOutGuard ou TemplateGuard, chamada externa ou autorizacao completa de entrega. `satisfied` continua sendo apenas consent-level. Proxima etapa recomendada: `Domain 11A - Channel Policy design`.
+
+## Atualizacao Domain 11A - Channel Policy design
+
+Foi criado `docs/CHANNEL_POLICY_DESIGN.md`, documento exclusivamente arquitetural para a futura `ChannelPolicyRule`. Ele define politica por workspace, channel e environment exatos, wildcards explicitos para purpose e recipient role, vigencia inclusiva, default deny e resolucao deterministica por especificidade com `deny` vencedor em empate.
+
+Nao ha model, migration, service, guard ou integracao operacional. A futura Channel Policy nao avaliara consentimento, opt-out, template, provider, destination ou envio; uma decisao `allowed` sera apenas channel-policy-level e dependera de composicao futura por Delivery Eligibility. Proxima etapa recomendada: `Domain 11B - ChannelPolicyRule model foundation`.

@@ -745,3 +745,13 @@ Status: concluido.
 - Confirmados resultado minimizado, API sem metodos operacionais e ausencia de chamadas externas.
 
 Nao houve migration, model, scheduler, webhook, parser, provider ou integracao de entrega. `satisfied` nao autoriza entrega completa. O drift historico do Alembic continua fora de escopo. Proxima etapa recomendada: `Domain 11A - Channel Policy design`.
+
+## Domain 11A - Channel Policy design
+
+Status: concluido.
+
+- Criado `docs/CHANNEL_POLICY_DESIGN.md` com a especificacao futura de `ChannelPolicyRule`.
+- Definidos matching deterministico, default deny, vigencia inclusiva, isolamento por workspace e conflito com precedencia para `deny` em empate.
+- Definidos channel/environment exatos e wildcards somente explicitos para purpose e recipient role.
+
+Nenhum codigo, migration, model, service, guard, scheduler, webhook, parser, job ou outbox foi alterado. A politica futura continua separada de consentimento, opt-out, template, provider e envio. Proxima etapa recomendada: `Domain 11B - ChannelPolicyRule model foundation`.
