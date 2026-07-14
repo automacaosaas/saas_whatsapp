@@ -796,3 +796,9 @@ O guard continua somente template-level: `eligible` nao autoriza entrega, `ineli
 - confirma que `blocked`, `not_blocked` e `indeterminate` nao executam efeitos operacionais.
 
 Nao houve migration, model ou integracao funcional. `blocked` nao cancela jobs e `not_blocked` nao autoriza entrega. O drift historico do Alembic permanece fora deste dominio. Proxima etapa recomendada: `Domain 10A - ConsentGuard foundation`.
+
+## Atualizacao Domain 10A - ConsentGuard foundation
+
+Foi adicionado `app/services/consent_guard.py` com `ConsentGuard`, uma camada read-only para interpretar consentimento no contexto exato de workspace, contact, channel, destination, consent type e instante avaliado. O guard consulta somente `ConsentLogService.resolve_consent_state()`; o service continua responsavel por isolamento, `as_of`, expiracao e empate que favorece revogacao.
+
+O resultado e imutavel e minimizado para decisao, reason code, instante, consent type e estado. `granted` retorna `satisfied`; `revoked`, `expired` e `unknown` retornam `not_satisfied`; estado inesperado retorna `indeterminate`. Nao ha fallback entre tipos, escrita de logs, integracao com outros guards, jobs, outbox, scheduler, webhook ou parser. `satisfied` nao autoriza entrega. Proxima etapa recomendada: `Domain 10B - ConsentGuard compatibility and safety tests`.

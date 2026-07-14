@@ -794,3 +794,9 @@ Uma decisao favoravel depende de template ativo, provider aprovado e fresco, per
 Os 23 safety tests do guard confirmam que a interpretacao de opt-out permanece isolada do legado, rules, jobs, outbox, consentimento, templates e provider. A decisao e deterministica, tenant-scoped, read-only e nao expoe destination ou historico.
 
 Ainda nao ha ConsentGuard, Channel Policy, Delivery Eligibility, Delivery Guard, captura de opt-out pelo webhook ou integracao operacional com jobs/outbox. Proxima etapa recomendada: `Domain 10A - ConsentGuard foundation`.
+
+## Domain 10A - ConsentGuard foundation
+
+`ConsentGuard` adiciona uma interpretacao isolada e read-only do historico de consentimento. A consulta exige workspace, contact, channel, destination e consent type exatos; nao ha heranca nem fallback entre tipos. O `ConsentLogService` continua sendo a fonte unica para isolamento multi-tenant, `as_of`, expiracao e desempate por revogacao.
+
+`satisfied` significa somente que o consentimento solicitado esta `granted`; nao compoe opt-out, template, politica de canal, recipient ou entrega. `not_satisfied` cobre `revoked`, `expired` e `unknown`, de forma conservadora. A composicao continua pendente para Delivery Eligibility. Proxima etapa recomendada: `Domain 10B - ConsentGuard compatibility and safety tests`.

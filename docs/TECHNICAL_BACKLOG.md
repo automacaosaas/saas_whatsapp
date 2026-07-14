@@ -2135,3 +2135,16 @@ Entregue:
 - confirmacao de resultado minimizado, read-only e sem autorizacao de entrega.
 
 Pendente: ConsentGuard, Channel Policy, renderer, sincronizacao de provider, Delivery Eligibility, Delivery Guard, integracao segura com jobs/outbox, comandos de opt-out no webhook, RBAC e regras juridicas. O `alembic check` continua somente com os quatro indices legados conhecidos, sem drift de guards. Proxima sprint recomendada: `Domain 10A - ConsentGuard foundation`.
+
+## Domain 10A - ConsentGuard foundation
+
+Status: concluido.
+
+Entregue:
+
+- `ConsentGuard` read-only com contexto e resultado imutaveis;
+- consulta exclusiva a `ConsentLogService.resolve_consent_state()` para identidade e tipo exatos;
+- reason codes estaveis para `granted`, `revoked`, `expired`, `unknown` e estado inesperado;
+- 25 testes de contexto, tempo, empate, isolamento, minimizacao e ausencia de escrita.
+
+Pendente: testes de compatibilidade ampliados do guard, captura operacional de consentimento, composicao com OptOutGuard e TemplateGuard, Channel Policy, Delivery Eligibility, Delivery Guard, integracao segura com jobs/outbox, RBAC e regras juridicas. `satisfied` nao autoriza entrega. O `alembic check` continua limitado aos quatro indices legados conhecidos. Proxima sprint recomendada: `Domain 10B - ConsentGuard compatibility and safety tests`.

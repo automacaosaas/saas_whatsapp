@@ -723,3 +723,14 @@ Status: concluido.
 - Confirmados precedencia exata/all, tempo deterministico, reentrada scoped e ausencia de dados sensiveis no resultado.
 
 Nao houve alteracao funcional, migration, model, scheduler, webhook, parser, provider ou integracao de entrega. `blocked` nao produz bloqueio operacional e `not_blocked` nao autoriza envio. O drift historico do Alembic continua fora deste dominio. Proxima etapa recomendada: `Domain 10A - ConsentGuard foundation`.
+
+## Domain 10A - ConsentGuard foundation
+
+Status: concluido.
+
+- Criados `app/services/consent_guard.py` e `app/tests/test_consent_guard.py` com 25 testes direcionados.
+- `ConsentGuard` interpreta apenas o estado resolvido pelo `ConsentLogService` para identidade e consent type exatos.
+- `granted` mapeia para `satisfied`; `revoked`, `expired` e `unknown` para `not_satisfied`; estado inesperado para `indeterminate`.
+- Contexto e resultado sao imutaveis, deterministas e minimizados; o guard nao grava logs nem altera rules, jobs ou outbox.
+
+Nao houve migration, model, scheduler, webhook, parser, integracao com outros guards ou integracao de entrega. `satisfied` nao e permissao completa de entrega. O drift historico do Alembic permanece fora deste dominio. Proxima etapa recomendada: `Domain 10B - ConsentGuard compatibility and safety tests`.

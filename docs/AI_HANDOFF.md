@@ -833,3 +833,11 @@ Status: concluido.
 `app/tests/test_opt_out_guard_safety.py` adiciona 23 testes de seguranca e compatibilidade. A suite confirma precedencia entre scope exato e `all`, reentrada limitada ao proprio scope, determinismo temporal, isolamento por workspace/contact/channel/destination, resultado minimizado e ausencia de metodos perigosos.
 
 As decisoes continuam somente informativas: `blocked` nao cancela jobs nem altera outbox; `not_blocked` nao autoriza entrega; `indeterminate` nao adota fallback permissivo. O guard nao consulta consentimento, nao chama provider e nao altera logs. O drift historico dos quatro indices do Alembic continua fora de escopo. Proxima etapa recomendada: `Domain 10A - ConsentGuard foundation`.
+
+## Domain 10A - ConsentGuard foundation
+
+Status: concluido.
+
+Foram criados `app/services/consent_guard.py` e `app/tests/test_consent_guard.py`. `ConsentGuard.evaluate()` usa somente `ConsentLogService.resolve_consent_state()` para uma identidade exata de workspace, contact, channel, destination, consent type e instante avaliado.
+
+Somente `granted` retorna `satisfied`; `revoked`, `expired` e `unknown` retornam `not_satisfied`; estado inesperado retorna `indeterminate`. O resultado imutavel contem apenas decisao, reason code, instante, tipo e estado. O guard delega `as_of`, expiracao e empate que favorece revogacao ao service, nao tem fallback entre tipos e nao altera registros. `satisfied` nao autoriza entrega. Proxima etapa recomendada: `Domain 10B - ConsentGuard compatibility and safety tests`.
