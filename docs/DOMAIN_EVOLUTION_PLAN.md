@@ -918,3 +918,17 @@ Sequencia atual:
 - Domain 13D - nao autorizada.
 
 Proxima etapa obrigatoria: `Domain 13C.1 - PostgreSQL delivery preparation safety validation`. Somente depois de base/head, ciclos 0014/0015, FK composta e unique concorrente aprovados em PostgreSQL, recomendar `Domain 13D - Claim and lease service design`.
+
+## Domain 13C.1 - PostgreSQL delivery preparation safety validation
+
+Status: concluida.
+
+O Alembic passou a aceitar URLs percent-encoded sem alterar seu valor logico. PostgreSQL 16 descartavel validou `base -> head`, o ciclo `0014 -> 0015 -> 0014 -> 0015`, FK composta, multiplos nulos, unique concorrente com duas sessoes e ausencia de drift novo. Os cinco testes passaram duas vezes e a suite completa terminou com `1348 passed`, zero skips.
+
+Defeitos anteriores de capacidade da tabela tecnica de versao e de SQL SQLite-only em `0004` foram corrigidos. A migration `0015` e os models permaneceram inalterados.
+
+Sequencia atual:
+
+- Domain 13A, 13A.1, 13B, 13C e 13C.1 - concluidas;
+- Domain 13D - recomendada apenas para design de claim e lease;
+- implementacao operacional, scheduler, provider e producao - nao autorizados.

@@ -8,6 +8,24 @@ branch_labels = None
 depends_on = None
 
 
+def _pending_reminder_backfill_sql(dialect_name: str) -> str:
+    if dialect_name == "postgresql":
+        pending_date_expression = "CAST(remind_at AS DATE)"
+        pending_time_expression = "TO_CHAR(remind_at, 'HH24:MI')"
+    else:
+        pending_date_expression = "date(remind_at)"
+        pending_time_expression = "strftime('%H:%M', remind_at)"
+
+    return f"""
+        UPDATE pending_reminders
+        SET
+            pending_date = {pending_date_expression},
+            pending_time = {pending_time_expression},
+            state = 'awaiting_confirmation'
+        WHERE remind_at IS NOT NULL
+        """
+
+
 def upgrade() -> None:
     connection = op.get_bind()
     inspector = sa.inspect(connection)
@@ -28,16 +46,7 @@ def upgrade() -> None:
             ),
         )
 
-    op.execute(
-        """
-        UPDATE pending_reminders
-        SET
-            pending_date = date(remind_at),
-            pending_time = strftime('%H:%M', remind_at),
-            state = 'awaiting_confirmation'
-        WHERE remind_at IS NOT NULL
-        """
-    )
+    op.execute(_pending_reminder_backfill_sql(connection.dialect.name))
 
     if connection.dialect.name != "sqlite":
         op.alter_column("pending_reminders", "state", server_default=None)

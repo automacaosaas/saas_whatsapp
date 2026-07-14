@@ -989,3 +989,15 @@ PostgreSQL nao foi executado: `DELIVERY_PREPARATION_POSTGRESQL_URL` estava ausen
 Nenhum codigo de producao ou migration foi alterado. Commit planejado: `Add delivery preparation schema safety tests`. Working tree deve terminar limpa apos commit/push. Claim, recovery, preparacao transacional, guard, scheduler de jobs e provider continuam inexistentes; producao nao autorizada.
 
 Proxima etapa: `Domain 13C.1 - PostgreSQL delivery preparation safety validation`. Somente depois da aprovacao PostgreSQL recomendar `Domain 13D - Claim and lease service design`.
+
+## Domain 13C.1 - Fix Alembic PostgreSQL URL interpolation
+
+Status: concluida e aprovada em PostgreSQL real descartavel.
+
+A causa raiz era o `ConfigParser` do Alembic interpretando `%` de URLs percent-encoded antes de qualquer conexao. `alembic/env.py` agora escapa `%` apenas ao gravar `sqlalchemy.url`; a leitura devolve a URL logica original. O teste unitario cobre `%3D`, `%20`, `%2F` e `%25`.
+
+Depois desse desbloqueio surgiram dois defeitos objetivos independentes: revision IDs existentes excedem os 32 caracteres da tabela tecnica padrao no PostgreSQL, e a migration `0004` continha `strftime` exclusivo do SQLite. Ambos foram corrigidos de forma localizada. A migration `0015` e os models nao foram alterados. O teste PostgreSQL tambem passou a ocultar a URL em representacoes de falha e a avaliar somente o relatorio real de drift, sem confundir logs de sequences.
+
+Validacoes: PostgreSQL `5 passed` duas vezes, zero skips; suites relacionadas `81 passed`; suite completa com PostgreSQL `1348 passed`; Alembic current/heads em `0015_delivery_preparation_schema_foundation (head)`; check somente com os quatro indices historicos. Container e variaveis temporarias foram removidos. Producao continua nao autorizada.
+
+Proxima sprint: `Domain 13D - Claim and lease service design`, com GPT-5.6 Sol e Reasoning High.

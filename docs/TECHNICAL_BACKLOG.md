@@ -2456,3 +2456,21 @@ Pendente e bloqueante:
 - somente depois iniciar claim design/service, lease recovery e preparation transaction.
 
 Continuam futuros: `DeliveryGuard`, `DestinationGuard`, `ProviderCapabilityGuard`, orchestration e producao.
+
+## Atualizacao Domain 13C.1 - PostgreSQL aprovado
+
+Status: concluida.
+
+Concluido:
+
+- escaping seguro de URLs percent-encoded no `ConfigParser` do Alembic;
+- preservacao do valor logico da URL;
+- capacidade da tabela tecnica de versao para revision IDs atuais;
+- backfill `0004` compativel com SQLite e PostgreSQL;
+- `base -> head` PostgreSQL;
+- ciclo `0014 -> 0015 -> 0014 -> 0015` PostgreSQL;
+- FK composta, multiplos `NULL` e unique concorrente com duas sessoes;
+- cinco testes PostgreSQL duas vezes, zero skips;
+- suite completa `1348 passed` e nenhum drift novo.
+
+Proxima sprint: `Domain 13D - Claim and lease service design`. Continuam fora de escopo claim implementado, recovery, preparacao transacional, DeliveryGuard, scheduler, provider e producao.

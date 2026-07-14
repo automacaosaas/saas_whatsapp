@@ -1,7 +1,7 @@
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import engine_from_config, pool
+from sqlalchemy import engine_from_config, pool, text
 
 from app.core.config import settings
 from app.core.database import Base
@@ -9,12 +9,38 @@ from app.models import contact, event, message_log, outbound_message, pending_re
 from app.models import workspace_member
 
 config = context.config
-config.set_main_option("sqlalchemy.url", settings.database_url)
+database_url = str(settings.database_url)
+config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 target_metadata = Base.metadata
+
+
+def _ensure_postgresql_version_table_capacity(connection) -> None:
+    if connection.dialect.name != "postgresql":
+        return
+
+    with connection.begin():
+        connection.execute(
+            text(
+                """
+                CREATE TABLE IF NOT EXISTS alembic_version (
+                    version_num VARCHAR(255) NOT NULL,
+                    CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)
+                )
+                """
+            )
+        )
+        connection.execute(
+            text(
+                """
+                ALTER TABLE alembic_version
+                ALTER COLUMN version_num TYPE VARCHAR(255)
+                """
+            )
+        )
 
 
 def run_migrations_offline() -> None:
@@ -31,6 +57,7 @@ def run_migrations_online() -> None:
         poolclass=pool.NullPool,
     )
     with connectable.connect() as connection:
+        _ensure_postgresql_version_table_capacity(connection)
         context.configure(connection=connection, target_metadata=target_metadata)
         with context.begin_transaction():
             context.run_migrations()

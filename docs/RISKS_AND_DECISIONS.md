@@ -1173,3 +1173,18 @@ Limites confirmados:
 - PostgreSQL nao foi executado neste ambiente, embora cinco testes opt-in tenham sido implementados.
 
 Decisao: nao iniciar claim, lease service ou preparacao transacional enquanto a suite PostgreSQL isolada nao passar. Producao continua nao autorizada. Proxima etapa: `Domain 13C.1 - PostgreSQL delivery preparation safety validation`.
+
+## Atualizacao Domain 13C.1 - Decisoes apos PostgreSQL
+
+Decisoes:
+
+- escapar `%` apenas na fronteira do `ConfigParser`, sem decode ou reconstrucao manual da URL;
+- manter `search_path` por URL nos testes isolados;
+- ampliar somente a tabela tecnica `alembic_version` no PostgreSQL, pois revision IDs versionados excedem 32 caracteres;
+- manter a semantica do backfill de `0004`, escolhendo funcoes equivalentes por dialeto;
+- considerar somente operacoes do relatorio `FAILED: New upgrade operations detected` ao avaliar drift, ignorando logs informativos de sequences;
+- preservar models e migration `0015`.
+
+Garantias comprovadas: cinco testes PostgreSQL passaram duas vezes, a corrida produziu uma unica outbox, a FK composta rejeitou cross-workspace, os ciclos de migration passaram e nenhum drift novo foi detectado.
+
+Riscos restantes: claim e lease operacional ainda nao existem; recovery, fencing, heartbeat e ownership precisam de design; divergencias transitivas de snapshots dependem do futuro service; os quatro indices historicos continuam no `alembic check`; producao permanece nao autorizada. Proxima sprint recomendada: `Domain 13D - Claim and lease service design`.

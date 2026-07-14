@@ -681,3 +681,9 @@ O estado legado de lock permanece representavel apenas para compatibilidade e de
 Safety tests confirmaram, em SQLite, cardinalidade 0..1, FK composta tenant-scoped, ausencia de dual-write, relacionamentos ORM explicitos e ciclos fail-closed de migration. Os guardrails permanecem somente leitura e nenhum componente adquiriu lease, incrementou tentativa, criou outbox ou chamou provider.
 
 PostgreSQL continua como gate: os testes opt-in foram implementados, mas nao executados por ausencia de infraestrutura local segura. Resultados SQLite nao autorizam claim multi-worker nem substituem isolamento PostgreSQL.
+
+## Atualizacao Domain 13C.1 - Validacao PostgreSQL
+
+O gate PostgreSQL foi executado em banco descartavel apos corrigir o escaping de percentuais na configuracao programatica do Alembic. Cinco testes passaram duas vezes, sem skips, cobrindo constraints, concorrencia, migration e drift.
+
+Os guardrails continuam read-only. A aprovacao comprova a fundacao persistente, mas nao autoriza mutacao, claim, lease, outbox, scheduler, provider ou producao. A proxima etapa e somente `Domain 13D - Claim and lease service design`.

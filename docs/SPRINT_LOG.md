@@ -951,3 +951,20 @@ PostgreSQL: nao executado porque a URL explicita de teste estava ausente e o Doc
 Validacoes: `71 passed, 5 skipped` no conjunto 13B/13C; `291 passed` na regressao operacional; `1340 passed, 5 skipped in 137.99s` na suite completa. Alembic current/heads em `0015_delivery_preparation_schema_foundation (head)`; check limitado aos quatro indices historicos. Commit: `Add delivery preparation schema safety tests`.
 
 Proxima etapa: `Domain 13C.1 - PostgreSQL delivery preparation safety validation`; nao avancar para claim antes da aprovacao.
+
+## Domain 13C.1 - Fix Alembic PostgreSQL URL interpolation
+
+Status: concluida.
+
+- corrigido o escaping de `%` no valor entregue ao `ConfigParser`, preservando a URL SQLAlchemy logica;
+- adicionado teste unitario para `%3D`, `%20`, `%2F` e `%25`;
+- ampliada a coluna tecnica `alembic_version.version_num` no PostgreSQL para comportar revision IDs existentes;
+- corrigido o backfill de `0004` com SQL especifico para PostgreSQL e SQLite;
+- protegida a representacao da URL temporaria nos testes;
+- ajustado o teste de drift para ignorar logs informativos de sequences e inspecionar somente operacoes detectadas;
+- preservados models e migration `0015`;
+- mantida a ausencia de claim, lease operacional, guard, scheduler e provider.
+
+Validacoes: PostgreSQL `5 passed` na primeira e segunda execucoes, zero skips; relacionadas `81 passed`; suite completa `1348 passed in 135.95s`; Alembic current/heads em `0015_delivery_preparation_schema_foundation (head)` e check somente com os quatro indices historicos.
+
+Proxima etapa: `Domain 13D - Claim and lease service design`.

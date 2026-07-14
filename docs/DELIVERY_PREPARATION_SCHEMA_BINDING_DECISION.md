@@ -825,3 +825,13 @@ $env:REQUIRE_DELIVERY_PREPARATION_POSTGRESQL = "1"
 ```
 
 Resultado local: `34 passed` na nova safety suite portatil; `5 skipped` PostgreSQL; suite completa `1340 passed, 5 skipped in 137.99s`. Nenhum defeito objetivo exigiu alteracao da 13B. Claim continua bloqueado ate a aprovacao PostgreSQL.
+
+## 39. Atualizacao Domain 13C.1 - PostgreSQL aprovado
+
+A URL SQLAlchemy com percent-encoding falhava antes da conexao porque `ConfigParser` interpretava `%` durante `set_main_option`. `alembic/env.py` agora duplica `%` somente no valor entregue ao Alembic; ao recuperar `sqlalchemy.url`, a URL logica continua inalterada, inclusive para `%3D`, `%20`, `%2F` e `%25`.
+
+A execucao real em PostgreSQL 16 revelou e corrigiu dois defeitos independentes anteriores a `0015`: a coluna tecnica `alembic_version.version_num` era curta para revision IDs existentes e a migration `0004` usava `strftime`, exclusivo de SQLite. A tabela tecnica passa a aceitar revision IDs atuais no PostgreSQL, e o backfill de `0004` usa expressoes equivalentes por dialeto. A migration `0015` e os models nao foram alterados.
+
+Os cinco testes PostgreSQL passaram duas vezes (`5 passed`, zero skips em cada execucao). Foram validados banco limpo, constraints, multiplos `NULL`, FK composta cross-workspace, duas sessoes concorrentes com uma unica outbox, ciclo `0014 -> 0015 -> 0014 -> 0015` e ausencia de drift novo de delivery. Suite relacionada: `81 passed`; suite completa com PostgreSQL: `1348 passed`, zero skips.
+
+O gate PostgreSQL da 13C esta aprovado. Isso autoriza somente a proxima etapa de design; claim, lease operacional, preparacao transacional, scheduler e provider continuam inexistentes e producao nao esta autorizada.

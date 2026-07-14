@@ -930,3 +930,15 @@ Alembic permanece em `0014_channel_policy_rule_foundation`; o drift de quatro in
 - Estado: schema foundation -> compatibility and safety portatil validada -> PostgreSQL ainda bloqueante -> claim ainda nao implementado.
 - Alembic atual: `0015_delivery_preparation_schema_foundation (head)`.
 - Proxima etapa: `Domain 13C.1 - PostgreSQL delivery preparation safety validation`.
+
+## Domain 13C.1 - Alembic e PostgreSQL
+
+- `alembic/env.py`: escapa percentuais para o `ConfigParser` sem modificar a URL logica e garante capacidade da tabela tecnica de versao no PostgreSQL.
+- `alembic/versions/0004_pending_reminders_multiturn.py`: usa expressoes de backfill compativeis com SQLite e PostgreSQL.
+- `app/tests/test_database_bootstrap.py`: cobre percent-encoding, revision IDs longos e SQL por dialeto.
+- `app/tests/test_delivery_preparation_postgresql.py`: executa cinco cenarios reais com URL protegida e drift filtrado para operacoes efetivas.
+- PostgreSQL 16 descartavel: `5 passed` duas vezes, zero skips.
+- Suite completa com PostgreSQL: `1348 passed`.
+- Alembic atual: `0015_delivery_preparation_schema_foundation (head)`; nenhum drift novo.
+- Nenhum model, migration `0015` ou fluxo operacional foi alterado.
+- Proxima etapa: `Domain 13D - Claim and lease service design`.

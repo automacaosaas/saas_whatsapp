@@ -792,3 +792,9 @@ Proxima etapa: `Domain 13C - Delivery preparation schema compatibility and safet
 A fundacao persistente foi validada por safety tests portateis para unique, FK composta, tenant scope, dual-FK, ORM, migration, lease, attempts, environment, snapshots e legado. Nenhum `DeliveryGuard`, claim, lease operacional, criacao de outbox ou provider foi implementado.
 
 Cinco testes PostgreSQL foram preparados para migration, constraints e insert concorrente, mas nao foram executados porque nao havia banco PostgreSQL de teste configurado e o Docker local estava indisponivel. Assim, o schema esta protegido no escopo SQLite, mas ainda nao esta autorizado para iniciar claim. A proxima etapa deve ser a validacao PostgreSQL bloqueante da Domain 13C, nao a implementacao do claim.
+
+## 47. Atualizacao Domain 13C.1 - Gate PostgreSQL concluido
+
+O escaping da URL do Alembic foi corrigido sem alterar sua representacao logica. Em PostgreSQL 16 descartavel, os cinco testes passaram duas vezes e validaram migration, FK composta, semantica de nulos, concorrencia com uma unica outbox e `alembic check` sem drift novo de delivery.
+
+Defeitos independentes de portabilidade na tabela tecnica de versao do Alembic e no backfill da migration `0004` foram corrigidos; `0015` e models permaneceram inalterados. O resultado elimina o bloqueio de infraestrutura para iniciar o design de claim/lease, mas nao cria claim, lease operacional, guard, outbox service ou envio. Producao continua nao autorizada.

@@ -42,8 +42,13 @@ pytestmark = pytest.mark.skipif(
 
 @dataclass(frozen=True)
 class IsolatedPostgreSQL:
-    url: str
+    url: "RedactedPostgreSQLURL"
     schema: str
+
+
+class RedactedPostgreSQLURL(str):
+    def __repr__(self) -> str:
+        return "'<redacted PostgreSQL test URL>'"
 
 
 def _safe_test_url(raw_url: str) -> URL:
@@ -86,7 +91,7 @@ def _run_alembic(database_url: str, *arguments: str, check: bool = True) -> subp
 @pytest.fixture
 def isolated_postgresql():
     assert POSTGRESQL_URL is not None
-    base_url = _safe_test_url(POSTGRESQL_URL)
+    base_url = _safe_test_url(RedactedPostgreSQLURL(POSTGRESQL_URL))
     schema = f"delivery_preparation_test_{uuid4().hex}"
     admin_engine = create_engine(base_url, future=True)
     with admin_engine.begin() as connection:
@@ -94,7 +99,7 @@ def isolated_postgresql():
     isolated_url = _schema_url(base_url, schema)
     try:
         yield IsolatedPostgreSQL(
-            url=isolated_url.render_as_string(hide_password=False),
+            url=RedactedPostgreSQLURL(isolated_url.render_as_string(hide_password=False)),
             schema=schema,
         )
     finally:
@@ -336,5 +341,21 @@ def test_postgresql_alembic_check_has_no_delivery_schema_drift(isolated_postgres
     _run_alembic(isolated_postgresql.url, "upgrade", "head")
     result = _run_alembic(isolated_postgresql.url, "check", check=False)
     combined = f"{result.stdout}\n{result.stderr}"
-    assert "reminder_jobs" not in combined
-    assert "outbound_messages" not in combined
+    drift_report = "\n".join(
+        line
+        for line in combined.splitlines()
+        if line.startswith("FAILED: New upgrade operations detected:")
+    )
+    if result.returncode == 0:
+        assert "No new upgrade operations detected" in combined
+    else:
+        assert drift_report
+        for historical_index in (
+            "ix_users_id",
+            "ix_reminders_id",
+            "ix_pending_reminders_id",
+            "ix_message_logs_id",
+        ):
+            assert historical_index in drift_report
+    assert "reminder_jobs" not in drift_report
+    assert "outbound_messages" not in drift_report

@@ -571,3 +571,9 @@ Os safety tests comprovaram que lease ausente, par legado e lease completa perma
 `attempt_count` e `max_attempts` continuam estruturais: nulos legados, zero tentativas e contador igual ou maior que o limite sao representaveis, enquanto negativos e limite nao positivo falham. Nenhum teste ou service atribuiu semantica de retry operacional. Environment divergente entre job e outbox ainda e permitido pelo banco e devera ser bloqueado pelo futuro service.
 
 A validacao PostgreSQL continua pendente; claim nao deve ser iniciado antes dela.
+
+## Atualizacao Domain 13C.1 - PostgreSQL e concorrencia
+
+A fundacao de `ReminderJob` foi validada em PostgreSQL 16 descartavel. Duas sessoes concorrentes tentaram criar outbox para o mesmo job: uma venceu, a outra recebeu `IntegrityError` controlado e apenas uma outbox permaneceu. O ciclo de migration `0014 -> 0015 -> 0014 -> 0015` tambem passou.
+
+O teste foi repetido com cleanup e novo schema, totalizando `5 passed` duas vezes e zero skips. Nenhum claim, renovacao, recovery, incremento operacional de tentativa ou dispatch foi implementado. A proxima etapa permanece documental: `Domain 13D - Claim and lease service design`.
