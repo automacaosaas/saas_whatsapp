@@ -995,3 +995,14 @@ Riscos pendentes: default deny exigira configuracao cuidadosa antes de qualquer 
 - decisao adotada: nenhuma regra default ou seed foi criada; persistir `allow` nao autoriza entrega.
 
 Riscos pendentes: ate o service existir, chamadas diretas ao ORM podem gravar duplicatas exatas; conflitos exigirao resolucao deterministica pelo futuro guard; RBAC, cache/invalidation, provider capability, Delivery Eligibility, Delivery Guard e revisao juridica/LGPD continuam pendentes. Nao ha integracao com jobs/outbox nem autorizacao de producao. O drift historico do Alembic segue limitado aos quatro indices legados. Proxima etapa recomendada: `Domain 11C - ChannelPolicyService foundation`.
+
+## Atualizacao Domain 11C - ChannelPolicyService foundation
+
+- decisao adotada: duplicata exata inclui workspace, dimensoes, effect, status, vigencia, source, reason e metadata, excluindo apenas identificador e timestamps tecnicos;
+- decisao adotada: o pre-filtro de duplicata e tenant-scoped e compara metadata em Python para evitar igualdade JSON divergente entre bancos;
+- decisao adotada: conflitos intencionais, allow/deny opostos, sobreposicoes, reasons e metadata diferentes permanecem validos;
+- decisao adotada: a ordem de candidatas e neutra e deterministica, sem codificar especificidade ou regra vencedora;
+- decisao adotada: qualquer transicao de status explicita e permitida; somente regra `draft` pode alterar vigencia;
+- decisao adotada: alteracoes semanticas de dimensoes, effect, source, reason ou metadata exigem nova regra.
+
+Riscos pendentes: sem unique constraint, transacoes simultaneas ainda podem inserir a mesma regra antes de uma futura estrategia de concorrencia; guard ainda nao resolve conflitos nem torna default deny operacional. Nao ha endpoint/UI, RBAC, cache, Delivery Eligibility, Delivery Guard, provider capability ou integracao com jobs/outbox. O drift historico do Alembic continua limitado aos quatro indices legados e producao segue nao autorizada. Proxima etapa recomendada: `Domain 11D - ChannelPolicyService compatibility and safety tests`.

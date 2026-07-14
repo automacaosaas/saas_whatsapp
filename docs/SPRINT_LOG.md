@@ -766,3 +766,15 @@ Status: concluido.
 - Confirmada a ausencia de seed, regra default, escrita em jobs/outbox, provider, service ou guard.
 
 A tabela e somente fundacao persistente. Nao existe unique constraint nesta etapa: historico e conflitos permanecem auditaveis, e a futura prevencao de duplicata exata sera responsabilidade transacional do service. O drift historico de quatro indices permanece fora de escopo. Proxima etapa recomendada: `Domain 11C - ChannelPolicyService foundation`.
+
+## Domain 11C - ChannelPolicyService foundation
+
+Status: concluido.
+
+- Criados `ChannelPolicyService` e 41 testes dedicados em `app/tests/test_channel_policy_service.py`.
+- Criacao valida workspace, dominios, trim, vigencia, source, reason e metadata JSON; faz `flush()` sem commit.
+- Consultas isoladas listam workspace, dimensoes exatas e candidatas ativas/vigentes com wildcards explicitos em purpose e recipient role.
+- Atualizacao controlada altera apenas status ou, quando `draft`, o periodo de vigencia; nao ha update generico.
+- Duplicata exata e bloqueada sem impedir conflitos intencionais, periodos distintos ou registros em outro workspace.
+
+O service nao escolhe regra, nao resolve allow/deny, nao transforma lista vazia em default deny e nao cria efeito operacional. Alembic continua em `0014`; o drift historico de quatro indices permanece fora de escopo. Proxima etapa recomendada: `Domain 11D - ChannelPolicyService compatibility and safety tests`.

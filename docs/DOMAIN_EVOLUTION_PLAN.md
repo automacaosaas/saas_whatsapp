@@ -818,3 +818,9 @@ O futuro guard avaliara regras ativas e vigentes por especificidade deterministi
 `ChannelPolicyRule` agora possui fundacao persistente isolada por workspace. O model representa contexto, efeito, status, origem, motivo, metadata e vigencia opcional, com constraints e indices alinhados ao design 11A e migration `0014_channel_policy_rule_foundation`.
 
 Esta etapa nao resolve regras, nao escolhe precedencia e nao autoriza entrega. Combinacoes iguais nao recebem unicidade no banco porque periodos opcionais com `NULL` nao oferecem semantica portavel suficiente entre SQLite e PostgreSQL e porque regras historicas ou conflitantes precisam permanecer representaveis. Service, guard, composicao e integracao operacional continuam pendentes. Proxima etapa recomendada: `Domain 11C - ChannelPolicyService foundation`.
+
+## Domain 11C - ChannelPolicyService foundation
+
+`ChannelPolicyService` passa a administrar o catalogo persistente sem interpretar a politica. Ele cria regras com validacao e duplicata exata, consulta por identidade tenant-scoped, lista dimensoes administrativas e retorna candidatas ativas e vigentes para um futuro guard. A listagem de candidatas inclui todas as regras aplicaveis, inclusive allow e deny conflitantes, em ordem neutra e deterministica.
+
+Status pode ser atualizado sem transicao implicita; vigencia pode ser alterada somente em `draft`, preservando registros historicos. Nao ha commit interno, regra default, resolucao de especificidade, decisao, guard, Delivery Eligibility ou integracao operacional. Proxima etapa recomendada: `Domain 11D - ChannelPolicyService compatibility and safety tests`.

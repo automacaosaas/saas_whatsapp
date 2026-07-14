@@ -157,3 +157,11 @@ A fundação definida neste documento foi materializada no model `ChannelPolicyR
 Constraints fecham os domínios documentados, impedem strings obrigatórias vazias, limitam reason e exigem que `effective_until` não anteceda `effective_from`. Os índices cobrem workspace, channel/environment, status e a identidade usada pelo futuro matching. O relacionamento com `Workspace` é somente bidirecional, sem remoção em cascade.
 
 Não foi criada unicidade no banco. Períodos opcionais com `NULL` possuem comportamento de unique diferente ou insuficiente entre bancos, e regras repetidas ou conflitantes podem ser fatos históricos válidos. A futura camada de service deverá prevenir duplicatas exatas de forma transacional sem impedir histórico ou efeitos opostos. Ainda não existem service, guard, regra default, seed, Delivery Eligibility ou integração com jobs/outbox. Próxima etapa recomendada: `Domain 11C — ChannelPolicyService foundation`.
+
+## Atualização Domain 11C — service de catálogo
+
+`ChannelPolicyService` materializa a administração do catálogo sem executar a política. Seus métodos públicos criam regras, consultam por ID/workspace, listam registros administrativos, listam candidatas para um contexto, atualizam status e alteram somente a vigência de regras `draft`. Todos os métodos de escrita fazem `flush()` e não executam commit.
+
+Uma duplicata exata tem todos os campos de negócio iguais após trim e normalização temporal: workspace, dimensões, effect, status, período, source, reason e metadata. O pre-filtro ocorre no banco somente para campos escalares e metadata é comparada estruturalmente em Python; por isso a ordem de chaves não altera a comparação, mas listas continuam ordenadas. Regras com efeito, status, período, source, reason ou metadata diferentes continuam coexistindo.
+
+As candidatas exigem workspace/channel/environment exatos, status `active`, período inclusivo e purpose/recipient role exatos ou `all`. A lista inclui conflitos e usa ordem neutra; ela não calcula especificidade, vencedor, `allowed`, `not_allowed` ou default deny. Não existem guard, Delivery Eligibility, jobs, outbox, provider ou endpoint nesta etapa. Próxima etapa recomendada: `Domain 11D — ChannelPolicyService compatibility and safety tests`.

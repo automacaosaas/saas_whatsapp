@@ -822,3 +822,11 @@ Foi adicionado `app/models/channel_policy_rule.py` com a entidade persistente `C
 A migration `0014_channel_policy_rule_foundation` cria somente essa tabela, constraints de dominio e periodo e indices tenant-scoped para workspace, channel/environment, status e matching. Nao ha seed, regra default ou backfill. O model nao resolve precedencia e nao autoriza entrega.
 
 Nao foi criada unique constraint: regras repetidas ou conflitantes permanecem representaveis para historico, e periodos opcionais com `NULL` nao oferecem uma semantica de unicidade portavel suficiente entre SQLite e PostgreSQL. A futura prevencao de duplicata exata ficara no `ChannelPolicyService`. Nao existem service, guard, Delivery Eligibility nem integracao com jobs/outbox nesta etapa. Proxima etapa recomendada: `Domain 11C - ChannelPolicyService foundation`.
+
+## Atualizacao Domain 11C - ChannelPolicyService foundation
+
+Foi adicionado `app/services/channel_policy_service.py`, responsavel somente pelo catalogo persistente de Channel Policy. A API publica cria regras, consulta por ID e workspace, lista regras administrativas ou por dimensoes exatas, lista candidatas e permite atualizar status ou a vigencia de uma regra `draft`.
+
+A criacao valida workspace, dominios, trim, timestamps, periodo, source, reason e metadata JSON; usa `flush()` sem commit. Duplicata exata usa pre-filtro por campos escalares dentro do workspace e compara source, reason e metadata estruturalmente em Python. Conflitos, efeitos opostos e periodos distintos continuam coexistindo.
+
+A listagem de candidatas exige workspace, channel e environment exatos, status `active`, vigencia inclusiva e equality ou wildcard explicito para purpose e recipient role. Ela retorna todas as regras aplicaveis em ordem neutra, sem resolver especificidade, allow/deny ou default deny. Nao ha guard, Delivery Eligibility, integracao com jobs/outbox, provider, webhook ou scheduler. Proxima etapa recomendada: `Domain 11D - ChannelPolicyService compatibility and safety tests`.

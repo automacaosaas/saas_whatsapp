@@ -608,3 +608,9 @@ Uma decisao futura `allowed` sera somente channel-policy-level. Ela nao consulta
 `ChannelPolicyRule` agora existe apenas como fundacao persistente tenant-scoped. Constraints e indices preservam o contexto definido no design, mas nenhuma leitura de politica, precedencia, default deny ou autorizacao foi implementada.
 
 Um registro `allow` continua sendo apenas dado armazenado; nao habilita job, outbox, provider ou envio. Regras repetidas e conflitantes podem coexistir para preservar historico, e o futuro service devera evitar somente duplicatas exatas. ConsentGuard, OptOutGuard e TemplateGuard permanecem separados; a composicao continua reservada para Delivery Eligibility. Proxima etapa recomendada: `Domain 11C - ChannelPolicyService foundation`.
+
+## Atualizacao Domain 11C - ChannelPolicyService foundation
+
+`ChannelPolicyService` agora administra somente dados persistidos. Ele retorna regras candidatas ativas e vigentes, mas conserva todas as combinacoes aplicaveis; a ordem neutra nao e precedencia e nao representa decisao. Uma lista vazia permanece apenas uma lista vazia, sem default deny operacional.
+
+Mesmo uma regra `allow`, `active` e `production` nao habilita entrega; uma regra `deny` nao cancela ou pausa artefatos. O service nao compoe TemplateGuard, ConsentGuard ou OptOutGuard, nao cria outbox e nao chama provider. Delivery Eligibility continua sendo a futura camada de composicao. Proxima etapa recomendada: `Domain 11D - ChannelPolicyService compatibility and safety tests`.

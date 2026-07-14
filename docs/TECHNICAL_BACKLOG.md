@@ -2189,3 +2189,18 @@ Entregue:
 - testes de estrutura, valores validos/invalidos, isolamento, efeitos colaterais e metadata da migration.
 
 Pendente: `ChannelPolicyService`, prevencao transacional de duplicata exata, safety tests ampliados, `ChannelPolicyGuard`, Delivery Eligibility e Delivery Guard. Nao ha unique constraint na fundacao, seed, regra default, RBAC, cache, provider capability ou integracao com jobs/outbox. O drift historico do Alembic permanece limitado aos quatro indices conhecidos. Proxima sprint recomendada: `Domain 11C - ChannelPolicyService foundation`.
+
+## Domain 11C - ChannelPolicyService foundation
+
+Status: concluido.
+
+Entregue:
+
+- `ChannelPolicyService` para criacao, consultas por ID/workspace, listagens administrativas e candidatas;
+- validacao de workspace, dominios fechados, trim, timestamps UTC, periodo, source, reason e metadata JSON;
+- prevencao de duplicata exata por pre-filtro tenant-scoped e comparacao estrutural de metadata em Python;
+- listagem de candidatas ativas, vigentes e compativeis por igualdade ou wildcard explicito;
+- atualizacao de status e de vigencia somente em `draft`, sempre com `flush()` e sem update generico;
+- 41 testes de service e compatibilidade com os dominios relacionados.
+
+Pendente: testes de seguranca ampliados, `ChannelPolicyGuard`, Delivery Eligibility, Delivery Guard, integracao com jobs/outbox, RBAC, cache/invalidation, provider capability, quiet hours e frequencia. O service nao resolve conflito, nao aplica default deny e nao cria regra default. Alembic segue em `0014`; o `alembic check` continua limitado aos quatro indices legados conhecidos. Proxima sprint recomendada: `Domain 11D - ChannelPolicyService compatibility and safety tests`.

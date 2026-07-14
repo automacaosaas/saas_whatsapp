@@ -865,3 +865,11 @@ Status: concluido.
 Foram criados `app/models/channel_policy_rule.py`, a migration `0014_channel_policy_rule_foundation` e `app/tests/test_channel_policy_rule_model_foundation.py`. A tabela `channel_policy_rules` registra regras internas por workspace para channel, purpose, recipient role, environment, effect, status e periodo opcional de vigencia.
 
 A fundacao inclui constraints de dominio, periodo coerente, indices de matching e relacionamento nao destrutivo com `Workspace`. Nao foi criada constraint unique: combinacoes repetidas ou historicamente conflitantes permanecem representaveis, e a validacao futura de duplicidade exata ficara no service para evitar semantica divergente de `NULL` entre SQLite e PostgreSQL. Nao ha seed, regra default, service, guard, Delivery Eligibility ou integracao operacional. Proxima etapa recomendada: `Domain 11C - ChannelPolicyService foundation`.
+
+## Domain 11C - ChannelPolicyService foundation
+
+Status: concluido.
+
+Foi criado `app/services/channel_policy_service.py` com criacao, consultas tenant-scoped, listagem administrativa, listagem de candidatas, atualizacao de status e alteracao de vigencia somente para regras `draft`. Todos os metodos que escrevem usam `flush()` e deixam o commit sob controle do chamador.
+
+`create_rule()` normaliza strings por trim, valida workspace, dominios, periodo, source, reason e metadata JSON. Duplicata exata compara todos os campos de negocio, inclusive source, reason e metadata; o pre-filtro SQL fica restrito ao workspace e campos escalares, enquanto metadata e comparada estruturalmente em Python. Conflitos, sobreposicoes e efeitos opostos continuam preservados. O service nao resolve politica, nao aplica default deny, nao chama guards ou provider e nao integra jobs/outbox. Proxima etapa recomendada: `Domain 11D - ChannelPolicyService compatibility and safety tests`.
