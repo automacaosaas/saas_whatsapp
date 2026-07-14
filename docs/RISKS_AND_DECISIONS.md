@@ -1040,3 +1040,17 @@ Riscos pendentes: o guard ainda nao esta integrado a jobs, outbox ou outros guar
 - decisao confirmada: candidatos inconsistentes, dados administrativos e informacoes de outro workspace nao vazam no resultado.
 
 Riscos pendentes: Channel Policy ainda nao esta integrado a jobs, outbox, template, consentimento ou opt-out; Delivery Eligibility e Delivery Guard nao existem. A ausencia de unique constraint preserva uma janela de concorrencia no catalogo. Endpoint/UI, RBAC, cache/invalidation, provider capability, quiet hours e frequencia continuam pendentes. O drift historico do Alembic segue limitado aos quatro indices conhecidos e producao permanece nao autorizada. Proxima etapa recomendada: `Domain 12A - Delivery Eligibility design`.
+
+## Atualizacao Domain 12A - Delivery Eligibility design
+
+- decisao adotada: o futuro componente se chamara `DeliveryEligibilityService` e sera read-only;
+- decisao adotada: os quatro guards serao obrigatorios e receberao contextos derivados de uma unica entrada canonica;
+- decisao adotada: `evaluated_at` sera resolvido uma vez, exigira timezone e sera compartilhado por toda a avaliacao;
+- decisao adotada: somente quatro resultados positivos produzem `eligible`;
+- decisao adotada: bloqueio explicito produz `not_eligible` mesmo com outro guard indeterminado;
+- decisao adotada: retornos normais nao terao short-circuit e reasons serao completas, ordenadas e imutaveis;
+- decisao adotada: entrada invalida falha antes dos guards; resultado divergente nunca produz elegibilidade;
+- decisao adotada: falhas inesperadas nao serao escondidas por `except Exception` e a ausencia de resultado nao autoriza entrega;
+- decisao adotada: o resultado nao expora destination, dados pessoais, metadata, conteudo ou historicos.
+
+Riscos pendentes: a matriz purpose/consent/opt-out e provisoria e exige aprovacao de produto/juridica; os guards nao compartilham hoje uma taxonomia tipada de excecoes; o mesmo instante nao garante snapshot consistente em todos os niveis de isolamento; Delivery Guard e controles operacionais continuam ausentes. Nenhuma integracao com jobs, outbox ou provider e autorizada nesta etapa. Proxima etapa recomendada: `Domain 12B - DeliveryEligibility foundation`.

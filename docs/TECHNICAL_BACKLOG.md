@@ -2247,3 +2247,19 @@ Entregue:
 - verificacao de consulta unica, contexto concreto, UTC, isolamento tenant-scoped e resultado minimizado.
 
 Pendente: `Domain 12A - Delivery Eligibility design`, inicialmente documental; depois Delivery Guard, integracao com jobs/outbox, composicao de template/consent/opt-out, RBAC, cache/invalidation, provider capability, quiet hours e frequencia. Alembic segue em `0014`; o drift historico permanece limitado aos quatro indices legados.
+
+## Domain 12A - Delivery Eligibility design
+
+Status: concluido.
+
+Entregue:
+
+- design do futuro `DeliveryEligibilityService`;
+- contexto canonico e subcontextos derivados para quatro guards obrigatorios;
+- instante unico de avaliacao e recomendacao de sessao/transacao read-only compartilhada;
+- matriz de decisao `eligible`, `not_eligible` e `indeterminate`;
+- precedencia de bloqueios explicitos, reasons multiplas e ordem canonica;
+- resultado agregado minimizado e separacao estrita de Delivery Guard e execucao;
+- matriz provisoria de purpose para consent type e opt-out scope.
+
+Pendente para `Domain 12B`: aprovar a matriz de mapeamento, definir o tratamento tipado de falhas conhecidas, implementar somente a foundation read-only e criar testes da matriz, multi-tenancy, determinismo e ausencia de mutacao. Delivery Guard, jobs, outbox, provider, locks, rate limits e envio permanecem fora do escopo. Alembic segue em `0014`; o drift historico continua limitado aos quatro indices legados.

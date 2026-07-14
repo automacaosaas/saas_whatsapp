@@ -1,0 +1,333 @@
+# Delivery Eligibility design
+
+## 1. Objetivo
+
+Definir a arquitetura futura de `DeliveryEligibilityService`, componente read-only que combinara `OptOutGuard`, `ConsentGuard`, `ChannelPolicyGuard` e `TemplateGuard` para responder se todos os guardrails obrigatorios foram satisfeitos para um contexto concreto.
+
+`eligible` significara somente elegibilidade de politica e conformidade. Nao significara outbox criada, job reservado, destination tecnicamente valida, provider disponivel ou mensagem enviada.
+
+## 2. Problema
+
+Os quatro guards existem e sao seguros isoladamente, mas ainda nao ha uma camada que garanta:
+
+- o mesmo workspace, channel, purpose, environment e instante;
+- a mesma destination para consentimento e opt-out;
+- mapeamento explicito de purpose para consent type e opt-out scope;
+- composicao fail-closed;
+- diagnostico deterministico com multiplas razoes;
+- ausencia de bypass por contexto divergente ou guard ausente.
+
+## 3. Escopo
+
+A primeira versao futura devera construir internamente os quatro subcontextos, avaliar os quatro guards read-only, validar os resultados e produzir uma decisao agregada imutavel e minimizada.
+
+## 4. Nao objetivos
+
+Delivery Eligibility nao criara ou alterara model, job, rule, outbox, consentimento, opt-out, template ou politica. Nao validara locks, retry, idempotencia, rate limit, quiet hours, frequencia, destination tecnica, credenciais ou capacidade do provider. Nao chamara provider.
+
+O fluxo legado de webhook, parser, `PendingReminder`, `Reminder` e scheduler permanece independente ate sprint explicita de integracao.
+
+## 5. Componentes existentes
+
+| Guard | Estado positivo | Estado negativo | Estado incerto | Campos do resultado atual |
+| --- | --- | --- | --- | --- |
+| `TemplateGuard` | `eligible` | `ineligible` | `indeterminate` | decision, reason, evaluated_at, template_id, template_version, details |
+| `ConsentGuard` | `satisfied` | `not_satisfied` | `indeterminate` | decision, reason, evaluated_at, consent_type, state |
+| `OptOutGuard` | `not_blocked` | `blocked` | `indeterminate` | decision, reason, evaluated_at, exact_scope e states |
+| `ChannelPolicyGuard` | `allowed` | `not_allowed` | `indeterminate` | decision, reason, evaluated_at, dimensoes e matched_rule_id |
+
+Reason codes nativos permanecem nos resumos de cada guard. A camada agregada usara reason codes proprios e estaveis.
+
+Dominios reais auditados:
+
+- channels: `whatsapp`, `sms`, `email`, `voice`, `in_app`;
+- purposes: `appointment_reminder`, `appointment_confirmation`, `reschedule`, `follow_up`, `marketing_campaign`, `authentication`;
+- consent types: `transactional`, `marketing`, `reminder`, `confirmation`, `caregiver`, `support`;
+- opt-out scopes: `transactional`, `reminder`, `marketing`; `all` e bloqueio global adicional;
+- recipient roles: `primary`, `self`, `patient`, `client`, `reception`, `caregiver`, `family`, `responsible`, `staff`, `admin`, `observer`;
+- environments: `development`, `staging`, `production`.
+
+## 6. Fronteira com Delivery Guard
+
+`DeliveryEligibilityService` combinara politica e conformidade. O futuro `DeliveryGuard` decidira se uma operacao concreta pode avancar, considerando job, lock, tentativas, idempotencia, outbox existente, destination, provider capability, credenciais, ambiente, delivery window, frequencia e rate limit.
+
+```text
+ReminderJob
+-> DeliveryEligibilityService
+-> DeliveryGuard
+-> Outbox creation service
+-> Provider dispatcher
+```
+
+Mesmo `eligible` nao produz efeito operacional.
+
+## 7. Contexto canonico
+
+Nome conceitual: `DeliveryEligibilityContext`, dataclass imutavel.
+
+Campos fornecidos pelo chamador:
+
+```text
+workspace_id
+contact_id
+channel
+destination
+purpose
+recipient_role
+environment
+evaluated_at opcional
+template_provider
+template_key
+template_language
+template_version
+template_category
+provider_account_reference
+template_variables
+```
+
+Campos derivados internamente da matriz aprovada:
+
+```text
+consent_type
+opt_out_scope
+```
+
+O chamador nao podera sobrescrever os campos derivados. A destination sera obrigatoria no contexto interno, normalizada uma vez e usada igualmente por Consent e Opt-out. Ela nao aparecera no resultado publico.
+
+## 8. Construcao dos subcontextos
+
+O service construira:
+
+- `OptOutGuardContext` com workspace, contact, channel, destination, scope e evaluated_at;
+- `ConsentGuardContext` com workspace, contact, channel, destination, consent_type e evaluated_at;
+- `ChannelPolicyContext` com workspace, channel, purpose, recipient role, environment e evaluated_at;
+- `TemplateGuardContext` com identidade completa, purpose, environment, variables e evaluated_at.
+
+Nao sera aceita API publica com quatro contextos independentes.
+
+## 9. Decisions
+
+```text
+eligible
+not_eligible
+indeterminate
+```
+
+- `eligible`: todos os quatro guards retornaram exatamente seus estados positivos.
+- `not_eligible`: pelo menos um guard retornou bloqueio negativo explicito.
+- `indeterminate`: nao ha bloqueio explicito, mas existe estado incerto, resultado invalido ou divergencia.
+
+Ausencia de guard, resultado desconhecido ou excecao nunca produz `eligible`.
+
+## 10. Reason codes
+
+Reason codes previstos para a foundation:
+
+```text
+all_required_guardrails_satisfied
+opt_out_blocked
+consent_not_satisfied
+channel_policy_not_allowed
+template_ineligible
+opt_out_indeterminate
+consent_indeterminate
+channel_policy_indeterminate
+template_indeterminate
+context_mismatch
+guard_result_invalid
+```
+
+`guard_evaluation_failed` fica reservado para depois de existir taxonomia tipada de falhas conhecidas.
+
+Ordem canonica:
+
+1. `opt_out_blocked`
+2. `consent_not_satisfied`
+3. `channel_policy_not_allowed`
+4. `template_ineligible`
+5. `opt_out_indeterminate`
+6. `consent_indeterminate`
+7. `channel_policy_indeterminate`
+8. `template_indeterminate`
+9. `context_mismatch`
+10. `guard_result_invalid`
+
+`primary_reason` sera o primeiro item e `reason_codes` sera uma tupla imutavel, ordenada e sem duplicatas. Se todos forem positivos, ambos usarao somente `all_required_guardrails_satisfied`.
+
+## 11. Matriz de composicao
+
+| Template | Consent | Opt-out | Channel Policy | Resultado |
+| --- | --- | --- | --- | --- |
+| eligible | satisfied | not_blocked | allowed | eligible |
+| ineligible | qualquer | qualquer | qualquer | not_eligible |
+| qualquer | not_satisfied | qualquer | qualquer | not_eligible |
+| qualquer | qualquer | blocked | qualquer | not_eligible |
+| qualquer | qualquer | qualquer | not_allowed | not_eligible |
+| indeterminate | positivo | positivo | positivo | indeterminate |
+| positivo | indeterminate | positivo | positivo | indeterminate |
+| positivo | positivo | indeterminate | positivo | indeterminate |
+| positivo | positivo | positivo | indeterminate | indeterminate |
+
+Um bloqueio explicito prevalece sobre indeterminate na decisao, mas todos os motivos conhecidos permanecem em `reason_codes`.
+
+## 12. Bloqueios e indeterminate
+
+```text
+bloqueio negativo explicito
+> indeterminate
+> todos positivos
+```
+
+`ineligible + indeterminate` retorna `not_eligible` com ambos os motivos. Um conjunto apenas positivo mais indeterminate retorna `indeterminate`. Nenhum estado incerto sera convertido em positivo.
+
+## 13. Ordem de avaliacao
+
+1. `OptOutGuard`
+2. `ConsentGuard`
+3. `ChannelPolicyGuard`
+4. `TemplateGuard`
+
+Nao havera short-circuit quando os guards retornarem normalmente. Os quatro serao avaliados para diagnostico completo. A ordem nao altera a decisao nem representa hierarquia juridica.
+
+## 14. Consistencia temporal
+
+Se `evaluated_at` for omitido, o service resolvera UTC atual uma unica vez. Se informado, devera ser timezone-aware; datetime ingenuo sera rejeitado pelo contexto canonico, pois tres guards atuais exigem timezone e apenas Channel Policy normaliza ingenuos.
+
+O mesmo instante normalizado sera enviado aos quatro guards e devolvido no resultado. A implementacao nao chamara o relogio por guard.
+
+O instante comum nao garante snapshot transacional. A 12B devera usar a mesma sessao e transacao read-only para os quatro services, sem commit ou flush. O isolamento real em PostgreSQL devera ser validado antes da producao.
+
+## 15. Consistencia multi-tenant
+
+Workspace e contact serao positivos e explicitos. Todos os subcontextos usarao o mesmo workspace. Contact, template, provider account e Channel Policy nao poderao vir de outro tenant.
+
+Divergencia detectada antes das chamadas gera erro de validacao. Divergencia em resultado retornado gera `indeterminate/context_mismatch`. Nunca havera fallback para outro workspace.
+
+## 16. Consistencia de dimensoes
+
+- o mesmo channel alimenta os quatro guards;
+- o mesmo purpose alimenta Template, Channel Policy e os dois mapeamentos;
+- Template e Channel Policy usam o mesmo environment;
+- Consent e Opt-out usam a mesma destination normalizada;
+- recipient role alimenta Channel Policy e permanece no resultado agregado.
+
+Wildcards `all` nao sao permitidos no contexto concreto. Os resultados atuais nao repetem todas as dimensoes; a consistencia sera garantida pela construcao interna e validada nos campos realmente expostos.
+
+## 17. Mapeamentos de purpose
+
+Matriz conservadora proposta, sujeita a aprovacao de produto/juridica:
+
+| Purpose | Consent type | Opt-out scope | Estado |
+| --- | --- | --- | --- |
+| appointment_reminder | reminder | reminder | coerente com dominios atuais |
+| appointment_confirmation | confirmation | transactional | scope requer aprovacao |
+| reschedule | transactional | transactional | requer aprovacao |
+| follow_up | support | transactional | provisoria; nao inferir marketing |
+| marketing_campaign | marketing | marketing | coerente com dominios atuais |
+| authentication | transactional | transactional | provisoria; nao existe consent type authentication |
+
+`all` nunca sera scope solicitado normal; `OptOutGuard` continuara consultando-o como bloqueio global adicional.
+
+A Domain 12B nao deve avancar para composicao operacional antes da aprovacao formal dessa matriz. Purpose sem mapeamento aprovado gera erro de validacao, nunca resultado positivo por padrao.
+
+## 18. Resultado minimizado
+
+```text
+DeliveryEligibilityResult
+- decision
+- primary_reason
+- reason_codes
+- evaluated_at
+- workspace_id
+- channel
+- purpose
+- recipient_role
+- environment
+- template_summary
+- consent_summary
+- opt_out_summary
+- channel_policy_summary
+
+GuardDecisionSummary
+- decision
+- reason
+- reference_id opcional
+- reference_version opcional
+```
+
+Referencias permitidas: template ID/versao e matched ChannelPolicyRule ID. Consent e Opt-out nao expoem IDs de historico.
+
+Nao incluir destination, telefone, e-mail, variables, metadata, source, reason administrativo, conteudo, payload, credenciais, historico completo ou dados clinicos.
+
+## 19. Read-only
+
+Delivery Eligibility nao executara `add`, `delete`, `flush` ou `commit`. Nao criara audit log, regra default, job, outbox ou mensagem. Nao alterara status, lock, tentativa, vigencia, metadata ou timestamps.
+
+Reason codes sao diagnosticos, nao comandos. `not_eligible` nao cancela job e `eligible` nao cria outbox.
+
+## 20. Erros e resultados invalidos
+
+Entrada invalida sera rejeitada antes de qualquer guard e nao produzira resultado agregado.
+
+Resultados `indeterminate` retornados normalmente serao agregados. Decision desconhecida, reason incompativel, evaluated_at divergente, campo obrigatorio ausente ou dimensao incompativel gerara `indeterminate` com `context_mismatch` ou `guard_result_invalid`.
+
+Os guards atuais nao compartilham excecao tipada de avaliacao. A foundation nao usara `except Exception` nem convertera falhas inesperadas silenciosamente. Falhas inesperadas serao propagadas e o caller tratara ausencia de resultado como nao autorizada. A garantia de avaliar os quatro guards aplica-se aos retornos normais. Uma taxonomia tipada e pre-requisito para `guard_evaluation_failed`.
+
+## 21. Cenarios
+
+1. Todos positivos: `eligible/all_required_guardrails_satisfied`.
+2. Opt-out bloqueado: `not_eligible/opt_out_blocked`.
+3. Consentimento ausente: `not_eligible/consent_not_satisfied`.
+4. Template ineligible: `not_eligible/template_ineligible`.
+5. Channel Policy negada: `not_eligible/channel_policy_not_allowed`.
+6. Um indeterminate sem bloqueio: `indeterminate`.
+7. Bloqueio mais indeterminate: `not_eligible`, preservando ambos os reasons.
+8. Quatro bloqueios: `not_eligible` com quatro reasons na ordem canonica.
+9. Contexto divergente: erro antes das chamadas ou `indeterminate/context_mismatch` no resultado.
+10. Eligibility positiva e provider indisponivel: nenhuma entrega; o futuro Delivery Guard bloqueia.
+
+## 22. Riscos
+
+- matriz purpose/consent/scope exige aprovacao de produto e juridica;
+- guards nao possuem excecao tipada comum;
+- um unico evaluated_at nao garante snapshot consistente entre queries;
+- reavaliacao sera necessaria perto da criacao da outbox;
+- novos guardrails nao podem ser omitidos silenciosamente;
+- IDs tecnicos e retencao de auditoria exigem revisao LGPD;
+- jobs e outbox ainda nao usam elegibilidade.
+
+## 23. Seguranca e LGPD
+
+Todos os quatro guards sao obrigatorios. Ausencia de guard, contexto divergente, resultado invalido ou incerteza nunca e positiva. A destination permanece somente no contexto interno. Resultado, logs e metricas futuras nao devem conter destination, telefone, e-mail, conteudo, variables, metadata sensivel, credenciais ou dados clinicos.
+
+## 24. Observabilidade futura
+
+Eventos conceituais: `delivery_eligibility_evaluated`, `delivery_eligibility_eligible`, `delivery_eligibility_not_eligible`, `delivery_eligibility_indeterminate` e `delivery_eligibility_guard_failure`.
+
+Metricas poderao contar decisoes, reason codes, guard indeterminate, falhas e duracao. Auditoria persistente sera sprint separada, com revisao de minimizacao, retencao, exclusao e LGPD.
+
+## 25. Extensao futura
+
+A primeira versao usara lista fechada e injecao explicita dos quatro guards. Nao havera registry dinamico, reflection, plugins ou guard opcional. Destination, provider capability, recipient state, delivery window, frequency, rate limit e data minimization entrarao somente por sprints documentadas.
+
+## 26. Plano de implementacao
+
+1. Domain 12A - Delivery Eligibility design.
+2. Domain 12B - `DeliveryEligibilityService` foundation. Modelo recomendado: GPT-5.6 Sol; Reasoning recomendado: Extra High.
+3. Domain 12C - compatibility and safety tests.
+4. Domain 13A - Delivery Guard design.
+
+Antes da 12B: aprovar a matriz purpose/consent/scope e decidir se sera criada excecao tipada comum para falhas conhecidas.
+
+## 27. Criterios de aceite futuros
+
+- quatro guards obrigatorios e derivados de uma unica fonte;
+- evaluated_at resolvido uma vez e compartilhado;
+- somente quatro estados positivos produzem eligible;
+- bloqueio explicito vence indeterminate na decisao;
+- retornos normais avaliados sem short-circuit;
+- reasons completas, ordenadas e imutaveis;
+- contexto ou resultado divergente nunca produz eligible;
+- nenhuma persistencia, job, outbox ou provider;
+- resultado minimizado e sem dados pessoais;
+- testes cobrindo matriz, falhas, multi-tenancy, determinismo e read-only.

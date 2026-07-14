@@ -897,3 +897,13 @@ Status: concluido.
 Foi criado `app/tests/test_channel_policy_guard_safety.py` com 33 testes dedicados. A suite confirma que o guard permanece isolado do webhook, parser e scheduler legados e que as decisoes `allowed`, `not_allowed` e `indeterminate` nao alteram reminders, pending reminders, rules, jobs, outbox, consentimento, opt-out ou templates.
 
 Os testes verificam consulta unica ao service, contexto normalizado, default deny sem persistencia, ranking `exact/exact > exact/all > all/exact > all/all`, descarte dos niveis inferiores, deny em empate, duplicatas e menor ID deterministico. Candidatos inconsistentes retornam `indeterminate` sem fallback permissivo; o resultado segue minimizado e tenant-scoped. Nao ha provider, composicao de guards ou autorizacao completa de entrega. Alembic permanece em `0014`; o drift de quatro indices continua conhecido. Proxima etapa recomendada: `Domain 12A - Delivery Eligibility design`.
+
+## Domain 12A - Delivery Eligibility design
+
+Status: concluido como design documental.
+
+`docs/DELIVERY_ELIGIBILITY_DESIGN.md` especifica o futuro `DeliveryEligibilityService` como composicao read-only de `OptOutGuard`, `ConsentGuard`, `ChannelPolicyGuard` e `TemplateGuard`. O componente recebera um unico contexto canonico, resolvera `evaluated_at` uma vez e construira internamente os quatro subcontextos para impedir divergencia de workspace, contato, canal, destination, purpose, ambiente ou instante.
+
+Somente `not_blocked + satisfied + allowed + eligible` produzira `eligible`. Bloqueios explicitos produzirao `not_eligible` e prevalecerao sobre estados indeterminados; sem bloqueio, qualquer `indeterminate` manter-se-a fail-closed. Os quatro guards deverao ser avaliados em ordem fixa nos retornos normais, sem short-circuit, para produzir reasons completas e deterministicas.
+
+O design nao cria model, migration, service, guard, job, outbox ou integracao com provider. A matriz provisoria de `purpose -> consent_type/opt_out_scope` exige aprovacao de produto e juridica antes da implementacao. Proxima etapa recomendada: `Domain 12B - DeliveryEligibility foundation`, com GPT-5.6 Sol e Reasoning Extra High.

@@ -854,3 +854,12 @@ A decisao usa `exact/exact > exact/all > all/exact > all/all`. Sem candidata, re
 Os testes verificam consulta unica ao service, contexto concreto com UTC, ranking `exact/exact > exact/all > all/exact > all/all`, descarte de niveis inferiores, deny em empate, duplicatas, menor ID deterministico e isolamento por workspace. Candidatos inconsistentes retornam `indeterminate` sem fallback permissivo e o resultado nao expoe dados administrativos. Nenhuma regra e persistida automaticamente, nenhum provider e chamado e `allowed` nao autoriza entrega completa.
 
 Alembic permanece em `0014_channel_policy_rule_foundation`; o drift de quatro indices historicos continua fora de escopo. Proxima etapa recomendada: `Domain 12A - Delivery Eligibility design`.
+
+## Domain 12A - Delivery Eligibility design
+
+- `docs/DELIVERY_ELIGIBILITY_DESIGN.md`: especificacao da futura composicao read-only entre `OptOutGuard`, `ConsentGuard`, `ChannelPolicyGuard` e `TemplateGuard`.
+- Estado atual: somente design; `DeliveryEligibilityService` ainda nao existe em codigo.
+- Decisao central: apenas os quatro estados positivos produzem `eligible`; bloqueios explicitos vencem estados indeterminados e qualquer incerteza permanece fail-closed.
+- Fronteira: Delivery Eligibility nao cria job, outbox, lock, tentativa nem envio e nao chama provider.
+- Banco: nenhuma alteracao; Alembic permanece em `0014_channel_policy_rule_foundation`.
+- Proxima etapa: `Domain 12B - DeliveryEligibility foundation`, bloqueada ate aprovacao da matriz purpose/consent/opt-out.

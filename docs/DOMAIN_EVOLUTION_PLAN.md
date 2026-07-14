@@ -842,3 +842,18 @@ Sem candidata, o guard devolve `not_allowed/no_matching_policy`. Regras sao comp
 Os safety tests consolidam a fronteira do `ChannelPolicyGuard`: ele nao cria efeito operacional para qualquer decisao e nao participa dos fluxos legados. A suite observa contagens, estados e campos relevantes de reminders, pending reminders, rules, jobs, outbox, consentimento, opt-out e templates antes e depois da avaliacao.
 
 Os cenarios confirmam ranking, conflitos, duplicatas, ordem aleatoria, menor ID vencedor, contexto concreto, UTC e isolamento por workspace. Default deny permanece somente uma decisao em memoria; `allowed` nao e autorizacao completa, `not_allowed` nao bloqueia artefatos e `indeterminate` nao se torna permissivo. Proxima etapa recomendada: `Domain 12A - Delivery Eligibility design`.
+
+## Domain 12A - Delivery Eligibility design
+
+Status: design concluido, sem implementacao.
+
+A evolucao futura adicionara `DeliveryEligibilityService` como uma camada de composicao read-only. Ela recebera um contexto canonico, derivara subcontextos consistentes e agregara obrigatoriamente OptOut, Consent, Channel Policy e Template no mesmo instante logico.
+
+Bloqueadores para `Domain 12B`:
+
+- aprovar a matriz `purpose -> consent_type/opt_out_scope`, especialmente para confirmation, reschedule, follow-up e authentication;
+- decidir uma taxonomia tipada de falhas conhecidas dos guards antes de converter excecoes em `indeterminate`;
+- preservar a fronteira com Delivery Guard, jobs, outbox e provider;
+- testar a consistencia de snapshot no PostgreSQL antes de uso produtivo.
+
+Proxima etapa recomendada: `Domain 12B - DeliveryEligibility foundation`, com GPT-5.6 Sol e Reasoning Extra High.

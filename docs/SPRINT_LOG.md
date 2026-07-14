@@ -813,3 +813,18 @@ Status: concluido.
 - Confirmados contexto concreto, UTC para datetime ingenuo, isolamento por workspace e resultado minimizado.
 
 Nao houve alteracao funcional, migration, model, schema, endpoint ou integracao operacional. `allowed` nao autoriza entrega, `not_allowed` nao executa bloqueio e `indeterminate` nunca e permissivo. Alembic segue em `0014`; o drift historico continua limitado aos quatro indices conhecidos. Proxima etapa recomendada: `Domain 12A - Delivery Eligibility design`.
+
+## Domain 12A - Delivery Eligibility design
+
+Status: concluido.
+
+- criado `docs/DELIVERY_ELIGIBILITY_DESIGN.md`;
+- auditados os contratos reais de TemplateGuard, ConsentGuard, OptOutGuard e ChannelPolicyGuard;
+- definida composicao fail-closed com contexto canonico, instante unico e quatro guards obrigatorios;
+- definida precedencia entre bloqueios explicitos, estados indeterminados e resultado elegivel;
+- definidos reason codes agregados, ordem deterministica e resultado minimizado;
+- proposta matriz conservadora de purpose, consent type e opt-out scope, ainda sujeita a aprovacao;
+- preservada a separacao entre elegibilidade, Delivery Guard e execucao;
+- nenhuma implementacao, teste, model, migration ou integracao operacional criada.
+
+Proxima etapa recomendada: `Domain 12B - DeliveryEligibility foundation`, com GPT-5.6 Sol e Reasoning Extra High.

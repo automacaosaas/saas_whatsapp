@@ -632,3 +632,11 @@ O resultado minimizado informa `allowed`, `not_allowed` ou `indeterminate` com r
 Os testes de seguranca confirmam que Channel Policy nao e Delivery Eligibility. As decisoes do guard nao criam reminders, rules, jobs ou outbox, nao alteram consentimento, opt-out ou template, e nao acionam outro guard ou provider. O default deny nao persiste regra, deny nao bloqueia artefatos e allow nao autoriza entrega.
 
 A resolucao permanece deterministica: maior especificidade primeiro, deny somente no empate, menor ID elegivel e estado inconsistente tratado como `indeterminate`. A futura composicao continua responsabilidade exclusiva de Delivery Eligibility. Proxima etapa recomendada: `Domain 12A - Delivery Eligibility design`.
+
+## Atualizacao Domain 12A - Delivery Eligibility design
+
+`docs/DELIVERY_ELIGIBILITY_DESIGN.md` define a composicao futura dos quatro guardrails sem transforma-los em execucao. OptOut, Consent, Channel Policy e Template continuam independentes, read-only e obrigatorios; o componente agregado recebera um contexto canonico e reutilizara o mesmo `evaluated_at` em todos.
+
+Somente a combinacao `not_blocked + satisfied + allowed + eligible` produzira elegibilidade. Bloqueios explicitos prevalecem sobre estados indeterminados na decisao agregada, mas todos os retornos normais serao coletados sem short-circuit para manter diagnostico completo. O resultado sera minimizado e nao criara job, outbox, lock ou chamada de provider. A aplicacao operacional permanece reservada ao futuro Delivery Guard.
+
+A matriz de purpose para consent type e opt-out scope permanece provisoria e bloqueia a implementacao ate aprovacao. Proxima etapa recomendada: `Domain 12B - DeliveryEligibility foundation`, com GPT-5.6 Sol e Reasoning Extra High.
