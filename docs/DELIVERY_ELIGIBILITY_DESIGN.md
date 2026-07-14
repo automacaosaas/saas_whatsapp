@@ -215,20 +215,22 @@ Wildcards `all` nao sao permitidos no contexto concreto. Os resultados atuais na
 
 ## 17. Mapeamentos de purpose
 
-Matriz conservadora proposta, sujeita a aprovacao de produto/juridica:
+A matriz foi aprovada na Domain 12A.1. A fonte canonica e `docs/DELIVERY_ELIGIBILITY_PURPOSE_MAPPING_DECISION.md`.
 
 | Purpose | Consent type | Opt-out scope | Estado |
 | --- | --- | --- | --- |
-| appointment_reminder | reminder | reminder | coerente com dominios atuais |
-| appointment_confirmation | confirmation | transactional | scope requer aprovacao |
-| reschedule | transactional | transactional | requer aprovacao |
-| follow_up | support | transactional | provisoria; nao inferir marketing |
-| marketing_campaign | marketing | marketing | coerente com dominios atuais |
-| authentication | transactional | transactional | provisoria; nao existe consent type authentication |
+| appointment_reminder | reminder | reminder | aprovado; somente eventos ou compromissos |
+| appointment_confirmation | confirmation | transactional | aprovado; somente confirmacao de compromisso existente |
+| reschedule | transactional | transactional | aprovado; somente remarcacao operacional |
+| follow_up | support | transactional | aprovado com restricao operacional ou assistencial |
+| marketing_campaign | marketing | marketing | aprovado; finalidade comercial ou promocional |
+| authentication | nenhum | nenhum | bloqueado; sem mapeamento aprovado nesta fase |
 
 `all` nunca sera scope solicitado normal; `OptOutGuard` continuara consultando-o como bloqueio global adicional.
 
-A Domain 12B nao deve avancar para composicao operacional antes da aprovacao formal dessa matriz. Purpose sem mapeamento aprovado gera erro de validacao, nunca resultado positivo por padrao.
+`follow_up` exige relacao clara com evento, atendimento, solicitacao ou continuidade existente. Caso comercial, promocional, de prospeccao ou reativacao deve usar `marketing_campaign`. Caso ambiguo e erro de validacao fail-closed, sem fallback para `transactional` ou autorizacao generica de `support`.
+
+`authentication` e purpose conhecido, mas sem mapeamento aprovado: gera erro de validacao fail-closed. Nao existe fallback `authentication -> transactional/transactional`. Purpose desconhecido, nao aprovado, ambiguo ou com mapeamento incompleto tambem gera erro de validacao; isso nao e convertido silenciosamente em `indeterminate`.
 
 ## 18. Resultado minimizado
 
@@ -288,7 +290,7 @@ Os guards atuais nao compartilham excecao tipada de avaliacao. A foundation nao 
 
 ## 22. Riscos
 
-- matriz purpose/consent/scope exige aprovacao de produto e juridica;
+- matriz purpose/consent/scope aprovada, ainda sujeita a revisao juridica antes de producao, especialmente para marketing, autenticacao e dados clinicos;
 - guards nao possuem excecao tipada comum;
 - um unico evaluated_at nao garante snapshot consistente entre queries;
 - reavaliacao sera necessaria perto da criacao da outbox;
@@ -317,7 +319,7 @@ A primeira versao usara lista fechada e injecao explicita dos quatro guards. Nao
 3. Domain 12C - compatibility and safety tests.
 4. Domain 13A - Delivery Guard design.
 
-Antes da 12B: aprovar a matriz purpose/consent/scope e decidir se sera criada excecao tipada comum para falhas conhecidas.
+Antes da 12B: preservar a matriz canonica aprovada e decidir se sera criada excecao tipada comum para falhas conhecidas.
 
 ## 27. Criterios de aceite futuros
 

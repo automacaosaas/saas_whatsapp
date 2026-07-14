@@ -849,11 +849,16 @@ Status: design concluido, sem implementacao.
 
 A evolucao futura adicionara `DeliveryEligibilityService` como uma camada de composicao read-only. Ela recebera um contexto canonico, derivara subcontextos consistentes e agregara obrigatoriamente OptOut, Consent, Channel Policy e Template no mesmo instante logico.
 
+Domain 12A.1 concluiu e aprovou a matriz `purpose -> consent_type/opt_out_scope`, registrada em `docs/DELIVERY_ELIGIBILITY_PURPOSE_MAPPING_DECISION.md`. `authentication` permanece bloqueado e a evolucao de subtipos de `follow_up` e futura, sem bloquear a foundation.
+
 Bloqueadores para `Domain 12B`:
 
-- aprovar a matriz `purpose -> consent_type/opt_out_scope`, especialmente para confirmation, reschedule, follow-up e authentication;
 - decidir uma taxonomia tipada de falhas conhecidas dos guards antes de converter excecoes em `indeterminate`;
 - preservar a fronteira com Delivery Guard, jobs, outbox e provider;
 - testar a consistencia de snapshot no PostgreSQL antes de uso produtivo.
 
 Proxima etapa recomendada: `Domain 12B - DeliveryEligibility foundation`, com GPT-5.6 Sol e Reasoning Extra High.
+
+## Domain 12A.1 - Purpose, Consent and Opt-Out Mapping Decision
+
+Status: concluida, somente documental. A matriz aprovada fecha os cinco pares permitidos e bloqueia `authentication` sem fallback. Domain 12B e a proxima etapa de foundation; Domain 12C permanece posterior para testes de compatibilidade e seguranca.

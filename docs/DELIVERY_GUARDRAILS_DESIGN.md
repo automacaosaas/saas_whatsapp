@@ -639,4 +639,6 @@ A resolucao permanece deterministica: maior especificidade primeiro, deny soment
 
 Somente a combinacao `not_blocked + satisfied + allowed + eligible` produzira elegibilidade. Bloqueios explicitos prevalecem sobre estados indeterminados na decisao agregada, mas todos os retornos normais serao coletados sem short-circuit para manter diagnostico completo. O resultado sera minimizado e nao criara job, outbox, lock ou chamada de provider. A aplicacao operacional permanece reservada ao futuro Delivery Guard.
 
-A matriz de purpose para consent type e opt-out scope permanece provisoria e bloqueia a implementacao ate aprovacao. Proxima etapa recomendada: `Domain 12B - DeliveryEligibility foundation`, com GPT-5.6 Sol e Reasoning Extra High.
+A matriz de purpose para consent type e opt-out scope foi formalmente aprovada na Domain 12A.1 e esta registrada em `docs/DELIVERY_ELIGIBILITY_PURPOSE_MAPPING_DECISION.md`. Os pares aprovados sao `appointment_reminder -> reminder/reminder`, `appointment_confirmation -> confirmation/transactional`, `reschedule -> transactional/transactional`, `follow_up` operacional -> `support/transactional` e `marketing_campaign -> marketing/marketing`. `authentication` permanece bloqueado, sem mapeamento aprovado.
+
+A matriz somente deriva subcontextos de consentimento e opt-out; ela nao autoriza entrega nem substitui Channel Policy ou Template Guard. A proxima etapa recomendada e `Domain 12B - DeliveryEligibility foundation`, com GPT-5.6 Sol e Reasoning Extra High.

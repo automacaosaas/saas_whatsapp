@@ -2260,6 +2260,6 @@ Entregue:
 - matriz de decisao `eligible`, `not_eligible` e `indeterminate`;
 - precedencia de bloqueios explicitos, reasons multiplas e ordem canonica;
 - resultado agregado minimizado e separacao estrita de Delivery Guard e execucao;
-- matriz provisoria de purpose para consent type e opt-out scope.
+- matriz de purpose para consent type e opt-out scope, aprovada na Domain 12A.1 e centralizada em `docs/DELIVERY_ELIGIBILITY_PURPOSE_MAPPING_DECISION.md`.
 
-Pendente para `Domain 12B`: aprovar a matriz de mapeamento, definir o tratamento tipado de falhas conhecidas, implementar somente a foundation read-only e criar testes da matriz, multi-tenancy, determinismo e ausencia de mutacao. Delivery Guard, jobs, outbox, provider, locks, rate limits e envio permanecem fora do escopo. Alembic segue em `0014`; o drift historico continua limitado aos quatro indices legados.
+Pendente para `Domain 12B`: definir o tratamento tipado de falhas conhecidas, implementar somente a foundation read-only e criar testes da matriz, multi-tenancy, determinismo e ausencia de mutacao. `authentication` exige decisao propria futura; possiveis subtipos ou purposes para `follow_up` tambem sao futuros e nao bloqueiam a 12B. Delivery Guard, jobs, outbox, provider, locks, rate limits e envio permanecem fora do escopo. Alembic segue em `0014`; o drift historico continua limitado aos quatro indices legados.

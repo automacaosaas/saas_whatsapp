@@ -828,3 +828,18 @@ Status: concluido.
 - nenhuma implementacao, teste, model, migration ou integracao operacional criada.
 
 Proxima etapa recomendada: `Domain 12B - DeliveryEligibility foundation`, com GPT-5.6 Sol e Reasoning Extra High.
+
+## Domain 12A.1 - Purpose, Consent and Opt-Out Mapping Decision
+
+Status: concluido.
+
+- objetivo: formalizar a matriz de purpose, consent type e opt-out scope como pre-requisito documental para a Domain 12B;
+- decisao: criado `docs/DELIVERY_ELIGIBILITY_PURPOSE_MAPPING_DECISION.md` como fonte canonica;
+- aprovados: `appointment_reminder -> reminder/reminder`, `appointment_confirmation -> confirmation/transactional`, `reschedule -> transactional/transactional`, `follow_up` operacional -> `support/transactional` e `marketing_campaign -> marketing/marketing`;
+- seguranca: `follow_up` comercial deve usar `marketing_campaign`; caso ambiguo, desconhecido, nao aprovado ou incompleto falha na validacao;
+- seguranca: `authentication` segue bloqueado e sem fallback `transactional/transactional`;
+- arquivos alterados: documentacao de elegibilidade, guardrails, handoff, mapa, plano, backlog e riscos;
+- validacoes: `1161 passed`; `alembic current` e `alembic heads` em `0014_channel_policy_rule_foundation (head)`; `alembic check` permaneceu somente com os quatro indices historicos conhecidos;
+- commit: registrado no historico Git da sprint; nenhum codigo, migration ou integracao operacional foi criado.
+
+Proxima etapa recomendada: `Domain 12B - DeliveryEligibility foundation`, com GPT-5.6 Sol e Reasoning Extra High.

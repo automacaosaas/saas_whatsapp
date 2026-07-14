@@ -906,4 +906,12 @@ Status: concluido como design documental.
 
 Somente `not_blocked + satisfied + allowed + eligible` produzira `eligible`. Bloqueios explicitos produzirao `not_eligible` e prevalecerao sobre estados indeterminados; sem bloqueio, qualquer `indeterminate` manter-se-a fail-closed. Os quatro guards deverao ser avaliados em ordem fixa nos retornos normais, sem short-circuit, para produzir reasons completas e deterministicas.
 
-O design nao cria model, migration, service, guard, job, outbox ou integracao com provider. A matriz provisoria de `purpose -> consent_type/opt_out_scope` exige aprovacao de produto e juridica antes da implementacao. Proxima etapa recomendada: `Domain 12B - DeliveryEligibility foundation`, com GPT-5.6 Sol e Reasoning Extra High.
+O design nao cria model, migration, service, guard, job, outbox ou integracao com provider. A matriz aprovada esta em `docs/DELIVERY_ELIGIBILITY_PURPOSE_MAPPING_DECISION.md`; `authentication` continua bloqueado nesta fase e `follow_up` somente e valido quando operacional ou assistencial ligado a continuidade existente. Proxima etapa recomendada: `Domain 12B - DeliveryEligibility foundation`, com GPT-5.6 Sol e Reasoning Extra High.
+
+## Domain 12A.1 - Purpose, Consent and Opt-Out Mapping Decision
+
+Status: concluido como decisao documental.
+
+Foi criado `docs/DELIVERY_ELIGIBILITY_PURPOSE_MAPPING_DECISION.md` como fonte canonica dos mapeamentos aprovados. A matriz permite `appointment_reminder -> reminder/reminder`, `appointment_confirmation -> confirmation/transactional`, `reschedule -> transactional/transactional`, `follow_up` operacional -> `support/transactional` e `marketing_campaign -> marketing/marketing`.
+
+`authentication` permanece conhecido pelos catalogos, porem bloqueado sem mapeamento de elegibilidade. Purpose desconhecido, ambiguo, nao aprovado ou incompleto deve falhar na validacao, sem fallback ou conversao silenciosa para `indeterminate`. Nenhum codigo, migration, guard ou integracao operacional foi criado. Proxima etapa recomendada: `Domain 12B - DeliveryEligibility foundation`, com GPT-5.6 Sol e Reasoning Extra High.

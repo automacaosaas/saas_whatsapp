@@ -1053,4 +1053,17 @@ Riscos pendentes: Channel Policy ainda nao esta integrado a jobs, outbox, templa
 - decisao adotada: falhas inesperadas nao serao escondidas por `except Exception` e a ausencia de resultado nao autoriza entrega;
 - decisao adotada: o resultado nao expora destination, dados pessoais, metadata, conteudo ou historicos.
 
-Riscos pendentes: a matriz purpose/consent/opt-out e provisoria e exige aprovacao de produto/juridica; os guards nao compartilham hoje uma taxonomia tipada de excecoes; o mesmo instante nao garante snapshot consistente em todos os niveis de isolamento; Delivery Guard e controles operacionais continuam ausentes. Nenhuma integracao com jobs, outbox ou provider e autorizada nesta etapa. Proxima etapa recomendada: `Domain 12B - DeliveryEligibility foundation`.
+Riscos pendentes: os guards nao compartilham hoje uma taxonomia tipada de excecoes; o mesmo instante nao garante snapshot consistente em todos os niveis de isolamento; Delivery Guard e controles operacionais continuam ausentes. Nenhuma integracao com jobs, outbox ou provider e autorizada nesta etapa. Proxima etapa recomendada: `Domain 12B - DeliveryEligibility foundation`.
+
+## Atualizacao Domain 12A.1 - Purpose, Consent and Opt-Out Mapping Decision
+
+- decisao adotada: `appointment_reminder -> reminder/reminder`;
+- decisao adotada: `appointment_confirmation -> confirmation/transactional`;
+- decisao adotada: `reschedule -> transactional/transactional`;
+- decisao adotada: `follow_up` operacional ou assistencial ligado a continuidade existente -> `support/transactional`;
+- decisao adotada: `marketing_campaign -> marketing/marketing` para toda finalidade comercial ou promocional;
+- decisao adotada: `authentication` permanece bloqueado, sem consent type, opt-out scope ou fallback de elegibilidade;
+- decisao adotada: purpose desconhecido, ambiguo, nao aprovado ou incompleto e erro de validacao, nao `eligible` nem `indeterminate` silencioso;
+- decisao adotada: a matriz so deriva ConsentGuard e OptOutGuard; Channel Policy e Template Guard continuam obrigatorios para uma futura elegibilidade positiva.
+
+Riscos residuais: `follow_up` pode requerer subtipos futuros; autenticacao continua sem politica propria; marketing, autenticacao e dados clinicos podem exigir revisao juridica; e a Domain 12B deve implementar a matriz de modo deterministico e fail-closed. Producao nao e autorizada.
