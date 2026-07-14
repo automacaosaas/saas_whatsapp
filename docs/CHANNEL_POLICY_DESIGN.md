@@ -149,3 +149,11 @@ Nenhuma dessas etapas cria `DeliveryEligibility`, `DeliveryGuard` ou integraçã
 - Política de canal não substitui consentimento, opt-out ou capacidade técnica do provider.
 - RBAC, cache e invalidação segura, consistência entre instâncias, quiet hours e frequência permanecem pendentes.
 - Dados de produção e envio real não são autorizados por este design.
+
+## Atualização Domain 11B — fundação persistente
+
+A fundação definida neste documento foi materializada no model `ChannelPolicyRule` e na migration `0014_channel_policy_rule_foundation`. A tabela `channel_policy_rules` contém workspace, channel, purpose, recipient role, environment, effect, status, vigência opcional, source, reason, metadata e timestamps UTC.
+
+Constraints fecham os domínios documentados, impedem strings obrigatórias vazias, limitam reason e exigem que `effective_until` não anteceda `effective_from`. Os índices cobrem workspace, channel/environment, status e a identidade usada pelo futuro matching. O relacionamento com `Workspace` é somente bidirecional, sem remoção em cascade.
+
+Não foi criada unicidade no banco. Períodos opcionais com `NULL` possuem comportamento de unique diferente ou insuficiente entre bancos, e regras repetidas ou conflitantes podem ser fatos históricos válidos. A futura camada de service deverá prevenir duplicatas exatas de forma transacional sem impedir histórico ou efeitos opostos. Ainda não existem service, guard, regra default, seed, Delivery Eligibility ou integração com jobs/outbox. Próxima etapa recomendada: `Domain 11C — ChannelPolicyService foundation`.

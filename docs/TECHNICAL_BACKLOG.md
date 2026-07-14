@@ -2174,3 +2174,18 @@ Entregue:
 - fronteiras claras entre politica interna, provider, template, consentimento, opt-out e entrega.
 
 Pendente: model, service, safety tests e guard de Channel Policy; Delivery Eligibility, Delivery Guard, integracao com jobs/outbox, provider capability, quiet hours, frequencia, RBAC, cache e regras juridicas. O `alembic check` continua limitado aos quatro indices legados conhecidos. Proxima sprint recomendada: `Domain 11B - ChannelPolicyRule model foundation`.
+
+## Domain 11B - ChannelPolicyRule model foundation
+
+Status: concluido.
+
+Entregue:
+
+- model e tabela `channel_policy_rules` isolados por workspace;
+- migration `0014_channel_policy_rule_foundation` com upgrade e downgrade reversiveis;
+- constraints para dominios, campos nao vazios, motivo limitado e periodo de vigencia coerente;
+- indices tenant-scoped para workspace, channel/environment, status e matching;
+- relacionamento `Workspace.channel_policy_rules` sem cascade destrutivo;
+- testes de estrutura, valores validos/invalidos, isolamento, efeitos colaterais e metadata da migration.
+
+Pendente: `ChannelPolicyService`, prevencao transacional de duplicata exata, safety tests ampliados, `ChannelPolicyGuard`, Delivery Eligibility e Delivery Guard. Nao ha unique constraint na fundacao, seed, regra default, RBAC, cache, provider capability ou integracao com jobs/outbox. O drift historico do Alembic permanece limitado aos quatro indices conhecidos. Proxima sprint recomendada: `Domain 11C - ChannelPolicyService foundation`.

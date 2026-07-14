@@ -755,3 +755,14 @@ Status: concluido.
 - Definidos channel/environment exatos e wildcards somente explicitos para purpose e recipient role.
 
 Nenhum codigo, migration, model, service, guard, scheduler, webhook, parser, job ou outbox foi alterado. A politica futura continua separada de consentimento, opt-out, template, provider e envio. Proxima etapa recomendada: `Domain 11B - ChannelPolicyRule model foundation`.
+
+## Domain 11B - ChannelPolicyRule model foundation
+
+Status: concluido.
+
+- Criados model `ChannelPolicyRule`, migration `0014_channel_policy_rule_foundation` e testes dedicados de fundacao.
+- Adicionados relacionamento com `Workspace`, constraints de dominio e vigencia e indices para consultas tenant-scoped e matching.
+- Preservados os valores explicitos de channel, purpose, recipient role, environment, effect e status definidos no design 11A.
+- Confirmada a ausencia de seed, regra default, escrita em jobs/outbox, provider, service ou guard.
+
+A tabela e somente fundacao persistente. Nao existe unique constraint nesta etapa: historico e conflitos permanecem auditaveis, e a futura prevencao de duplicata exata sera responsabilidade transacional do service. O drift historico de quatro indices permanece fora de escopo. Proxima etapa recomendada: `Domain 11C - ChannelPolicyService foundation`.

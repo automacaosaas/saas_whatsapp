@@ -857,3 +857,11 @@ Status: concluido.
 Foi criado `docs/CHANNEL_POLICY_DESIGN.md`, exclusivamente documental. O design adota `ChannelPolicyRule` por workspace, com channel e environment exatos, `purpose` e `recipient_role` com wildcard explicito `all`, efeito `allow` ou `deny`, vigencia inclusiva e ausencia de regra em modo fail-closed.
 
 O futuro guard sera read-only e channel-policy-level: maior especificidade vence, `deny` vence empate e `indeterminate` nunca permite. Nao ha model, migration, service, guard, integracao com jobs/outbox, provider ou Delivery Eligibility. Proxima etapa recomendada: `Domain 11B - ChannelPolicyRule model foundation`.
+
+## Domain 11B - ChannelPolicyRule model foundation
+
+Status: concluido.
+
+Foram criados `app/models/channel_policy_rule.py`, a migration `0014_channel_policy_rule_foundation` e `app/tests/test_channel_policy_rule_model_foundation.py`. A tabela `channel_policy_rules` registra regras internas por workspace para channel, purpose, recipient role, environment, effect, status e periodo opcional de vigencia.
+
+A fundacao inclui constraints de dominio, periodo coerente, indices de matching e relacionamento nao destrutivo com `Workspace`. Nao foi criada constraint unique: combinacoes repetidas ou historicamente conflitantes permanecem representaveis, e a validacao futura de duplicidade exata ficara no service para evitar semantica divergente de `NULL` entre SQLite e PostgreSQL. Nao ha seed, regra default, service, guard, Delivery Eligibility ou integracao operacional. Proxima etapa recomendada: `Domain 11C - ChannelPolicyService foundation`.

@@ -32,3 +32,4 @@ class Workspace(Base):
     consent_logs = relationship("ConsentLog", back_populates="workspace")
     opt_out_logs = relationship("OptOutLog", back_populates="workspace")
     message_templates = relationship("MessageTemplate", back_populates="workspace")
+    channel_policy_rules = relationship("ChannelPolicyRule", back_populates="workspace")

@@ -814,3 +814,11 @@ Os testes tambem comprovam que qualquer decisao permanece read-only para Consent
 Foi criado `docs/CHANNEL_POLICY_DESIGN.md`, documento exclusivamente arquitetural para a futura `ChannelPolicyRule`. Ele define politica por workspace, channel e environment exatos, wildcards explicitos para purpose e recipient role, vigencia inclusiva, default deny e resolucao deterministica por especificidade com `deny` vencedor em empate.
 
 Nao ha model, migration, service, guard ou integracao operacional. A futura Channel Policy nao avaliara consentimento, opt-out, template, provider, destination ou envio; uma decisao `allowed` sera apenas channel-policy-level e dependera de composicao futura por Delivery Eligibility. Proxima etapa recomendada: `Domain 11B - ChannelPolicyRule model foundation`.
+
+## Atualizacao Domain 11B - ChannelPolicyRule model foundation
+
+Foi adicionado `app/models/channel_policy_rule.py` com a entidade persistente `ChannelPolicyRule`, ligada a `Workspace` por relacionamento bidirecional sem cascade destrutivo. A tabela `channel_policy_rules` armazena channel, purpose, recipient role, environment, effect, status, vigencia opcional, source, reason, metadata e timestamps UTC.
+
+A migration `0014_channel_policy_rule_foundation` cria somente essa tabela, constraints de dominio e periodo e indices tenant-scoped para workspace, channel/environment, status e matching. Nao ha seed, regra default ou backfill. O model nao resolve precedencia e nao autoriza entrega.
+
+Nao foi criada unique constraint: regras repetidas ou conflitantes permanecem representaveis para historico, e periodos opcionais com `NULL` nao oferecem uma semantica de unicidade portavel suficiente entre SQLite e PostgreSQL. A futura prevencao de duplicata exata ficara no `ChannelPolicyService`. Nao existem service, guard, Delivery Eligibility nem integracao com jobs/outbox nesta etapa. Proxima etapa recomendada: `Domain 11C - ChannelPolicyService foundation`.

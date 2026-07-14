@@ -812,3 +812,9 @@ O guard continua sem composicao com opt-out ou templates. Channel Policy, Delive
 O design de Channel Policy define uma camada futura, independente e por workspace, para decidir somente se um canal e permitido pela politica interna em um contexto de channel, purpose, recipient role e environment. A ausencia de regra e `not_allowed`; a decisao nao e capacidade tecnica nem autorizacao de entrega.
 
 O futuro guard avaliara regras ativas e vigentes por especificidade deterministica, com `deny` vencedor em empate. Consentimento, opt-out, template, provider e execucao permanecem fora da camada e serao compostos futuramente por Delivery Eligibility. Proxima etapa recomendada: `Domain 11B - ChannelPolicyRule model foundation`.
+
+## Domain 11B - ChannelPolicyRule model foundation
+
+`ChannelPolicyRule` agora possui fundacao persistente isolada por workspace. O model representa contexto, efeito, status, origem, motivo, metadata e vigencia opcional, com constraints e indices alinhados ao design 11A e migration `0014_channel_policy_rule_foundation`.
+
+Esta etapa nao resolve regras, nao escolhe precedencia e nao autoriza entrega. Combinacoes iguais nao recebem unicidade no banco porque periodos opcionais com `NULL` nao oferecem semantica portavel suficiente entre SQLite e PostgreSQL e porque regras historicas ou conflitantes precisam permanecer representaveis. Service, guard, composicao e integracao operacional continuam pendentes. Proxima etapa recomendada: `Domain 11C - ChannelPolicyService foundation`.

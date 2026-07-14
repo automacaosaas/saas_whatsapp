@@ -1,4 +1,5 @@
 
+from app.models.channel_policy_rule import ChannelPolicyRule
 from app.models.contact import Contact
 from app.models.consent_log import ConsentLog
 from app.models.event import Event
@@ -17,6 +18,7 @@ from app.models.workspace_member import WorkspaceMember
 
 __all__ = [
     "User",
+    "ChannelPolicyRule",
     "Reminder",
     "ReminderJob",
     "ReminderRule",

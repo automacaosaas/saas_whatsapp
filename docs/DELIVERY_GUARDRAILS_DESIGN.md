@@ -602,3 +602,9 @@ O guard continua independente de OptOutGuard, TemplateGuard, provider e fluxo le
 `docs/CHANNEL_POLICY_DESIGN.md` define a futura politica interna de canal como guardrail independente: um workspace podera permitir ou negar um channel para purpose, recipient role e environment explicitos. A ausencia de regra e fail-closed, e a maior especificidade vence antes de `deny` resolver empates.
 
 Uma decisao futura `allowed` sera somente channel-policy-level. Ela nao consulta nem substitui template, consentimento, opt-out, provider, destination ou execucao; Delivery Eligibility permanecera responsavel pela composicao read-only desses sinais. Proxima etapa recomendada: `Domain 11B - ChannelPolicyRule model foundation`.
+
+## Atualizacao Domain 11B - ChannelPolicyRule model foundation
+
+`ChannelPolicyRule` agora existe apenas como fundacao persistente tenant-scoped. Constraints e indices preservam o contexto definido no design, mas nenhuma leitura de politica, precedencia, default deny ou autorizacao foi implementada.
+
+Um registro `allow` continua sendo apenas dado armazenado; nao habilita job, outbox, provider ou envio. Regras repetidas e conflitantes podem coexistir para preservar historico, e o futuro service devera evitar somente duplicatas exatas. ConsentGuard, OptOutGuard e TemplateGuard permanecem separados; a composicao continua reservada para Delivery Eligibility. Proxima etapa recomendada: `Domain 11C - ChannelPolicyService foundation`.

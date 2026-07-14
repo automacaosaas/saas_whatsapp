@@ -984,3 +984,14 @@ Riscos pendentes: ConsentGuard ainda nao compoe jobs/outbox, webhook nao captura
 - decisao adotada: provider, destination, preferencias individuais, quiet hours e frequencia permanecem fora desta politica.
 
 Riscos pendentes: default deny exigira configuracao cuidadosa antes de qualquer integracao; regras genericas, ambientes errados e conflitos podem ampliar ou bloquear permissoes. Model, service, guard, Delivery Eligibility, Delivery Guard, RBAC, cache/invalidation, provider capability e revisao juridica/LGPD continuam pendentes. Producao segue nao autorizada e o drift historico do Alembic permanece limitado aos quatro indices legados. Proxima etapa recomendada: `Domain 11B - ChannelPolicyRule model foundation`.
+
+## Atualizacao Domain 11B - ChannelPolicyRule model foundation
+
+- decisao adotada: `ChannelPolicyRule` e tenant-scoped e referencia `Workspace` sem cascade destrutivo;
+- decisao adotada: channel, purpose, recipient role, environment, effect e status usam dominios fechados e explicitos;
+- decisao adotada: `effective_from` e `effective_until` sao opcionais, inclusivos e precisam formar periodo coerente quando ambos existem;
+- decisao adotada: nao ha unique constraint nesta fundacao, preservando historico e conflitos auditaveis e evitando dependencia da semantica de `NULL` entre SQLite e PostgreSQL;
+- decisao adotada: duplicata exata sera tratada futuramente pelo service dentro de transacao, sem apagar registros existentes;
+- decisao adotada: nenhuma regra default ou seed foi criada; persistir `allow` nao autoriza entrega.
+
+Riscos pendentes: ate o service existir, chamadas diretas ao ORM podem gravar duplicatas exatas; conflitos exigirao resolucao deterministica pelo futuro guard; RBAC, cache/invalidation, provider capability, Delivery Eligibility, Delivery Guard e revisao juridica/LGPD continuam pendentes. Nao ha integracao com jobs/outbox nem autorizacao de producao. O drift historico do Alembic segue limitado aos quatro indices legados. Proxima etapa recomendada: `Domain 11C - ChannelPolicyService foundation`.
