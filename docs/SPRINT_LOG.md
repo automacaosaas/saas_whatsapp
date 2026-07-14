@@ -789,3 +789,15 @@ Status: concluido.
 - Confirmadas lista vazia sem default deny operacional, ordem deterministica sem precedencia e API sem metodos perigosos.
 
 Nao houve alteracao funcional, migration, schema, model, guard, provider ou integracao operacional. O drift historico do Alembic continua limitado aos quatro indices conhecidos. Proxima etapa recomendada: `Domain 11E - ChannelPolicyGuard foundation`.
+
+## Domain 11E - ChannelPolicyGuard foundation
+
+Status: concluido.
+
+- Criados `app/services/channel_policy_guard.py` e `app/tests/test_channel_policy_guard.py`.
+- O guard recebe contexto concreto e imutavel e devolve resultado minimizado com `allowed`, `not_allowed` ou `indeterminate` e reason code estavel.
+- A avaliacao consulta candidatas uma vez, aplica default deny sem persistir regra e usa `exact/exact > exact/all > all/exact > all/all`.
+- No maior nivel, `deny` vence empate; IDs representativos usam o menor ID elegivel para independencia da ordem retornada.
+- Candidatos estruturalmente inesperados retornam `indeterminate`; nao existe fallback permissivo.
+
+Nao houve migration, model, schema, endpoint, job, outbox, provider ou composicao com TemplateGuard, ConsentGuard e OptOutGuard. `allowed` e apenas decisao de Channel Policy e nao autoriza entrega. Alembic segue em `0014`; o drift historico permanece limitado aos quatro indices legados. Proxima etapa recomendada: `Domain 11F - ChannelPolicyGuard compatibility and safety tests`.

@@ -830,3 +830,9 @@ Status pode ser atualizado sem transicao implicita; vigencia pode ser alterada s
 Os safety tests consolidam `ChannelPolicyService` como uma camada tenant-scoped, transacionalmente reversivel e somente administrativa. Eles verificam que create/update usam `flush` sem commit, queries nao mutam registros e o rollback do chamador desfaz escrita e updates.
 
 A suite tambem confirma que candidatas preservam conflitos, ordem neutra e vigencia inclusiva, sem escolher efeito ou tornar lista vazia em default deny. O service segue isolado de legado, guards, provider, jobs e outbox. Proxima etapa recomendada: `Domain 11E - ChannelPolicyGuard foundation`.
+
+## Domain 11E - ChannelPolicyGuard foundation
+
+`ChannelPolicyGuard` agora interpreta exclusivamente as candidatas retornadas por `ChannelPolicyService`. O contexto exige workspace, channel, purpose, recipient role, environment e instante concreto; wildcards pertencem somente as regras persistidas. A resposta minimizada contem decisao, reason code, dimensoes avaliadas, instante UTC e um ID representativo, sem source, metadata, destino ou candidatos completos.
+
+Sem candidata, o guard devolve `not_allowed/no_matching_policy`. Regras sao comparadas por `exact/exact > exact/all > all/exact > all/all`; somente o maior nivel e analisado e `deny` vence empate. Inconsistencia estrutural devolve `indeterminate/state_indeterminate`; nunca ha elevacao para allow. O componente e read-only, nao compoe outros guards e nao altera jobs, outbox ou provider. Proxima etapa recomendada: `Domain 11F - ChannelPolicyGuard compatibility and safety tests`.

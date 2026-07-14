@@ -2218,3 +2218,18 @@ Entregue:
 - verificacao de updates restritos, rollback do chamador, ausencia de update generico e API sem metodos perigosos.
 
 Pendente: `ChannelPolicyGuard`, seus safety tests, Delivery Eligibility, Delivery Guard, integracao com jobs/outbox, RBAC, cache/invalidation, provider capability, quiet hours e frequencia. Default deny ainda nao opera e conflitos ainda nao sao resolvidos. Alembic segue em `0014`; o drift historico permanece limitado aos quatro indices legados. Proxima sprint recomendada: `Domain 11E - ChannelPolicyGuard foundation`.
+
+## Domain 11E - ChannelPolicyGuard foundation
+
+Status: concluido.
+
+Entregue:
+
+- `ChannelPolicyGuard` read-only com contexto e resultado imutaveis;
+- default deny de Channel Policy sem persistencia ou efeito operacional;
+- resolucao deterministica de especificidade e empate por deny;
+- result codes `channel_policy_allowed`, `channel_policy_denied`, `no_matching_policy` e `state_indeterminate`;
+- tratamento fail-closed de candidatos estruturalmente inesperados;
+- testes de matching, conflitos, duplicatas, ordem, isolamento tenant-scoped e ausencia de mutacao.
+
+Pendente: safety tests ampliados do guard, Delivery Eligibility, Delivery Guard, integracao com jobs/outbox, composicao com template/consent/opt-out, RBAC, cache/invalidation, provider capability, quiet hours e frequencia. `allowed` nao autoriza entrega e `deny` nao executa bloqueio operacional. Alembic segue em `0014`; o drift historico continua limitado aos quatro indices legados. Proxima sprint recomendada: `Domain 11F - ChannelPolicyGuard compatibility and safety tests`.

@@ -620,3 +620,9 @@ Mesmo uma regra `allow`, `active` e `production` nao habilita entrega; uma regra
 Os safety tests confirmam que a camada de catalogo nao se transforma em guardrail operacional. Allow nao cria permissao de entrega, deny nao executa bloqueio, lista vazia nao grava deny e conflitos continuam retornados sem regra vencedora.
 
 As consultas e updates permanecem isolados de reminders, rules, jobs, outbox, templates, guards e provider. A composicao de sinais e a aplicacao fail-closed permanecem exclusivamente futuras, em Delivery Eligibility e no `ChannelPolicyGuard`. Proxima etapa recomendada: `Domain 11E - ChannelPolicyGuard foundation`.
+
+## Atualizacao Domain 11E - ChannelPolicyGuard foundation
+
+`ChannelPolicyGuard` passou a interpretar, de forma read-only, somente a politica interna de canal. Ele consulta candidatas ativas e vigentes uma unica vez pelo service, aplica default deny sem gravar dados e resolve `exact/exact > exact/all > all/exact > all/all`; deny vence somente em empate do maior nivel.
+
+O resultado minimizado informa `allowed`, `not_allowed` ou `indeterminate` com reason code estavel e ID representativo deterministico. Candidatos inconsistentes nunca viram allow. O guard nao chama TemplateGuard, ConsentGuard ou OptOutGuard, nao altera jobs/outbox e nao chama provider. Mesmo `allowed` nao representa autorizacao de entrega; a composicao continua reservada a Delivery Eligibility. Proxima etapa recomendada: `Domain 11F - ChannelPolicyGuard compatibility and safety tests`.

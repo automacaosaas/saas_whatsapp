@@ -171,3 +171,11 @@ As candidatas exigem workspace/channel/environment exatos, status `active`, per�
 `app/tests/test_channel_policy_service_safety.py` consolida o limite da camada de catálogo com 17 testes. A suíte confirma que allow/deny não mutam reminders, rules, jobs, outbox, templates ou logs, e que webhook, parser e scheduler legados não importam o service.
 
 Duplicata exata continua tenant-scoped e estrutural para metadata; conflitos e períodos continuam coexistindo. Candidatas são determinísticas, inclusivas nas fronteiras temporais e read-only, sem precedência ou default deny operacional. Criação e updates usam `flush()` e podem ser revertidos pelo rollback do chamador; somente `draft` altera vigência. Não há guard, decisão, provider, Delivery Eligibility ou integração operacional. Próxima etapa recomendada: `Domain 11E — ChannelPolicyGuard foundation`.
+
+## Atualizacao Domain 11E - guard read-only
+
+`ChannelPolicyGuard` agora consome uma vez a lista de candidatas de `ChannelPolicyService` e produz apenas uma decisao interna de canal. O contexto e concreto e imutavel: workspace, channel, purpose, recipient role, environment e instante. `all` e reservado as regras persistidas; strings recebem trim e datetimes ingenuos sao normalizados para UTC.
+
+A decisao usa `exact/exact > exact/all > all/exact > all/all`. Sem candidata, retorna `not_allowed/no_matching_policy`; no maior nivel, qualquer deny retorna `not_allowed/channel_policy_denied`; somente allows retornam `allowed/channel_policy_allowed`. Candidato estruturalmente incompativel retorna `indeterminate/state_indeterminate`. O ID representativo e o menor ID elegivel no nivel vencedor, mantendo o resultado independente da ordem retornada.
+
+O resultado e minimizado e nao contem workspace, source, reason administrativo, metadata, destino, provider ou candidatos. O guard nao persiste defaults, nao altera regras e nao integra jobs, outbox, provider ou outros guards. `allowed` continua somente channel-policy-level; Delivery Eligibility permanece futura. Proxima etapa recomendada: `Domain 11F - ChannelPolicyGuard compatibility and safety tests`.

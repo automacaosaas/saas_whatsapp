@@ -1017,3 +1017,15 @@ Riscos pendentes: sem unique constraint, transacoes simultaneas ainda podem inse
 - decisao confirmada: webhook, parser, scheduler, guards e provider permanecem fora do dominio.
 
 Riscos pendentes: a ausencia de unique constraint ainda deixa janela de corrida entre transacoes simultaneas; `ChannelPolicyGuard` ainda nao resolve conflitos, especificidade ou default deny. Endpoint/UI, RBAC, cache, Delivery Eligibility, Delivery Guard, provider capability, quiet hours, frequencia e integracao operacional continuam pendentes. O drift historico do Alembic segue limitado aos quatro indices conhecidos e producao permanece nao autorizada. Proxima etapa recomendada: `Domain 11E - ChannelPolicyGuard foundation`.
+
+## Atualizacao Domain 11E - ChannelPolicyGuard foundation
+
+- decisao adotada: default deny e somente `not_allowed/no_matching_policy` em memoria; nao cria regra nem bloqueia artefatos;
+- decisao adotada: a precedencia e `exact/exact > exact/all > all/exact > all/all`, independente da ordem do banco;
+- decisao adotada: no maior nivel de especificidade, qualquer `deny` vence `allow`;
+- decisao adotada: regras menos especificas sao descartadas antes de resolver efeito;
+- decisao adotada: duplicatas equivalentes usam o menor ID elegivel como representante deterministico;
+- decisao adotada: candidato estruturalmente inesperado resulta em `indeterminate`, nunca em permissao;
+- decisao adotada: `allowed` representa apenas Channel Policy e nao e autorizacao de entrega.
+
+Riscos pendentes: o guard ainda nao esta integrado a jobs, outbox ou outros guards; Delivery Eligibility e Delivery Guard nao existem. A ausencia de unique constraint preserva uma janela de concorrencia no catalogo. Endpoint/UI, RBAC, cache/invalidation, provider capability, quiet hours e frequencia continuam pendentes. O drift historico do Alembic segue limitado aos quatro indices conhecidos e producao permanece nao autorizada. Proxima etapa recomendada: `Domain 11F - ChannelPolicyGuard compatibility and safety tests`.

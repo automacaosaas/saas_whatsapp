@@ -838,3 +838,11 @@ Foi criado `app/tests/test_channel_policy_service_safety.py` com testes dedicado
 Os testes confirmam isolamento por workspace, duplicata exata com metadata estrutural, conflitos allow/deny preservados, colecao vazia sem default deny, vigencia inclusiva, normalizacao UTC de datetime ingenuo, ordem deterministica e consultas read-only. Criacao e updates usam `flush()` sem commit e o rollback do chamador desfaz as mudancas; somente `draft` altera vigencia.
 
 A API permanece limitada a administracao persistente, sem update generico, guard, decisao, provider, Delivery Eligibility, webhook, scheduler ou outbox. O risco de concorrencia sem unique constraint permanece documentado. Proxima etapa recomendada: `Domain 11E - ChannelPolicyGuard foundation`.
+
+## Domain 11E - ChannelPolicyGuard foundation
+
+`app/services/channel_policy_guard.py` adiciona a interpretacao read-only da politica interna de canal. `ChannelPolicyGuard.evaluate()` recebe um `ChannelPolicyContext` imutavel com workspace, channel, purpose, recipient role, environment e instante; chama `ChannelPolicyService.list_candidate_rules()` uma vez e devolve `ChannelPolicyResult` minimizado.
+
+A decisao usa `exact/exact > exact/all > all/exact > all/all`. Sem candidata, retorna `not_allowed/no_matching_policy`; no maior nivel, deny vence allow. Candidatos estruturalmente inesperados retornam `indeterminate/state_indeterminate`. O menor ID elegivel representa o resultado de forma deterministica. O guard nao grava dados, nao chama outros guards, jobs, outbox ou provider, e `allowed` nao autoriza entrega completa.
+
+`app/tests/test_channel_policy_guard.py` cobre validacao de contexto, matching, especificidade, conflitos, duplicatas, determinismo, isolamento por workspace, normalizacao UTC, resultado minimizado e ausencia de mutacao. Alembic permanece em `0014_channel_policy_rule_foundation`; o drift de quatro indices historicos continua fora de escopo. Proxima etapa recomendada: `Domain 11F - ChannelPolicyGuard compatibility and safety tests`.
