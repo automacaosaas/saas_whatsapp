@@ -1,7 +1,16 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, ForeignKey, Index, String, Text
+from sqlalchemy import (
+    JSON,
+    CheckConstraint,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -12,14 +21,69 @@ from app.utils.datetime_utils import now_utc
 class OutboundMessage(Base):
     __tablename__ = "outbound_messages"
     __table_args__ = (
+        CheckConstraint(
+            "environment IS NULL OR environment IN ('development', 'staging', 'production')",
+            name="ck_outbound_messages_environment",
+        ),
+        CheckConstraint(
+            "purpose IS NULL OR purpose IN ('appointment_reminder', 'appointment_confirmation', 'reschedule', "
+            "'follow_up', 'marketing_campaign', 'authentication')",
+            name="ck_outbound_messages_purpose",
+        ),
+        CheckConstraint(
+            "provider IS NULL OR provider IN ('meta', 'twilio', 'sendgrid', 'internal', 'other')",
+            name="ck_outbound_messages_provider",
+        ),
+        CheckConstraint(
+            "reminder_job_id IS NULL OR workspace_id IS NOT NULL",
+            name="ck_outbound_messages_job_workspace",
+        ),
+        CheckConstraint(
+            "destination IS NULL OR length(trim(destination)) > 0",
+            name="ck_outbound_messages_destination_not_blank",
+        ),
+        CheckConstraint(
+            "provider_account_reference IS NULL OR length(trim(provider_account_reference)) > 0",
+            name="ck_outbound_messages_provider_account_reference_not_blank",
+        ),
+        CheckConstraint(
+            "provider_route_key IS NULL OR length(trim(provider_route_key)) > 0",
+            name="ck_outbound_messages_provider_route_key_not_blank",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "reminder_job_id"],
+            ["reminder_jobs.workspace_id", "reminder_jobs.id"],
+            name="fk_outbound_messages_workspace_reminder_job",
+            use_alter=True,
+        ),
+        UniqueConstraint("reminder_job_id", name="uq_outbound_messages_reminder_job_id"),
         Index("uq_outbound_messages_idempotency_key", "idempotency_key", unique=True),
+        Index("ix_outbound_messages_workspace_id", "workspace_id"),
+        Index(
+            "ix_outbound_messages_workspace_status_next_attempt",
+            "workspace_id",
+            "status",
+            "next_attempt_at",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     reminder_id: Mapped[int | None] = mapped_column(ForeignKey("reminders.id"), nullable=True)
-    phone_number: Mapped[str] = mapped_column(String(50), nullable=False)
+    workspace_id: Mapped[int | None] = mapped_column(
+        ForeignKey("workspaces.id", name="fk_outbound_messages_workspace_id_workspaces"),
+        nullable=True,
+    )
+    reminder_job_id: Mapped[int | None] = mapped_column(nullable=True)
+    phone_number: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    destination: Mapped[str | None] = mapped_column(String(255), nullable=True)
     channel: Mapped[str] = mapped_column(String(20), nullable=False, default="whatsapp")
+    environment: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    purpose: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    provider: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    provider_account_reference: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    provider_route_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    eligibility_evaluated_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     message_type: Mapped[str] = mapped_column(String(20), nullable=False)
     body: Mapped[str | None] = mapped_column(Text, nullable=True)
     template_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
@@ -38,3 +102,12 @@ class OutboundMessage(Base):
 
     user = relationship("User", back_populates="outbound_messages")
     reminder = relationship("Reminder", back_populates="outbound_messages")
+    reminder_job = relationship(
+        "ReminderJob",
+        primaryjoin=(
+            "and_(OutboundMessage.workspace_id == ReminderJob.workspace_id, "
+            "OutboundMessage.reminder_job_id == ReminderJob.id)"
+        ),
+        foreign_keys="[OutboundMessage.workspace_id, OutboundMessage.reminder_job_id]",
+        back_populates="prepared_outbound_message",
+    )

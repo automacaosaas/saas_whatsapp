@@ -914,3 +914,22 @@ Status: concluido.
 Validacao final: `1269 passed in 189.43s`; Alembic current/heads em `0014_channel_policy_rule_foundation (head)`; `alembic check` limitado aos quatro indices historicos. Commit da sprint: `Decide delivery preparation schema bindings`.
 
 Proxima etapa: `Domain 13B - Delivery preparation schema foundation`, com GPT-5.6 Sol e Reasoning Extra High.
+
+## Domain 13B - Delivery preparation schema foundation
+
+Status: concluido.
+
+- alterados somente os models `ReminderJob` e `OutboundMessage`;
+- criada migration aditiva `0015_delivery_preparation_schema_foundation`;
+- criado reverse link canonico com unique e FK composta tenant-scoped;
+- preservado link legado como relacionamento view-only, sem dual-write;
+- adicionados environment, destination, route snapshots e campos de lease;
+- preservados nulls legados e separados attempts de preparacao e dispatch;
+- implementado backfill deterministico com diagnostico fail-closed;
+- validados banco limpo, upgrade, downgrade, re-upgrade e conflitos legados;
+- criados 30 testes de model/schema e 7 de migration;
+- nenhum claim, guard, service operacional, scheduler, dispatcher ou provider foi alterado.
+
+Validacoes: `37 passed` nos novos testes, `220 passed` na regressao direcionada e `1306 passed in 241.85s` na suite completa. Alembic current/heads em `0015_delivery_preparation_schema_foundation (head)`; check limitado aos quatro indices historicos. Commit: `Add delivery preparation schema foundation`.
+
+Proxima etapa: `Domain 13C - Delivery preparation schema compatibility and safety tests`, priorizando PostgreSQL e constraints transitivas antes de claim.

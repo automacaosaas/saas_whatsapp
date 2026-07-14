@@ -907,3 +907,16 @@ Alembic permanece em `0014_channel_policy_rule_foundation`; o drift de quatro in
 - Outbox de job tera workspace, destination generica, environment, purpose e provider route como snapshot.
 - Nenhuma migration ou integracao operacional foi criada.
 - Proxima etapa: `Domain 13B - Delivery preparation schema foundation`.
+
+## Domain 13B - Delivery preparation schema foundation
+
+- `app/models/reminder_job.py`: adiciona environment, lease e constraints de attempts, sem executar claim.
+- `app/models/outbound_message.py`: adiciona workspace, reverse link canonico, destination e snapshots operacionais.
+- `alembic/versions/0015_delivery_preparation_schema_foundation.py`: migration aditiva, backfill fail-closed e downgrade controlado.
+- `app/tests/test_delivery_preparation_schema_foundation.py`: schema real, ORM, unique, tenant scope, lease, attempts e legado.
+- `app/tests/test_delivery_preparation_schema_migration.py`: banco limpo, upgrade, downgrade, re-upgrade e conflitos.
+- Vinculo canonico: `OutboundMessage.reminder_job_id`; no maximo uma outbox por job.
+- O link `ReminderJob.outbound_message_id` continua apenas como compatibilidade view-only.
+- Schema disponivel nao significa fluxo operacional: nenhum claim, guard, scheduler, dispatcher ou provider foi conectado.
+- Alembic atual: `0015_delivery_preparation_schema_foundation (head)`.
+- Proxima etapa: `Domain 13C - Delivery preparation schema compatibility and safety tests`.

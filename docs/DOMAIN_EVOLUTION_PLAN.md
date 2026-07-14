@@ -894,3 +894,11 @@ A decisao canonica escolhe reverse link na outbox, uma outbox por job, tenant sc
 O link antigo no job sera deprecado sem dual-write permanente. O legado permanece funcional por nullability condicional, e dados nao inferiveis no backfill falham de forma fechada. Nenhuma migration foi criada.
 
 Proxima etapa: `Domain 13B - Delivery preparation schema foundation`, restrita a model/migration/constraints/indices e testes de schema, sem claim, guard, scheduler ou provider.
+
+## Domain 13B - Delivery preparation schema foundation
+
+Status: concluida.
+
+A migration `0015_delivery_preparation_schema_foundation` adiciona reverse link unico, workspace/FK composta, environment, destination, snapshots de route e campos de lease. Backfill e downgrade falham de forma fechada quando dados nao cabem deterministicamente no contrato.
+
+Schema disponivel nao significa runtime habilitado: claim, preparacao, guard, scheduler de jobs e provider continuam ausentes. A sequencia aprovada permanece: `Domain 13A` concluida, `Domain 13A.1` concluida, `Domain 13B` concluida e `Domain 13C` como proxima etapa de compatibilidade/safety, incluindo PostgreSQL.

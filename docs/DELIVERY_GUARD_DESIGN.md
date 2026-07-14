@@ -778,3 +778,11 @@ Decisoes canonicas:
 - destination generica sera canonica no novo dominio; `phone_number` permanece legado.
 
 O roadmap anterior e substituido pela sequencia fechada na decisao: `Domain 13B - Delivery preparation schema foundation`, depois safety tests, claim/lease services e somente entao `DeliveryGuard` core. Nenhuma migration ou integracao foi criada na 13A.1.
+
+## 45. Atualizacao Domain 13B - Schema foundation
+
+A migration `0015_delivery_preparation_schema_foundation` materializa o reverse link unico, tenant scope composto, environment, destination, route snapshot e campos de lease.
+
+Isso remove bloqueadores estruturais, mas nao torna `passed` operacional: claim nao existe, a lease nao e adquirida, eligibility nao e reevaluada em transacao e nenhuma outbox e criada por job. O check de snapshot completo permanece transitivo para aceitar backfill sem environment/route inferiveis. TOCTOU continua aberto ate a futura camada transacional.
+
+Proxima etapa: `Domain 13C - Delivery preparation schema compatibility and safety tests`, antes de claim ou do core do guard.

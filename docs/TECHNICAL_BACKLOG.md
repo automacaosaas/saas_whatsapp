@@ -2378,7 +2378,7 @@ Decisoes fechadas:
 
 ## Domain 13B - Delivery preparation schema foundation
 
-Status: proxima sprint.
+Status: concluido.
 
 Objetivo:
 
@@ -2392,11 +2392,25 @@ Objetivo:
 
 Modelo recomendado: GPT-5.6 Sol. Reasoning: Extra High.
 
+Entregue:
+
+- migration `0015_delivery_preparation_schema_foundation`;
+- reverse link canonico e unique de uma outbox por job;
+- workspace direto e FK composta tenant-scoped;
+- environment no job e snapshot na outbox;
+- destination, purpose, provider/account/route e freshness timestamp na outbox;
+- lease fields e checks transitivos;
+- checks de attempts sem misturar dispatch;
+- backfill e downgrade fail-closed;
+- testes de schema real e migration SQLite.
+
+Nao entregue nesta sprint: claim, lease operacional, preparacao, DeliveryGuard, scheduler, dispatcher ou provider.
+
 ## Domain 13C - Delivery preparation schema safety tests
 
-Status: futuro.
+Status: proxima sprint.
 
-Itens: fixtures legadas, backfill, conflitos, nullability, composite FK, unique nullable, SQLite/PostgreSQL e ausencia de ativacao operacional.
+Itens: complementar fixtures e conflitos, validar PostgreSQL, revisar constraint transitiva de snapshot/lease, confirmar concorrencia de unique e provar novamente ausencia de ativacao operacional.
 
 ## Domain 13D - Claim and lease service foundation
 

@@ -753,3 +753,47 @@ Reasoning: Extra High
 Escopo permitido: model changes, migration aditiva, constraints, indices, compatibilidade legado e testes de schema/upgrade/downgrade. Sem claim service, DeliveryGuard, scheduler, criacao operacional de outbox ou provider.
 
 Extra High e justificado por FK composta, unique nullable, backfill, nullability legado, downgrade e diferencas entre SQLite e PostgreSQL.
+
+## 40. Implementacao Domain 13B
+
+Status: concluida como foundation persistente, sem ativacao operacional.
+
+Migration criada: `0015_delivery_preparation_schema_foundation`, baseada em `0014_channel_policy_rule_foundation`.
+
+Schema efetivo de `ReminderJob`:
+
+- `environment`, `lock_expires_at` e `lock_token` adicionados como nullable na transicao;
+- environments limitados a `development`, `staging` e `production`, sem default;
+- checks impedem attempt negativo e max attempts nao positivo quando preenchidos;
+- unique `(workspace_id, id)` suporta a FK composta da outbox;
+- indices tenant-scoped suportam jobs processaveis e leases expiradas;
+- lease aceita estado ausente, o par legado `locked_at`/`locked_by` ou os quatro campos completos; estado parcial, owner/token vazio e expiracao nao posterior sao rejeitados.
+
+Schema efetivo de `OutboundMessage`:
+
+- `workspace_id`, `reminder_job_id`, `destination`, `environment`, `purpose`, `provider`, `provider_account_reference`, `provider_route_key` e `eligibility_evaluated_at` adicionados;
+- `user_id` e `phone_number` tornaram-se nullable para o novo dominio, sem alterar o fluxo legado;
+- `UNIQUE(reminder_job_id)` garante no maximo uma outbox por job e permite multiplos nulos legados;
+- FK composta `(workspace_id, reminder_job_id)` referencia `(ReminderJob.workspace_id, ReminderJob.id)`;
+- FK direta de workspace, checks de dominios e checks de valores nao vazios foram adicionados;
+- relacionamento canonico usa a FK da outbox; o relacionamento legado no job permanece view-only e sem dual-write.
+
+Backfill deterministico:
+
+- copia `phone_number` nao vazio para `destination`;
+- preenche reverse link e workspace somente para o vinculo legado univoco;
+- preenche `attempt_count=0` apenas sem qualquer evidencia de processamento;
+- copia `ReminderRule.max_attempts` somente quando positivo;
+- aborta antes de DDL em outbox ausente, link duplicado, lock parcial, attempt negativo ou tentativa nula ambigua;
+- nunca infere environment, provider route ou workspace por usuario.
+
+Limites transitivos:
+
+- snapshot operacional completo ainda nao e exigido por um unico check porque registros vinculados pelo backfill nao possuem environment/route inferiveis;
+- lease legado continua estruturalmente representavel, mas nao equivale a claim;
+- nenhuma criacao operacional de outbox, claim, guard, scheduler ou provider foi conectada;
+- concorrencia PostgreSQL ainda nao foi validada.
+
+Validacoes: `37 passed` nos novos testes, `220 passed` na regressao direcionada e `1306 passed in 241.85s` na suite completa. Alembic current/heads em `0015_delivery_preparation_schema_foundation (head)` e check limitado aos quatro indices historicos.
+
+Proxima sprint: `Domain 13C - Delivery preparation schema compatibility and safety tests`, com foco em PostgreSQL, constraints transitivas e cenarios adicionais de migration, sem claim operacional.

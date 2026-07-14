@@ -555,3 +555,11 @@ As decisoes futuras de `ReminderJob` foram fechadas em `docs/DELIVERY_PREPARATIO
 - claim, revalidacao e outbox pertencem a futura preparacao transacional, nunca ao job ou guard isoladamente.
 
 Nenhuma alteracao de model ou migration ocorreu nesta sprint. Proxima etapa: `Domain 13B - Delivery preparation schema foundation`.
+
+## Atualizacao Domain 13B - Delivery preparation schema foundation
+
+`ReminderJob` agora possui `environment`, `lock_expires_at` e `lock_token`. `attempt_count` e `max_attempts` continuam nullable para legado, mas possuem checks de validade quando preenchidos. A unique `(workspace_id, id)` permite o binding composto da outbox.
+
+A lease estrutural aceita ausencia completa, o par legado `locked_at`/`locked_by` ou estado completo com token e expiracao posterior. O par legado nao representa claim. Nenhum token e gerado e nenhuma tentativa e incrementada pelo model.
+
+O link antigo `outbound_message_id` foi preservado como compatibilidade view-only no relacionamento ORM. O link canonico e `OutboundMessage.reminder_job_id`; nao existe dual-write. Proxima etapa: `Domain 13C - Delivery preparation schema compatibility and safety tests`.

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -19,6 +19,27 @@ class ReminderJob(Base):
             "channel IN ('whatsapp', 'sms', 'email', 'voice', 'in_app')",
             name="ck_reminder_jobs_channel",
         ),
+        CheckConstraint(
+            "environment IS NULL OR environment IN ('development', 'staging', 'production')",
+            name="ck_reminder_jobs_environment",
+        ),
+        CheckConstraint(
+            "attempt_count IS NULL OR attempt_count >= 0",
+            name="ck_reminder_jobs_attempt_count_non_negative",
+        ),
+        CheckConstraint(
+            "max_attempts IS NULL OR max_attempts > 0",
+            name="ck_reminder_jobs_max_attempts_positive",
+        ),
+        CheckConstraint(
+            "(locked_at IS NULL AND locked_by IS NULL AND lock_expires_at IS NULL AND lock_token IS NULL) OR "
+            "(locked_at IS NOT NULL AND locked_by IS NOT NULL AND length(trim(locked_by)) > 0 AND "
+            "((lock_expires_at IS NULL AND lock_token IS NULL) OR "
+            "(lock_expires_at IS NOT NULL AND lock_token IS NOT NULL AND length(trim(lock_token)) > 0 "
+            "AND lock_expires_at > locked_at)))",
+            name="ck_reminder_jobs_lease_transition",
+        ),
+        UniqueConstraint("workspace_id", "id", name="uq_reminder_jobs_workspace_id_id"),
         Index("ix_reminder_jobs_workspace_id", "workspace_id"),
         Index("ix_reminder_jobs_event_id", "event_id"),
         Index("ix_reminder_jobs_notification_recipient_id", "notification_recipient_id"),
@@ -27,6 +48,19 @@ class ReminderJob(Base):
         Index("ix_reminder_jobs_scheduled_for", "scheduled_for"),
         Index("ix_reminder_jobs_next_attempt_at", "next_attempt_at"),
         Index("ix_reminder_jobs_workspace_status_scheduled", "workspace_id", "status", "scheduled_for"),
+        Index(
+            "ix_reminder_jobs_workspace_status_schedule_retry",
+            "workspace_id",
+            "status",
+            "scheduled_for",
+            "next_attempt_at",
+        ),
+        Index(
+            "ix_reminder_jobs_workspace_status_lock_expires",
+            "workspace_id",
+            "status",
+            "lock_expires_at",
+        ),
         Index("uq_reminder_jobs_idempotency_key", "idempotency_key", unique=True),
     )
 
@@ -38,8 +72,11 @@ class ReminderJob(Base):
     status: Mapped[str] = mapped_column(String(50), nullable=False)
     channel: Mapped[str] = mapped_column(String(50), nullable=False)
     scheduled_for: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    environment: Mapped[str | None] = mapped_column(String(50), nullable=True)
     locked_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     locked_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    lock_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    lock_token: Mapped[str | None] = mapped_column(String(255), nullable=True)
     attempt_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     max_attempts: Mapped[int | None] = mapped_column(Integer, nullable=True)
     last_attempt_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
@@ -59,4 +96,18 @@ class ReminderJob(Base):
     event = relationship("Event", back_populates="reminder_jobs")
     notification_recipient = relationship("NotificationRecipient", back_populates="reminder_jobs")
     reminder_rule = relationship("ReminderRule", back_populates="reminder_jobs")
-    outbound_message = relationship("OutboundMessage")
+    outbound_message = relationship(
+        "OutboundMessage",
+        foreign_keys=[outbound_message_id],
+        viewonly=True,
+    )
+    prepared_outbound_message = relationship(
+        "OutboundMessage",
+        primaryjoin=(
+            "and_(ReminderJob.workspace_id == OutboundMessage.workspace_id, "
+            "ReminderJob.id == OutboundMessage.reminder_job_id)"
+        ),
+        foreign_keys="[OutboundMessage.workspace_id, OutboundMessage.reminder_job_id]",
+        back_populates="reminder_job",
+        uselist=False,
+    )

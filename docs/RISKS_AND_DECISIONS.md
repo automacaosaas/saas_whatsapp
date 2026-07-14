@@ -1132,3 +1132,21 @@ Riscos residuais: TOCTOU, concorrencia multi-instancia, ausencia de snapshot Pos
 Riscos residuais: migration e backfill ainda nao existem; dados locais podem conter links, attempts ou locks inconsistentes; composite FK, unique conflict e claim concorrente precisam de PostgreSQL; `user_id` e `phone_number` exigem transicao cuidadosa; destination validation e provider capability continuam ausentes; TOCTOU permanece ate a orquestracao transacional.
 
 Proxima etapa: `Domain 13B - Delivery preparation schema foundation`, com GPT-5.6 Sol e Reasoning Extra High.
+
+## Atualizacao Domain 13B - Delivery preparation schema foundation
+
+Decisoes implementadas:
+
+- `OutboundMessage.reminder_job_id` e a fonte canonica e possui unique;
+- `(workspace_id, reminder_job_id)` usa FK composta contra `ReminderJob`;
+- o link legado permanece view-only e sem dual-write;
+- `user_id` e `phone_number` sao nullable somente para permitir o novo dominio generico;
+- lease estrutural preserva metadata legado, mas exige token/expiracao coerentes quando completa;
+- attempts de job e outbox continuam separados;
+- environment nao possui default e route permanece snapshot da outbox;
+- backfill nao infere workspace por user, environment pelo runtime ou route por configuracao;
+- downgrade falha quando dados do novo dominio nao cabem no schema legado.
+
+Riscos restantes: snapshot completo ainda depende do futuro service para registros de job; par de lock legado nao e claim; PostgreSQL e concorrencia nao foram validados; a dual-FK temporaria aumenta complexidade; claim, recovery, DeliveryGuard, DestinationGuard e ProviderCapabilityGuard nao existem. Producao continua nao autorizada.
+
+Proxima etapa: `Domain 13C - Delivery preparation schema compatibility and safety tests`.

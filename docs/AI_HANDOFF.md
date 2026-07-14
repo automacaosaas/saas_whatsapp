@@ -965,3 +965,15 @@ O legado permanece com `reminder_job_id` nulo e continua usando `user_id`, `remi
 Nenhum codigo, teste, model, schema, claim, outbox ou provider foi alterado. Commit da sprint: `Decide delivery preparation schema bindings`. Validacao final: `1269 passed in 189.43s`; Alembic permanece em `0014_channel_policy_rule_foundation (head)` e producao continua nao autorizada.
 
 Proxima sprint: `Domain 13B - Delivery preparation schema foundation`, com GPT-5.6 Sol e Reasoning Extra High.
+
+## Domain 13B - Delivery preparation schema foundation
+
+Status: concluido. Migration `0015_delivery_preparation_schema_foundation` criada e aplicada, sem integracao operacional.
+
+Models alterados: `ReminderJob` recebeu environment e campos de lease; `OutboundMessage` recebeu workspace, reverse link canonico, destination e snapshots operacionais. A cardinalidade 0..1 e protegida por unique, e a FK composta impede binding job/outbox entre workspaces. O link antigo foi preservado como compatibilidade view-only e nao existe dual-write.
+
+O backfill e fail-closed e somente deriva reverse link/workspace univocos, destination por telefone e tentativas sob regras deterministicas. Environment e provider route nunca sao inferidos. Snapshot completo e lease estrita permanecem transitivos para dados legados.
+
+Foram criados 30 testes de model/schema e 7 testes de migration. Resultado final: `1306 passed in 241.85s`; Alembic current/heads em `0015_delivery_preparation_schema_foundation (head)`; `alembic check` somente com `ix_users_id`, `ix_reminders_id`, `ix_pending_reminders_id` e `ix_message_logs_id`. Commit da sprint: `Add delivery preparation schema foundation`.
+
+Nenhum claim, lease operacional, DeliveryGuard, scheduler, dispatcher ou provider foi conectado. Producao continua nao autorizada. Proxima sprint: `Domain 13C - Delivery preparation schema compatibility and safety tests`, com validacao PostgreSQL antes de claim.

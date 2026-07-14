@@ -669,3 +669,9 @@ O novo documento canonico `docs/DELIVERY_PREPARATION_SCHEMA_BINDING_DECISION.md`
 `OutboundMessage.reminder_job_id` sera o vinculo canonico, com no maximo uma outbox por job, workspace tenant-scoped e snapshot de environment, destination, purpose e provider route. O link antigo no job sera apenas compatibilidade read-only durante a transicao.
 
 Claim e lease pertencem a futura preparacao transacional e usam owner, token e expiracao. Delivery Eligibility e Delivery Guard permanecem read-only; o provider continua fora da transacao. Proxima etapa: `Domain 13B - Delivery preparation schema foundation`.
+
+## Atualizacao Domain 13B - Delivery preparation schema foundation
+
+O schema da migration `0015` agora possui o binding tenant-scoped e os campos necessarios para uma futura preparacao. Guardrails continuam read-only: nenhum componente deste dominio adquire lease, incrementa tentativa, grava outbox ou chama provider.
+
+O estado legado de lock permanece representavel apenas para compatibilidade e deve ser tratado como indeterminado. A proxima sprint e `Domain 13C - Delivery preparation schema compatibility and safety tests`.
