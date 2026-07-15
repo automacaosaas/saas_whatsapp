@@ -798,3 +798,18 @@ Cinco testes PostgreSQL foram preparados para migration, constraints e insert co
 O escaping da URL do Alembic foi corrigido sem alterar sua representacao logica. Em PostgreSQL 16 descartavel, os cinco testes passaram duas vezes e validaram migration, FK composta, semantica de nulos, concorrencia com uma unica outbox e `alembic check` sem drift novo de delivery.
 
 Defeitos independentes de portabilidade na tabela tecnica de versao do Alembic e no backfill da migration `0004` foram corrigidos; `0015` e models permaneceram inalterados. O resultado elimina o bloqueio de infraestrutura para iniciar o design de claim/lease, mas nao cria claim, lease operacional, guard, outbox service ou envio. Producao continua nao autorizada.
+
+## 48. Atualizacao Domain 13D - Fronteira com claim
+
+`docs/CLAIM_AND_LEASE_SERVICE_DESIGN.md` fecha a sequencia futura:
+
+```text
+claim
+-> DeliveryEligibilityService autoritativo
+-> DeliveryGuard read-only
+-> preparacao transacional futura protegida por token
+```
+
+Claim obtido nao significa eligibility positiva, guard `passed`, outbox criada ou envio autorizado. O guard continua sem mutacao, claim, lease, commit, outbox ou provider.
+
+A futura preparacao devera recarregar `workspace_id + job_id + lock_token`, exigir lease ativa e revalidar condicoes criticas no momento da persistencia. Eligibility/guard bloqueado ou indeterminate sera tratado pelo orquestrador, nunca pelo ClaimService. Nenhuma implementacao foi criada na 13D.

@@ -942,3 +942,14 @@ Alembic permanece em `0014_channel_policy_rule_foundation`; o drift de quatro in
 - Alembic atual: `0015_delivery_preparation_schema_foundation (head)`; nenhum drift novo.
 - Nenhum model, migration `0015` ou fluxo operacional foi alterado.
 - Proxima etapa: `Domain 13D - Claim and lease service design`.
+
+## Domain 13D - Claim and lease service design
+
+- `docs/CLAIM_AND_LEASE_SERVICE_DESIGN.md`: contrato canonico e autossuficiente do futuro claim/lease.
+- `ReminderJobClaimService`: ownership temporario tenant/environment-scoped; ainda nao implementado.
+- APIs futuras: `claim_job`, `claim_due_jobs`, `renew_claim`, `release_claim` e `validate_claim`.
+- Claim individual: update condicional; batch PostgreSQL: `FOR UPDATE SKIP LOCKED`; SQLite: single-worker.
+- Claim administra lease e attempts de preparacao, nao eligibility, guard, outbox, scheduler, dispatcher ou provider.
+- Fluxo futuro: claim -> eligibility -> DeliveryGuard -> preparation transaction -> outbox -> dispatcher.
+- Nenhum codigo, model, migration, teste ou configuracao foi alterado na Domain 13D.
+- Proxima etapa: `Domain 13E - Claim and lease service foundation`.

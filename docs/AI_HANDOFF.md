@@ -1001,3 +1001,15 @@ Depois desse desbloqueio surgiram dois defeitos objetivos independentes: revisio
 Validacoes: PostgreSQL `5 passed` duas vezes, zero skips; suites relacionadas `81 passed`; suite completa com PostgreSQL `1348 passed`; Alembic current/heads em `0015_delivery_preparation_schema_foundation (head)`; check somente com os quatro indices historicos. Container e variaveis temporarias foram removidos. Producao continua nao autorizada.
 
 Proxima sprint: `Domain 13D - Claim and lease service design`, com GPT-5.6 Sol e Reasoning High.
+
+## Domain 13D - Claim and lease service design
+
+Status: concluida, exclusivamente documental.
+
+Documento canonico: `docs/CLAIM_AND_LEASE_SERVICE_DESIGN.md`. Ele fecha `ReminderJobClaimService`, APIs `claim_job`, `claim_due_jobs`, `renew_claim`, `release_claim` e `validate_claim`, sem `abandon_claim` separado e sem commit interno.
+
+Decisoes centrais: PostgreSQL usa clock do banco, `UPDATE ... RETURNING` individual e `FOR UPDATE SKIP LOCKED` no batch; SQLite e single-worker funcional; somente `pending` desbloqueado e `locked` expirado sao claimable; cada claim recebe UUID v4 proprio; attempts incrementam somente na aquisicao; renewal/release exigem owner+token; reclaim substitui lease expirada; stale worker afeta zero rows; outbox/link legado bloqueiam; guardrails e provider ficam fora.
+
+Validacao documental: suite completa com PostgreSQL descartavel em `1348 passed in 405.01s`, zero skips; os cinco testes PostgreSQL opt-in tambem passaram duas vezes imediatamente antes desta sprint. Alembic current/heads em `0015_delivery_preparation_schema_foundation (head)`; check somente com os quatro indices historicos. Nenhum codigo, model, migration, service, teste ou configuracao foi alterado. Commit: `Document claim and lease service design`. Producao continua nao autorizada.
+
+Proxima sprint: `Domain 13E - Claim and lease service foundation`, com GPT-5.6 Sol e Reasoning Extra High.

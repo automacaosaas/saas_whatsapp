@@ -577,3 +577,11 @@ A validacao PostgreSQL continua pendente; claim nao deve ser iniciado antes dela
 A fundacao de `ReminderJob` foi validada em PostgreSQL 16 descartavel. Duas sessoes concorrentes tentaram criar outbox para o mesmo job: uma venceu, a outra recebeu `IntegrityError` controlado e apenas uma outbox permaneceu. O ciclo de migration `0014 -> 0015 -> 0014 -> 0015` tambem passou.
 
 O teste foi repetido com cleanup e novo schema, totalizando `5 passed` duas vezes e zero skips. Nenhum claim, renovacao, recovery, incremento operacional de tentativa ou dispatch foi implementado. A proxima etapa permanece documental: `Domain 13D - Claim and lease service design`.
+
+## Atualizacao Domain 13D - Contrato de claim e lease
+
+O futuro `ReminderJobClaimService` usa somente status reais. `pending` due com lease vazia permite claim inicial; `locked` com lease completa expirada permite reclaim. Os demais status nao sao claimable. Claim define status `locked`; release ativo e neutro volta a `pending`; a futura preparacao podera finalizar em `sent_to_outbox`.
+
+Lease operacional exige `locked_at`, `locked_by`, `lock_token` e `lock_expires_at`. Owner e identificador tecnico nao sensivel; token e UUID v4 de ownership, novo por claim e nao monotonic fencing. Renewal, release e futura persistencia exigem workspace, environment, owner, token e lease ativa.
+
+Somente claim/reclaim adquirido incrementa `attempt_count` e atualiza `last_attempt_at`; renewal/release nao incrementam. `NULL`, limite invalido ou `attempt_count >= max_attempts` bloqueiam. Recovery ocorre por reclaim atomico da lease expirada, sem limpeza previa. Nenhum service ou runtime foi implementado nesta sprint.

@@ -968,3 +968,26 @@ Status: concluida.
 Validacoes: PostgreSQL `5 passed` na primeira e segunda execucoes, zero skips; relacionadas `81 passed`; suite completa `1348 passed in 135.95s`; Alembic current/heads em `0015_delivery_preparation_schema_foundation (head)` e check somente com os quatro indices historicos.
 
 Proxima etapa: `Domain 13D - Claim and lease service design`.
+
+## Domain 13D - Claim and lease service design
+
+Status: concluida, somente documentacao.
+
+- criado `docs/CLAIM_AND_LEASE_SERVICE_DESIGN.md` com contrato autossuficiente;
+- nomeado `ReminderJobClaimService`, sem commit interno e sem efeitos externos;
+- fechadas APIs individual, batch, renewal, release e validate;
+- decidido PostgreSQL com clock do banco, update condicional e batch `SKIP LOCKED`;
+- decidido SQLite single-worker, sem promessa concorrente;
+- mapeados os nove status reais e definidos `pending`/`locked expirado` como unicos claimable;
+- attempts incrementam somente em claim/reclaim confirmado;
+- lease recomendada 60s, faixa 15-120s e ownership total maximo 300s;
+- owner tecnico, UUID v4 como ownership token e ausencia de fencing monotonico esclarecidos;
+- heartbeat explicito via renewal pelo orquestrador; sem heartbeat oculto;
+- release neutro, sem `abandon_claim`; reclaim direto sem sweeper obrigatorio;
+- stale worker bloqueado por workspace/job/token/lease ativa;
+- eligibility, guard, outbox, dispatcher e provider mantidos fora do service;
+- nenhum codigo, model, migration, service, teste ou configuracao alterado.
+
+Validacoes: suite completa com PostgreSQL descartavel em `1348 passed in 405.01s`, zero skips; PostgreSQL opt-in previamente `5 passed` duas vezes; Alembic current/heads em `0015_delivery_preparation_schema_foundation (head)`; check somente com os quatro indices historicos. Commit: `Document claim and lease service design`.
+
+Proxima etapa: `Domain 13E - Claim and lease service foundation`, seguida por 13F PostgreSQL concurrency e 13G preparation transaction design.

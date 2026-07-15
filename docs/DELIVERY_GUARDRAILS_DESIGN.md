@@ -687,3 +687,20 @@ PostgreSQL continua como gate: os testes opt-in foram implementados, mas nao exe
 O gate PostgreSQL foi executado em banco descartavel apos corrigir o escaping de percentuais na configuracao programatica do Alembic. Cinco testes passaram duas vezes, sem skips, cobrindo constraints, concorrencia, migration e drift.
 
 Os guardrails continuam read-only. A aprovacao comprova a fundacao persistente, mas nao autoriza mutacao, claim, lease, outbox, scheduler, provider ou producao. A proxima etapa e somente `Domain 13D - Claim and lease service design`.
+
+## Atualizacao Domain 13D - Claim and lease service design
+
+A fronteira futura fica:
+
+```text
+prefiltros estruturais
+-> claim tenant/environment-scoped
+-> eligibility read-only
+-> DeliveryGuard read-only
+-> preparacao transacional com token ativo
+-> outbox unica
+-> dispatcher
+-> provider
+```
+
+`ReminderJobClaimService` somente administra ownership temporario. Ele nao executa guardrail, nao interpreta decisoes, nao cria outbox e nao chama provider. Guardrails bloqueados/indeterminate exigem decisao futura do orquestrador sob token ativo. Producao continua nao autorizada.

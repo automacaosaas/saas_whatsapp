@@ -1,0 +1,978 @@
+# Claim and lease service design
+
+## 1. Sumario
+
+1. Status, objetivo e escopo
+2. Fontes de verdade e estado atual
+3. Terminologia
+4. Invariantes
+5. Componente e fronteira
+6. Configuracao
+7. APIs
+8. Resultados
+9. Status claimable
+10. Condicoes atomicas
+11. Claim individual
+12. Claim em lote
+13. Relogio
+14. PostgreSQL
+15. SQLite
+16. Lease, owner e token
+17. Attempts
+18. Renewal e heartbeat
+19. Release e abandono
+20. Expiracao, reclaim e sweeper
+21. Stale worker
+22. Transacoes
+23. Eligibility, guard, outbox e dual-FK
+24. Tenant e environment
+25. Falhas, observabilidade e seguranca
+26. Maquinas de estado e pseudocodigo
+27. Testes e implementacao futura
+28. Criterios de aceite
+
+## 2. Status
+
+Status: design canonico concluido na Domain 13D.
+
+Este documento especifica o futuro `ReminderJobClaimService`. Nenhum service, claim executavel, lease operacional, heartbeat, scheduler, outbox, guard, provider ou envio foi implementado nesta sprint.
+
+Producao continua nao autorizada.
+
+## 3. Objetivo
+
+Fechar o contrato de aquisicao, renovacao, validacao, liberacao e recuperacao de ownership temporario sobre `ReminderJob`, sem delegar decisoes essenciais para a implementacao.
+
+O claim existe para reduzir processamento concorrente e proteger mutacoes internas. Ele nao substitui eligibility, guardrails, constraints, outbox ou autorizacao de envio.
+
+## 4. Escopo
+
+O design cobre:
+
+- claim individual e tenant-scoped;
+- claim em lote tenant-scoped;
+- lease limitada;
+- owner tecnico e token de ownership;
+- attempts de preparacao;
+- clock autoritativo;
+- PostgreSQL e SQLite;
+- renewal, release e reclaim;
+- stale-worker protection;
+- fronteiras transacionais;
+- resultados, erros, logs, metricas e testes futuros.
+
+## 5. Nao escopo
+
+O `ReminderJobClaimService` nao:
+
+- avalia consentimento, opt-out, template ou Channel Policy;
+- executa `DeliveryEligibilityService` ou `DeliveryGuard`;
+- cria, reutiliza ou altera `OutboundMessage`;
+- renderiza conteudo ou seleciona provider;
+- chama provider ou envia WhatsApp;
+- implementa scheduler, backoff, dead-letter ou dispatch retry;
+- faz commit ou rollback;
+- corrige dados legados silenciosamente;
+- autoriza producao.
+
+## 6. Fontes de verdade atuais
+
+Campos reais de `ReminderJob` usados pelo contrato:
+
+- identidade e tenant: `id`, `workspace_id`;
+- execucao: `status`, `channel`, `scheduled_for`, `environment`;
+- lease: `locked_at`, `locked_by`, `lock_token`, `lock_expires_at`;
+- tentativas: `attempt_count`, `max_attempts`, `last_attempt_at`, `next_attempt_at`;
+- idempotencia: `idempotency_key`;
+- compatibilidade: `outbound_message_id`;
+- relacao canonica: `prepared_outbound_message`, derivada de `OutboundMessage.reminder_job_id`.
+
+Status reais:
+
+```text
+pending
+locked
+ready
+sent_to_outbox
+sent
+skipped
+cancelled
+failed
+expired
+```
+
+A migration atual e `0015_delivery_preparation_schema_foundation`. A constraint de lease ainda aceita o par legado `locked_at`/`locked_by`; esse par nao representa uma lease operacional valida.
+
+## 7. Definicao canonica de claim
+
+Claim e a aquisicao atomica e temporaria do direito exclusivo de um worker tentar processar um `ReminderJob`, durante uma lease limitada e sob um token de ownership especifico.
+
+```text
+claim obtido
+!= eligibility positiva
+!= DeliveryGuard aprovado
+!= outbox criada
+!= envio autorizado
+!= entrega realizada
+```
+
+Um claim bem-sucedido somente permite iniciar trabalho interno de preparacao.
+
+## 8. Definicao canonica de lease
+
+A lease operacional e o conjunto completo:
+
+```text
+locked_at
+locked_by
+lock_token
+lock_expires_at
+```
+
+Estados canonicos:
+
+- ausente: os quatro campos nulos;
+- ativa: os quatro preenchidos, owner/token nao vazios e `lock_expires_at > database_now`;
+- expirada: os quatro preenchidos e `lock_expires_at <= database_now`;
+- legado/indeterminado: qualquer par antigo sem token/expiracao ou qualquer combinacao parcial.
+
+A lease nunca e infinita, nunca autoriza envio e nunca pode ser manipulada somente pelo owner.
+
+## 9. Invariantes
+
+1. Toda mutacao usa `workspace_id` e `job_id` juntos.
+2. Environment e obrigatorio e deve corresponder exatamente.
+3. Apenas um claim confirmado incrementa `attempt_count`.
+4. Renewal nao incrementa attempts.
+5. Cada aquisicao ou reclaim gera token novo.
+6. Cada job de um batch recebe token diferente.
+7. Token antigo nunca altera lease nova.
+8. Lease ativa e requisito para renewal, release e futura persistencia de resultado.
+9. Estado parcial, nulo ou desconhecido falha de forma fechada.
+10. Outbox canonica ou link legado existente impede nova preparacao normal.
+11. O service executa SQL/flush, mas nao commit ou rollback.
+12. `UNIQUE(outbound_messages.reminder_job_id)` continua sendo a garantia atomica final de uma outbox por job.
+
+## 10. Componente canonico
+
+Nome aprovado:
+
+```text
+ReminderJobClaimService
+```
+
+Responsabilidades:
+
+- adquirir um claim;
+- adquirir claims devidos em lote;
+- renovar lease;
+- liberar lease;
+- validar ownership para diagnostico;
+- fazer reclaim atomico de lease expirada pelas mesmas APIs de claim;
+- atualizar metadata de tentativa definida neste documento;
+- retornar resultados estruturados.
+
+O service recebe uma `Session` existente e dependencias explicitas de configuracao/token. Nao cria sessao e nao controla a unidade de trabalho.
+
+## 11. Configuracao obrigatoria
+
+Configuracoes futuras, todas explicitas e validadas no startup:
+
+| Configuracao | Recomendado | Limite | Regra |
+| --- | ---: | ---: | --- |
+| lease inicial | 60 segundos | 15 a 120 segundos | tempo de preparacao, nunca dispatch |
+| ownership total | 300 segundos | fixo inicial | contado desde `locked_at` |
+| batch maximo | 25 jobs | 1 a 100 | caller informa `limit <= maximo` |
+| lock timeout PostgreSQL | 2 segundos | 1 a 5 segundos | falha retryable, nunca `not_claimable` |
+
+Nao existe fallback para `production`. Ausencia, valor invalido ou environment nao autorizado impede inicializacao do worker.
+
+Override de duracao e permitido somente para chamador interno, dentro dos limites. O service nao possui valor infinito nem constante permissiva escondida.
+
+## 12. Owner
+
+`locked_by` e um identificador tecnico de instancia de worker:
+
+- obrigatorio, trimado, nao vazio e com no maximo 255 caracteres;
+- estavel durante a lease;
+- nao e PII nem credencial;
+- util para diagnostico, mas insuficiente para autorizar mutacao.
+
+Exemplo conceitual: ID aleatorio da instancia do worker. Nome de pessoa, telefone, email, nome de clinica, token de autenticacao ou segredo sao proibidos.
+
+## 13. Ownership token e fencing
+
+`lock_token` e um **ownership token da lease**.
+
+Formato aprovado: UUID v4 textual, gerado por fonte criptograficamente segura e injetavel para testes. O token muda em toda aquisicao/reclaim, e comparado exatamente e e retornado somente ao chamador interno.
+
+```text
+UUID aleatorio != fencing token monotonico
+```
+
+O UUID protege mutacoes persistentes porque todo `UPDATE` autoritativo inclui `workspace_id + job_id + lock_token + lease ativa`. Ele nao ordena efeitos externos e nao bloqueia uma chamada irreversivel ja iniciada.
+
+Fencing monotonico nao e necessario nesta fase porque o worker de preparacao nao pode chamar provider. Caso o dominio passe a executar efeitos externos sob a lease, sera obrigatoria nova decisao de fencing/idempotencia no sistema externo.
+
+## 14. APIs aprovadas
+
+```text
+claim_job(workspace_id, job_id, environment, owner, lease_duration) -> ClaimResult
+claim_due_jobs(workspace_id, environment, owner, lease_duration, limit) -> ClaimBatchResult
+renew_claim(workspace_id, job_id, environment, owner, lock_token, lease_duration) -> LeaseMutationResult
+release_claim(workspace_id, job_id, environment, owner, lock_token) -> LeaseMutationResult
+validate_claim(workspace_id, job_id, environment, owner, lock_token) -> ClaimValidationResult
+```
+
+Nao existe `abandon_claim` na primeira versao. Retry, backoff, failure reason e transicao de workflow pertencem ao futuro orquestrador. `release_claim` e neutro.
+
+Nao existe API publica separada de reclaim; `claim_job` e `claim_due_jobs` podem substituir atomicamente lease expirada.
+
+## 15. Resultados estruturados
+
+Familias aprovadas:
+
+```text
+Claimed
+NotClaimable
+Indeterminate
+```
+
+`Claimed` retorna somente IDs tecnicos, environment, owner, token, `locked_at`, `lock_expires_at` e novo `attempt_count`.
+
+Reasons internas:
+
+```text
+claimed
+not_found_or_not_visible
+not_due
+active_lease
+contention_lost
+attempts_exhausted
+terminal_status
+already_prepared
+invalid_environment
+invalid_attempt_state
+invalid_legacy_state
+partial_lease_state
+invalid_schedule_state
+ownership_lost
+renewal_limit_reached
+```
+
+Job inexistente e job de outro workspace produzem externamente o mesmo `not_found_or_not_visible`. Diagnostico posterior a zero rows e somente observacional; a garantia permanece no statement condicional.
+
+Falha de banco, timeout, deadlock ou erro inesperado nunca vira `NotClaimable`.
+
+## 16. Matriz real de status claimable
+
+| Status real | Claimable? | Condicao | Comportamento |
+| --- | ---: | --- | --- |
+| `pending` | Sim | due, lease totalmente vazia, attempts validos, sem outbox | claim inicial; muda para `locked` |
+| `locked` | Sim, somente reclaim | lease completa expirada e demais predicates validos | novo owner/token/tempo; permanece `locked` |
+| `ready` | Nao | resultado anterior pode estar stale | exige fluxo futuro explicito |
+| `sent_to_outbox` | Nao | preparacao ja persistida | dispatcher/outbox assume |
+| `sent` | Nao | terminal | nenhuma acao do ClaimService |
+| `skipped` | Nao | terminal de negocio | nenhuma acao |
+| `cancelled` | Nao | terminal | nenhuma acao |
+| `failed` | Nao | semantica atual e ambigua | retry policy futura deve transicionar explicitamente para `pending` |
+| `expired` | Nao | terminal temporal | nenhuma acao |
+
+Nao existe status `due`, `exhausted` ou `dead_letter` no model atual. O ClaimService nao os inventa nem transforma `failed` em retry automatico.
+
+## 17. Due e ordenacao
+
+Um job esta due somente quando:
+
+```text
+scheduled_for <= database_now
+AND (next_attempt_at IS NULL OR next_attempt_at <= database_now)
+```
+
+Ordem deterministica do batch:
+
+```text
+effective_due_at = COALESCE(next_attempt_at, scheduled_for)
+effective_due_at ASC
+scheduled_for ASC
+created_at ASC
+id ASC
+```
+
+Nao existe prioridade no model; nenhuma prioridade e inventada.
+
+## 18. Predicates atomicos obrigatorios
+
+Todo claim exige no mesmo statement/transacao:
+
+- `workspace_id = :workspace_id`;
+- `id = :job_id` ou ID selecionado pelo batch tenant-scoped;
+- `environment = :environment` e environment permitido;
+- `scheduled_for <= database_now`;
+- `next_attempt_at IS NULL OR next_attempt_at <= database_now`;
+- `attempt_count IS NOT NULL`;
+- `max_attempts IS NOT NULL` e positivo;
+- `attempt_count >= 0 AND attempt_count < max_attempts`;
+- estado claimable exato: `pending` com lease vazia ou `locked` com lease completa expirada;
+- `outbound_message_id IS NULL`;
+- `NOT EXISTS` outbox canonica por `reminder_job_id`;
+- `idempotency_key` presente e nao vazio;
+- IDs estruturais obrigatorios presentes;
+- nenhum estado parcial/legado ambiguo.
+
+Ausencia de qualquer condicao resulta em zero rows e nunca em claim permissivo.
+
+## 19. Claim individual
+
+Contrato:
+
+```text
+claim_job(
+    workspace_id,
+    job_id,
+    environment,
+    owner,
+    lease_duration,
+)
+```
+
+Efeitos atomicos quando adquirido:
+
+- status passa de `pending` para `locked`, ou permanece `locked` em reclaim;
+- `locked_at = database_now`;
+- `locked_by = owner`;
+- `lock_token = novo UUID v4`;
+- `lock_expires_at = database_now + lease_duration`;
+- `attempt_count = attempt_count + 1`;
+- `last_attempt_at = database_now`;
+- `next_attempt_at = NULL`;
+- linha atualizada e retornada.
+
+Zero rows significa resultado esperado de nao aquisicao ou estado indeterminado apos diagnostico tenant-scoped. Tentativa perdedora nao incrementa attempts.
+
+## 20. Estrategia PostgreSQL individual
+
+Estrategia autoritativa: um unico `UPDATE ... WHERE ... RETURNING`, sem `SELECT` previo como garantia.
+
+Claim individual nao usa `SKIP LOCKED`. O update de uma linha pode aguardar lock concorrente por tempo curto; `lock_timeout` controlado transforma espera excessiva em erro retryable propagado ao orquestrador.
+
+O statement usa clock do banco tanto no predicate quanto nos timestamps. Commit confirma claim e incremento; rollback desfaz ambos.
+
+## 21. Claim em lote
+
+Contrato:
+
+```text
+claim_due_jobs(
+    workspace_id,
+    environment,
+    owner,
+    lease_duration,
+    limit,
+)
+```
+
+O batch e sempre por workspace. Nao existe batch global publico na primeira versao. Um orquestrador futuro pode alternar workspaces e chamar a API tenant-scoped; isso evita vazamento e permite fairness externa.
+
+`limit` e obrigatorio, positivo e limitado pela configuracao. Cada job recebe token proprio.
+
+## 22. PostgreSQL batch e SKIP LOCKED
+
+Claim em lote usa:
+
+```text
+SELECT ... FOR UPDATE SKIP LOCKED
+```
+
+na mesma transacao curta que atualiza as leases.
+
+Fluxo:
+
+1. selecionar candidatos com todos os predicates;
+2. ordenar deterministicamente;
+3. aplicar `FOR UPDATE SKIP LOCKED` e `LIMIT`;
+4. gerar token distinto para cada ID selecionado;
+5. atualizar cada linha ainda sob row lock;
+6. incrementar attempts e retornar claims;
+7. caller faz commit imediato.
+
+O row lock termina no commit; a lease persistida continua. `SKIP LOCKED` evita espera por candidatos disputados, mas nao substitui token/expiracao e pode causar starvation. Batch pequeno, ordenacao estavel, metricas de idade e alternancia de workspace mitigam o risco.
+
+## 23. Fairness
+
+Nao ha fairness global garantida na primeira versao porque a API e tenant-scoped. O orquestrador futuro deve usar round-robin ou fila de workspaces, limite de 25 e metrica de idade do job mais antigo.
+
+Um workspace volumoso nao deve ser processado por chamada global sem limite. Starvation prolongada e sinal operacional, nao motivo para ignorar predicates.
+
+## 24. Relogio autoritativo
+
+PostgreSQL usa relogio do banco como autoridade para aquisicao, due, expiracao, renewal e reclaim. O instante e obtido dentro do statement/transacao (`transaction_timestamp()` ou expressao SQLAlchemy equivalente) e retornado ao chamador.
+
+O clock da aplicacao nao decide ownership em PostgreSQL. Isso evita clock skew entre workers.
+
+SQLite usa um instante UTC aware injetado pela camada de compatibilidade e reutilizado em todos os predicates/updates da operacao. Isso melhora determinismo local, mas nao promete coordenacao multi-worker equivalente.
+
+## 25. Comportamento SQLite
+
+SQLite fornece compatibilidade funcional, nao referencia concorrente produtiva:
+
+- conditional update para claim individual;
+- transacao curta;
+- sem `SKIP LOCKED`;
+- batch restrito a `limit=1`;
+- um worker recomendado;
+- mesmos tipos de resultado;
+- nenhum claim multi-instancia de producao.
+
+```text
+SQLite: compatibilidade funcional
+PostgreSQL: referencia concorrente
+```
+
+## 26. Attempts e max_attempts
+
+`ReminderJob.attempt_count` conta tentativas de preparacao. `OutboundMessage.attempt_count` conta dispatch; nunca sao sincronizados.
+
+Regras:
+
+- somente claim/reclaim adquirido incrementa;
+- renewal, validate e release nao incrementam;
+- incremento ocorre no mesmo update do claim;
+- `NULL`, negativo, `max_attempts NULL`, zero ou negativo falham de forma fechada;
+- `attempt_count < max_attempts` permite claim;
+- o claim pode elevar o contador exatamente a `max_attempts`;
+- `attempt_count >= max_attempts` impede novo claim;
+- tentativa perdedora e rollback nao contam.
+
+O service apenas recusa attempts exhausted; nao marca `failed`, `expired` ou estado inexistente `exhausted`. Essa transicao pertence ao workflow futuro.
+
+Se a ultima tentativa confirmada expirar, o job fica `locked` expirado e nao reclaimable por limite. Recovery operacional futuro deve classificar e finalizar esse estado sem resetar contador.
+
+## 27. Renewal
+
+Contrato:
+
+```text
+renew_claim(workspace_id, job_id, environment, owner, lock_token, lease_duration)
+```
+
+Predicate autoritativo:
+
+- workspace/job/environment correspondem;
+- status `locked`;
+- owner e token correspondem;
+- lease completa e ainda ativa;
+- nao existe outbox canonica ou link legado;
+- nova expiracao e maior que a atual;
+- nova expiracao nao ultrapassa `locked_at + 300 segundos`.
+
+Nova expiracao proposta: `database_now + lease_duration`. Se ela reduzir ou mantiver a expiracao, zero rows. Renewal nao altera `locked_at`, token, owner, attempts, status ou retry metadata.
+
+Lease expirada nunca e renovada. Falha de banco e propagada; zero rows significa ownership perdido, estado alterado ou limite de renovacao.
+
+## 28. Heartbeat
+
+Nao existe heartbeat oculto no service. Para operacoes que possam exceder a lease, o orquestrador chama `renew_claim` explicitamente.
+
+Recomendacao para lease de 60 segundos:
+
+- verificar/renovar a cada 20 segundos;
+- nunca iniciar persistencia critica com menos de 20 segundos restantes;
+- parar cooperativamente se renewal falhar ou exceder timeout;
+- respeitar ownership total maximo de 300 segundos.
+
+Worker que nao consegue renovar deve parar antes de persistir resultado.
+
+## 29. Release
+
+Contrato:
+
+```text
+release_claim(workspace_id, job_id, environment, owner, lock_token)
+```
+
+Release exige lease completa e ativa, status `locked`, owner/token/environment correspondentes e ausencia de outbox. Em um update atomico:
+
+- limpa os quatro campos da lease;
+- muda status de `locked` para `pending`;
+- nao altera attempts, `last_attempt_at`, `next_attempt_at`, outbox ou reasons.
+
+Lease expirada, token antigo, owner divergente, outbox existente ou job finalizado nao sao liberados. Worker antigo nunca limpa lease nova.
+
+Antes de release por bloqueio/falha, o futuro orquestrador deve aplicar sua decisao de status/retry em mutacao protegida. Release isolado pode tornar o job imediatamente due e nao substitui backoff.
+
+## 30. Abandono
+
+Nao existe `abandon_claim` na primeira versao.
+
+Motivo, retry, backoff, `failure_reason`, dead-letter e auditoria pertencem ao futuro workflow de preparacao. O ClaimService oferece release neutro; crash simplesmente deixa a lease expirar.
+
+Nenhum novo campo e necessario para abandono nesta fase.
+
+## 31. Expiracao e reclaim
+
+Lease completa expirada e diretamente reclaimable pelas APIs de claim, sem limpeza previa:
+
+- status deve ser `locked`;
+- `lock_expires_at <= database_now`;
+- novo owner/token/timestamps substituem a lease anterior;
+- attempts incrementam;
+- `last_attempt_at` atualiza;
+- `next_attempt_at` limpa;
+- stale worker perde ownership.
+
+Race entre renewal e reclaim e resolvida pelos predicates atomicos: apenas um statement pode observar e modificar a combinacao valida.
+
+## 32. Sweeper
+
+Sweeper nao e requisito de corretude. Reclaim atomico garante recuperacao.
+
+Um sweeper futuro pode somente observar leases expiradas, attempts exhausted e idade, emitindo metricas/alertas ou encaminhando workflow explicito. Ele nao limpa lease ativa, reseta attempts, cria outbox, cruza workspace/environment, marca sucesso ou chama provider.
+
+## 33. Validate claim
+
+`validate_claim` e read-only e serve para diagnostico ou cancelamento cooperativo. Ele verifica tenant, environment, owner, token, status e lease ativa.
+
+```text
+validate_claim read-only: pre-checagem
+conditional mutation: garantia autoritativa
+```
+
+Nunca usar `validate_claim` seguido de update sem token. Toda mutacao revalida ownership no proprio statement/transacao.
+
+## 34. Stale worker protection
+
+Cenario:
+
+```text
+Worker A recebe token A
+lease A expira
+Worker B faz reclaim e recebe token B
+Worker A termina atrasado
+```
+
+Qualquer mutacao de A inclui token A e lease ativa; afeta zero rows. A nao cria outbox, nao muda status, nao limpa lease B, nao renova, nao altera attempts e nao marca sucesso.
+
+Efeitos externos continuam fora desse mecanismo. Como token aleatorio nao e fencing monotonico, provider nunca pode ser chamado pelo worker de preparacao.
+
+## 35. Fronteiras transacionais
+
+### Transacao A - claim
+
+```text
+atomic claim ou batch
+increment attempt
+persist lease
+flush
+caller commit imediato
+```
+
+Rollback desfaz lease e incremento. O service nao faz commit.
+
+### Fora da transacao
+
+```text
+carregar contexto minimizado
+executar DeliveryEligibilityService read-only
+executar DeliveryGuard read-only
+montar preparacao em memoria
+heartbeat explicito se necessario
+```
+
+Nao manter transacao/row lock durante rede, IA, provider, parsing pesado ou espera longa.
+
+### Transacao B futura - preparacao autoritativa
+
+```text
+recarregar workspace/job/token
+validar lease ativa
+revalidar condicoes criticas
+reevaluar eligibility e guard conforme contrato futuro
+validar snapshot
+criar/reutilizar outbox sob unique
+atualizar status para sent_to_outbox
+limpar lease
+caller commit
+```
+
+Essa transacao pertence a sprint futura e nao ao ClaimService.
+
+## 36. Eligibility e DeliveryGuard
+
+Prefiltros estruturais baratos pertencem ao claim. Avaliacao autoritativa ocorre depois do claim:
+
+```text
+claim
+-> DeliveryEligibilityService
+-> DeliveryGuard
+-> preparacao transacional futura
+```
+
+O ClaimService nao interpreta `eligible`, `not_eligible`, `passed`, `blocked` ou `indeterminate`.
+
+Quando eligibility/guard bloqueia ou fica indeterminate, o orquestrador futuro persiste decisao/retry em mutacao protegida e finaliza a lease. Erro inesperado e propagado; crash deixa lease expirar. Ownership perdido interrompe processamento.
+
+```text
+claim != eligibility
+claim != DeliveryGuard
+claim != outbox
+claim != envio
+```
+
+## 37. Outbox, idempotencia e dual-FK
+
+Um job com outbox canonica (`OutboundMessage.reminder_job_id`) nao e claimable para nova preparacao. `NOT EXISTS` faz parte do predicate, e a unique continua protegendo a futura Transacao B.
+
+`ReminderJob.outbound_message_id` e legado view-only. Regras:
+
+- valor legado nao nulo bloqueia claim normal;
+- link canonico existente bloqueia claim;
+- divergencia entre links e `Indeterminate`/manutencao;
+- o ClaimService nao faz dual-write, reparo, exclusao ou escolha entre outboxes;
+- dispatch retry pertence a outbox/dispatcher.
+
+Claim nao substitui unique; unique nao substitui claim. `IntegrityError` futuro deve causar rollback e recarga tenant-scoped, nunca provider duplicado.
+
+## 38. Tenant scope e environment
+
+Todas as APIs exigem `workspace_id`. Nenhuma mutacao usa `job_id` isoladamente.
+
+Environment tambem e obrigatorio e limitado a:
+
+```text
+development
+staging
+production
+```
+
+`NULL`, vazio, desconhecido, case divergente ou mismatch resultam em nao claim/entrada invalida. Worker de staging nunca reivindica production. Nao existe fallback para production.
+
+Batch global nao pertence a API v1. Logs de `not_found_or_not_visible` nao revelam se o ID existe em outro tenant.
+
+## 39. Matriz de operacoes
+
+| Operacao | Requer token | Requer lease ativa | Incrementa attempt | Altera status | Cria outbox |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| claim inicial | Nao | Nao; exige lease vazia | Sim | `pending -> locked` | Nao |
+| reclaim expirado | Novo token | Lease anterior expirada | Sim | permanece `locked` | Nao |
+| batch claim | Nao | Vazia ou expirada por job | Sim por job | para `locked` | Nao |
+| renew | Sim | Sim | Nao | Nao | Nao |
+| validate | Sim | Sim para positivo | Nao | Nao | Nao |
+| release | Sim | Sim | Nao | `locked -> pending` | Nao |
+| preparacao futura | Sim | Sim | Nao | pode ir a `sent_to_outbox` | Sim, fora deste service |
+
+## 40. Maquinas de estado
+
+Lease normal:
+
+```text
+unlocked/pending
+-> claimed/locked
+-> renewed/locked
+-> released/pending
+```
+
+Recovery:
+
+```text
+claimed/locked
+-> expired/locked
+-> reclaimed/locked por outro worker
+```
+
+Worker obsoleto:
+
+```text
+token A
+-> lease A expira
+-> token B emitido
+-> qualquer mutacao com token A afeta zero rows
+```
+
+Preparacao futura:
+
+```text
+claim
+-> eligibility
+-> DeliveryGuard
+-> preparacao transacional
+-> outbox
+-> status sent_to_outbox e lease limpa
+```
+
+Attempts exhausted:
+
+```text
+claim final confirmado
+-> lease expira
+-> attempt_count == max_attempts
+-> reclaim recusado
+-> workflow futuro finaliza/alerta
+```
+
+## 41. Pseudocodigo - claim individual
+
+```text
+new_token = uuid4()
+database_now = database clock
+
+UPDATE reminder_jobs
+SET status = 'locked',
+    locked_at = database_now,
+    locked_by = owner,
+    lock_token = new_token,
+    lock_expires_at = database_now + lease_duration,
+    attempt_count = attempt_count + 1,
+    last_attempt_at = database_now,
+    next_attempt_at = NULL
+WHERE workspace_id = :workspace_id
+  AND id = :job_id
+  AND environment = :environment
+  AND due predicates
+  AND valid attempts predicates
+  AND (
+        status = 'pending' AND lease fields all NULL
+        OR status = 'locked' AND complete lease expired
+      )
+  AND outbound_message_id IS NULL
+  AND NOT EXISTS canonical outbox
+RETURNING minimized claim fields
+```
+
+Zero rows nao e erro sistemico; classificar tenant-scoped sem transformar falha de banco em dominio.
+
+## 42. Pseudocodigo - batch PostgreSQL
+
+```text
+BEGIN
+database_now = database clock
+
+candidates = SELECT id
+FROM reminder_jobs
+WHERE workspace/environment/due/status/attempts/lease/outbox predicates
+ORDER BY effective_due_at, scheduled_for, created_at, id
+FOR UPDATE SKIP LOCKED
+LIMIT limit
+
+FOR each candidate:
+    token = uuid4() unique for candidate
+    UPDATE candidate under row lock
+    SET lease, status, attempt_count + 1,
+        last_attempt_at = database_now,
+        next_attempt_at = NULL
+    RETURN claim
+
+flush and return claims
+caller COMMIT
+```
+
+## 43. Pseudocodigo - renewal, release e reclaim
+
+Renewal:
+
+```text
+UPDATE by workspace/job/environment/owner/token
+WHERE status = locked
+  AND lease active at database_now
+  AND proposed expiry > current expiry
+  AND proposed expiry <= locked_at + 300 seconds
+SET lock_expires_at = proposed expiry
+RETURNING lease fields
+```
+
+Release:
+
+```text
+UPDATE by workspace/job/environment/owner/token
+WHERE status = locked
+  AND lease active
+  AND no canonical or legacy outbox
+SET status = pending,
+    locked_at = NULL,
+    locked_by = NULL,
+    lock_token = NULL,
+    lock_expires_at = NULL
+```
+
+Reclaim:
+
+```text
+same atomic claim
+WHERE status = locked
+  AND complete lease expired
+SET new owner, new token, new timestamps,
+    attempt_count = attempt_count + 1
+```
+
+## 44. Pseudocodigo - futura mutacao protegida
+
+```text
+UPDATE/INSERT preparation result
+ONLY IF workspace_id + job_id + lock_token match
+AND status = locked
+AND lease active at database_now
+AND environment matches
+AND critical conditions were revalidated
+```
+
+Zero rows significa ownership perdido. O caller faz rollback e nao chama provider.
+
+## 45. Falhas de banco
+
+| Falha | Tratamento |
+| --- | --- |
+| zero rows | resultado de dominio/contencao; diagnostico opcional |
+| deadlock | propagar como retryable ao orquestrador |
+| serialization failure | rollback da UoW e retry limitado externo |
+| lock timeout | propagar; nao converter em `not_claimable` |
+| statement timeout | propagar e emitir metrica |
+| connection loss | resultado desconhecido ate rollback/reconexao; nao assumir claim |
+| unique conflict futuro | rollback e recarga tenant-scoped |
+| FK/integrity conflict | erro estrutural/indeterminate; nao corrigir silenciosamente |
+| erro inesperado | propagar; sem `except Exception` permissivo |
+
+O ClaimService nao implementa retry infinito.
+
+## 46. Observabilidade
+
+Metricas futuras:
+
+```text
+claim_attempt_total
+claim_success_total
+claim_contention_total
+claim_expired_recovery_total
+claim_renewal_total
+claim_renewal_failure_total
+claim_release_total
+claim_duration_seconds
+active_leases
+expired_leases
+attempts_exhausted_total
+claim_oldest_due_seconds
+```
+
+Logs minimizados podem conter workspace/job IDs, environment, owner sanitizado, resultado, reason, attempt count e duracao.
+
+Nao registrar destination, telefone, conteudo, dados clinicos, token completo, credencial, provider secret ou payload. Token pode ser omitido ou representado por hash operacional nao reversivel/truncado.
+
+## 47. Seguranca
+
+- tenant e environment entram em todo predicate;
+- token nunca e exposto em endpoint publico;
+- owner nao e PII;
+- lease tem limite inicial e total;
+- stale worker perde capacidade de persistir;
+- production exige configuracao explicita e continua desautorizada;
+- ClaimService nao acessa provider nem dados clinicos;
+- nenhuma chamada externa ocorre sob a lease de preparacao;
+- resultados cross-workspace sao indistinguiveis externamente.
+
+## 48. Fail-closed
+
+Nunca produzem claim:
+
+- attempts ou max attempts nulos/invalidos;
+- status desconhecido ou nao claimable;
+- environment nulo/desconhecido/divergente;
+- lease parcial ou par legado sem token/expiracao;
+- token sem owner ou expiracao sem inicio;
+- outbox canonica, link legado ou dual-FK divergente;
+- workspace inconsistente;
+- schedule invalido ou nao due;
+- idempotency key vazia;
+- dados estruturais minimos ausentes.
+
+O service nao normaliza esses dados.
+
+## 49. Evidencias PostgreSQL disponiveis
+
+A fundacao de schema foi validada, nao o claim:
+
+- PostgreSQL 16.14 em Docker 29.1.5;
+- `base -> head`;
+- `0014 -> 0015 -> 0014 -> 0015`;
+- FK composta e cross-workspace;
+- unique concorrente com duas sessoes;
+- multiplos `NULL`;
+- uma unica outbox final;
+- duas execucoes consecutivas, zero skips.
+
+A implementacao futura ainda precisa testar claim, `SKIP LOCKED`, renewal, release, reclaim, stale worker e batches disjuntos em PostgreSQL.
+
+## 50. Matriz de testes futuros
+
+| Grupo | Casos obrigatorios |
+| --- | --- |
+| claim basico | valido, inexistente, outro workspace, environment divergente/nulo, nao due |
+| status | todos os nove status reais, pending unlocked, locked ativo/expirado/legado |
+| attempts | nulos, invalidos, abaixo do limite, claim final, limite atingido/excedido |
+| lease | vazia, ativa, expirada, parcial, token/owner incorretos |
+| concorrencia | duas sessoes, um vencedor, batch disjunto, `SKIP LOCKED`, starvation observavel |
+| renewal | sucesso, cedo demais, apos expiracao, token antigo, limite total |
+| release | sucesso, token antigo, lease expirada, outro worker, outbox existente |
+| reclaim | novo token, incremento, stale worker bloqueado, race com renewal |
+| outbox | canonica existente, link legado, dual-FK divergente, unique final |
+| transacao | flush sem commit, rollback, deadlock, timeout, connection loss |
+| dialeto | PostgreSQL real e SQLite single-worker |
+| seguranca | tenant/environment, logs sem PII/token, nenhum provider |
+| fronteira | nenhuma outbox criada, nenhum commit interno, nenhum guard executado |
+
+## 51. Plano de implementacao futura
+
+### Domain 13E - Claim and lease service foundation
+
+Arquivos provaveis, ainda inexistentes:
+
+```text
+app/services/reminder_job_claim_service.py
+app/tests/test_reminder_job_claim_service.py
+```
+
+Implementar tipos de resultado, validacao de input, claim individual, SQLite compatibilidade, renewal, release, validate e contrato sem commit.
+
+### Domain 13F - Claim and lease PostgreSQL concurrency tests
+
+Arquivo provavel:
+
+```text
+app/tests/test_reminder_job_claim_postgresql.py
+```
+
+Validar `UPDATE RETURNING`, `SKIP LOCKED`, batches disjuntos, lock timeout, renewal/reclaim race e stale worker.
+
+### Domain 13G - Delivery preparation transaction design
+
+Fechar a Transacao B, reavaliacao autoritativa, criacao/reuso de outbox, status e finalizacao da lease. Nao conectar provider.
+
+## 52. Riscos restantes
+
+- service ainda nao existe;
+- concorrencia real de claim ainda nao foi testada;
+- UUID nao protege efeito externo ja iniciado;
+- heartbeat e cancelamento cooperativo dependem do orquestrador;
+- attempts exhausted apos crash exige workflow de finalizacao;
+- fairness entre workspaces ainda e externa;
+- SQLite nao representa concorrencia produtiva;
+- dual-FK permanece ate migration futura;
+- Transacao B e `DeliveryGuard` ainda nao existem;
+- producao continua nao autorizada.
+
+## 53. Criterios de aceite do design
+
+- service, APIs, inputs e resultados definidos;
+- status claimable mapeados com valores reais;
+- predicates atomicos fechados;
+- clock PostgreSQL e compatibilidade SQLite decididos;
+- claim individual sem select permissivo;
+- batch com `FOR UPDATE SKIP LOCKED` decidido;
+- owner, token e limite de lease fechados;
+- attempts e `max_attempts` fechados;
+- renewal, heartbeat, release, reclaim e sweeper fechados;
+- stale worker protegido em toda mutacao persistente;
+- tenant, environment, outbox e dual-FK tratados fail-closed;
+- eligibility e guard mantidos fora do ClaimService;
+- transacoes curtas e sem commit interno;
+- erros, observabilidade, seguranca e testes futuros definidos;
+- nenhuma implementacao operacional criada;
+- producao nao autorizada.

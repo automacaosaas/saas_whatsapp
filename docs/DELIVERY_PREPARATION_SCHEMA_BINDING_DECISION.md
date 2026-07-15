@@ -835,3 +835,21 @@ A execucao real em PostgreSQL 16 revelou e corrigiu dois defeitos independentes 
 Os cinco testes PostgreSQL passaram duas vezes (`5 passed`, zero skips em cada execucao). Foram validados banco limpo, constraints, multiplos `NULL`, FK composta cross-workspace, duas sessoes concorrentes com uma unica outbox, ciclo `0014 -> 0015 -> 0014 -> 0015` e ausencia de drift novo de delivery. Suite relacionada: `81 passed`; suite completa com PostgreSQL: `1348 passed`, zero skips.
 
 O gate PostgreSQL da 13C esta aprovado. Isso autoriza somente a proxima etapa de design; claim, lease operacional, preparacao transacional, scheduler e provider continuam inexistentes e producao nao esta autorizada.
+
+## 40. Atualizacao Domain 13D - Claim and lease service design
+
+O contrato canonico esta em `docs/CLAIM_AND_LEASE_SERVICE_DESIGN.md`. O futuro componente se chama `ReminderJobClaimService` e nao faz commit interno, eligibility, guard, outbox, scheduler ou provider.
+
+Decisoes fechadas:
+
+- `pending` due com lease vazia recebe claim inicial; `locked` com lease completa expirada permite reclaim;
+- claim muda para `locked`, gera UUID v4 por job, incrementa `attempt_count`, atualiza `last_attempt_at` e limpa `next_attempt_at`;
+- PostgreSQL usa clock do banco, `UPDATE ... RETURNING` individual e `FOR UPDATE SKIP LOCKED` no batch tenant-scoped;
+- SQLite e apenas compatibilidade single-worker, com batch limitado a um;
+- lease recomendada de 60 segundos, faixa 15-120 e ownership total maximo de 300 segundos;
+- renewal/release exigem workspace, environment, owner e token; token antigo afeta zero rows;
+- `lock_token` e ownership token aleatorio, nao fencing monotonico;
+- outbox canonica ou link legado bloqueia claim; divergencia dual-FK falha de forma fechada;
+- attempts nulos/invalidos e `attempt_count >= max_attempts` impedem claim sem transicao automatica de workflow.
+
+Nenhum campo, constraint, model ou migration foi alterado. Proxima etapa: `Domain 13E - Claim and lease service foundation`.

@@ -1188,3 +1188,26 @@ Decisoes:
 Garantias comprovadas: cinco testes PostgreSQL passaram duas vezes, a corrida produziu uma unica outbox, a FK composta rejeitou cross-workspace, os ciclos de migration passaram e nenhum drift novo foi detectado.
 
 Riscos restantes: claim e lease operacional ainda nao existem; recovery, fencing, heartbeat e ownership precisam de design; divergencias transitivas de snapshots dependem do futuro service; os quatro indices historicos continuam no `alembic check`; producao permanece nao autorizada. Proxima sprint recomendada: `Domain 13D - Claim and lease service design`.
+
+## Atualizacao Domain 13D - Claim and lease service design
+
+Decisoes:
+
+- `ReminderJobClaimService` administra somente ownership e nao faz commit;
+- PostgreSQL usa clock do banco, update condicional individual e batch `FOR UPDATE SKIP LOCKED`;
+- SQLite e compatibilidade single-worker e limita batch a um;
+- somente `pending` due/unlocked e `locked` com lease completa expirada sao claimable;
+- claim/reclaim incrementa attempt; renewal/release nao;
+- lease recomendada 60s, faixa 15-120s, ownership total maximo 300s;
+- `locked_by` e ID tecnico; `lock_token` e UUID v4 de ownership, nao fencing monotonico;
+- renewal e release exigem workspace, environment, owner, token e lease ativa;
+- heartbeat e chamada explicita do orquestrador; falha exige cancelamento cooperativo;
+- lease expirada e reclaimable sem limpeza previa; sweeper e somente observabilidade;
+- token antigo afeta zero rows e nao pode persistir resultado;
+- outbox canonica/link legado bloqueiam claim e dual-FK divergente falha de forma fechada;
+- eligibility e DeliveryGuard ocorrem depois do claim e continuam read-only;
+- provider nunca e chamado pelo worker de preparacao.
+
+Riscos restantes: implementacao e testes concorrentes do claim ainda nao existem; UUID nao fence efeito externo; heartbeat/recovery dependem do orquestrador; ultima tentativa expirada exige workflow; fairness entre workspaces e externa; SQLite nao prova multi-worker; dual-FK permanece; Transacao B e DeliveryGuard ainda nao existem; producao segue nao autorizada.
+
+Proxima sprint: `Domain 13E - Claim and lease service foundation`.

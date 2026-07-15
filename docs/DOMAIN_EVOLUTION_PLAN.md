@@ -932,3 +932,19 @@ Sequencia atual:
 - Domain 13A, 13A.1, 13B, 13C e 13C.1 - concluidas;
 - Domain 13D - recomendada apenas para design de claim e lease;
 - implementacao operacional, scheduler, provider e producao - nao autorizados.
+
+## Domain 13D - Claim and lease service design
+
+Status: concluida, exclusivamente documental.
+
+`docs/CLAIM_AND_LEASE_SERVICE_DESIGN.md` fecha ownership temporario, APIs, predicates, clock, PostgreSQL `SKIP LOCKED`, SQLite single-worker, attempts, renewal, heartbeat, release, reclaim, stale worker, transacoes e fronteiras com eligibility/guard/outbox.
+
+Sequencia atual:
+
+- Domain 13C.1 - concluida;
+- Domain 13D - concluida;
+- Domain 13E - proxima: Claim and lease service foundation;
+- Domain 13F - futura: PostgreSQL claim concurrency tests;
+- Domain 13G - futura: Delivery preparation transaction design.
+
+Nenhum runtime foi habilitado e producao continua nao autorizada.

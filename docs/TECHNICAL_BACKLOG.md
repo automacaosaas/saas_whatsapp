@@ -2412,25 +2412,29 @@ Status: proxima sprint.
 
 Itens: complementar fixtures e conflitos, validar PostgreSQL, revisar constraint transitiva de snapshot/lease, confirmar concorrencia de unique e provar novamente ausencia de ativacao operacional.
 
-## Domain 13D - Claim and lease service foundation
+## Domain 13D - Claim and lease service design
+
+Status: concluido, somente documental.
+
+Entregue: contrato completo de `ReminderJobClaimService`, APIs, status claimable, clock, `SKIP LOCKED`, SQLite, attempts, owner/token, renewal, heartbeat, release, reclaim, stale worker, transacoes, resultados, erros e testes futuros.
+
+## Domain 13E - Claim and lease service foundation
+
+Status: proxima sprint.
+
+Itens: tipos de resultado, input validation, update condicional tenant-scoped, owner/token/expiry, attempts, claim individual, compatibilidade SQLite, renewal/release/validate e ausencia de commit/provider/outbox.
+
+## Domain 13F - Claim and lease PostgreSQL concurrency tests
 
 Status: futuro.
 
-Itens: update condicional tenant-scoped, owner/token/expiry, incremento atomico de attempt e API sem provider.
+Itens: `UPDATE RETURNING`, `FOR UPDATE SKIP LOCKED`, batches disjuntos, reacquisicao, token antigo, renewal/reclaim race, crashes, timeouts, stale worker e isolamento.
 
-## Domain 13E - Claim and lease concurrency safety
+## Domain 13G - Delivery preparation transaction design
 
-Status: futuro.
+Status: futuro, depois da foundation e dos testes PostgreSQL de claim.
 
-Itens: reacquisicao, token antigo, renewal/release, crashes, concorrencia PostgreSQL e isolamento.
-
-## Domain 13F - DeliveryGuard core foundation
-
-Status: futuro, depois do schema e claim foundations.
-
-## Domain 13G - DeliveryGuard safety tests
-
-Status: futuro.
+Itens: Transacao B, reavaliacao autoritativa, snapshot, unique/reuse de outbox, status, finalizacao da lease e fronteira com DeliveryGuard, sem provider.
 
 ## Atualizacao Domain 13C - Delivery preparation schema safety
 
@@ -2474,3 +2478,21 @@ Concluido:
 - suite completa `1348 passed` e nenhum drift novo.
 
 Proxima sprint: `Domain 13D - Claim and lease service design`. Continuam fora de escopo claim implementado, recovery, preparacao transacional, DeliveryGuard, scheduler, provider e producao.
+
+## Atualizacao Domain 13D - Claim and lease service design
+
+Status: concluida.
+
+Concluido:
+
+- documento canonico autossuficiente;
+- service e cinco APIs fechadas;
+- claim individual e batch tenant-scoped;
+- clock PostgreSQL e `SKIP LOCKED` decididos;
+- SQLite single-worker documentado;
+- status, due, attempts e `max_attempts` fechados;
+- lease, owner, token, renewal, heartbeat, release e reclaim fechados;
+- stale worker, dual-FK, outbox, eligibility e guard tratados fail-closed;
+- resultados, falhas, logs, metricas e matriz de testes definidos.
+
+Pendente: implementacao 13E, concorrencia PostgreSQL 13F, preparation transaction 13G, DeliveryGuard, scheduler/orchestration, dispatcher e producao.
