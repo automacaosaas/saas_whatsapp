@@ -710,15 +710,14 @@ Campos permitidos: workspace/job/outbox IDs, environment, channel, provider rout
 
 1. Domain 13A - Delivery Guard design, concluida.
 2. Domain 13A.1 - esta decisao, concluida.
-3. Domain 13B - Delivery preparation schema foundation.
-4. Domain 13C - schema compatibility, migration and safety tests.
-5. Domain 13D - claim and lease service foundation.
-6. Domain 13E - claim/lease concurrency and safety tests, incluindo PostgreSQL.
-7. Domain 13F - DeliveryGuard core foundation.
-8. Domain 13G - DeliveryGuard safety tests.
-9. Domain 14A - Destination and provider capability design.
-10. Domain 15A - Delivery window, frequency and rate-limit design.
-11. Domain 16A - Delivery orchestration design.
+3. Domain 13B - Delivery preparation schema foundation, concluida.
+4. Domain 13C e 13C.1 - safety SQLite/PostgreSQL, concluidas.
+5. Domain 13D - claim and lease service design, concluida.
+6. Domain 13E - ClaimService foundation, concluida.
+7. Domain 13F - claim/lease concurrency and safety PostgreSQL, proxima.
+8. Domain 13G - delivery preparation transaction design.
+9. DeliveryGuard core e safety tests, depois da Transacao B estar fechada.
+10. Destination/provider capability, delivery windows e orchestration.
 
 ## 38. Criterios de aceite
 
@@ -853,3 +852,21 @@ Decisoes fechadas:
 - attempts nulos/invalidos e `attempt_count >= max_attempts` impedem claim sem transicao automatica de workflow.
 
 Nenhum campo, constraint, model ou migration foi alterado. Proxima etapa: `Domain 13E - Claim and lease service foundation`.
+
+## 41. Atualizacao Domain 13E - ReminderJobClaimService foundation
+
+`ReminderJobClaimService` foi implementado sobre o schema `0015`, sem alterar model ou migration.
+
+Garantias materializadas:
+
+- claim individual usa update condicional tenant/environment-scoped e `RETURNING`;
+- batch PostgreSQL usa `FOR UPDATE SKIP LOCKED`, ordem total e token individual;
+- SQLite permanece single-worker, com batch limitado a um;
+- somente `pending` desbloqueado e `locked` com lease completa expirada sao adquiridos;
+- claim/reclaim incrementa attempt no mesmo statement; renewal/release/validate nao;
+- outbox canonica ou link legado bloqueia claim, e divergencia dual-FK retorna estado indeterminado;
+- o service faz `flush`, nunca `commit`, e nao cria ou altera outbox.
+
+Validacoes finais: `65 passed` SQLite, ClaimService PostgreSQL `5 passed` duas vezes, regressao PostgreSQL `5 passed`, suite normal `1408 passed, 10 skipped` e suite com PostgreSQL `1418 passed`. Alembic continua em `0015_delivery_preparation_schema_foundation (head)`.
+
+Proxima etapa: `Domain 13F - Claim and lease PostgreSQL concurrency safety`.

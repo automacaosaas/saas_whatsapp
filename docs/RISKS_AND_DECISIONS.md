@@ -1211,3 +1211,33 @@ Decisoes:
 Riscos restantes: implementacao e testes concorrentes do claim ainda nao existem; UUID nao fence efeito externo; heartbeat/recovery dependem do orquestrador; ultima tentativa expirada exige workflow; fairness entre workspaces e externa; SQLite nao prova multi-worker; dual-FK permanece; Transacao B e DeliveryGuard ainda nao existem; producao segue nao autorizada.
 
 Proxima sprint: `Domain 13E - Claim and lease service foundation`.
+
+## Atualizacao Domain 13E - ClaimService implementado
+
+Decisoes implementadas:
+
+- `lock_token` e UUID v4 de ownership, nunca apresentado como fencing monotonico;
+- PostgreSQL e a referencia concorrente e usa clock do banco;
+- claim individual usa update condicional; batch usa `FOR UPDATE SKIP LOCKED`;
+- SQLite e somente funcional single-worker e limita batch a um;
+- tenant e environment participam de todas as operacoes;
+- claim/reclaim incrementa attempt; renewal/release/validate nao;
+- service faz flush sem commit/rollback;
+- outbox canonica/link legado bloqueiam; divergencia dual-FK falha fechado;
+- nenhum guard, eligibility, scheduler, outbox ou provider integra o service;
+- producao continua nao autorizada.
+
+Garantias testadas: `65 passed` SQLite, `5 passed` PostgreSQL duas vezes, regressao PostgreSQL `5 passed`, suite normal `1408 passed, 10 skipped` e suite com PostgreSQL `1418 passed`.
+
+Riscos restantes:
+
+- concorrencia pesada e starvation ainda nao validadas;
+- race renewal/reclaim e stale worker real ficam na 13F;
+- UUID nao ordena efeitos externos;
+- heartbeat e recovery nao existem;
+- attempts exhausted apos crash exigem workflow futuro;
+- Transacao B, DeliveryGuard, scheduler e dispatcher nao existem;
+- dual-FK permanece transitiva;
+- producao nao autorizada.
+
+Proxima sprint: `Domain 13F - Claim and lease PostgreSQL concurrency safety`.

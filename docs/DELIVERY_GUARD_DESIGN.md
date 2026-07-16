@@ -813,3 +813,18 @@ claim
 Claim obtido nao significa eligibility positiva, guard `passed`, outbox criada ou envio autorizado. O guard continua sem mutacao, claim, lease, commit, outbox ou provider.
 
 A futura preparacao devera recarregar `workspace_id + job_id + lock_token`, exigir lease ativa e revalidar condicoes criticas no momento da persistencia. Eligibility/guard bloqueado ou indeterminate sera tratado pelo orquestrador, nunca pelo ClaimService. Nenhuma implementacao foi criada na 13D.
+
+## 49. Atualizacao Domain 13E - ClaimService implementado
+
+`ReminderJobClaimService` agora existe, mas a fronteira do guard permanece inalterada:
+
+```text
+claim confirmado
+-> eligibility read-only
+-> DeliveryGuard read-only
+-> futura preparacao transacional protegida por token
+```
+
+O service somente administra ownership. Ele nao importa nem chama `DeliveryEligibilityService`, `DeliveryGuard` ou qualquer guard individual; nao cria outbox e nao chama provider. `validate_claim` e diagnostico read-only e nao substitui predicates atomicos na futura Transacao B.
+
+PostgreSQL basico validou update condicional, clock do banco, `SKIP LOCKED`, renewal, release e reclaim. Concorrencia pesada e stale worker entre sessoes ficam na Domain 13F. DeliveryGuard e preparacao transacional continuam nao implementados e producao nao autorizada.

@@ -704,3 +704,11 @@ prefiltros estruturais
 ```
 
 `ReminderJobClaimService` somente administra ownership temporario. Ele nao executa guardrail, nao interpreta decisoes, nao cria outbox e nao chama provider. Guardrails bloqueados/indeterminate exigem decisao futura do orquestrador sob token ativo. Producao continua nao autorizada.
+
+## Atualizacao Domain 13E - Fronteira preservada
+
+O ClaimService foi implementado sem importar ou executar OptOut, Consent, Channel Policy, Template, Delivery Eligibility ou DeliveryGuard.
+
+Claim adquirido continua significando apenas ownership temporario. Nenhum resultado de claim autoriza mensagem, cria outbox ou altera os guardrails. Renewal, release e validate operam somente sobre lease tenant/environment-scoped. A composicao de compliance e a futura persistencia protegida por token permanecem fora desta sprint.
+
+Validacao: `65 passed` SQLite, `5 passed` PostgreSQL duas vezes e suite completa PostgreSQL em `1418 passed`. Producao continua nao autorizada.

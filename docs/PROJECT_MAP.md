@@ -953,3 +953,15 @@ Alembic permanece em `0014_channel_policy_rule_foundation`; o drift de quatro in
 - Fluxo futuro: claim -> eligibility -> DeliveryGuard -> preparation transaction -> outbox -> dispatcher.
 - Nenhum codigo, model, migration, teste ou configuracao foi alterado na Domain 13D.
 - Proxima etapa: `Domain 13E - Claim and lease service foundation`.
+
+## Domain 13E - ReminderJobClaimService foundation
+
+- `app/services/reminder_job_claim_service.py`: ownership temporario tenant/environment-scoped, sem commit interno.
+- `app/tests/test_reminder_job_claim_service.py`: `65` testes funcionais SQLite.
+- `app/tests/test_reminder_job_claim_service_postgresql.py`: `5` testes PostgreSQL basicos e opt-in.
+- APIs: `claim_job`, `claim_due_jobs`, `renew_claim`, `release_claim` e `validate_claim`.
+- PostgreSQL: clock do banco, update condicional individual e batch `FOR UPDATE SKIP LOCKED`.
+- SQLite: clock UTC injetavel, single-worker e batch limitado a um.
+- Fronteira: nao cria outbox, nao executa eligibility/guard, nao chama scheduler, worker, dispatcher ou provider.
+- Alembic: `0015_delivery_preparation_schema_foundation (head)`; nenhuma migration nova.
+- Proxima etapa: `Domain 13F - Claim and lease PostgreSQL concurrency safety`.

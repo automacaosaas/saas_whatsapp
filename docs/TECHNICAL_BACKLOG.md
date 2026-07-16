@@ -2408,9 +2408,9 @@ Nao entregue nesta sprint: claim, lease operacional, preparacao, DeliveryGuard, 
 
 ## Domain 13C - Delivery preparation schema safety tests
 
-Status: proxima sprint.
+Status: concluida, incluindo gate PostgreSQL 13C.1.
 
-Itens: complementar fixtures e conflitos, validar PostgreSQL, revisar constraint transitiva de snapshot/lease, confirmar concorrencia de unique e provar novamente ausencia de ativacao operacional.
+Entregue: fixtures e conflitos, PostgreSQL real, constraint transitiva de snapshot/lease, concorrencia de unique e prova de ausencia de ativacao operacional.
 
 ## Domain 13D - Claim and lease service design
 
@@ -2420,13 +2420,13 @@ Entregue: contrato completo de `ReminderJobClaimService`, APIs, status claimable
 
 ## Domain 13E - Claim and lease service foundation
 
-Status: proxima sprint.
+Status: concluida.
 
-Itens: tipos de resultado, input validation, update condicional tenant-scoped, owner/token/expiry, attempts, claim individual, compatibilidade SQLite, renewal/release/validate e ausencia de commit/provider/outbox.
+Entregue: tipos de resultado, input validation, update condicional tenant-scoped, owner/token/expiry, attempts, claim individual, batch, compatibilidade SQLite, PostgreSQL basico, renewal/release/validate e ausencia de commit/provider/outbox.
 
 ## Domain 13F - Claim and lease PostgreSQL concurrency tests
 
-Status: futuro.
+Status: proxima sprint.
 
 Itens: `UPDATE RETURNING`, `FOR UPDATE SKIP LOCKED`, batches disjuntos, reacquisicao, token antigo, renewal/reclaim race, crashes, timeouts, stale worker e isolamento.
 
@@ -2496,3 +2496,43 @@ Concluido:
 - resultados, falhas, logs, metricas e matriz de testes definidos.
 
 Pendente: implementacao 13E, concorrencia PostgreSQL 13F, preparation transaction 13G, DeliveryGuard, scheduler/orchestration, dispatcher e producao.
+
+## Atualizacao Domain 13E - ReminderJobClaimService foundation
+
+Status: concluida.
+
+Concluido:
+
+- contratos estruturados e validacao de inputs;
+- claim individual atomico tenant/environment-scoped;
+- batch foundation PostgreSQL com `FOR UPDATE SKIP LOCKED`;
+- batch funcional SQLite limitado a um;
+- UUID v4 individual por claim/job;
+- attempts atomicas e rollback externo;
+- renewal foundation;
+- release foundation;
+- validate foundation read-only;
+- reclaim funcional de lease expirada;
+- fail-closed para attempts, lease legado/parcial, outbox e dual-FK;
+- cobertura SQLite com `65 passed`;
+- cobertura PostgreSQL basica com `5 passed` duas vezes;
+- regressao PostgreSQL existente com `5 passed`;
+- suite normal `1408 passed, 10 skipped`;
+- suite PostgreSQL `1418 passed`;
+- nenhuma migration, model ou integracao operacional.
+
+Pendente:
+
+- concorrencia pesada com duas ou mais sessoes;
+- batches disjuntos e fairness/starvation;
+- race renewal versus reclaim;
+- release/renew concorrente com token antigo;
+- stale worker concorrente;
+- lock timeout/deadlock/rollback sob disputa;
+- heartbeat e recovery;
+- fencing monotonico;
+- preparation transaction;
+- DeliveryGuard;
+- scheduler/orchestration, dispatcher e producao.
+
+Proxima sprint: `Domain 13F - Claim and lease PostgreSQL concurrency safety`.

@@ -585,3 +585,18 @@ O futuro `ReminderJobClaimService` usa somente status reais. `pending` due com l
 Lease operacional exige `locked_at`, `locked_by`, `lock_token` e `lock_expires_at`. Owner e identificador tecnico nao sensivel; token e UUID v4 de ownership, novo por claim e nao monotonic fencing. Renewal, release e futura persistencia exigem workspace, environment, owner, token e lease ativa.
 
 Somente claim/reclaim adquirido incrementa `attempt_count` e atualiza `last_attempt_at`; renewal/release nao incrementam. `NULL`, limite invalido ou `attempt_count >= max_attempts` bloqueiam. Recovery ocorre por reclaim atomico da lease expirada, sem limpeza previa. Nenhum service ou runtime foi implementado nesta sprint.
+
+## Atualizacao Domain 13E - ReminderJobClaimService foundation
+
+`app/services/reminder_job_claim_service.py` implementa ownership temporario sobre os campos reais de `ReminderJob`.
+
+- `pending` due e sem lease passa para `locked`;
+- `locked` com lease completa expirada recebe reclaim e permanece `locked`;
+- claim/reclaim define owner, UUID v4, timestamps e incrementa attempt;
+- renewal preserva status, owner, token e attempt;
+- release ativo limpa os quatro campos e retorna a `pending`;
+- validate e read-only;
+- attempts, environment, idempotency, lease e outbox sao avaliados fail-closed;
+- nenhuma outbox, eligibility, guard, scheduler ou chamada externa ocorre.
+
+PostgreSQL usa clock do banco e batch `FOR UPDATE SKIP LOCKED`; SQLite e funcional single-worker e limita batch a um. Nenhum model ou migration foi alterado. Proxima etapa: `Domain 13F - Claim and lease PostgreSQL concurrency safety`.

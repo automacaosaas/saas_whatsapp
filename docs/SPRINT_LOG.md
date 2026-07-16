@@ -991,3 +991,38 @@ Status: concluida, somente documentacao.
 Validacoes: suite completa com PostgreSQL descartavel em `1348 passed in 405.01s`, zero skips; PostgreSQL opt-in previamente `5 passed` duas vezes; Alembic current/heads em `0015_delivery_preparation_schema_foundation (head)`; check somente com os quatro indices historicos. Commit: `Document claim and lease service design`.
 
 Proxima etapa: `Domain 13E - Claim and lease service foundation`, seguida por 13F PostgreSQL concurrency e 13G preparation transaction design.
+
+## Domain 13E - ReminderJobClaimService foundation
+
+Status: concluida.
+
+- investigados models, migration `0015`, services, clocks, DTOs, fixtures e testes PostgreSQL existentes;
+- criado `ReminderJobClaimService` com sessao injetada e sem commit interno;
+- criados `ClaimDisposition`, `ClaimFailureReason`, `ClaimedJob`, `ClaimResult`, `ClaimBatchResult`, `LeaseMutationResult` e `ClaimValidationResult`;
+- implementado claim individual com predicate autoritativo tenant/environment-scoped e `RETURNING`;
+- implementado batch PostgreSQL com clock do banco, ordem deterministica e `FOR UPDATE SKIP LOCKED`;
+- implementado caminho SQLite single-worker com clock UTC injetavel e batch limitado a um;
+- implementados UUID v4 por claim, owner validado, lease 15-120s, ownership total 300s e lock timeout PostgreSQL 1-5s;
+- implementados renewal, release, validate e reclaim expirado;
+- attempts incrementam somente em claim/reclaim; rollback externo desfaz lease e incremento;
+- outbox canonica/link legado bloqueiam; divergencia dual-FK, attempts invalidos e lease ambigua falham fechado;
+- nenhum scheduler, worker, heartbeat, guard, eligibility, outbox, dispatcher, provider ou envio foi conectado;
+- nenhum model ou migration foi alterado.
+
+Testes criados: `65` cenarios SQLite e `5` cenarios PostgreSQL basicos.
+
+Validacoes:
+
+- ClaimService SQLite: `65 passed`;
+- ClaimService PostgreSQL: `5 passed` duas vezes, zero skips;
+- regressao PostgreSQL 13C.1: `5 passed`;
+- regressao direcionada: `136 passed` e migration safety `7 passed`;
+- suite normal: `1408 passed, 10 skipped`;
+- suite completa PostgreSQL: `1418 passed`;
+- Alembic permaneceu em `0015_delivery_preparation_schema_foundation (head)`.
+
+Container e variaveis temporarias foram removidos. Producao continua nao autorizada.
+
+Commit planejado: `Add ReminderJob claim service foundation`.
+
+Proxima etapa: `Domain 13F - Claim and lease PostgreSQL concurrency safety`.

@@ -33,9 +33,9 @@
 
 ## 2. Status
 
-Status: design canonico concluido na Domain 13D.
+Status: design canonico concluido na Domain 13D e foundation implementada na Domain 13E.
 
-Este documento especifica o futuro `ReminderJobClaimService`. Nenhum service, claim executavel, lease operacional, heartbeat, scheduler, outbox, guard, provider ou envio foi implementado nesta sprint.
+`ReminderJobClaimService` agora implementa ownership temporario, claim individual, batch, renewal, release e validacao read-only. O componente continua sem orquestrador, heartbeat automatico, scheduler, outbox, guard, provider ou envio.
 
 Producao continua nao autorizada.
 
@@ -887,7 +887,7 @@ O service nao normaliza esses dados.
 
 ## 49. Evidencias PostgreSQL disponiveis
 
-A fundacao de schema foi validada, nao o claim:
+A fundacao de schema e o caminho basico do ClaimService foram validados:
 
 - PostgreSQL 16.14 em Docker 29.1.5;
 - `base -> head`;
@@ -896,11 +896,14 @@ A fundacao de schema foi validada, nao o claim:
 - unique concorrente com duas sessoes;
 - multiplos `NULL`;
 - uma unica outbox final;
-- duas execucoes consecutivas, zero skips.
+- claim individual com `UPDATE ... RETURNING` e clock do banco;
+- batch simples com `FOR UPDATE SKIP LOCKED`, ordem e tokens individuais;
+- renewal, release, reclaim expirado e outbox existente;
+- duas execucoes consecutivas do arquivo PostgreSQL do ClaimService, `5 passed` e zero skips em cada.
 
-A implementacao futura ainda precisa testar claim, `SKIP LOCKED`, renewal, release, reclaim, stale worker e batches disjuntos em PostgreSQL.
+Concorrencia pesada, batches disjuntos entre sessoes, starvation, renewal versus reclaim e stale worker concorrente continuam reservados a Domain 13F.
 
-## 50. Matriz de testes futuros
+## 50. Matriz de testes
 
 | Grupo | Casos obrigatorios |
 | --- | --- |
@@ -908,7 +911,7 @@ A implementacao futura ainda precisa testar claim, `SKIP LOCKED`, renewal, relea
 | status | todos os nove status reais, pending unlocked, locked ativo/expirado/legado |
 | attempts | nulos, invalidos, abaixo do limite, claim final, limite atingido/excedido |
 | lease | vazia, ativa, expirada, parcial, token/owner incorretos |
-| concorrencia | duas sessoes, um vencedor, batch disjunto, `SKIP LOCKED`, starvation observavel |
+| concorrencia | basico PostgreSQL entregue; duas sessoes, um vencedor, batch disjunto e starvation ficam na 13F |
 | renewal | sucesso, cedo demais, apos expiracao, token antigo, limite total |
 | release | sucesso, token antigo, lease expirada, outro worker, outbox existente |
 | reclaim | novo token, incremento, stale worker bloqueado, race com renewal |
@@ -922,14 +925,17 @@ A implementacao futura ainda precisa testar claim, `SKIP LOCKED`, renewal, relea
 
 ### Domain 13E - Claim and lease service foundation
 
-Arquivos provaveis, ainda inexistentes:
+Status: concluida.
+
+Arquivos implementados:
 
 ```text
 app/services/reminder_job_claim_service.py
 app/tests/test_reminder_job_claim_service.py
+app/tests/test_reminder_job_claim_service_postgresql.py
 ```
 
-Implementar tipos de resultado, validacao de input, claim individual, SQLite compatibilidade, renewal, release, validate e contrato sem commit.
+Foram entregues tipos de resultado, validacao de input, claim individual atomico, batch tenant-scoped, compatibilidade SQLite, caminho PostgreSQL, renewal, release, validate e contrato sem commit.
 
 ### Domain 13F - Claim and lease PostgreSQL concurrency tests
 
@@ -947,8 +953,7 @@ Fechar a Transacao B, reavaliacao autoritativa, criacao/reuso de outbox, status 
 
 ## 52. Riscos restantes
 
-- service ainda nao existe;
-- concorrencia real de claim ainda nao foi testada;
+- concorrencia basica PostgreSQL foi validada, mas a matriz multi-worker pesada ainda nao;
 - UUID nao protege efeito externo ja iniciado;
 - heartbeat e cancelamento cooperativo dependem do orquestrador;
 - attempts exhausted apos crash exige workflow de finalizacao;
@@ -974,5 +979,74 @@ Fechar a Transacao B, reavaliacao autoritativa, criacao/reuso de outbox, status 
 - eligibility e guard mantidos fora do ClaimService;
 - transacoes curtas e sem commit interno;
 - erros, observabilidade, seguranca e testes futuros definidos;
-- nenhuma implementacao operacional criada;
+- nenhuma integracao operacional, scheduler, outbox ou provider criada;
 - producao nao autorizada.
+
+## 54. Registro de implementacao Domain 13E
+
+Service real:
+
+```text
+app/services/reminder_job_claim_service.py
+```
+
+APIs reais:
+
+```text
+claim_job(...)
+claim_due_jobs(...)
+renew_claim(...)
+release_claim(...)
+validate_claim(...)
+```
+
+Contratos estruturados:
+
+```text
+ClaimDisposition
+ClaimFailureReason
+ClaimedJob
+ClaimResult
+ClaimBatchResult
+LeaseMutationResult
+ClaimValidationResult
+```
+
+Implementacao:
+
+- claim individual usa um unico `UPDATE` condicional com `RETURNING`;
+- zero rows gera diagnostico posterior tenant-scoped, sem conceder ownership;
+- PostgreSQL usa `transaction_timestamp()` e `set_config(..., is_local=true)` para lock timeout;
+- batch PostgreSQL seleciona candidatos ordenados com `FOR UPDATE SKIP LOCKED` e atualiza cada linha ainda sob row lock;
+- SQLite usa clock UTC aware injetavel, conditional updates e batch limitado a `limit=1`;
+- cada claim/reclaim gera UUID v4 novo; cada item do batch PostgreSQL recebe token distinto;
+- somente claim adquirido incrementa `attempt_count`, atualiza `last_attempt_at` e limpa `next_attempt_at`;
+- renewal preserva token, owner, status e attempts e respeita ownership total de 300 segundos;
+- release ativo limpa a lease e retorna `locked -> pending`, preservando attempts;
+- validate e read-only e nao substitui mutacao condicional;
+- outbox canonica, link legado e divergencia dual-FK falham de forma fechada;
+- service executa statements e `flush`, mas nunca `commit` ou `rollback`;
+- nenhum guard, eligibility, scheduler, worker, outbox ou provider e chamado.
+
+Testes:
+
+- `app/tests/test_reminder_job_claim_service.py`: `65 passed` em SQLite;
+- `app/tests/test_reminder_job_claim_service_postgresql.py`: `5 passed` em duas execucoes consecutivas, zero skips;
+- regressao PostgreSQL da 13C.1: `5 passed`;
+- suite normal: `1408 passed, 10 skipped`;
+- suite com PostgreSQL descartavel: `1418 passed`, zero skips.
+
+Alembic permaneceu em `0015_delivery_preparation_schema_foundation (head)` e nenhuma migration ou model foi alterado.
+
+Limitacoes:
+
+- SQLite permanece single-worker e nao simula `SKIP LOCKED`;
+- UUID v4 e ownership token, nao fencing monotonico;
+- heartbeat automatico, recovery, fairness e concorrencia pesada nao pertencem ao service;
+- Transacao B, DeliveryGuard, scheduler de jobs, dispatcher, provider e producao continuam desautorizados.
+
+Proxima sprint:
+
+```text
+Domain 13F - Claim and lease PostgreSQL concurrency safety
+```

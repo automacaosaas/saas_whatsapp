@@ -943,8 +943,19 @@ Sequencia atual:
 
 - Domain 13C.1 - concluida;
 - Domain 13D - concluida;
-- Domain 13E - proxima: Claim and lease service foundation;
-- Domain 13F - futura: PostgreSQL claim concurrency tests;
+- Domain 13E - concluida: Claim and lease service foundation;
+- Domain 13F - proxima: PostgreSQL claim concurrency tests;
 - Domain 13G - futura: Delivery preparation transaction design.
 
-Nenhum runtime foi habilitado e producao continua nao autorizada.
+O service existe, mas nenhum runtime automatico foi habilitado e producao continua nao autorizada.
+
+## Domain 13E - ReminderJobClaimService foundation
+
+Status: concluida.
+
+- Domain 13D - concluida: design canonico;
+- Domain 13E - concluida: service, contratos, claim individual, batch, renewal, release, validate e cobertura funcional;
+- Domain 13F - proxima: concorrencia PostgreSQL multi-worker e stale-worker safety;
+- Domain 13G - futura: design da Transacao B de preparacao.
+
+O service esta disponivel somente como componente chamavel e nao foi conectado a scheduler, worker, guard, outbox ou provider. SQLite continua single-worker. PostgreSQL basico foi validado, mas concorrencia pesada, starvation, heartbeat e recovery continuam pendentes. Producao nao autorizada.

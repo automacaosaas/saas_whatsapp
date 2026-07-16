@@ -1013,3 +1013,51 @@ Decisoes centrais: PostgreSQL usa clock do banco, `UPDATE ... RETURNING` individ
 Validacao documental: suite completa com PostgreSQL descartavel em `1348 passed in 405.01s`, zero skips; os cinco testes PostgreSQL opt-in tambem passaram duas vezes imediatamente antes desta sprint. Alembic current/heads em `0015_delivery_preparation_schema_foundation (head)`; check somente com os quatro indices historicos. Nenhum codigo, model, migration, service, teste ou configuracao foi alterado. Commit: `Document claim and lease service design`. Producao continua nao autorizada.
 
 Proxima sprint: `Domain 13E - Claim and lease service foundation`, com GPT-5.6 Sol e Reasoning Extra High.
+
+## Domain 13E - ReminderJobClaimService foundation
+
+Status: concluida; service implementado sem integracao operacional.
+
+Arquivos principais:
+
+- `app/services/reminder_job_claim_service.py`;
+- `app/tests/test_reminder_job_claim_service.py`;
+- `app/tests/test_reminder_job_claim_service_postgresql.py`.
+
+APIs: `claim_job`, `claim_due_jobs`, `renew_claim`, `release_claim` e `validate_claim`.
+
+Implementacao:
+
+- resultados imutaveis e reasons estruturadas;
+- claim individual atomico com `UPDATE ... WHERE ... RETURNING`;
+- PostgreSQL com `transaction_timestamp()`, lock timeout local e batch `FOR UPDATE SKIP LOCKED`;
+- SQLite com clock UTC injetavel, single-worker e batch `limit=1`;
+- owner tecnico e UUID v4 individual por claim;
+- attempts incrementadas somente em claim/reclaim confirmado;
+- renewal/release/validate sem incremento;
+- stale token afeta zero rows;
+- outbox canonica/link legado bloqueiam e dual-FK divergente falha fechado;
+- `flush` sem `commit` ou `rollback`;
+- zero eligibility, guard, outbox, scheduler, worker, provider ou Meta.
+
+Testes:
+
+- SQLite: `65 passed`;
+- PostgreSQL ClaimService: `5 passed` em duas execucoes, zero skips;
+- PostgreSQL 13C.1: `5 passed`;
+- normal: `1408 passed, 10 skipped`;
+- com PostgreSQL: `1418 passed`, zero skips.
+
+Alembic: `0015_delivery_preparation_schema_foundation (head)`, uma head, nenhuma migration nova.
+
+Riscos: concorrencia multi-worker pesada, starvation, renewal/reclaim race, heartbeat, recovery, fencing monotonico, Transacao B, DeliveryGuard e scheduler continuam pendentes. Producao nao autorizada.
+
+Commit planejado: `Add ReminderJob claim service foundation`.
+
+Proxima sprint:
+
+```text
+Domain 13F - Claim and lease PostgreSQL concurrency safety
+Modelo: GPT-5.6 Sol
+Reasoning: Extra High
+```
