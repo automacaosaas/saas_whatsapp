@@ -1050,3 +1050,46 @@ Proxima sprint:
 ```text
 Domain 13F - Claim and lease PostgreSQL concurrency safety
 ```
+
+## 55. Registro de validacao Domain 13F
+
+A concorrencia do `ReminderJobClaimService` foi validada em PostgreSQL 16 real por
+`app/tests/test_reminder_job_claim_concurrency_postgresql.py`.
+
+Garantias comprovadas:
+
+- dois workers disputando o mesmo job produzem exatamente um vencedor e um incremento de attempt;
+- dez workers no ultimo attempt permitido terminam em `attempt_count == max_attempts`, sem ultrapassar o limite;
+- batches simultaneos sao disjuntos tanto com dez jobs quanto com demanda maior que a oferta;
+- row lock mantido por outra transacao e ignorado por `FOR UPDATE SKIP LOCKED`, sem aguardar o lock e preservando a ordem do conjunto visivel;
+- workspace e environment continuam isolados durante batches simultaneos;
+- reclaim simultaneo de lease expirada possui um vencedor, substitui owner/token e incrementa attempt uma vez;
+- token antigo nao valida, nao renova e nao libera a lease nova;
+- renewal antes da expiracao impede reclaim; lease expirada permite reclaim e impede renewal;
+- release concorrente termina em lease integralmente liberada, nunca parcial;
+- rollback externo desfaz lease e attempt; um novo worker pode adquirir depois;
+- lock timeout PostgreSQL e propagado como excecao transacional e nao convertido em resultado de dominio;
+- outbox canonica, dual-FK divergente e lease legado permanecem fail-closed sob contencao;
+- o service continua sem commit interno, outbox, eligibility, guard, scheduler, dispatcher ou provider.
+
+O arquivo concorrente passou cinco vezes consecutivas com `13 passed`, zero skips
+e tempos entre `43.56s` e `48.14s`. A regressao dirigida com PostgreSQL terminou
+em `122 passed`; a suite normal terminou em `1408 passed, 23 skipped`; e a suite
+obrigatoria com PostgreSQL terminou em `1431 passed`, zero skips.
+
+Nenhum defeito de producao foi reproduzido. Portanto,
+`app/services/reminder_job_claim_service.py`, models e migrations permaneceram
+inalterados.
+
+Limitacoes preservadas:
+
+- UUID v4 continua sendo ownership token, nao fencing monotonico;
+- a validacao cobre execucoes finitas e nao prova ausencia de starvation de longa duracao;
+- heartbeat automatico, preparation transaction, DeliveryGuard, scheduler,
+  dispatcher e autorizacao de producao continuam inexistentes.
+
+Proxima sprint:
+
+```text
+Domain 13G - Delivery preparation transaction design
+```

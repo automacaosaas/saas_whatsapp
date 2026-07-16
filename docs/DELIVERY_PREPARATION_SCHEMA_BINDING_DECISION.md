@@ -870,3 +870,25 @@ Garantias materializadas:
 Validacoes finais: `65 passed` SQLite, ClaimService PostgreSQL `5 passed` duas vezes, regressao PostgreSQL `5 passed`, suite normal `1408 passed, 10 skipped` e suite com PostgreSQL `1418 passed`. Alembic continua em `0015_delivery_preparation_schema_foundation (head)`.
 
 Proxima etapa: `Domain 13F - Claim and lease PostgreSQL concurrency safety`.
+
+## 42. Atualizacao Domain 13F - Concorrencia PostgreSQL validada
+
+O binding do schema `0015` suportou contencao real sem alteracao de model ou
+migration.
+
+- update condicional individual produziu um unico vencedor por job;
+- attempts foram incrementadas somente pelo claim/reclaim comprometido;
+- batch com `FOR UPDATE SKIP LOCKED` distribuiu jobs sem duplicidade;
+- row locks foram pulados sem espera indevida;
+- rollback removeu lease, token e incremento nao comprometidos;
+- workspace, environment, outbox canonica, dual-FK e lease legado permaneceram
+  nos predicates fail-closed;
+- renewal, release e reclaim terminaram somente em estados completos.
+
+Validacao: arquivo concorrente `13 passed` em cinco execucoes, regressao dirigida
+PostgreSQL `122 passed`, suite normal `1408 passed, 23 skipped` e suite completa
+PostgreSQL `1431 passed`, zero skips.
+
+Alembic continua em `0015_delivery_preparation_schema_foundation (head)`, sem
+drift novo e sem migration nova. Proxima etapa:
+`Domain 13G - Delivery preparation transaction design`.

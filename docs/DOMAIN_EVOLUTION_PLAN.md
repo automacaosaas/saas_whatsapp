@@ -959,3 +959,18 @@ Status: concluida.
 - Domain 13G - futura: design da Transacao B de preparacao.
 
 O service esta disponivel somente como componente chamavel e nao foi conectado a scheduler, worker, guard, outbox ou provider. SQLite continua single-worker. PostgreSQL basico foi validado, mas concorrencia pesada, starvation, heartbeat e recovery continuam pendentes. Producao nao autorizada.
+
+## Domain 13F - Claim and lease PostgreSQL concurrency safety
+
+Status: concluida.
+
+- Domain 13E - concluida: ClaimService foundation;
+- Domain 13F - concluida: concorrencia PostgreSQL multi-sessao, batches
+  disjuntos, `SKIP LOCKED`, reclaim, stale token, rollback e attempts;
+- Domain 13G - proxima: design da transacao autoritativa de preparacao.
+
+A validacao terminou em `13 passed` por cinco execucoes do arquivo concorrente,
+`122 passed` na regressao dirigida e `1431 passed` na suite PostgreSQL completa.
+O ClaimService continua sem integracao com scheduler, guard, outbox ou provider.
+Starvation de longa duracao, heartbeat e fencing monotonico permanecem fora da
+garantia atual. Producao nao autorizada.

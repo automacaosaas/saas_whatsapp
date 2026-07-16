@@ -1026,3 +1026,46 @@ Container e variaveis temporarias foram removidos. Producao continua nao autoriz
 Commit planejado: `Add ReminderJob claim service foundation`.
 
 Proxima etapa: `Domain 13F - Claim and lease PostgreSQL concurrency safety`.
+
+## Domain 13F - Claim and lease PostgreSQL concurrency safety
+
+Estrategia:
+
+- PostgreSQL 16 Alpine descartavel, banco explicitamente de teste e porta local;
+- senha aleatoria somente em memoria e schemas isolados por fixture;
+- sessoes e transacoes independentes;
+- `Barrier`, `Event`, `ThreadPoolExecutor` e timeouts finitos;
+- nenhum sleep usado como garantia de ordenacao;
+- nenhum mock de Session ou SQL concorrente.
+
+Cenarios:
+
+- claim individual com dois e dez workers;
+- attempts finais e limite de max attempts;
+- batches concorrentes com dez e tres jobs;
+- row lock real e `SKIP LOCKED`;
+- ordering, tenant e environment;
+- reclaim simultaneo;
+- renew/reclaim, renew/release e stale token;
+- rollback do vencedor, lock timeout e retry;
+- rollback externo de batch, renew e release;
+- outbox canonica, dual-FK divergente e lease legado fail-closed;
+- ausencia de commit interno e efeitos externos.
+
+Resultados:
+
+- arquivo concorrente: `13 passed` em cinco execucoes, zero skips;
+- tempos: `48.14s`, `44.96s`, `44.36s`, `44.06s`, `43.56s`;
+- SQLite ClaimService: `65 passed`;
+- regressao dirigida PostgreSQL: `122 passed`;
+- suite normal: `1408 passed, 23 skipped`;
+- suite PostgreSQL obrigatoria: `1431 passed`, zero skips;
+- Alembic: `0015_delivery_preparation_schema_foundation (head)`, sem drift novo.
+
+Nenhum defeito de producao foi reproduzido e nenhum service, model ou migration
+foi alterado. Container e variaveis temporarias foram removidos. Producao
+continua nao autorizada.
+
+Commit planejado: `Add ClaimService PostgreSQL concurrency safety`.
+
+Proxima etapa: `Domain 13G - Delivery preparation transaction design`.

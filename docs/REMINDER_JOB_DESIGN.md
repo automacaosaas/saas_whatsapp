@@ -600,3 +600,21 @@ Somente claim/reclaim adquirido incrementa `attempt_count` e atualiza `last_atte
 - nenhuma outbox, eligibility, guard, scheduler ou chamada externa ocorre.
 
 PostgreSQL usa clock do banco e batch `FOR UPDATE SKIP LOCKED`; SQLite e funcional single-worker e limita batch a um. Nenhum model ou migration foi alterado. Proxima etapa: `Domain 13F - Claim and lease PostgreSQL concurrency safety`.
+
+## Atualizacao Domain 13F - Seguranca concorrente do ReminderJob
+
+O estado real de `ReminderJob` permaneceu consistente sob sessoes PostgreSQL
+independentes:
+
+- claim e reclaim possuem um vencedor por job;
+- attempt incrementa uma vez por aquisicao comprometida;
+- rollback reverte attempt e os quatro campos da lease;
+- batch nao duplica jobs e respeita workspace/environment;
+- renew e release preservam attempts;
+- stale owner/token nao alteram a lease atual;
+- estados com outbox, dual-FK divergente ou lease legado nao sao normalizados;
+- nenhum estado parcial de lease foi produzido.
+
+SQLite continua apenas como compatibilidade funcional single-worker. Nenhum
+campo, constraint, model ou migration foi alterado. Proxima etapa:
+`Domain 13G - Delivery preparation transaction design`.

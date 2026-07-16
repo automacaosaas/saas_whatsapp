@@ -712,3 +712,17 @@ O ClaimService foi implementado sem importar ou executar OptOut, Consent, Channe
 Claim adquirido continua significando apenas ownership temporario. Nenhum resultado de claim autoriza mensagem, cria outbox ou altera os guardrails. Renewal, release e validate operam somente sobre lease tenant/environment-scoped. A composicao de compliance e a futura persistencia protegida por token permanecem fora desta sprint.
 
 Validacao: `65 passed` SQLite, `5 passed` PostgreSQL duas vezes e suite completa PostgreSQL em `1418 passed`. Producao continua nao autorizada.
+
+## Atualizacao Domain 13F - Concorrencia sem bypass de guardrails
+
+Os testes multi-sessao validaram somente ownership. Mesmo sob disputa, reclaim,
+renew, release, rollback e batch:
+
+- nenhum OptOut, Consent, Channel Policy, Template ou DeliveryGuard foi chamado;
+- nenhum resultado de claim foi interpretado como autorizacao de entrega;
+- nenhuma outbox foi criada;
+- nenhuma chamada externa ocorreu.
+
+O ownership concorrente esta validado, mas compliance e guardrails permanecem
+fora do ClaimService. A composicao sera definida documentalmente na Domain 13G.
+Producao continua nao autorizada.

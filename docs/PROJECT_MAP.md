@@ -965,3 +965,15 @@ Alembic permanece em `0014_channel_policy_rule_foundation`; o drift de quatro in
 - Fronteira: nao cria outbox, nao executa eligibility/guard, nao chama scheduler, worker, dispatcher ou provider.
 - Alembic: `0015_delivery_preparation_schema_foundation (head)`; nenhuma migration nova.
 - Proxima etapa: `Domain 13F - Claim and lease PostgreSQL concurrency safety`.
+## Domain 13F - Claim and lease PostgreSQL concurrency safety
+
+- `app/tests/test_reminder_job_claim_concurrency_postgresql.py`: 13 cenarios concorrentes PostgreSQL com sessoes e transacoes independentes.
+- Claim individual: um vencedor sob dois ou dez workers; attempts atomicas.
+- Batch: conjuntos disjuntos, limites preservados e `FOR UPDATE SKIP LOCKED` comprovado com row lock real.
+- Recovery: reclaim unico, stale token bloqueado, renew/reclaim e release seguros.
+- Transacoes: rollback externo desfaz lease e attempts; lock timeout e propagado.
+- Escopo: workspace e environment preservados; outbox e estados ambiguos permanecem fail-closed.
+- Estado: ClaimService foundation -> PostgreSQL concurrency validated -> ainda nao integrado ao fluxo operacional.
+- Validacao: cinco execucoes com `13 passed`; suite PostgreSQL `1431 passed`.
+- Alembic: `0015_delivery_preparation_schema_foundation (head)`; nenhuma migration.
+- Proxima etapa: `Domain 13G - Delivery preparation transaction design`.

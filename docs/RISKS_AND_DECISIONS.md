@@ -1241,3 +1241,35 @@ Riscos restantes:
 - producao nao autorizada.
 
 Proxima sprint: `Domain 13F - Claim and lease PostgreSQL concurrency safety`.
+
+## Atualizacao Domain 13F - Garantias e limites concorrentes
+
+Garantias observadas em PostgreSQL 16:
+
+- update condicional impede dois owners comprometidos para o mesmo job;
+- `SKIP LOCKED` distribui batches e pula rows bloqueados;
+- attempts refletem somente claims/reclaims comprometidos;
+- rollback nao deixa lease, token ou attempt fantasma;
+- stale token nao renova nem libera ownership novo;
+- workspace e environment permanecem nos predicates;
+- outbox e estados ambiguos continuam fail-closed;
+- nenhuma outbox ou chamada externa e produzida pelo ClaimService.
+
+Decisoes preservadas:
+
+- `lock_token` UUID v4 e ownership token, nao fencing monotonico;
+- PostgreSQL e a referencia concorrente;
+- SQLite continua single-worker funcional;
+- excecao de lock/timeout e propagada para rollback pelo chamador;
+- service continua sem commit interno.
+
+Riscos restantes:
+
+- execucoes finitas nao provam ausencia de starvation de longo prazo;
+- heartbeat e recovery ativo ainda nao existem;
+- token aleatorio nao ordena efeitos externos;
+- preparation transaction precisa revalidar token atomicamente;
+- DeliveryGuard, scheduler, dispatcher e provider nao estao integrados;
+- producao continua nao autorizada.
+
+Proxima sprint: `Domain 13G - Delivery preparation transaction design`.

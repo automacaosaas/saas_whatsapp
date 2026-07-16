@@ -1061,3 +1061,51 @@ Domain 13F - Claim and lease PostgreSQL concurrency safety
 Modelo: GPT-5.6 Sol
 Reasoning: Extra High
 ```
+
+## Domain 13F - Claim and lease PostgreSQL concurrency safety
+
+Estado: concorrencia PostgreSQL validada, sem integracao operacional.
+
+Arquivo criado:
+
+- `app/tests/test_reminder_job_claim_concurrency_postgresql.py`
+
+Cenarios validados:
+
+- dois e dez workers disputando o mesmo job;
+- limite final de attempts;
+- batches disjuntos com oferta suficiente e insuficiente;
+- `FOR UPDATE SKIP LOCKED` real com row lock mantido por outra transacao;
+- ordering do conjunto visivel;
+- workspace e environment simultaneos;
+- reclaim concorrente e stale worker;
+- renew versus reclaim;
+- renew versus release;
+- lock timeout, rollback e retry posterior;
+- rollback de batch, renew e release;
+- outbox canonica, dual-FK divergente e lease legado sob contencao;
+- ausencia de commit interno e integracoes operacionais.
+
+Resultados:
+
+- novo arquivo: `13 passed` em cinco execucoes consecutivas, zero skips;
+- tempos: `48.14s`, `44.96s`, `44.36s`, `44.06s`, `43.56s`;
+- ClaimService SQLite: `65 passed`;
+- regressao dirigida PostgreSQL: `122 passed`;
+- suite normal: `1408 passed, 23 skipped`;
+- suite obrigatoria PostgreSQL: `1431 passed`, zero skips;
+- Alembic: `0015_delivery_preparation_schema_foundation (head)`.
+
+Nenhum defeito de producao foi encontrado. Service, models e migrations nao
+foram alterados. Container, senha e variaveis temporarias foram removidos.
+Producao permanece nao autorizada.
+
+Commit planejado: `Add ClaimService PostgreSQL concurrency safety`.
+
+Proxima sprint:
+
+```text
+Domain 13G - Delivery preparation transaction design
+Modelo: GPT-5.6 Sol
+Reasoning: High
+```

@@ -2536,3 +2536,38 @@ Pendente:
 - scheduler/orchestration, dispatcher e producao.
 
 Proxima sprint: `Domain 13F - Claim and lease PostgreSQL concurrency safety`.
+
+## Atualizacao Domain 13F - Concorrencia PostgreSQL concluida
+
+Concluido:
+
+- claim concorrente com um vencedor;
+- attempts incrementadas somente pelo vencedor;
+- limite de attempts preservado sob dez workers;
+- batches simultaneos disjuntos;
+- demanda superior a oferta sem duplicidade;
+- `FOR UPDATE SKIP LOCKED` comprovado com row lock real;
+- ordering do conjunto visivel;
+- isolamento de workspace e environment;
+- reclaim concorrente com um vencedor;
+- renew versus reclaim em timelines ativa e expirada;
+- stale token bloqueado em validate, renew e release;
+- renew versus release sem lease parcial;
+- rollback de claim, batch, renew e release;
+- lock timeout propagado e rollback pelo chamador;
+- outbox canonica, dual-FK divergente e lease legado fail-closed;
+- cinco execucoes consecutivas sem flakiness;
+- suite PostgreSQL completa com `1431 passed`, zero skips.
+
+Pendente:
+
+- starvation de longa duracao;
+- heartbeat automatico;
+- fencing monotonico, caso efeitos externos passem a ocorrer sob lease;
+- preparation transaction;
+- DeliveryGuard implementation;
+- scheduler/orchestration;
+- dispatcher e provider;
+- autorizacao de producao.
+
+Proxima sprint: `Domain 13G - Delivery preparation transaction design`.

@@ -828,3 +828,22 @@ claim confirmado
 O service somente administra ownership. Ele nao importa nem chama `DeliveryEligibilityService`, `DeliveryGuard` ou qualquer guard individual; nao cria outbox e nao chama provider. `validate_claim` e diagnostico read-only e nao substitui predicates atomicos na futura Transacao B.
 
 PostgreSQL basico validou update condicional, clock do banco, `SKIP LOCKED`, renewal, release e reclaim. Concorrencia pesada e stale worker entre sessoes ficam na Domain 13F. DeliveryGuard e preparacao transacional continuam nao implementados e producao nao autorizada.
+
+## 50. Atualizacao Domain 13F - Ownership concorrente validado
+
+PostgreSQL real comprovou claim unico, batches disjuntos, `SKIP LOCKED`, reclaim
+unico, stale token bloqueado e rollback externo. Essa validacao nao altera a
+fronteira do guard:
+
+```text
+claim ativo
+-> eligibility read-only
+-> DeliveryGuard read-only
+-> futura preparacao transacional com revalidacao atomica do token
+```
+
+Nenhum teste executou eligibility, DeliveryGuard ou guard individual. Nenhuma
+outbox foi criada pelo ClaimService e nenhum provider foi chamado. A futura
+transacao ainda devera revalidar workspace, environment, owner, token e lease
+ativa no mesmo statement que persistir a decisao. Producao continua nao
+autorizada.
