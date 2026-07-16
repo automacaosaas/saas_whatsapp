@@ -977,3 +977,18 @@ Alembic permanece em `0014_channel_policy_rule_foundation`; o drift de quatro in
 - Validacao: cinco execucoes com `13 passed`; suite PostgreSQL `1431 passed`.
 - Alembic: `0015_delivery_preparation_schema_foundation (head)`; nenhuma migration.
 - Proxima etapa: `Domain 13G - Delivery preparation transaction design`.
+
+## Domain 13G - Delivery preparation transaction design
+
+- `docs/DELIVERY_PREPARATION_TRANSACTION_DESIGN.md`: contrato canonico da futura Transacao B.
+- `DeliveryPreparationService`: componente futuro; exige claim adquirido e nao faz dispatch.
+- Fluxo: claim -> ownership -> eligibility -> DeliveryGuard -> snapshot -> outbox -> job finalizado.
+- Transacao B: `READ COMMITTED`, row lock, owner/token, lease ativa e update final condicional.
+- Um `evaluated_at` do banco e compartilhado por eligibility, guard e snapshot.
+- Sucesso: `locked -> sent_to_outbox`, outbox canonica unica e lease limpa.
+- Bloqueio explicito: `locked -> skipped`, sem outbox; indeterminate faz rollback.
+- Idempotencia: chave derivada do job, unique no binding e `AlreadyPrepared` somente com snapshot consistente.
+- Fronteira: nenhuma chamada externa, scheduler, dispatcher, provider ou commit interno.
+- Estado: somente design; `DeliveryGuard` e preparation executavel ainda nao existem.
+- Alembic: `0015_delivery_preparation_schema_foundation (head)`; nenhuma migration nova.
+- Proxima etapa: `Domain 13H - DeliveryGuard foundation`.

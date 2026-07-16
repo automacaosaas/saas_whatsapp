@@ -974,3 +974,21 @@ A validacao terminou em `13 passed` por cinco execucoes do arquivo concorrente,
 O ClaimService continua sem integracao com scheduler, guard, outbox ou provider.
 Starvation de longa duracao, heartbeat e fencing monotonico permanecem fora da
 garantia atual. Producao nao autorizada.
+
+## Domain 13G - Delivery preparation transaction design
+
+Status: concluida, exclusivamente documental.
+
+- Domain 13F - concluida: seguranca concorrente do ClaimService;
+- Domain 13G - concluida: contrato da Transacao B, ownership final,
+  eligibility, DeliveryGuard, snapshot, outbox, status e rollback;
+- Domain 13H - proxima: `DeliveryGuard foundation`;
+- Domain 13I - futura: safety e integracao PostgreSQL do DeliveryGuard;
+- Domain 13J - futura: foundation da transacao de preparacao;
+- Domain 13K - futura: concorrencia PostgreSQL da preparacao.
+
+O documento canonico e
+`docs/DELIVERY_PREPARATION_TRANSACTION_DESIGN.md`. Nenhuma preparacao
+executavel existe. Se os gaps de schema identificados forem confirmados como
+bloqueantes, uma sprint aditiva de schema deve ser inserida antes da Domain 13J,
+sem usar metadata livre como contorno. Producao nao autorizada.

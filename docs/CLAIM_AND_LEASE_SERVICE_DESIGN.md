@@ -1093,3 +1093,24 @@ Proxima sprint:
 ```text
 Domain 13G - Delivery preparation transaction design
 ```
+
+## 60. Atualizacao Domain 13G - Consumo do claim pela preparacao
+
+A futura `DeliveryPreparationService` consumira um claim ja adquirido e
+confirmado pela Transacao A. Ela nao chamara `claim_job`, nao renovara a lease
+automaticamente e nao altera o contrato do `ReminderJobClaimService`.
+
+Na Transacao B, o job sera recarregado por workspace, id, environment, owner e
+token, com row lock. A lease devera estar ativa no inicio e sera verificada
+novamente no update final com um instante atual do banco. O token continua
+autoritativo; owner e uma verificacao adicional de consistencia e diagnostico.
+
+Somente uma finalizacao condicional bem-sucedida pode limpar integralmente
+`locked_by`, `lock_token`, `locked_at` e `lock_expires_at`. Se o token divergir,
+a lease expirar ou zero rows forem afetadas, toda a escrita de preparacao deve
+ser revertida e o resultado sera `OwnershipLost`. Isso impede um stale worker de
+persistir outbox ou status depois de reclaim.
+
+O ClaimService permanece sem eligibility, DeliveryGuard, outbox, commit,
+scheduler, dispatcher ou provider. Heartbeat automatico e fencing monotonico
+continuam fora do escopo.

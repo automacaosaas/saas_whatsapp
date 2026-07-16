@@ -892,3 +892,27 @@ PostgreSQL `1431 passed`, zero skips.
 Alembic continua em `0015_delivery_preparation_schema_foundation (head)`, sem
 drift novo e sem migration nova. Proxima etapa:
 `Domain 13G - Delivery preparation transaction design`.
+
+## 43. Atualizacao Domain 13G - Uso transacional planejado
+
+O binding canonico sera materializado pela futura
+`DeliveryPreparationService` dentro da Transacao B:
+
+- o job sera bloqueado com row lock e validado tenant/environment-scoped;
+- `OutboundMessage.reminder_job_id` sera o unico vinculo novo escrito;
+- a cardinalidade continuara zero ou uma outbox por job;
+- a chave canonica sera
+  `reminder-job:{sha256(job.idempotency_key UTF-8)}:delivery:v1`;
+- o insert e o update final do job ficarao em savepoint local;
+- conflito unique reconhecido exigira recarga tenant-scoped e comparacao exata
+  do snapshot antes de retornar `AlreadyPrepared`;
+- conflito inconsistente, environment divergente ou dual-FK divergente falhara
+  fechado, sem reparo automatico;
+- o link legado `ReminderJob.outbound_message_id` nunca sera dual-written.
+
+O schema atual suporta o caminho minimo `locked -> sent_to_outbox`, limpeza da
+lease, idempotencia e snapshot operacional. Permanecem gaps documentados:
+ausencia de status especifico para indeterminate, ausencia de `prepared_at`,
+`failure_reason` livre, ausencia de purpose canonico no job e ausencia de
+template version/content fingerprint explicitos na outbox. Nenhum gap sera
+contornado por metadata livre.

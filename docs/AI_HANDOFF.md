@@ -1109,3 +1109,47 @@ Domain 13G - Delivery preparation transaction design
 Modelo: GPT-5.6 Sol
 Reasoning: High
 ```
+
+## Domain 13G - Delivery preparation transaction design
+
+Natureza: exclusivamente documental e arquitetural.
+
+Documento canonico:
+
+```text
+docs/DELIVERY_PREPARATION_TRANSACTION_DESIGN.md
+```
+
+Estado consolidado:
+
+- componente futuro: `DeliveryPreparationService`;
+- API: `prepare_claimed_job`;
+- claim permanece na Transacao A e preparation na Transacao B;
+- Transacao B usa `READ COMMITTED`, row lock, owner/token e lease ativa;
+- um `evaluated_at` do banco e compartilhado por eligibility, DeliveryGuard e
+  snapshot;
+- insert da outbox e finalizacao do job usam savepoint;
+- sucesso finaliza `sent_to_outbox`;
+- bloqueio explicito finaliza `skipped`;
+- indeterminate nao cria outbox nem estado terminal escondido;
+- conflito unique consistente pode retornar `AlreadyPrepared`;
+- dual-FK divergente e snapshot inconsistente falham fechado;
+- dispatcher futuro deve revalidar autorizacoes dinamicas.
+
+Nenhum service, teste, model, migration ou fluxo executavel foi criado.
+Alembic permanece em `0015_delivery_preparation_schema_foundation (head)`.
+Baseline preservada: suite normal `1408 passed, 23 skipped` e suite PostgreSQL
+obrigatoria anterior `1431 passed`.
+
+Gaps principais: `DeliveryGuard` inexistente, status indeterminate ausente,
+`prepared_at` ausente, template version/fingerprint nao persistidos
+explicitamente na outbox, purpose canonico ausente no job e provider route sem
+resolver autoritativo. Producao nao autorizada.
+
+Proxima sprint:
+
+```text
+Domain 13H - DeliveryGuard foundation
+Modelo: GPT-5.6 Sol
+Reasoning: High
+```

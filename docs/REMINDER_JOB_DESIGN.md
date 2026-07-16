@@ -618,3 +618,29 @@ independentes:
 SQLite continua apenas como compatibilidade funcional single-worker. Nenhum
 campo, constraint, model ou migration foi alterado. Proxima etapa:
 `Domain 13G - Delivery preparation transaction design`.
+
+## Atualizacao Domain 13G - Matriz de preparacao
+
+O contrato futuro usa os status reais sem criar estado novo:
+
+| Status atual | Preparacao |
+| --- | --- |
+| `pending` | `NotPreparable`; exige claim anterior |
+| `locked` | unico estado preparavel quando lease, owner e token estao validos |
+| `ready` | estado legado/nao suportado; `InvalidState` |
+| `sent_to_outbox` | `AlreadyPrepared` somente com outbox canonica consistente e lease ausente |
+| `sent` | terminal, nao preparavel |
+| `skipped` | terminal para bloqueio explicito |
+| `cancelled` | terminal, nao preparavel |
+| `failed` | nao preparavel; recovery futuro |
+| `expired` | terminal, nao preparavel |
+
+No sucesso, `locked -> sent_to_outbox`, a outbox e inserida na mesma Transacao B
+e os quatro campos de lease sao limpos. Em bloqueio explicito,
+`locked -> skipped`, sem outbox, com reason code estavel e minimizado. Attempts
+nao sao incrementadas pela preparacao; somente claim/reclaim fazem isso.
+
+`indeterminate`, ownership perdido e excecao inesperada nao produzem status
+terminal parcial. Permanecem gaps: nao ha status dedicado para indeterminate,
+nao ha `prepared_at`, `failure_reason` e texto livre e recovery de `failed`
+ainda nao possui workflow canonico.

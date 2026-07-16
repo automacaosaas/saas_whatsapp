@@ -354,3 +354,21 @@ A Domain 12C exercita os quatro guards reais sobre a mesma sessao SQLite, com da
 Os testes tambem verificam o mapeamento aprovado de purpose, isolamento por workspace e destination, `authentication` bloqueado antes de qualquer guard, precedencia de bloqueio sobre `indeterminate`, ausencia de short-circuit normal, resultado imutavel e minimizado, e propagacao de falhas inesperadas.
 
 Durante `evaluate()`, snapshots de tabelas e eventos da sessao confirmam ausencia de inserts, updates, deletes, flush, commit e rollback. ReminderJob, OutboundMessage, scheduler, webhook, rotas FastAPI, WhatsAppService e qualquer envio externo permanecem desconectados. O mesmo `evaluated_at` e compartilhado pelos quatro guards, mas continua sem garantir snapshot transacional forte; PostgreSQL ainda exige validacao antes de producao.
+
+## 30. Atualizacao Domain 13G - Reavaliacao na preparacao
+
+A futura Transacao B executara `DeliveryEligibilityService.evaluate()` sob o
+mesmo contexto tenant/environment-scoped usado para preparar a outbox. Um unico
+`evaluated_at` obtido do banco sera propagado aos quatro guards, ao
+`DeliveryGuard` e ao snapshot operacional.
+
+Resultado `eligible` apenas permite continuar para o `DeliveryGuard`; nao
+autoriza envio. Resultado `not_eligible` impede outbox e pode finalizar o job
+como `skipped` sob ownership valido. Resultado `indeterminate` impede outbox,
+nao sera convertido em bloqueio permanente e exige rollback da Transacao B.
+Excecoes inesperadas continuam sendo falhas transacionais, nao decisoes de
+compliance.
+
+`eligibility_evaluated_at` registra freshness para auditoria da preparacao, mas
+nao elimina TOCTOU. O dispatcher futuro devera revalidar condicoes dinamicas
+antes do provider.

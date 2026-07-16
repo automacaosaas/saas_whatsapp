@@ -1273,3 +1273,39 @@ Riscos restantes:
 - producao continua nao autorizada.
 
 Proxima sprint: `Domain 13G - Delivery preparation transaction design`.
+
+## Atualizacao Domain 13G - Decisoes da preparacao transacional
+
+Decisoes:
+
+- `DeliveryPreparationService` exige claim previo e nao adquire ownership;
+- PostgreSQL usa `READ COMMITTED` com row lock do job;
+- owner e token sao obrigatorios, com token autoritativo;
+- lease deve estar ativa no inicio e no update final;
+- o update final usa um instante atual do banco, nao apenas o instante fixo da
+  transacao;
+- eligibility, DeliveryGuard e snapshot compartilham um `evaluated_at`;
+- insert de outbox e finalizacao do job ficam em savepoint;
+- service faz `flush`, nunca `commit`;
+- outbox canonica usa `OutboundMessage.reminder_job_id`;
+- link legado nunca recebe dual-write;
+- conflito unique consistente pode ser reconciliado como `AlreadyPrepared`;
+- conflito inconsistente, dual-FK ou snapshot divergente falham fechado;
+- bloqueio explicito finaliza `skipped`; indeterminate faz rollback;
+- dispatch deve revalidar condicoes dinamicas antes do provider.
+
+Riscos:
+
+- a lease pode se aproximar da expiracao durante guards; margem minima ainda
+  requer benchmark e configuracao aprovada;
+- UUID v4 nao fornece fencing monotonico para efeitos externos;
+- TOCTOU permanece entre preparation e dispatch;
+- `DeliveryGuard` ainda nao existe;
+- nao ha status dedicado para indeterminate nem `prepared_at`;
+- template version/fingerprint nao estao explicitos na outbox;
+- purpose e provider route ainda nao possuem resolucao canonica completa;
+- destination nullable exige validacao fail-closed;
+- deadlock, timeout e connection loss exigem classificacao do orquestrador;
+- starvation, heartbeat, recovery, dispatcher e producao permanecem pendentes.
+
+Proxima sprint: `Domain 13H - DeliveryGuard foundation`.

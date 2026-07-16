@@ -726,3 +726,30 @@ renew, release, rollback e batch:
 O ownership concorrente esta validado, mas compliance e guardrails permanecem
 fora do ClaimService. A composicao sera definida documentalmente na Domain 13G.
 Producao continua nao autorizada.
+
+## Atualizacao Domain 13G - Fluxo autoritativo de preparacao
+
+O fluxo futuro consolidado e:
+
+```text
+claim e commit
+-> row lock e revalidacao de ownership
+-> contexto autoritativo
+-> DeliveryEligibilityService
+-> DeliveryGuard
+-> snapshot operacional
+-> outbox unica
+-> job sent_to_outbox e lease limpa
+-> commit
+-> dispatch futuro
+-> provider
+```
+
+Eligibility negativa explicita ou guard bloqueado produz `skipped`, sem outbox,
+somente se o token e a lease continuarem validos no update final.
+`indeterminate` permanece fail-closed e sem persistencia terminal escondida.
+
+A validacao durante preparation nao e autorizacao eterna de envio. Opt-out,
+consentimento, capacidade do provider e kill switch deverao ser revalidados
+imediatamente antes da futura chamada externa. Nenhuma chamada externa faz
+parte da Transacao B.

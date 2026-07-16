@@ -1069,3 +1069,40 @@ continua nao autorizada.
 Commit planejado: `Add ClaimService PostgreSQL concurrency safety`.
 
 Proxima etapa: `Domain 13G - Delivery preparation transaction design`.
+
+## Domain 13G - Delivery preparation transaction design
+
+Natureza: documental. Nenhum codigo funcional, teste, model, migration ou
+configuracao foi alterado.
+
+Investigacao:
+
+- contratos reais do ClaimService, EligibilityService e quatro guards;
+- status reais de `ReminderJob`;
+- binding canonico e snapshots reais de `OutboundMessage`;
+- migrations `0010` e `0015`;
+- testes de schema, eligibility, claim e concorrencia PostgreSQL.
+
+Decisoes:
+
+- nome canonico `DeliveryPreparationService`;
+- API `prepare_claimed_job` com workspace, job, environment, owner e token;
+- claim e preparation em transacoes separadas;
+- Transacao B curta, `READ COMMITTED`, job com `FOR UPDATE`;
+- ownership revalidado no inicio e no update final com clock atual do banco;
+- eligibility e DeliveryGuard usam o mesmo instante;
+- writes em savepoint, commit/rollback pelo orquestrador;
+- outbox canonica unica e idempotency key derivada do job;
+- `sent_to_outbox` no sucesso e `skipped` no bloqueio explicito;
+- indeterminate sem outbox e sem finalizacao terminal;
+- conflito unique consistente reconciliavel como `AlreadyPrepared`;
+- divergencias estruturais falham fechado;
+- dispatch futuro revalida condicoes dinamicas.
+
+Gaps registrados: DeliveryGuard ainda inexistente, status/freshness de
+finalizacao incompletos, purpose e provider route sem fonte canonica e snapshot
+de template sem version/fingerprint explicitos. Producao nao autorizada.
+
+Commit planejado: `Document delivery preparation transaction design`.
+
+Proxima etapa: `Domain 13H - DeliveryGuard foundation`.

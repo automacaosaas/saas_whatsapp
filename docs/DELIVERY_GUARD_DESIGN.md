@@ -847,3 +847,31 @@ outbox foi criada pelo ClaimService e nenhum provider foi chamado. A futura
 transacao ainda devera revalidar workspace, environment, owner, token e lease
 ativa no mesmo statement que persistir a decisao. Producao continua nao
 autorizada.
+
+## 51. Atualizacao Domain 13G - Posicao na Transacao B
+
+O `DeliveryGuard` permanecera read-only e sera executado depois da avaliacao
+autoritativa do `DeliveryEligibilityService` e antes de qualquer insert de
+outbox:
+
+```text
+job lockado e ownership valido
+-> contexto canonico
+-> eligibility
+-> DeliveryGuard
+-> snapshot
+-> outbox
+-> finalizacao condicional do job
+```
+
+Eligibility, guard e snapshot receberao o mesmo `evaluated_at` obtido do banco.
+O guard nao carregara claim, nao resolvera lease, nao criara outbox, nao
+selecionara provider, nao fara flush/commit e nao chamara rede.
+
+Resultados `blocked` nao criam outbox e finalizam o job como `skipped` somente
+sob ownership ainda valido. Resultado `indeterminate` nao cria outbox nem
+estado terminal oculto; a Transacao B deve ser revertida e a politica de
+release/retry pertence ao orquestrador.
+
+O design da transacao esta fechado, mas o guard continua inexistente. Proxima
+etapa: `Domain 13H - DeliveryGuard foundation`.

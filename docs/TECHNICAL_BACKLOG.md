@@ -2571,3 +2571,35 @@ Pendente:
 - autorizacao de producao.
 
 Proxima sprint: `Domain 13G - Delivery preparation transaction design`.
+
+## Atualizacao Domain 13G - Transaction design concluido
+
+Concluido:
+
+- contrato canonico do `DeliveryPreparationService`;
+- API, inputs, resultados e fronteira transacional;
+- separacao entre Transacao A de claim e Transacao B de preparation;
+- row lock, owner/token, lease inicial e validacao final;
+- clock do banco e `evaluated_at` compartilhado;
+- ordem eligibility -> DeliveryGuard -> snapshot -> outbox -> job;
+- idempotency key, unique conflict e `AlreadyPrepared`;
+- matriz real de status do `ReminderJob`;
+- rollback, savepoint, erros de banco e ownership lost;
+- TOCTOU residual e obrigacao de revalidacao no dispatch;
+- gaps de schema e dependencias futuras.
+
+Pendente:
+
+- Domain 13H: DeliveryGuard implementation;
+- Domain 13I: DeliveryGuard safety e PostgreSQL integration;
+- Domain 13J: preparation transaction implementation;
+- Domain 13K: preparation concurrency safety;
+- eventual schema aditivo para gaps comprovadamente bloqueantes;
+- preparation orchestrator, heartbeat e recovery;
+- dispatcher e send-time revalidation;
+- DestinationGuard;
+- ProviderCapabilityGuard e provider route resolver;
+- rate limits, kill switch e observabilidade operacional;
+- staging operacional e autorizacao de producao.
+
+Proxima sprint: `Domain 13H - DeliveryGuard foundation`.
