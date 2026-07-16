@@ -1377,3 +1377,37 @@ gap com metadata livre.
 - dispatcher deve revalidar condicoes dinamicas;
 - proxima sprint: `Domain 13H - DeliveryGuard foundation`;
 - producao permanece nao autorizada.
+
+## 61. Atualizacao Domain 13H - DeliveryGuard disponivel
+
+A dependencia read-only da futura Transacao B agora existe em:
+
+```text
+app/services/delivery_guard.py
+```
+
+Assinatura real:
+
+```python
+DeliveryGuard(
+    db,
+    eligibility_max_age=timedelta(...),
+).evaluate(
+    context: DeliveryGuardContext,
+) -> DeliveryGuardResult
+```
+
+O contexto recebe `DeliveryEligibilityEvidence`, o mesmo `evaluated_at` UTC,
+workspace, job, environment, channel, destination, purpose, recipient role e
+provider route.
+O resultado fechado usa `passed`, `blocked` ou `indeterminate`, reasons
+deterministicas e summaries sanitizados.
+
+O guard consulta o job e os bindings relacionados tenant-scoped, mas continua
+sem row lock, owner/token autoritativos, flush, commit, outbox ou provider. A
+preparation futura ainda deve executar row lock e update final condicionado por
+owner, token e lease.
+
+Domain 13J permanece bloqueada ate a Domain 13I validar safety adversarial,
+PostgreSQL, mutation detection ampliada e integracao segura. Nenhuma
+preparacao executavel foi criada na Domain 13H.

@@ -2603,3 +2603,31 @@ Pendente:
 - staging operacional e autorizacao de producao.
 
 Proxima sprint: `Domain 13H - DeliveryGuard foundation`.
+
+## Atualizacao Domain 13H - DeliveryGuard foundation concluida
+
+Concluido:
+
+- `DeliveryGuard` read-only;
+- DTOs de contexto, evidence, checks e resultado;
+- decisions `passed`, `blocked`, `indeterminate`;
+- reason codes estaveis e precedencia canonica;
+- consumo tipado de `DeliveryEligibilityResult`;
+- freshness explicita e mesmo `evaluated_at`;
+- queries tenant-scoped de job e bindings;
+- environment handling;
+- production bloqueada;
+- base result aggregation;
+- cobertura foundation de read-only, determinismo e imutabilidade.
+
+Pendente:
+
+- Domain 13I: matrizes adversariais e PostgreSQL safety do guard;
+- capability e destination policies dedicadas;
+- preparation transaction e concorrencia;
+- send-time revalidation;
+- heartbeat e fencing monotonico;
+- dispatcher, rate limits e provider;
+- autorizacao de producao.
+
+Proxima sprint: `Domain 13I - DeliveryGuard safety`.

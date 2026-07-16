@@ -1309,3 +1309,31 @@ Riscos:
 - starvation, heartbeat, recovery, dispatcher e producao permanecem pendentes.
 
 Proxima sprint: `Domain 13H - DeliveryGuard foundation`.
+
+## Atualizacao Domain 13H - DeliveryGuard foundation
+
+Decisoes:
+
+- `passed` permite apenas tentar preparation;
+- blocked explicito vence indeterminate;
+- resultado malformed ou binding incompleto nunca passa;
+- eligibility e guard preservam o mesmo `evaluated_at`;
+- freshness maxima e obrigatoria e injetada;
+- queries partem de workspace + job;
+- production e bloqueada por reason code estavel;
+- lease ativa observada nao substitui owner/token autoritativos;
+- destination e route sao somente bindings estruturais nesta foundation;
+- excecao inesperada propaga;
+- guard nao faz add, delete, flush, commit ou rollback.
+
+Riscos restantes:
+
+- safety adversarial e PostgreSQL especifico ainda pendentes;
+- TOCTOU entre guard e preparation;
+- DestinationGuard e ProviderCapabilityGuard inexistentes;
+- route presente nao prova capability externa;
+- production gate ainda nao possui workflow de autorizacao;
+- heartbeat, starvation e fencing monotonico pendentes;
+- preparation, send-time revalidation e dispatcher inexistentes.
+
+Proxima sprint: `Domain 13I - DeliveryGuard safety`.

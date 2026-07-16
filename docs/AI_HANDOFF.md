@@ -1153,3 +1153,60 @@ Domain 13H - DeliveryGuard foundation
 Modelo: GPT-5.6 Sol
 Reasoning: High
 ```
+
+## Domain 13H - DeliveryGuard foundation
+
+Estado:
+
+```text
+DeliveryGuard implementado
+read-only
+sem integracao operacional
+producao bloqueada
+```
+
+Arquivos principais:
+
+- `app/services/delivery_guard.py`;
+- `app/tests/test_delivery_guard.py`.
+
+API:
+
+```python
+DeliveryGuard(db, eligibility_max_age=...).evaluate(context)
+```
+
+DTOs imutaveis cobrem contexto, evidence da eligibility, checks e resultado.
+Decisions: `passed`, `blocked`, `indeterminate`. Precedencia: blocked vence
+indeterminate; indeterminate nunca vira passed.
+
+Checks reais: eligibility/freshness, job tenant-scoped, estado, schedule,
+attempts, outbox, lease, environment, channel, destination, route estrutural e
+production gate.
+
+Resultados atuais:
+
+- direcionado DeliveryGuard: `61 passed`;
+- regressao eligibility + todos os guards: `435 passed`;
+- suite normal: `1469 passed, 23 skipped`;
+- regressao PostgreSQL dirigida: `23 passed`;
+- suite PostgreSQL obrigatoria: `1492 passed`, zero skips;
+- Alembic permanece em `0015_delivery_preparation_schema_foundation (head)`;
+- nenhuma migration ou model alterado.
+
+O componente nao cria outbox, nao atualiza job, nao adquire claim, nao chama
+provider e nao implementa preparation. DestinationGuard, capability,
+PostgreSQL safety especifica e combinacoes adversariais ficam na Domain 13I.
+
+O PostgreSQL 16 descartavel, a senha e as variaveis temporarias foram removidos
+ao final da validacao.
+
+Commit planejado: `Add DeliveryGuard foundation`.
+
+Proxima sprint:
+
+```text
+Domain 13I - DeliveryGuard safety
+Modelo: GPT-5.6 Sol
+Reasoning: High
+```

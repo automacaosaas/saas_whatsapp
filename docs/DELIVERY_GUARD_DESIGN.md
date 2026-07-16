@@ -875,3 +875,87 @@ release/retry pertence ao orquestrador.
 
 O design da transacao esta fechado, mas o guard continua inexistente. Proxima
 etapa: `Domain 13H - DeliveryGuard foundation`.
+
+## 52. Implementacao Domain 13H - Foundation executavel
+
+O componente foi implementado em:
+
+```text
+app/services/delivery_guard.py
+```
+
+API real:
+
+```python
+DeliveryGuard(
+    db,
+    eligibility_max_age=timedelta(...),
+).evaluate(
+    context: DeliveryGuardContext,
+) -> DeliveryGuardResult
+```
+
+Tipos publicos imutaveis:
+
+- `DeliveryEligibilityEvidence`;
+- `DeliveryGuardContext`;
+- `DeliveryGuardDecision`;
+- `DeliveryGuardReason`;
+- `DeliveryGuardCheck`;
+- `DeliveryGuardCheckDecision`;
+- `DeliveryGuardCheckSummary`;
+- `DeliveryGuardResult`.
+
+O contexto real carrega workspace, job, instante UTC, environment, channel,
+destination, purpose, recipient role, provider route e evidence tipada da eligibility. A
+evidence liga o `DeliveryEligibilityResult` a destination e `produced_at` da
+mesma operacao.
+
+Checks executados, em ordem:
+
+1. eligibility, contrato, binding e freshness;
+2. visibilidade tenant-scoped do job;
+3. status e relacionamentos estruturais;
+4. horario due;
+5. attempts e retry;
+6. binding canonico/legado da outbox;
+7. lease estrutural ativa;
+8. environment;
+9. channel;
+10. destination estrutural;
+11. provider route presente no contexto canonico;
+12. gate absoluto de production.
+
+Precedencia:
+
+```text
+qualquer blocked -> blocked
+nenhum blocked + qualquer indeterminate -> indeterminate
+todos positivos -> passed
+```
+
+Reason codes novos que fecham ambiguidades da foundation:
+
+- `production_not_authorized`;
+- `eligibility_result_invalid`;
+- `evaluated_at_mismatch`.
+
+`locked` com lease completa e ativa e o estado esperado porque o guard agora
+esta posicionado depois do claim, conforme Domain 13G. O guard observa a lease,
+mas nao valida ownership autoritativamente e nao recebe owner/token; essa
+responsabilidade continua na futura Transacao B.
+
+Destination e provider route recebem apenas binding estrutural. Nao existe
+allowlist, consulta externa, `DestinationGuard` ou
+`ProviderCapabilityGuard`. Production e sempre bloqueada nesta fase.
+
+Cobertura inicial: `61 passed` em `app/tests/test_delivery_guard.py`; regressao
+com eligibility e guards reais: `435 passed`. Safety adversarial e PostgreSQL
+especifico pertencem a Domain 13I.
+
+Validacao final da foundation:
+
+- suite normal: `1469 passed, 23 skipped`;
+- regressao PostgreSQL dirigida: `23 passed`, zero skips;
+- suite PostgreSQL obrigatoria: `1492 passed`, zero skips;
+- Alembic: `0015_delivery_preparation_schema_foundation (head)`.

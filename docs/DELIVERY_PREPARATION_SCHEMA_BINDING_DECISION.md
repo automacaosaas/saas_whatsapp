@@ -916,3 +916,21 @@ ausencia de status especifico para indeterminate, ausencia de `prepared_at`,
 `failure_reason` livre, ausencia de purpose canonico no job e ausencia de
 template version/content fingerprint explicitos na outbox. Nenhum gap sera
 contornado por metadata livre.
+
+## 44. Atualizacao Domain 13H - Binding observado pelo guard
+
+O `DeliveryGuard` implementado consulta:
+
+- `ReminderJob` por `workspace_id + id`;
+- recipient, rule e event pelo mesmo workspace;
+- outbox canonica por `workspace_id + reminder_job_id`;
+- link legado somente para detectar binding existente ou divergente.
+
+Ausencia de outbox canonica e comprovavel pelo schema `0015`. Outbox canonica e
+legada divergentes produzem `outbox_conflict`; qualquer binding existente
+produz `outbox_already_linked`. O guard nao cria, corrige ou vincula linhas.
+
+Environment e channel sao comparados exatamente. Destination permanece
+estrutural: recipient/contact ausente e indeterminate, divergencia explicita e
+blocked. Provider route e um candidato interno obrigatorio no contexto, mas
+capability tenant-scoped continua sem implementacao.

@@ -753,3 +753,22 @@ A validacao durante preparation nao e autorizacao eterna de envio. Opt-out,
 consentimento, capacidade do provider e kill switch deverao ser revalidados
 imediatamente antes da futura chamada externa. Nenhuma chamada externa faz
 parte da Transacao B.
+
+## Atualizacao Domain 13H - DeliveryGuard executavel
+
+O fluxo disponivel passa a ser:
+
+```text
+DeliveryEligibilityService
+-> DeliveryGuard read-only executavel
+-> preparation transacional futura
+```
+
+O guard consome o resultado estruturado da eligibility, preserva o mesmo
+`evaluated_at`, observa job/outbox/lease tenant-scoped e bloqueia production.
+Ele nao reexecuta OptOut, Consent, Channel Policy ou Template.
+
+`passed` significa somente que os checks suportados nao encontraram bloqueio ou
+incerteza. Nao cria outbox, nao valida ownership atomico e nao autoriza provider.
+DestinationGuard, ProviderCapabilityGuard e send-time revalidation continuam
+futuros e separados.

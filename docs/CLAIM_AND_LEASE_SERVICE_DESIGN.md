@@ -1114,3 +1114,22 @@ persistir outbox ou status depois de reclaim.
 O ClaimService permanece sem eligibility, DeliveryGuard, outbox, commit,
 scheduler, dispatcher ou provider. Heartbeat automatico e fencing monotonico
 continuam fora do escopo.
+
+## 61. Atualizacao Domain 13H - Fronteira com DeliveryGuard executavel
+
+`DeliveryGuard` agora existe, mas nao altera o ClaimService.
+
+O guard observa que o job esta `locked` e que os quatro campos da lease estao
+completos, coerentes e ativos no `evaluated_at`. Ele nao recebe owner/token como
+autorizacao, nao renova, nao libera e nao executa update condicional.
+
+Portanto:
+
+```text
+DeliveryGuard passed
+!= ownership autoritativo
+```
+
+A futura Transacao B continua obrigada a recarregar o job com row lock e
+revalidar owner, token e lease no update final. ClaimService e DeliveryGuard
+permanecem componentes independentes e sem commit interno.

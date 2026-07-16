@@ -372,3 +372,28 @@ compliance.
 `eligibility_evaluated_at` registra freshness para auditoria da preparacao, mas
 nao elimina TOCTOU. O dispatcher futuro devera revalidar condicoes dinamicas
 antes do provider.
+
+## 31. Atualizacao Domain 13H - Consumo pelo DeliveryGuard
+
+`DeliveryGuard` agora consome `DeliveryEligibilityResult` dentro de
+`DeliveryEligibilityEvidence`, sem chamar novamente os quatro guards.
+
+Bindings validados:
+
+- tipo e coerencia de decision/reasons;
+- workspace;
+- channel;
+- purpose;
+- environment;
+- destination da evidence;
+- `produced_at`;
+- mesmo `evaluated_at`;
+- freshness maxima positiva injetada.
+
+`eligible` permite continuar nos checks operacionais. `not_eligible` produz
+`blocked/eligibility_not_eligible`. `indeterminate`, resultado malformed,
+binding divergente, instante divergente ou stale permanecem indeterminate.
+
+O guard e a eligibility usam a mesma `Session` fornecida pelo chamador, sem
+commit ou flush. A foundation nao altera `DeliveryEligibilityService` nem
+duplica queries de OptOut, Consent, Channel Policy ou Template.

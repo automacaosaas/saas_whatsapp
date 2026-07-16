@@ -992,3 +992,17 @@ O documento canonico e
 executavel existe. Se os gaps de schema identificados forem confirmados como
 bloqueantes, uma sprint aditiva de schema deve ser inserida antes da Domain 13J,
 sem usar metadata livre como contorno. Producao nao autorizada.
+
+## Domain 13H - DeliveryGuard foundation
+
+Status: concluida apos validacao total.
+
+- Domain 13G - concluida: transaction design;
+- Domain 13H - concluida: guard read-only, DTOs, reason codes, eligibility
+  evidence, environment e production gate;
+- Domain 13I - proxima: safety adversarial e PostgreSQL;
+- Domain 13J - futura: preparation transaction foundation;
+- Domain 13K - futura: preparation concurrency safety.
+
+O guard e um componente chamavel, sem integracao com scheduler, worker,
+preparation ou provider. `passed` nao autoriza envio. Producao nao autorizada.

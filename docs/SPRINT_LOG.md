@@ -1106,3 +1106,47 @@ de template sem version/fingerprint explicitos. Producao nao autorizada.
 Commit planejado: `Document delivery preparation transaction design`.
 
 Proxima etapa: `Domain 13H - DeliveryGuard foundation`.
+
+## Domain 13H - DeliveryGuard foundation
+
+Implementacao:
+
+- `app/services/delivery_guard.py`;
+- API unica `evaluate(context)`;
+- `Session` e freshness maxima injetadas;
+- DTOs e enums imutaveis;
+- evidence tipada da eligibility;
+- reason codes e precedencia explicitas;
+- consultas tenant-scoped e `no_autoflush`;
+- production bloqueada sem credencial ou provider.
+
+Verificacoes reais:
+
+1. eligibility e freshness;
+2. visibilidade do job;
+3. estado/relacionamentos;
+4. schedule;
+5. attempts/retry;
+6. outbox canonica/legada;
+7. lease;
+8. environment;
+9. channel;
+10. destination;
+11. provider route estrutural;
+12. production gate.
+
+Testes:
+
+- `app/tests/test_delivery_guard.py`: `61 passed`;
+- regressao eligibility e guards: `435 passed`;
+- suite normal: `1469 passed, 23 skipped`;
+- regressao PostgreSQL dirigida: `23 passed`;
+- suite PostgreSQL obrigatoria: `1492 passed`, zero skips.
+
+Nenhum model, migration, preparation service, scheduler, worker, dispatcher,
+provider ou envio foi criado. Commit planejado:
+`Add DeliveryGuard foundation`.
+
+Container PostgreSQL, senha e variaveis temporarias foram removidos.
+
+Proxima etapa: `Domain 13I - DeliveryGuard safety`.

@@ -644,3 +644,24 @@ nao sao incrementadas pela preparacao; somente claim/reclaim fazem isso.
 terminal parcial. Permanecem gaps: nao ha status dedicado para indeterminate,
 nao ha `prepared_at`, `failure_reason` e texto livre e recovery de `failed`
 ainda nao possui workflow canonico.
+
+## Atualizacao Domain 13H - Leitura do job pelo DeliveryGuard
+
+Na foundation executavel, o estado positivo e `locked` com:
+
+- lease completa;
+- `lock_expires_at > locked_at`;
+- `lock_expires_at > evaluated_at`;
+- horario due;
+- attempts inteiras e abaixo do limite;
+- retry due;
+- environment e channel coerentes;
+- nenhuma outbox canonica ou legada.
+
+`pending` e blocked porque o guard e executado depois do claim. `ready` e
+`failed` permanecem indeterminate. Status terminais e `cancelled` bloqueiam.
+Campos incoerentes de attempts, lease, relacionamento ou binding retornam
+indeterminate.
+
+Essa leitura nao altera status, attempts, lease ou outbox e nao substitui a
+validacao atomica de ownership da futura preparation.

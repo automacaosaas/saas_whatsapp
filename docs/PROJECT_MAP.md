@@ -992,3 +992,18 @@ Alembic permanece em `0014_channel_policy_rule_foundation`; o drift de quatro in
 - Estado: somente design; `DeliveryGuard` e preparation executavel ainda nao existem.
 - Alembic: `0015_delivery_preparation_schema_foundation (head)`; nenhuma migration nova.
 - Proxima etapa: `Domain 13H - DeliveryGuard foundation`.
+
+## Domain 13H - DeliveryGuard foundation
+
+- `app/services/delivery_guard.py`: seguranca operacional read-only antes da futura preparation.
+- API: `DeliveryGuard(db, eligibility_max_age=...).evaluate(context)`.
+- DTOs: context, eligibility evidence, check summaries e result imutaveis.
+- Decisions: `passed`, `blocked`, `indeterminate`; blocked vence indeterminate.
+- Checks: eligibility/freshness, job, estado, schedule, attempts, outbox, lease, environment, channel, destination, route estrutural e production gate.
+- Tenant scope: job, recipient, rule, event e outbox consultados por workspace.
+- Fronteira: nao adquire claim, nao valida token autoritativamente, nao cria outbox e nao chama provider.
+- Production: bloqueada por `production_not_authorized`.
+- Testes foundation: `app/tests/test_delivery_guard.py`, 61 cenarios.
+- Suite normal: `1469 passed, 23 skipped`; PostgreSQL obrigatorio: `1492 passed`.
+- Nenhum model ou migration alterado; Alembic permanece em `0015_delivery_preparation_schema_foundation (head)`.
+- Proxima etapa: `Domain 13I - DeliveryGuard safety`.
