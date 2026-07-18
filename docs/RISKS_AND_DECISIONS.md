@@ -1337,3 +1337,30 @@ Riscos restantes:
 - preparation, send-time revalidation e dispatcher inexistentes.
 
 Proxima sprint: `Domain 13I - DeliveryGuard safety`.
+
+## Atualizacao Domain 13I - Safety do DeliveryGuard
+
+Decisoes e garantias:
+
+- nenhum falso `passed` foi encontrado;
+- blocked explicito vence indeterminate e reasons seguem ordem canonica;
+- freshness e binding do mesmo `evaluated_at` sao requisitos independentes;
+- `no_autoflush` protege mudancas pendentes do chamador;
+- o guard nao chama `add`, `delete`, `flush`, `commit` ou `rollback`;
+- resultados nao expoem destination, telefone, route, owner, token ou conteudo;
+- consultas PostgreSQL nao usam row locks e respeitam `READ COMMITTED`;
+- production continua bloqueada;
+- nenhum defeito de producao exigiu correcao.
+
+Riscos restantes:
+
+- preparation transaction ainda inexistente;
+- concorrencia e ownership final da preparation ainda nao validados;
+- destination e provider route possuem somente binding estrutural;
+- DestinationGuard e ProviderCapabilityGuard inexistentes;
+- TOCTOU exige send-time revalidation;
+- heartbeat e fencing monotonico ausentes;
+- dispatcher e provider ainda nao fazem parte do dominio novo;
+- producao permanece nao autorizada.
+
+Proxima sprint: `Domain 13J - Delivery preparation transaction foundation`.

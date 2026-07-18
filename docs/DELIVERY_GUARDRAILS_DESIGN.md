@@ -772,3 +772,19 @@ Ele nao reexecuta OptOut, Consent, Channel Policy ou Template.
 incerteza. Nao cria outbox, nao valida ownership atomico e nao autoriza provider.
 DestinationGuard, ProviderCapabilityGuard e send-time revalidation continuam
 futuros e separados.
+
+## Atualizacao Domain 13I - DeliveryGuard safety validada
+
+O fluxo comprovado agora e:
+
+```text
+eligibility validada
+-> DeliveryGuard adversarialmente validado
+-> preparation transacional futura
+```
+
+As matrizes confirmaram que bloqueio explicito vence incerteza e que nenhuma
+evidence malformed, stale ou divergente pode virar `passed`. PostgreSQL real
+confirmou isolamento tenant, read-only, `READ COMMITTED`, UTC e ausencia de row
+locks. Os quatro guards de compliance continuam independentes e nao foram
+reexecutados internamente pelo `DeliveryGuard`.

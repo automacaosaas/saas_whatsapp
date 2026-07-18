@@ -397,3 +397,18 @@ binding divergente, instante divergente ou stale permanecem indeterminate.
 O guard e a eligibility usam a mesma `Session` fornecida pelo chamador, sem
 commit ou flush. A foundation nao altera `DeliveryEligibilityService` nem
 duplica queries de OptOut, Consent, Channel Policy ou Template.
+
+## 45. Atualizacao Domain 13I - Evidence sob safety adversarial
+
+O consumidor `DeliveryGuard` foi validado contra eligibility positiva,
+negativa, indeterminada, malformed, stale e divergente. O envelope exige
+resultado tipado, reasons coerentes, binding exato de workspace, channel,
+purpose, role, environment e destination, alem do mesmo `evaluated_at` da
+operacao.
+
+Freshness e o binding temporal permanecem requisitos separados: idade acima
+do limite produz `eligibility_stale`; qualquer instante ainda dentro do limite,
+mas diferente do instante canonico, produz `evaluated_at_mismatch`. Timestamp
+futuro, naive ou evidence com `produced_at` nao UTC nunca passa. Eligibility
+negativa bloqueia; indeterminada ou invalida permanece indeterminada, salvo
+bloqueio operacional explicito de maior precedencia.

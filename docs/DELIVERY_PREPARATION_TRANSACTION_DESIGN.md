@@ -1411,3 +1411,20 @@ owner, token e lease.
 Domain 13J permanece bloqueada ate a Domain 13I validar safety adversarial,
 PostgreSQL, mutation detection ampliada e integracao segura. Nenhuma
 preparacao executavel foi criada na Domain 13H.
+
+## 62. Gate Domain 13I concluido
+
+O `DeliveryGuard` executavel foi adversarialmente validado em SQLite e
+PostgreSQL real, preservando a assinatura
+`DeliveryGuard(db, eligibility_max_age=...).evaluate(context)`, as decisions
+`passed`, `blocked` e `indeterminate`, reasons canonicos e um unico
+`evaluated_at` UTC.
+
+Safety comprovou precedencia fail-closed, freshness, tenant isolation,
+production bloqueada, ausencia de PII, read-only, ausencia de autoflush e de
+row locks. Nenhuma correcao no service, model ou migration foi necessaria.
+
+A Domain 13J fica liberada apenas para implementar a foundation da Transacao B
+ja desenhada. O `DeliveryPreparationService` continua inexistente nesta etapa;
+ownership atomico, snapshot, outbox, finalizacao e rollback ainda nao sao
+executaveis.

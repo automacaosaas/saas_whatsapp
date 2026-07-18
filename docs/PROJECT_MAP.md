@@ -1007,3 +1007,13 @@ Alembic permanece em `0014_channel_policy_rule_foundation`; o drift de quatro in
 - Suite normal: `1469 passed, 23 skipped`; PostgreSQL obrigatorio: `1492 passed`.
 - Nenhum model ou migration alterado; Alembic permanece em `0015_delivery_preparation_schema_foundation (head)`.
 - Proxima etapa: `Domain 13I - DeliveryGuard safety`.
+
+## Atualizacao Domain 13I - DeliveryGuard safety
+
+- `app/tests/test_delivery_guard_safety.py`: 110 casos adversariais SQLite para precedencia, freshness, tenant isolation, estados parciais, determinismo, PII, read-only e autoflush.
+- `app/tests/test_delivery_guard_postgresql.py`: cinco casos PostgreSQL reais para tenant, timezone, `READ COMMITTED`, row locks e read-only.
+- Estado: DeliveryGuard foundation implementada, safety validada e pronta para ser consumida pela futura preparation foundation.
+- `app/services/delivery_guard.py` permaneceu inalterado; nenhum falso `passed` foi encontrado.
+- Suite normal: `1579 passed, 28 skipped`; PostgreSQL obrigatorio: `1607 passed`, zero skips.
+- Alembic permanece em `0015_delivery_preparation_schema_foundation (head)`; nenhuma migration ou model foi alterado.
+- Proxima etapa: `Domain 13J - Delivery preparation transaction foundation`.

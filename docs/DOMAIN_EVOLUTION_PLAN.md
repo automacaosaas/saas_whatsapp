@@ -1006,3 +1006,17 @@ Status: concluida apos validacao total.
 
 O guard e um componente chamavel, sem integracao com scheduler, worker,
 preparation ou provider. `passed` nao autoriza envio. Producao nao autorizada.
+
+## Domain 13I - DeliveryGuard safety
+
+Status: concluida apos safety adversarial e PostgreSQL real.
+
+- Domain 13H - concluida: foundation executavel;
+- Domain 13I - concluida: precedencia, freshness, tenant isolation,
+  production, mutation detection, autoflush e PostgreSQL safety;
+- Domain 13J - proxima: foundation da transacao de preparacao;
+- Domain 13K - futura: concorrencia PostgreSQL da preparacao.
+
+O guard permaneceu sem alteracao e sem integracao operacional. DestinationGuard,
+ProviderCapabilityGuard, send-time revalidation, heartbeat, fencing,
+dispatcher e producao continuam pendentes.

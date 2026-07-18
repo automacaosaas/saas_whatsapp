@@ -1210,3 +1210,43 @@ Domain 13I - DeliveryGuard safety
 Modelo: GPT-5.6 Sol
 Reasoning: High
 ```
+
+## Domain 13I - DeliveryGuard safety
+
+Estado:
+
+```text
+DeliveryGuard adversarialmente validado
+PostgreSQL 16 validado
+sem preparation operacional
+production bloqueada
+```
+
+Arquivos novos:
+
+- `app/tests/test_delivery_guard_safety.py`;
+- `app/tests/test_delivery_guard_postgresql.py`.
+
+Resultados:
+
+- safety SQLite: `110 passed` em tres execucoes consecutivas;
+- regressao guard + eligibility + compliance guards: `548 passed`;
+- suite normal: `1579 passed, 28 skipped`;
+- guard PostgreSQL: `5 passed` em duas execucoes;
+- regressao PostgreSQL dirigida: `28 passed`;
+- suite PostgreSQL obrigatoria: `1607 passed`, zero skips;
+- Alembic: `0015_delivery_preparation_schema_foundation (head)`;
+- `alembic check`: somente os quatro indices historicos conhecidos.
+
+Nenhum defeito de producao foi encontrado e
+`app/services/delivery_guard.py` permaneceu inalterado. Nenhum model ou
+migration foi alterado. Container, senha e variaveis temporarias foram
+removidos. Commit planejado: `Add DeliveryGuard safety coverage`.
+
+Proxima sprint:
+
+```text
+Domain 13J - Delivery preparation transaction foundation
+Modelo: GPT-5.6 Sol
+Reasoning: Extra High
+```

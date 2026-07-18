@@ -959,3 +959,40 @@ Validacao final da foundation:
 - regressao PostgreSQL dirigida: `23 passed`, zero skips;
 - suite PostgreSQL obrigatoria: `1492 passed`, zero skips;
 - Alembic: `0015_delivery_preparation_schema_foundation (head)`.
+
+## 53. Validacao Domain 13I - Safety adversarial
+
+A safety do `DeliveryGuard` foi concluida sem alteracao no service. O novo
+arquivo `app/tests/test_delivery_guard_safety.py` adiciona 110 casos sobre
+matrizes de decisao, precedencia, reasons canonicos, evidence malformed,
+freshness, isolamento tenant, estados parciais, imutabilidade, determinismo,
+PII, falhas de banco, read-only e `no_autoflush`.
+
+Garantias comprovadas:
+
+- `blocked` vence `indeterminate`, que vence `passed`;
+- somente eligibility positiva, integra e vinculada ao mesmo contexto pode
+  participar do caminho positivo;
+- reason codes sao deduplicados e ordenados pela ordem canonica;
+- `evaluated_at` e fixo, UTC e compartilhado;
+- idade zero pode passar; abaixo ou exatamente no limite, mas com instante
+  divergente, retorna `evaluated_at_mismatch`; acima do limite retorna
+  `eligibility_stale`;
+- job e relacionamentos sao consultados por workspace;
+- production permanece `blocked/production_not_authorized`;
+- destination, route, owner, token e conteudo nao aparecem no resultado;
+- nenhuma chamada de `add`, `delete`, `flush`, `commit` ou `rollback` ocorre;
+- mudancas pendentes do chamador nao sofrem autoflush.
+
+`app/tests/test_delivery_guard_postgresql.py` adiciona cinco cenarios reais de
+PostgreSQL 16: isolamento tenant, UTC/offset equivalente, `READ COMMITTED`,
+read-only/autoflush e ausencia de `FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR
+SHARE` ou `FOR KEY SHARE`. O arquivo passou duas vezes com `5 passed`; a
+regressao PostgreSQL dirigida terminou em `28 passed` e a suite obrigatoria em
+`1607 passed`, zero skips.
+
+Nenhum falso `passed` ou defeito de producao foi encontrado. Destination e
+provider route continuam apenas bindings estruturais; politica dedicada,
+capability e autorizacao de producao permanecem futuras. O guard esta validado
+para ser consumido pela foundation transacional da Domain 13J, sem autorizar
+envio.

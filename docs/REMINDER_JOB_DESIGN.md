@@ -665,3 +665,15 @@ indeterminate.
 
 Essa leitura nao altera status, attempts, lease ou outbox e nao substitui a
 validacao atomica de ownership da futura preparation.
+
+## Atualizacao Domain 13I - Matriz adversarial do job
+
+A safety ampliada cobriu todos os status reais, valores ausentes/desconhecidos,
+due no passado/limite/futuro, attempts nulas ou incoerentes, limite atingido,
+retry futuro, lease parcial, outbox canonica, link legado e divergencia dual-FK.
+
+Somente `locked` com relacionamentos tenant-scoped, horario due, attempts
+validas abaixo do limite, retry due, lease completa ativa e nenhuma outbox pode
+contribuir para `passed`. Nenhuma linha, status, attempt, lease ou timestamp foi
+alterado. PostgreSQL confirmou visibilidade `READ COMMITTED` entre avaliacoes e
+ausencia de row locks pelo guard.

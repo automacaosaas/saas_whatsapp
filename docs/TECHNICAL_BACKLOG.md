@@ -2631,3 +2631,32 @@ Pendente:
 - autorizacao de producao.
 
 Proxima sprint: `Domain 13I - DeliveryGuard safety`.
+
+## Atualizacao Domain 13I - DeliveryGuard safety concluida
+
+Concluido:
+
+- matrizes adversariais do DeliveryGuard;
+- precedencia e ordenacao deterministica de reasons;
+- safety de freshness e `evaluated_at`;
+- tenant isolation de job, relacionamentos e outbox;
+- production blocking;
+- deteccao de mutacao, chamadas de Session e autoflush;
+- PII sanitization e imutabilidade;
+- PostgreSQL tenant/timezone/visibility/row-lock/read-only safety;
+- tres execucoes SQLite e duas PostgreSQL sem flakiness;
+- suite normal `1579 passed, 28 skipped`;
+- suite PostgreSQL obrigatoria `1607 passed`, zero skips.
+
+Pendente:
+
+- `DeliveryPreparationService`;
+- concorrencia da preparation;
+- DestinationGuard dedicado;
+- ProviderCapabilityGuard e resolver autoritativo de route;
+- send-time revalidation;
+- heartbeat e fencing monotonico;
+- dispatcher e provider;
+- autorizacao de producao.
+
+Proxima sprint: `Domain 13J - Delivery preparation transaction foundation`.

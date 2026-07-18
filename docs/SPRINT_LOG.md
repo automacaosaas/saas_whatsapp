@@ -1150,3 +1150,33 @@ provider ou envio foi criado. Commit planejado:
 Container PostgreSQL, senha e variaveis temporarias foram removidos.
 
 Proxima etapa: `Domain 13I - DeliveryGuard safety`.
+
+## Domain 13I - DeliveryGuard safety
+
+Estrategia:
+
+- matrizes parametrizadas de `passed`, `blocked` e `indeterminate`;
+- instantes fixos para freshness, due, retry e lease;
+- evidence positiva, negativa, indeterminada, malformed, stale e divergente;
+- isolamento de job, relacionamentos e outbox por workspace;
+- snapshots e instrumentacao de `add`, `delete`, `flush`, `commit`, `rollback`
+  e autoflush;
+- PostgreSQL 16 descartavel para `READ COMMITTED`, timezone, row locks,
+  read-only e tenant isolation.
+
+Resultados:
+
+- safety: `110 passed` por tres execucoes (`25.03s`, `24.35s`, `25.02s`);
+- regressao eligibility e guards: `548 passed`;
+- suite normal: `1579 passed, 28 skipped` em `492.01s`;
+- PostgreSQL especifico: `5 passed` duas vezes (`31.59s`, `30.79s`);
+- regressao PostgreSQL: `28 passed` em `160.45s`;
+- suite PostgreSQL completa: `1607 passed` em `514.00s`, zero skips;
+- Alembic: `0015_delivery_preparation_schema_foundation (head)`.
+
+Nenhum falso `passed` ou defeito de producao foi encontrado. Service, models e
+migrations permaneceram inalterados. Nenhum provider, rede, scheduler,
+dispatcher, claim ou preparation foi executado. Producao continua bloqueada.
+Commit planejado: `Add DeliveryGuard safety coverage`.
+
+Proxima etapa: `Domain 13J - Delivery preparation transaction foundation`.

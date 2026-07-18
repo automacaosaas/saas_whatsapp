@@ -934,3 +934,15 @@ Environment e channel sao comparados exatamente. Destination permanece
 estrutural: recipient/contact ausente e indeterminate, divergencia explicita e
 blocked. Provider route e um candidato interno obrigatorio no contexto, mas
 capability tenant-scoped continua sem implementacao.
+
+## Atualizacao Domain 13I - Binding observado sob safety
+
+Safety SQLite e PostgreSQL confirmou que o guard consulta job, recipient,
+rule, event e outbox canonica pelo workspace do job. Relacionamentos de outro
+tenant, link legado invisivel ao workspace e dual-FK divergente nunca passam e
+nao sao reparados.
+
+A unique/FK composta do schema continua impedindo estados concorrentes
+invalidos no PostgreSQL. O guard nao criou outbox, nao escreveu o link legado e
+nao alterou models ou migration. Alembic permaneceu em
+`0015_delivery_preparation_schema_foundation (head)`.

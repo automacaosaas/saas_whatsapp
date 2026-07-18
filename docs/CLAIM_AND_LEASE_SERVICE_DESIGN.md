@@ -1133,3 +1133,15 @@ DeliveryGuard passed
 A futura Transacao B continua obrigada a recarregar o job com row lock e
 revalidar owner, token e lease no update final. ClaimService e DeliveryGuard
 permanecem componentes independentes e sem commit interno.
+
+## 62. Atualizacao Domain 13I - Lease observada sem ownership
+
+Safety confirmou que o `DeliveryGuard` aceita somente a estrutura completa e
+ativa da lease no instante fixo. Lease vazia, parcial, expirada, com owner/token
+vazio ou expiracao incoerente permanece indeterminada. O guard nao renova,
+libera, limpa ou repara lease e nao altera attempts.
+
+PostgreSQL comprovou que as leituras do guard nao adquirem row lock e nao
+bloqueiam update concorrente. Isso nao substitui ownership: a futura Transacao
+B continua obrigada a usar row lock e revalidar workspace, environment, owner,
+token e lease no update final.
