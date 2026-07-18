@@ -1364,3 +1364,25 @@ Riscos restantes:
 - producao permanece nao autorizada.
 
 Proxima sprint: `Domain 13J - Delivery preparation transaction foundation`.
+
+## Decisoes Domain 13J - Preparation transacional
+
+- PostgreSQL usa `READ COMMITTED`, row lock do job e dois
+  `clock_timestamp()`: um para avaliacao e outro para ownership final;
+- writes usam savepoint; SQLite materializa o `BEGIN` externo antes dele;
+- o chamador controla commit e rollback global;
+- `OutboundMessage.reminder_job_id` e o unico binding canonico novo;
+- idempotency usa SHA-256 e `AlreadyPrepared` exige outbox consistente;
+- zero rows no update final produz `ownership_lost` e reverte a outbox;
+- blocked produz `skipped`; indeterminate nunca vira estado terminal;
+- nenhum provider e chamado e producao continua bloqueada.
+
+Riscos restantes:
+
+- concorrencia da preparation ainda sera ampliada na 13K;
+- resolver de contexto e snapshot builder concreto ainda nao estao integrados;
+- ausencia de `prepared_at`, status dedicado de indeterminate e fingerprint de
+  template na outbox;
+- DestinationGuard e ProviderCapabilityGuard ausentes;
+- TOCTOU exige send-time revalidation;
+- heartbeat, fencing monotonico e dispatcher ausentes.

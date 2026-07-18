@@ -677,3 +677,18 @@ validas abaixo do limite, retry due, lease completa ativa e nenhuma outbox pode
 contribuir para `passed`. Nenhuma linha, status, attempt, lease ou timestamp foi
 alterado. PostgreSQL confirmou visibilidade `READ COMMITTED` entre avaliacoes e
 ausencia de row locks pelo guard.
+
+## Atualizacao Domain 13J - Transicoes da preparation
+
+| Estado inicial | Resultado | Estado persistido | Lease | Attempts |
+| --- | --- | --- | --- | --- |
+| `locked` | `prepared` | `sent_to_outbox` | limpa | preservadas |
+| `locked` | `blocked` | `skipped` | limpa | preservadas |
+| `locked` | `indeterminate` | rollback | preservada | preservadas |
+| `locked` | `ownership_lost` | rollback | ownership atual | preservadas |
+| `sent_to_outbox` | `already_prepared` consistente | sem mudanca | vazia | preservadas |
+
+`pending` exige claim; `ready` falha fechado; `failed` aguarda recovery
+explicito; estados terminais nao sao alterados. A finalizacao usa predicate por
+workspace, job, environment, status, owner, token e lease ativa. O link legado
+nao e escrito.

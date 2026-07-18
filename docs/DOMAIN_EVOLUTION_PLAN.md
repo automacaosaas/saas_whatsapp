@@ -1020,3 +1020,14 @@ Status: concluida apos safety adversarial e PostgreSQL real.
 O guard permaneceu sem alteracao e sem integracao operacional. DestinationGuard,
 ProviderCapabilityGuard, send-time revalidation, heartbeat, fencing,
 dispatcher e producao continuam pendentes.
+
+## Checkpoint Domain 13J
+
+- Domain 13I - concluida: safety do DeliveryGuard;
+- Domain 13J - concluida: foundation transacional da preparation, condicionada
+  aos contratos injetados de contexto e snapshot;
+- Domain 13K - proxima: concorrencia PostgreSQL da preparation.
+
+O service persiste a intencao na outbox e finaliza o job, mas nao envia.
+DestinationGuard, ProviderCapabilityGuard, heartbeat, fencing monotonico,
+dispatcher, send-time revalidation e producao continuam pendentes.

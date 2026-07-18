@@ -996,3 +996,12 @@ provider route continuam apenas bindings estruturais; politica dedicada,
 capability e autorizacao de producao permanecem futuras. O guard esta validado
 para ser consumido pela foundation transacional da Domain 13J, sem autorizar
 envio.
+
+## Atualizacao Domain 13J - Consumo transacional
+
+O guard agora e consumido por `DeliveryPreparationService` depois de uma nova
+avaliacao autoritativa de eligibility na mesma Transacao B. Ambos recebem o
+mesmo `evaluated_at`, workspace, job, environment, channel, destination,
+purpose, recipient role e route. `passed` permite apenas tentar persistir a
+outbox; nao autoriza envio. `blocked` finaliza o job como `skipped` sem outbox;
+`indeterminate` exige rollback. O guard permaneceu read-only e inalterado.

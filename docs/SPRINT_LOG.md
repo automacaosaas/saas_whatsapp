@@ -1180,3 +1180,27 @@ dispatcher, claim ou preparation foi executado. Producao continua bloqueada.
 Commit planejado: `Add DeliveryGuard safety coverage`.
 
 Proxima etapa: `Domain 13J - Delivery preparation transaction foundation`.
+
+## Domain 13J - Delivery preparation transaction foundation
+
+- investigados contratos de claim, eligibility, DeliveryGuard, job, outbox e
+  schema `0015`;
+- criado `DeliveryPreparationService` com DTOs imutaveis e API
+  `prepare_claimed_job(...)`;
+- implementados row lock PostgreSQL, clocks do banco, ownership inicial/final,
+  margem de lease, savepoint e rollback controlado pelo chamador;
+- integrados eligibility e DeliveryGuard no mesmo instante UTC;
+- implementados snapshot injetado, idempotency SHA-256, insert PostgreSQL com
+  `ON CONFLICT`, `AlreadyPrepared` e conflito fail-closed;
+- implementadas transicoes `locked -> sent_to_outbox` e `locked -> skipped`,
+  com lease limpa e attempts preservadas;
+- corrigida a materializacao do `BEGIN` SQLite antes do savepoint para que o
+  rollback externo seja integral;
+- testes: SQLite `50 passed`; PostgreSQL novo `9 passed` duas vezes; regressao
+  relacionada `37 passed`; normal `1629 passed, 37 skipped`; PostgreSQL
+  obrigatorio `1666 passed`, zero skips;
+- Alembic permaneceu em `0015_delivery_preparation_schema_foundation (head)`;
+- nenhum model, migration, scheduler, worker, dispatcher, provider ou HTTP.
+
+Commit planejado: `Add delivery preparation transaction foundation`.
+Proxima etapa: `Domain 13K - Delivery preparation PostgreSQL concurrency safety`.

@@ -412,3 +412,13 @@ mas diferente do instante canonico, produz `evaluated_at_mismatch`. Timestamp
 futuro, naive ou evidence com `produced_at` nao UTC nunca passa. Eligibility
 negativa bloqueia; indeterminada ou invalida permanece indeterminada, salvo
 bloqueio operacional explicito de maior precedencia.
+
+## Atualizacao Domain 13J - Eligibility na Transacao B
+
+`DeliveryPreparationService` constroi `DeliveryEligibilityContext` a partir do
+contexto canonico injetado e executa `DeliveryEligibilityService.evaluate()`
+dentro da Transacao B. O resultado deve ser tipado, coerente e ligado ao mesmo
+`evaluated_at` UTC obtido do banco. Resultado positivo segue ao
+`DeliveryGuard`; negativo produz `skipped` sem outbox; indeterminate exige
+rollback por excecao de dominio. Excecoes de infraestrutura propagam sem serem
+convertidas em blocked. A autorizacao deve ser reavaliada no envio futuro.

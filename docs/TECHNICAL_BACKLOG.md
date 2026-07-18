@@ -2660,3 +2660,27 @@ Pendente:
 - autorizacao de producao.
 
 Proxima sprint: `Domain 13J - Delivery preparation transaction foundation`.
+
+## Checkpoint Domain 13J
+
+Concluido:
+
+- preparation service foundation;
+- ownership inicial e final;
+- eligibility e DeliveryGuard na Transacao B;
+- outbox insert PostgreSQL/SQLite;
+- conflito idempotente e `AlreadyPrepared`;
+- update final condicionado e limpeza de lease;
+- rollback integral pelo chamador;
+- cobertura SQLite e PostgreSQL fundamental.
+
+Pendente:
+
+- concorrencia pesada da preparation e unique race real;
+- reclaim/stale worker concorrente;
+- heartbeat e fencing monotonico;
+- resolver operacional canonico de purpose/route e snapshot builder concreto;
+- DestinationGuard e ProviderCapabilityGuard;
+- dispatcher, send-time revalidation e producao.
+
+Proxima sprint: `Domain 13K - Delivery preparation PostgreSQL concurrency safety`.

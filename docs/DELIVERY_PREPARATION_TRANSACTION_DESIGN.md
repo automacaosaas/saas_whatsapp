@@ -1428,3 +1428,31 @@ A Domain 13J fica liberada apenas para implementar a foundation da Transacao B
 ja desenhada. O `DeliveryPreparationService` continua inexistente nesta etapa;
 ownership atomico, snapshot, outbox, finalizacao e rollback ainda nao sao
 executaveis.
+
+## Atualizacao Domain 13J - Foundation transacional executavel
+
+`app/services/delivery_preparation_service.py` implementa
+`DeliveryPreparationService.prepare_claimed_job(...)` com DTOs e enums
+imutaveis, `Session` injetada e contratos internos injetados para resolver o
+contexto e construir o snapshot. O service nao cria sessao, nao faz commit ou
+rollback global e nao chama provider.
+
+A Transacao B usa row lock no PostgreSQL, `clock_timestamp()` para
+`evaluated_at` e para a revalidacao final, ownership por owner/token, lease
+ativa, eligibility seguida de `DeliveryGuard`, savepoint de writes, insert
+`ON CONFLICT (reminder_job_id) DO NOTHING RETURNING`, idempotency SHA-256,
+update final condicionado e limpeza atomica da lease. SQLite materializa o
+`BEGIN` externo antes do savepoint para preservar rollback pelo chamador.
+
+Resultados implementados: `prepared`, `already_prepared`, `blocked`,
+`indeterminate`, `ownership_lost`, `not_preparable` e `invalid_state`.
+Estados que exigem rollback usam `DeliveryPreparationRollbackRequired` com
+resultado sanitizado. `blocked` finaliza `locked -> skipped`; sucesso finaliza
+`locked -> sent_to_outbox`; attempts nao sao alteradas. O binding canonico e
+`OutboundMessage.reminder_job_id`; nao existe dual-write legado.
+
+O resolver canonico e o snapshot builder concreto continuam fora da integracao
+operacional e devem ser fornecidos explicitamente. `prepared_at`, fingerprint
+de template, DestinationGuard, ProviderCapabilityGuard, heartbeat, dispatcher
+e revalidacao no envio continuam pendentes. Proxima etapa: `Domain 13K -
+Delivery preparation PostgreSQL concurrency safety`.

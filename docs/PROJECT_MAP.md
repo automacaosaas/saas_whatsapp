@@ -1017,3 +1017,13 @@ Alembic permanece em `0014_channel_policy_rule_foundation`; o drift de quatro in
 - Suite normal: `1579 passed, 28 skipped`; PostgreSQL obrigatorio: `1607 passed`, zero skips.
 - Alembic permanece em `0015_delivery_preparation_schema_foundation (head)`; nenhuma migration ou model foi alterado.
 - Proxima etapa: `Domain 13J - Delivery preparation transaction foundation`.
+
+## Atualizacao Domain 13J - Delivery preparation transaction foundation
+
+- `app/services/delivery_preparation_service.py`: prepara um job previamente claimed, cria ou reconcilia a intencao persistente na outbox e finaliza job e lease sem commit interno; nao envia mensagens.
+- `app/tests/test_delivery_preparation_service.py`: 50 casos SQLite para contratos, ownership, eligibility, guard, snapshot, idempotencia, savepoint e rollback externo.
+- `app/tests/test_delivery_preparation_service_postgresql.py`: nove casos PostgreSQL para row lock, clocks do banco, `ON CONFLICT`, ownership final, `AlreadyPrepared`, rollback e isolamento.
+- Binding canonico: `OutboundMessage.reminder_job_id`; o link legado nao recebe dual-write.
+- Estado: suite normal `1629 passed, 37 skipped`; PostgreSQL obrigatorio `1666 passed`, zero skips; Alembic em `0015_delivery_preparation_schema_foundation (head)`.
+- Fronteira: cria intencao persistente, nao chama provider e nao envia.
+- Proxima etapa: `Domain 13K - Delivery preparation PostgreSQL concurrency safety`.

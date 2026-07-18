@@ -1145,3 +1145,15 @@ PostgreSQL comprovou que as leituras do guard nao adquirem row lock e nao
 bloqueiam update concorrente. Isso nao substitui ownership: a futura Transacao
 B continua obrigada a usar row lock e revalidar workspace, environment, owner,
 token e lease no update final.
+
+## 63. Atualizacao Domain 13J - Consumo do claim
+
+`DeliveryPreparationService` consome um claim previamente comprometido e nao
+chama nem altera `ReminderJobClaimService`. A Transacao B valida inicialmente
+workspace, job, environment, status `locked`, owner, token UUID v4, estrutura
+completa e validade da lease. Antes de finalizar, repete owner/token/status e
+compara a expiracao com um novo `clock_timestamp()` no update condicionado.
+
+Zero rows produz `ownership_lost` e reverte o savepoint, impedindo outbox de
+stale worker. Sucesso e blocked limpam os quatro campos da lease; indeterminate
+exige rollback e preserva o claim da Transacao A. Attempts permanecem iguais.

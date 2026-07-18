@@ -946,3 +946,18 @@ A unique/FK composta do schema continua impedindo estados concorrentes
 invalidos no PostgreSQL. O guard nao criou outbox, nao escreveu o link legado e
 nao alterou models ou migration. Alembic permaneceu em
 `0015_delivery_preparation_schema_foundation (head)`.
+
+## Atualizacao Domain 13J - Binding usado pela transacao
+
+O service usa exclusivamente `OutboundMessage.reminder_job_id` como binding
+canonico e preserva a cardinalidade zero-ou-um pela unique existente. O insert
+persiste workspace, job, environment, destination, purpose, provider,
+account/route, snapshot, freshness e idempotency key derivada por SHA-256.
+`ReminderJob.outbound_message_id` nunca recebe dual-write; divergencia entre
+links falha fechado e nao e reparada.
+
+Nenhum model ou migration foi alterado. O schema atual suporta a foundation.
+Continuam gaps de auditoria: ausencia de `prepared_at`, template ID/version e
+`content_fingerprint` na outbox e status dedicado para indeterminate. O campo
+de purpose snapshot ja existe; sua resolucao canonica permanece responsabilidade
+do resolver injetado, sem fallback.

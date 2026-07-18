@@ -788,3 +788,19 @@ evidence malformed, stale ou divergente pode virar `passed`. PostgreSQL real
 confirmou isolamento tenant, read-only, `READ COMMITTED`, UTC e ausencia de row
 locks. Os quatro guards de compliance continuam independentes e nao foram
 reexecutados internamente pelo `DeliveryGuard`.
+
+## Atualizacao Domain 13J - Cadeia executavel
+
+```text
+claim comprometido
+-> eligibility autoritativa
+-> DeliveryGuard read-only
+-> DeliveryPreparationService
+-> outbox persistida
+-> dispatcher futuro
+```
+
+A cadeia para na outbox. Nao existe provider, HTTP ou envio. Eligibility
+negativa e guard blocked finalizam `skipped`; incerteza nunca vira sucesso e
+obriga rollback da Transacao B. Revalidacao dinamica no dispatch continua
+obrigatoria por causa do TOCTOU residual.

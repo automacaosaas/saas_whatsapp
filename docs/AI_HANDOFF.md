@@ -1062,6 +1062,28 @@ Modelo: GPT-5.6 Sol
 Reasoning: Extra High
 ```
 
+## Handoff Domain 13J - Delivery preparation transaction foundation
+
+Estado: `DeliveryPreparationService` implementado em
+`app/services/delivery_preparation_service.py`, sem integracao operacional,
+provider ou envio. A API publica e `prepare_claimed_job(...)`; resolver de
+contexto e snapshot builder permanecem dependencias injetadas.
+
+Cobertura criada: 50 testes SQLite e 9 testes PostgreSQL. Resultados finais:
+`1629 passed, 37 skipped` na suite normal; `1666 passed` e zero skips com
+PostgreSQL obrigatorio. O novo arquivo PostgreSQL passou duas vezes com
+`9 passed`. Alembic permaneceu em
+`0015_delivery_preparation_schema_foundation (head)`; nenhum model ou migration
+foi alterado. Commit planejado: `Add delivery preparation transaction
+foundation`.
+
+Limitacoes: sem resolver/builder operacional concreto, DestinationGuard,
+ProviderCapabilityGuard, heartbeat, dispatcher ou send-time revalidation.
+Producao continua nao autorizada.
+
+Proxima sprint: `Domain 13K - Delivery preparation PostgreSQL concurrency
+safety`.
+
 ## Domain 13F - Claim and lease PostgreSQL concurrency safety
 
 Estado: concorrencia PostgreSQL validada, sem integracao operacional.
