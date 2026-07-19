@@ -2684,3 +2684,34 @@ Pendente:
 - dispatcher, send-time revalidation e producao.
 
 Proxima sprint: `Domain 13K - Delivery preparation PostgreSQL concurrency safety`.
+
+## Domain 13K - Delivery preparation PostgreSQL concurrency safety
+
+Concluido:
+
+- simultaneous preparation com dois e dez workers;
+- row-lock safety real em PostgreSQL;
+- exactly-one outbox e ID unico compartilhado;
+- reclaim versus preparation com commit e rollback;
+- stale worker e troca de token durante espera;
+- lease expirada durante preparation;
+- unique race defensiva com commit e rollback;
+- conflito inconsistente fail-closed e savepoint seguro;
+- rollback integral de Prepared e Blocked;
+- passed versus blocked/indeterminate sem estado misto;
+- attempts preservadas pela preparation;
+- tenant/environment isolation e production bloqueada;
+- cinco repeticoes sem skip, deadlock ou flakiness.
+
+Pendente:
+
+- resolver operacional canonico;
+- snapshot builder concreto;
+- `prepared_at` e status dedicado de indeterminate;
+- template ID/version/fingerprint;
+- DestinationGuard e ProviderCapabilityGuard;
+- send-time revalidation;
+- heartbeat e fencing monotonico;
+- dispatcher e producao.
+
+Proxima sprint: `Domain 13L - Delivery preparation context and snapshot design`.

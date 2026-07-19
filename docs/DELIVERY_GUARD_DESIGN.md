@@ -1005,3 +1005,15 @@ mesmo `evaluated_at`, workspace, job, environment, channel, destination,
 purpose, recipient role e route. `passed` permite apenas tentar persistir a
 outbox; nao autoriza envio. `blocked` finaliza o job como `skipped` sem outbox;
 `indeterminate` exige rollback. O guard permaneceu read-only e inalterado.
+
+## Atualizacao Domain 13K - Guard sob row lock
+
+O `DeliveryGuard` foi consumido dentro da Transacao B enquanto o job estava
+protegido por row lock. Disputas passed versus blocked nunca produziram
+`skipped` com outbox nem `sent_to_outbox` sem outbox. Se blocked vence, o job
+termina `skipped`; se passed vence, termina `sent_to_outbox`. Indeterminate faz
+rollback e nao deixa estado parcial.
+
+Excecao inesperada do guard foi propagada, liberou o lock somente pelo rollback
+do chamador e permitiu ao worker seguinte preparar. O guard permaneceu
+read-only, sem provider, HTTP ou mutacao propria.

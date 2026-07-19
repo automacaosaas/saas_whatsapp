@@ -1027,3 +1027,15 @@ Alembic permanece em `0014_channel_policy_rule_foundation`; o drift de quatro in
 - Estado: suite normal `1629 passed, 37 skipped`; PostgreSQL obrigatorio `1666 passed`, zero skips; Alembic em `0015_delivery_preparation_schema_foundation (head)`.
 - Fronteira: cria intencao persistente, nao chama provider e nao envia.
 - Proxima etapa: `Domain 13K - Delivery preparation PostgreSQL concurrency safety`.
+
+## Atualizacao Domain 13K - Delivery preparation PostgreSQL concurrency safety
+
+- `app/tests/test_delivery_preparation_service_concurrency_postgresql.py`: 24 cenarios com sessoes independentes, row lock real, commit/rollback, dez workers, reclaim, stale token, lease expirada, unique races, savepoint e isolamento.
+- `DeliveryPreparationService`: foundation implementada e concorrencia PostgreSQL validada; nenhum defeito de producao foi encontrado e o arquivo permaneceu inalterado.
+- Garantia: exatamente uma outbox por job, lease final coerente e attempts alteradas somente por claim novo.
+- Cinco execucoes consecutivas: `24 passed`, zero skips, falhas, deadlocks ou flakiness.
+- Regressao local relacionada: `394 passed`; regressao PostgreSQL relacionada: `61 passed`.
+- Alembic permanece em `0015_delivery_preparation_schema_foundation (head)`; nenhum model ou migration foi alterado.
+- Fronteira: ainda sem resolver operacional concreto, snapshot builder concreto, dispatcher, provider ou envio.
+- Proxima etapa: `Domain 13L - Delivery preparation context and snapshot design`.
+- Suite final: `1629 passed, 61 skipped`; PostgreSQL obrigatorio: `1690 passed`, zero skips.

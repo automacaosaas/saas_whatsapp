@@ -1456,3 +1456,28 @@ operacional e devem ser fornecidos explicitamente. `prepared_at`, fingerprint
 de template, DestinationGuard, ProviderCapabilityGuard, heartbeat, dispatcher
 e revalidacao no envio continuam pendentes. Proxima etapa: `Domain 13K -
 Delivery preparation PostgreSQL concurrency safety`.
+
+## Atualizacao Domain 13K - Concorrencia PostgreSQL validada
+
+A safety suite usa sessoes e transacoes independentes sob `READ COMMITTED`,
+`SELECT ... FOR UPDATE`, `lock_timeout` e `statement_timeout` finitos. Duas e
+dez preparacoes simultaneas produziram uma unica outbox, um unico estado
+`sent_to_outbox`, lease vazia e attempts inalteradas. O segundo worker somente
+prossegue depois do commit ou rollback externo do primeiro.
+
+Foram comprovados rollback de `Prepared` e `Blocked`, visibilidade
+transacional, passed versus blocked/indeterminate, reclaim, stale token, troca
+de token durante espera, expiracao da lease no update final, falhas de
+dependencias e zero rows na finalizacao. Toda incerteza que exige rollback
+remove a outbox do savepoint e preserva o ownership comprometido.
+
+O row lock do job antecede o insert da outbox. Por isso, workers conformes da
+API publica sao serializados antes da unique; a defesa interna de
+`ON CONFLICT DO NOTHING` foi exercitada isoladamente com duas transacoes para
+commit e rollback concorrentes. Conflito consistente retorna
+`AlreadyPrepared`; conflito inconsistente falha fechado. Nenhum defeito de
+producao foi encontrado e o service permaneceu inalterado.
+
+O novo arquivo passou cinco vezes consecutivas com `24 passed`, zero skips e
+zero deadlocks. Resolver operacional, snapshot concreto, heartbeat, fencing,
+dispatcher e revalidacao no envio continuam pendentes.

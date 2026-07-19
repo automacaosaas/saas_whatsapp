@@ -1386,3 +1386,26 @@ Riscos restantes:
 - DestinationGuard e ProviderCapabilityGuard ausentes;
 - TOCTOU exige send-time revalidation;
 - heartbeat, fencing monotonico e dispatcher ausentes.
+
+## Atualizacao Domain 13K - Decisoes e riscos concorrentes
+
+Decisoes validadas:
+
+- `ReminderJob` e o primeiro row lock da preparation;
+- a API publica serializa workers antes do insert da outbox;
+- a unique por `reminder_job_id` permanece defesa estrutural adicional;
+- conflito consistente pode reconciliar como `AlreadyPrepared`;
+- conflito inconsistente e dual-FK divergente falham fechado;
+- update final revalida owner, token, environment e lease no clock do banco;
+- zero rows, indeterminate e ownership lost exigem rollback integral;
+- somente ClaimService incrementa attempts;
+- erros de lock ou infraestrutura nao viram sucesso de dominio.
+
+Riscos restantes:
+
+- resolver operacional e snapshot builder continuam abstratos;
+- `prepared_at`, status de indeterminate e fingerprint de template ausentes;
+- DestinationGuard e ProviderCapabilityGuard ausentes;
+- nao existe heartbeat nem fencing monotonico;
+- TOCTOU permanece ate a send-time revalidation;
+- dispatcher e producao continuam fora de escopo e nao autorizados.

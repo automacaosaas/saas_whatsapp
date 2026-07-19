@@ -961,3 +961,16 @@ Continuam gaps de auditoria: ausencia de `prepared_at`, template ID/version e
 `content_fingerprint` na outbox e status dedicado para indeterminate. O campo
 de purpose snapshot ja existe; sua resolucao canonica permanece responsabilidade
 do resolver injetado, sem fallback.
+
+## Atualizacao Domain 13K - Cardinalidade sob concorrencia
+
+PostgreSQL confirmou exatamente uma `OutboundMessage` por `ReminderJob` com
+dois e dez workers. Todos os resultados convergiram para o mesmo ID de outbox;
+attempts permaneceram iguais e o link legado nao recebeu dual-write.
+
+O conflito unique consistente foi validado com transacao concorrente fazendo
+commit e rollback: commit preserva a linha existente e produz
+`AlreadyPrepared`; rollback permite o insert autoritativo e produz `Prepared`.
+Conflito com snapshot divergente nao e reconciliado. Estado dual-FK divergente
+permanece fail-closed, sem reparo automatico. Nenhum model, constraint ou
+migration foi alterado.

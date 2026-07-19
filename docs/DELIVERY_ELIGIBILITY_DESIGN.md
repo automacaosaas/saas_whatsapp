@@ -422,3 +422,11 @@ dentro da Transacao B. O resultado deve ser tipado, coerente e ligado ao mesmo
 `DeliveryGuard`; negativo produz `skipped` sem outbox; indeterminate exige
 rollback por excecao de dominio. Excecoes de infraestrutura propagam sem serem
 convertidas em blocked. A autorizacao deve ser reavaliada no envio futuro.
+
+## Atualizacao Domain 13K - Eligibility sob concorrencia
+
+Eligibility continua read-only e e executada sob o row lock da Transacao B.
+Resultado negativo finaliza atomicamente `skipped`; resultado indeterminate
+requer rollback; excecao inesperada propaga e nao e convertida em decisao de
+dominio. Depois do rollback, outro worker consegue prosseguir. Nenhum resultado
+antigo e reutilizado e a revalidacao no momento do envio continua pendente.

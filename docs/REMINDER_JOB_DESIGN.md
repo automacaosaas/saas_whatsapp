@@ -692,3 +692,16 @@ ausencia de row locks pelo guard.
 explicito; estados terminais nao sao alterados. A finalizacao usa predicate por
 workspace, job, environment, status, owner, token e lease ativa. O link legado
 nao e escrito.
+
+## Atualizacao Domain 13K - Transicoes concorrentes
+
+Dois e dez workers convergiram para um unico estado terminal valido. Commit de
+`Prepared` torna `sent_to_outbox` e limpa a lease; rollback restaura `locked`,
+owner, token e expiracao originais. Commit de `Blocked` torna `skipped` sem
+outbox; rollback restaura o claim. O update final com zero rows exige rollback
+e remove a outbox inserida no savepoint.
+
+Reclaim somente incrementou `attempt_count` quando um claim novo foi realmente
+comprometido. Preparation, idempotencia, blocked, stale worker e rollback nao
+alteraram attempts. Workspace e environment permaneceram nos predicates e
+production concorrente permaneceu bloqueada.

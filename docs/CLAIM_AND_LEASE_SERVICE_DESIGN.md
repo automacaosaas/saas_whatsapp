@@ -1157,3 +1157,17 @@ compara a expiracao com um novo `clock_timestamp()` no update condicionado.
 Zero rows produz `ownership_lost` e reverte o savepoint, impedindo outbox de
 stale worker. Sucesso e blocked limpam os quatro campos da lease; indeterminate
 exige rollback e preserva o claim da Transacao A. Attempts permanecem iguais.
+
+## 64. Atualizacao Domain 13K - Claim e preparation concorrentes
+
+O row lock da preparation impede que reclaim atravesse a decisao autoritativa.
+Com commit de `Prepared`, o ClaimService nao adquire nova lease nem incrementa
+attempts. Quando a lease expira durante a preparation e o chamador faz
+rollback, o reclaim posterior pode adquirir owner/token novos e incrementa
+attempts exatamente uma vez.
+
+Token antigo, inclusive depois de aguardar o row lock, falha antes de
+eligibility, guard ou snapshot e nunca limpa a lease nova. A preparation nao
+incrementa attempts em `Prepared`, `AlreadyPrepared`, `Blocked`,
+`OwnershipLost`, conflito unique ou rollback. Nenhuma alteracao foi feita em
+`ReminderJobClaimService`.

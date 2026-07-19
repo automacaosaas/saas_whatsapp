@@ -804,3 +804,18 @@ A cadeia para na outbox. Nao existe provider, HTTP ou envio. Eligibility
 negativa e guard blocked finalizam `skipped`; incerteza nunca vira sucesso e
 obriga rollback da Transacao B. Revalidacao dinamica no dispatch continua
 obrigatoria por causa do TOCTOU residual.
+
+## Atualizacao Domain 13K - Cadeia concorrente validada
+
+```text
+claim validado
+-> eligibility validada
+-> DeliveryGuard validado
+-> preparation concorrente validada
+-> exatamente uma outbox
+-> dispatcher futuro
+```
+
+PostgreSQL comprovou row lock, ownership final, rollback integral e
+idempotencia sob disputa. A cadeia continua encerrando na outbox; nenhuma
+autorizacao de envio ou producao foi adicionada.

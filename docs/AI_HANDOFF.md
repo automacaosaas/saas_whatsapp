@@ -1272,3 +1272,31 @@ Domain 13J - Delivery preparation transaction foundation
 Modelo: GPT-5.6 Sol
 Reasoning: Extra High
 ```
+
+## Handoff Domain 13K - Delivery preparation PostgreSQL concurrency safety
+
+Estado: preparation concorrente validada no PostgreSQL 16, sem integracao
+operacional, dispatcher ou envio. Foi criado
+`app/tests/test_delivery_preparation_service_concurrency_postgresql.py` com 24
+cenarios. O arquivo passou cinco vezes consecutivas; regressao PostgreSQL
+relacionada passou com `61 passed`, regressao local com `394 passed`, suite
+normal com `1629 passed, 61 skipped` e suite PostgreSQL obrigatoria com
+`1690 passed`, zero skips.
+
+Garantias comprovadas: row lock real, exatamente uma outbox, commit/rollback
+externo, reclaim, stale token, lease expirada, unique commit/rollback,
+savepoint, fail-closed inconsistente, attempts preservadas, tenant/environment
+isolation e zero efeitos externos. Nenhum defeito de producao foi encontrado;
+nenhum model ou migration mudou. Alembic permaneceu em
+`0015_delivery_preparation_schema_foundation (head)`.
+
+Commit planejado: `Add delivery preparation PostgreSQL concurrency safety`.
+Producao continua nao autorizada.
+
+Proxima sprint:
+
+```text
+Domain 13L - Delivery preparation context and snapshot design
+Modelo: GPT-5.6 Sol
+Reasoning: High
+```

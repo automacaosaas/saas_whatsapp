@@ -1031,3 +1031,15 @@ dispatcher e producao continuam pendentes.
 O service persiste a intencao na outbox e finaliza o job, mas nao envia.
 DestinationGuard, ProviderCapabilityGuard, heartbeat, fencing monotonico,
 dispatcher, send-time revalidation e producao continuam pendentes.
+
+## Checkpoint Domain 13K
+
+- Domain 13J - concluida: foundation transacional da preparation;
+- Domain 13K - concluida: safety concorrente PostgreSQL da preparation;
+- Domain 13L - proxima: design documental do resolver operacional e snapshot
+  concreto.
+
+Row lock, ownership, exactly-one outbox, reclaim, stale worker, unique conflict
+e rollback integral estao comprovados. A etapa seguinte deve fechar fontes
+tenant-scoped, destination, purpose, recipient role, template identity/version,
+provider route e snapshot minimo antes de qualquer componente operacional.

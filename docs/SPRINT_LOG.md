@@ -1204,3 +1204,28 @@ Proxima etapa: `Domain 13J - Delivery preparation transaction foundation`.
 
 Commit planejado: `Add delivery preparation transaction foundation`.
 Proxima etapa: `Domain 13K - Delivery preparation PostgreSQL concurrency safety`.
+
+## 2026-07-19 - Domain 13K - Delivery preparation PostgreSQL concurrency safety
+
+- criado teste dedicado com 24 cenarios PostgreSQL, sessoes e transacoes
+  independentes, barriers/events e timeouts finitos;
+- comprovados dois e dez workers no mesmo job, row lock com commit/rollback,
+  visibilidade `READ COMMITTED`, blocked/indeterminate e falhas de dependencia;
+- comprovados reclaim com commit/rollback, stale token, troca de ownership
+  durante espera e expiracao da lease no update final;
+- comprovados unique conflict com commit/rollback, conflito inconsistente,
+  savepoint utilizavel, erro de integrity inesperado e zero rows final;
+- comprovados attempts, dual-FK fail-closed, isolamento por workspace e
+  environment e production bloqueada;
+- arquivo concorrente: cinco execucoes de `24 passed`, zero skips, falhas,
+  deadlocks ou flakiness;
+- regressao local relacionada: `394 passed`;
+- regressao PostgreSQL relacionada: `61 passed`;
+- suite normal: `1629 passed, 61 skipped`;
+- suite PostgreSQL obrigatoria: `1690 passed`, zero skips;
+- nenhum defeito de producao, model ou migration; service e ClaimService
+  permaneceram inalterados;
+- Alembic permaneceu em `0015_delivery_preparation_schema_foundation (head)`.
+
+Commit planejado: `Add delivery preparation PostgreSQL concurrency safety`.
+Proxima etapa: `Domain 13L - Delivery preparation context and snapshot design`.
