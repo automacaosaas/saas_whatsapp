@@ -1229,3 +1229,27 @@ Proxima etapa: `Domain 13K - Delivery preparation PostgreSQL concurrency safety`
 
 Commit planejado: `Add delivery preparation PostgreSQL concurrency safety`.
 Proxima etapa: `Domain 13L - Delivery preparation context and snapshot design`.
+
+## 2026-07-19 - Domain 13L - Delivery preparation context and snapshot design
+
+- sprint exclusivamente documental;
+- investigados modelos, migration 0015, eligibility, guard, preparation e
+  contratos de template/purpose;
+- criado o documento canonico com resolver Session-injected/read-only e builder
+  puro/deterministico;
+- fechadas sources of truth, precedencia, tenant isolation, destination,
+  purpose, template, route, privacy, query plan e `AlreadyPrepared`;
+- mapeados todos os campos reais da outbox e seus defaults;
+- confirmado schema gap bloqueador: purpose/template/route no job e template
+  ID/version/fingerprint na outbox;
+- escolhida Opcao B; a proxima sprint exige foundation de schema;
+- nenhuma implementacao, model, migration, guard, worker, dispatcher ou HTTP;
+- suite normal: `1629 passed, 61 skipped`;
+- baseline PostgreSQL preservado: `1690 passed`, zero skips;
+- Alembic current/heads em `0015_delivery_preparation_schema_foundation
+  (head)`; check mostrou somente o drift historico dos quatro indices de
+  primary key, sem operacao nova da sprint;
+- producao continua nao autorizada.
+
+Commit planejado: `Document delivery preparation context and snapshot`.
+Proxima etapa: `Domain 13M - Delivery preparation snapshot schema foundation`.

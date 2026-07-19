@@ -1039,3 +1039,21 @@ Alembic permanece em `0014_channel_policy_rule_foundation`; o drift de quatro in
 - Fronteira: ainda sem resolver operacional concreto, snapshot builder concreto, dispatcher, provider ou envio.
 - Proxima etapa: `Domain 13L - Delivery preparation context and snapshot design`.
 - Suite final: `1629 passed, 61 skipped`; PostgreSQL obrigatorio: `1690 passed`, zero skips.
+
+## Atualizacao Domain 13L - Contexto e snapshot futuros
+
+```text
+DeliveryPreparationContextResolver
+-> recebe Session e ReminderJob ja row-locked
+-> faz leitura tenant-scoped, read-only e sem segundo SELECT do job
+
+DeliveryPreparationSnapshotBuilder
+-> recebe contexto + eligibility + guard + evaluated_at
+-> faz transformacao pura, imutavel e deterministica
+```
+
+Ambos continuam futuros. O documento canonico e
+`docs/DELIVERY_PREPARATION_CONTEXT_AND_SNAPSHOT_DESIGN.md`. O schema atual nao
+oferece bindings suficientes de purpose, template e provider route nem snapshot
+de template ID/version/fingerprint. Nenhum codigo ou migration foi criado.
+Proxima etapa: `Domain 13M - Delivery preparation snapshot schema foundation`.

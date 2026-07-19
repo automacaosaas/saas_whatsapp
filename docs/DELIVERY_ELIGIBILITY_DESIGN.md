@@ -430,3 +430,16 @@ Resultado negativo finaliza atomicamente `skipped`; resultado indeterminate
 requer rollback; excecao inesperada propaga e nao e convertida em decisao de
 dominio. Depois do rollback, outro worker consegue prosseguir. Nenhum resultado
 antigo e reutilizado e a revalidacao no momento do envio continua pendente.
+
+## Atualizacao Domain 13L - Sources of truth da eligibility
+
+Eligibility devera consumir diretamente o DTO do resolver: destination do
+`NotificationRecipient`, purpose futuro do `ReminderJob`, role do recipient,
+template exata vinculada, route/account tenant-scoped e o `evaluated_at` unico
+do clock do banco. Event, rule, template ou configuracao global nao podem
+inferir silenciosamente purpose/destination.
+
+O mesmo contexto alimenta o `DeliveryGuard`; nao ha segunda resolucao. Purpose
+desconhecido ou `authentication` sem mapping aprovado falha antes dos guards.
+Template ID/version/fingerprint e provider route exigem foundation de schema
+antes do resolver concreto.

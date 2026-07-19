@@ -1300,3 +1300,31 @@ Domain 13L - Delivery preparation context and snapshot design
 Modelo: GPT-5.6 Sol
 Reasoning: High
 ```
+
+## Handoff Domain 13L - Delivery preparation context and snapshot design
+
+Natureza: documental. Fontes canonicas, precedencia, query plan, minimizacao,
+PII, APIs conceituais e snapshot foram fechados em
+`docs/DELIVERY_PREPARATION_CONTEXT_AND_SNAPSHOT_DESIGN.md`.
+
+Componentes futuros: `DeliveryPreparationContextResolver`, com Session
+injetada, job ja row-locked e leitura tenant-scoped/read-only; e
+`DeliveryPreparationSnapshotBuilder`, puro, sem Session, recebendo contexto,
+eligibility, guard e o mesmo `evaluated_at`. Nenhum componente foi implementado.
+
+Decisao de schema: bloqueador confirmado. O job nao vincula purpose, template
+exata ou route; a outbox nao persiste template ID/version/fingerprint. Proxima
+sprint exige migration aditiva:
+
+```text
+Domain 13M - Delivery preparation snapshot schema foundation
+Modelo: GPT-5.6 Sol
+Reasoning: Extra High
+```
+
+Alembic current/heads: `0015_delivery_preparation_schema_foundation (head)`.
+Validacao normal: `1629 passed, 61 skipped`; baseline PostgreSQL: `1690
+passed`, zero skips. `alembic check` reportou apenas o drift historico dos
+quatro indices de primary key ja documentados, sem operacao nova desta sprint.
+Commit planejado: `Document delivery preparation context and snapshot`.
+Producao continua nao autorizada.

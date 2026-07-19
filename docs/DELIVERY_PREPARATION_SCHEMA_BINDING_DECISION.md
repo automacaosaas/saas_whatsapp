@@ -974,3 +974,21 @@ commit e rollback: commit preserva a linha existente e produz
 Conflito com snapshot divergente nao e reconciliado. Estado dual-FK divergente
 permanece fail-closed, sem reparo automatico. Nenhum model, constraint ou
 migration foi alterado.
+
+## Atualizacao Domain 13L - Snapshot binding e gaps bloqueantes
+
+O mapa completo da outbox confirmou que `purpose`, route/account e language ja
+possuem colunas de snapshot, mas suas fontes autoritativas ainda nao estao
+vinculadas ao job. `ReminderJob` nao possui purpose, template ID ou provider
+route ID. `OutboundMessage` nao preserva template ID, version, fingerprint,
+recipient role nem versao de normalizacao da destination.
+
+`AlreadyPrepared` deve comparar workspace/job, environment/channel,
+idempotency, destination/normalization, purpose/role, template
+ID/version/fingerprint/name/language/components, provider/account/route,
+freshness, message type/body e max attempts. Campos operacionais posteriores
+nao pertencem ao snapshot imutavel.
+
+Decisao: **schema gap bloqueador (Opcao B)**. A proxima sprint exige migration
+aditiva e tenant-scoped: `Domain 13M - Delivery preparation snapshot schema
+foundation`. Nenhuma migration foi criada na 13L.

@@ -1409,3 +1409,30 @@ Riscos restantes:
 - nao existe heartbeat nem fencing monotonico;
 - TOCTOU permanece ate a send-time revalidation;
 - dispatcher e producao continuam fora de escopo e nao autorizados.
+
+## Atualizacao Domain 13L - Sources of truth e migration decision
+
+Decisoes:
+
+- destination canonica vem de `NotificationRecipient.destination`; contact e
+  somente cross-check por canal, nunca fallback;
+- purpose deve ser binding imutavel futuro do `ReminderJob`; nao e inferido por
+  event, rule ou template;
+- template deve ser vinculada por ID exato, tenant-scoped, com version,
+  language e content fingerprint preservados na outbox;
+- provider route precisa de fonte/binding tenant-scoped por workspace,
+  environment, channel, provider e account; credentials permanecem fora;
+- eligibility e DeliveryGuard consomem o mesmo contexto e `evaluated_at`;
+- snapshot persiste apenas PII necessaria; destination/body/components nao
+  entram em exceptions, reasons ou logs comuns;
+- `AlreadyPrepared` compara todos os bindings imutaveis, nao apenas job ID;
+- send-time revalidation continua obrigatoria.
+
+Decisao de migration: **sim, existe schema gap bloqueador**. A proxima sprint e
+`Domain 13M - Delivery preparation snapshot schema foundation`. Nenhuma
+migration foi criada na Domain 13L.
+
+Riscos restantes: jobs legados sem binding, route incorreta/cross-tenant,
+fingerprint ausente, destination sem normalizacao versionada, PII na outbox,
+TOCTOU, DestinationGuard, ProviderCapabilityGuard, heartbeat, fencing
+monotonico, dispatcher e producao nao autorizada.

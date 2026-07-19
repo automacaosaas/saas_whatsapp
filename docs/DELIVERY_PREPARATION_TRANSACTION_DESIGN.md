@@ -1481,3 +1481,20 @@ producao foi encontrado e o service permaneceu inalterado.
 O novo arquivo passou cinco vezes consecutivas com `24 passed`, zero skips e
 zero deadlocks. Resolver operacional, snapshot concreto, heartbeat, fencing,
 dispatcher e revalidacao no envio continuam pendentes.
+
+## Atualizacao Domain 13L - ContextResolver e SnapshotBuilder
+
+O contrato futuro foi fechado em
+`docs/DELIVERY_PREPARATION_CONTEXT_AND_SNAPSHOT_DESIGN.md`. A Transacao B
+continua row-lockando o `ReminderJob`; o futuro
+`DeliveryPreparationContextResolver` recebe essa mesma instancia, uma `Session`
+injetada, workspace, environment e o `evaluated_at` do banco. Ele nao consulta
+o job novamente, opera sob `no_autoflush`, carrega somente relacionamentos
+tenant-scoped e permanece read-only.
+
+O futuro `DeliveryPreparationSnapshotBuilder` nao recebe `Session`: ele recebe
+o contexto, eligibility, guard e o mesmo `evaluated_at`, produzindo snapshot
+deterministico. O schema atual bloqueia a implementacao operacional porque nao
+ha purpose/template/route bindings completos nem template ID/version/fingerprint
+na outbox. Proxima etapa: `Domain 13M - Delivery preparation snapshot schema
+foundation`.

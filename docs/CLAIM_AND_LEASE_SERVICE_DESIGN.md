@@ -1171,3 +1171,14 @@ eligibility, guard ou snapshot e nunca limpa a lease nova. A preparation nao
 incrementa attempts em `Prepared`, `AlreadyPrepared`, `Blocked`,
 `OwnershipLost`, conflito unique ou rollback. Nenhuma alteracao foi feita em
 `ReminderJobClaimService`.
+
+## 65. Atualizacao Domain 13L - Resolucao sob lease
+
+Context resolution ocorre somente depois de a Transacao B row-lockar e validar
+o job claimed. O resolver recebe a mesma instancia ORM locked, nao busca o job
+de novo e carrega relacionamentos read-only sob `Session.no_autoflush`. O
+trabalho deve ser curto, sem locks adicionais, rede, provider ou parsing pesado.
+
+Essa composicao nao altera o `ReminderJobClaimService`: claim continua na
+Transacao A e resolver/builder nao adquirem, renovam, liberam ou reparam lease.
+Heartbeat e fencing monotonico permanecem riscos futuros.

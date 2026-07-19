@@ -705,3 +705,16 @@ Reclaim somente incrementou `attempt_count` quando um claim novo foi realmente
 comprometido. Preparation, idempotencia, blocked, stale worker e rollback nao
 alteraram attempts. Workspace e environment permaneceram nos predicates e
 production concorrente permaneceu bloqueada.
+
+## Atualizacao Domain 13L - Fontes do contexto e gaps do job
+
+O job row-locked continua fonte de workspace, identidade, event, recipient,
+rule, environment, channel, schedule, attempts, lease e idempotency seed.
+`scheduled_for` define readiness temporal; nao define purpose nem conteudo.
+
+O schema real nao possui `purpose`, `message_template_id` ou
+`provider_route_id` no job. Esses tres bindings sao bloqueadores: purpose nao
+pode ser inferido por event/rule/template, template key nao identifica
+language/version/provider account, e route nao possui fonte tenant-scoped. A
+outbox futura deve preservar template ID/version/fingerprint, role e versao de
+normalizacao. Proxima etapa: foundation de schema Domain 13M.

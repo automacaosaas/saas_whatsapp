@@ -1039,6 +1039,16 @@ dispatcher, send-time revalidation e producao continuam pendentes.
 - Domain 13L - proxima: design documental do resolver operacional e snapshot
   concreto.
 
+## Checkpoint Domain 13L
+
+- Domain 13K - concluida: safety concorrente PostgreSQL da preparation;
+- Domain 13L - concluida: fontes canonicas, resolver, builder, snapshot,
+  privacy, query plan e gaps fechados documentalmente;
+- decisao: existe schema gap bloqueador para purpose, template binding e
+  provider route, alem do snapshot de template ID/version/fingerprint;
+- Domain 13M - proxima: `Delivery preparation snapshot schema foundation`;
+- resolver e builder operacionais permanecem posteriores a migration e safety.
+
 Row lock, ownership, exactly-one outbox, reclaim, stale worker, unique conflict
 e rollback integral estao comprovados. A etapa seguinte deve fechar fontes
 tenant-scoped, destination, purpose, recipient role, template identity/version,

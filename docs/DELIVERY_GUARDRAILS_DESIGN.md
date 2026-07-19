@@ -819,3 +819,22 @@ claim validado
 PostgreSQL comprovou row lock, ownership final, rollback integral e
 idempotencia sob disputa. A cadeia continua encerrando na outbox; nenhuma
 autorizacao de envio ou producao foi adicionada.
+
+## Atualizacao Domain 13L - Cadeia com contexto e snapshot
+
+```text
+claim
+-> context resolution tenant-scoped
+-> eligibility com contexto canonico
+-> DeliveryGuard com a mesma evidence
+-> snapshot puro e deterministico
+-> preparation transacional
+-> outbox imutavel
+-> send-time revalidation
+-> dispatcher futuro
+```
+
+O snapshot nao e autorizacao eterna. Opt-out, consent, policy, template/provider
+state, destination, capability, kill switch, environment e rate limits devem
+ser revalidados antes do envio. Schema gaps bloqueantes devem ser fechados na
+Domain 13M antes de qualquer resolver operacional.

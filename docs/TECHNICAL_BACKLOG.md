@@ -2715,3 +2715,31 @@ Pendente:
 - dispatcher e producao.
 
 Proxima sprint: `Domain 13L - Delivery preparation context and snapshot design`.
+
+## Domain 13L - Delivery preparation context and snapshot design concluida
+
+Concluido:
+
+- sources of truth e precedencia tenant-scoped;
+- API futura do `DeliveryPreparationContextResolver`;
+- API futura do `DeliveryPreparationSnapshotBuilder`;
+- matrizes completas de contexto, outbox e `AlreadyPrepared`;
+- destination, purpose, template, provider route, PII e minimizacao;
+- query plan, read-only/no autoflush e testes futuros;
+- schema decision Opcao B.
+
+Pendencias em ordem:
+
+1. Domain 13M: schema gaps de purpose/template/route e snapshot auditavel;
+2. compatibility/safety SQLite e PostgreSQL da migration;
+3. ContextResolver foundation;
+4. SnapshotBuilder foundation;
+5. integration safety;
+6. DestinationGuard;
+7. ProviderCapabilityGuard;
+8. send-time revalidation;
+9. heartbeat/fencing, dispatcher e somente depois producao.
+
+Nenhum resolver, builder, guard, worker, provider ou migration foi criado na
+13L. Proxima sprint: `Domain 13M - Delivery preparation snapshot schema
+foundation`.

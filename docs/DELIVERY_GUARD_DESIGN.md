@@ -1017,3 +1017,16 @@ rollback e nao deixa estado parcial.
 Excecao inesperada do guard foi propagada, liberou o lock somente pelo rollback
 do chamador e permitiu ao worker seguinte preparar. O guard permaneceu
 read-only, sem provider, HTTP ou mutacao propria.
+
+## Atualizacao Domain 13L - Contexto canonico do guard
+
+O futuro resolver fornecera a eligibility e ao `DeliveryGuard` os mesmos
+valores canonicos de workspace, job, environment, channel, destination,
+purpose, recipient role, provider route e `evaluated_at`. Nao existira contexto
+paralelo nem fallback. Destination vem do `NotificationRecipient`; purpose vira
+binding imutavel do job; template e route serao bindings tenant-scoped.
+
+O guard atual continua estrutural e read-only. `DestinationGuard` futuro fara
+validacao aprofundada por canal em preparation e dispatch;
+`ProviderCapabilityGuard` futuro validara route/capability sem rede na
+preparation e novamente no send-time. Nenhum dos dois foi implementado.
