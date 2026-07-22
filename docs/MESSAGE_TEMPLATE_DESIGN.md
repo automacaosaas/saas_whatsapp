@@ -1,0 +1,31 @@
+# MessageTemplate design
+
+## Estado atual
+
+`MessageTemplate` representa uma versao interna tenant-scoped de template e
+nao autoriza delivery isoladamente. Sua identidade logica continua composta
+por workspace, channel, provider, template key, language, version,
+environment e provider account reference.
+
+## Atualizacao Domain 13M - Referencias de preparation
+
+A migration `0016_delivery_preparation_snapshot_schema_foundation` adicionou
+`UNIQUE(workspace_id, id)` para suportar FKs compostas tenant-scoped de
+`ReminderJob` e `OutboundMessage`. A primary key global nao foi removida e a
+unique logica existente permanece intacta.
+
+O job referencia uma template exata por `(workspace_id,
+message_template_id)`. A outbox preserva a mesma identidade e copia version e
+content fingerprint em campos proprios de snapshot. O relacionamento ORM dos
+consumidores e view-only: a template nao altera snapshots e nao existe
+dual-write.
+
+As FKs nao usam cascade delete. Templates referenciadas devem ser pausadas,
+desabilitadas ou arquivadas, nao removidas fisicamente. Se uma exclusao for
+tentada, o banco a restringe. Selecao por `template_key` isolada continua
+proibida por ser ambigua entre language, version, environment, provider e
+account.
+
+Nao houve selecao automatica, backfill, fingerprint gerado ou alteracao do
+`MessageTemplateService`. Proxima etapa: o ContextResolver 13N carregara a
+template exata usando o novo binding, ainda sem autorizar envio.

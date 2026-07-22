@@ -1253,3 +1253,24 @@ Proxima etapa: `Domain 13L - Delivery preparation context and snapshot design`.
 
 Commit planejado: `Document delivery preparation context and snapshot`.
 Proxima etapa: `Domain 13M - Delivery preparation snapshot schema foundation`.
+
+## 2026-07-19 - Domain 13M - Delivery preparation snapshot schema foundation
+
+- criada migration 0016, reversivel e sem backfill;
+- job recebeu purpose, template FK composta e provider route bundle explicito;
+- outbox recebeu template ID/version/fingerprint com bundle all-null/all-set;
+- MessageTemplate recebeu unique auxiliar `(workspace_id, id)`;
+- todos os campos novos sao nullable, sem default e preservam legado;
+- services de dominio permaneceram inalterados;
+- dois testes antigos de head/schema foram alinhados para 0016;
+- novos locais: `45 passed`; regressao dirigida: `472 passed`;
+- PostgreSQL novo: `7 passed` duas vezes; regressao: `68 passed`;
+- suite normal: `1674 passed, 68 skipped` em 131.23s;
+- suite PostgreSQL: `1742 passed`, zero skips em 297.76s;
+- Alembic current/heads em 0016; somente quatro drifts historicos;
+- container PostgreSQL descartavel, sem volume, senha/URL somente em memoria e
+  cleanup concluido;
+- nenhum resolver, builder, provider, HTTP ou envio; producao nao autorizada.
+
+Commit planejado: `Add delivery preparation snapshot schema`.
+Proxima etapa: `Domain 13N - DeliveryPreparationContextResolver foundation`.

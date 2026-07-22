@@ -1328,3 +1328,32 @@ passed`, zero skips. `alembic check` reportou apenas o drift historico dos
 quatro indices de primary key ja documentados, sem operacao nova desta sprint.
 Commit planejado: `Document delivery preparation context and snapshot`.
 Producao continua nao autorizada.
+
+## Handoff Domain 13M - Delivery preparation snapshot schema foundation
+
+Estado: schema bloqueador implementado; resolver, builder e integracao
+operacional ainda inexistentes. Migration:
+`0016_delivery_preparation_snapshot_schema_foundation`, down revision 0015.
+
+Models alterados: `ReminderJob`, `OutboundMessage` e `MessageTemplate`. O job
+recebeu purpose/template/route nullable; a outbox recebeu template
+ID/version/fingerprint nullable; FKs compostas preservam tenant; route nao
+armazena secrets. Nao houve backfill, default permissivo, selecao ou dual-write.
+
+Testes novos: foundation, migration, safety e PostgreSQL. Resultados: novos
+locais `45 passed`; regressao dirigida `472 passed`; PostgreSQL novo duas vezes
+com `7 passed`; regressao PostgreSQL `68 passed`; suite normal `1674 passed,
+68 skipped`; suite PostgreSQL obrigatoria `1742 passed`, zero skips. Alembic
+current/heads em `0016_delivery_preparation_snapshot_schema_foundation (head)`;
+check somente com os quatro indices historicos.
+
+Commit planejado: `Add delivery preparation snapshot schema`. Producao
+continua nao autorizada.
+
+Proxima sprint:
+
+```text
+Domain 13N - DeliveryPreparationContextResolver foundation
+Modelo: GPT-5.6 Sol
+Reasoning: High
+```

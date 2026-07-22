@@ -10,6 +10,7 @@ import pytest
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REVISION_0014 = "0014_channel_policy_rule_foundation"
 REVISION_0015 = "0015_delivery_preparation_schema_foundation"
+REVISION_0016 = "0016_delivery_preparation_snapshot_schema_foundation"
 NOW = "2026-07-14 12:00:00"
 
 
@@ -112,13 +113,13 @@ def table_columns(connection: sqlite3.Connection, table_name: str) -> set[str]:
     return {row[1] for row in connection.execute(f"PRAGMA table_info({table_name})")}
 
 
-def test_clean_database_migrates_from_base_to_single_0015_head(tmp_path):
+def test_clean_database_migrates_from_base_to_single_current_head(tmp_path):
     database_path = tmp_path / "clean.db"
 
     run_alembic(database_path, "upgrade", "head")
 
     with connect(database_path) as connection:
-        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == REVISION_0015
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == REVISION_0016
         assert {"environment", "lock_expires_at", "lock_token"}.issubset(
             table_columns(connection, "reminder_jobs")
         )
@@ -135,7 +136,7 @@ def test_clean_database_migrates_from_base_to_single_0015_head(tmp_path):
         }.issubset(table_columns(connection, "outbound_messages"))
 
     heads = run_alembic(database_path, "heads")
-    assert f"{REVISION_0015} (head)" in heads.stdout
+    assert f"{REVISION_0016} (head)" in heads.stdout
 
 
 def test_upgrade_from_0014_backfills_only_deterministic_legacy_values(tmp_path):

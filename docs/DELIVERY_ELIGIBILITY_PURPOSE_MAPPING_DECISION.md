@@ -116,3 +116,11 @@ entrega sem override a `DeliveryEligibilityService`. O template vinculado deve
 ter purpose identico. Nao se infere purpose por `Event.type`,
 `ReminderRule.type`, template mais recente ou fallback. Os mappings aprovados
 permanecem exatamente os mesmos; `authentication` continua bloqueado.
+
+## 22. Persistencia Domain 13M
+
+`ReminderJob.purpose` agora persiste o purpose de delivery usado por esta
+matriz, sem default e sem inferencia. Os valores preparaveis sao os cinco
+mapeados; `authentication`, desconhecidos e vazios sao rejeitados. A migration
+nao converte `Event.type`, `ReminderRule.type` ou `template_key` em purpose e
+nao altera nenhum mapping aprovado.

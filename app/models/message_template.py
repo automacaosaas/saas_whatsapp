@@ -75,6 +75,7 @@ class MessageTemplate(Base):
             "provider_account_reference",
             name="uq_message_templates_logical_identity",
         ),
+        UniqueConstraint("workspace_id", "id", name="uq_message_templates_workspace_id_id"),
         Index("ix_message_templates_workspace_id", "workspace_id"),
         Index("ix_message_templates_template_key", "template_key"),
         Index("ix_message_templates_internal_status", "internal_status"),

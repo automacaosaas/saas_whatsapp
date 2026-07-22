@@ -2743,3 +2743,26 @@ Pendencias em ordem:
 Nenhum resolver, builder, guard, worker, provider ou migration foi criado na
 13L. Proxima sprint: `Domain 13M - Delivery preparation snapshot schema
 foundation`.
+
+## Domain 13M - Delivery preparation snapshot schema foundation concluida
+
+Concluido:
+
+- preparation purpose schema no job;
+- job template binding tenant-scoped;
+- job provider/account/route binding environment-aware;
+- outbox template identity/version/fingerprint snapshot;
+- composite FKs e unique auxiliar de template;
+- route e snapshot bundle constraints;
+- legacy nullable, zero backfill e downgrade;
+- safety SQLite e PostgreSQL real.
+
+Pendente:
+
+1. Domain 13N: ContextResolver;
+2. SnapshotBuilder;
+3. integracao resolver/builder/preparation;
+4. recipient role, normalization version e provider template ID;
+5. DestinationGuard e ProviderCapabilityGuard;
+6. send-time revalidation;
+7. heartbeat, fencing monotonico, dispatcher e producao.

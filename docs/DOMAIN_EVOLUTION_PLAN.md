@@ -1053,3 +1053,12 @@ Row lock, ownership, exactly-one outbox, reclaim, stale worker, unique conflict
 e rollback integral estao comprovados. A etapa seguinte deve fechar fontes
 tenant-scoped, destination, purpose, recipient role, template identity/version,
 provider route e snapshot minimo antes de qualquer componente operacional.
+
+## Checkpoint Domain 13M
+
+- Domain 13L - concluida: design de contexto e snapshot;
+- Domain 13M - concluida: schema 0016, bindings tenant-scoped, legacy
+  compatibility e PostgreSQL aprovados;
+- Domain 13N - proxima: `DeliveryPreparationContextResolver foundation`;
+- SnapshotBuilder, integracao, guards adicionais, dispatcher e producao
+  permanecem posteriores.

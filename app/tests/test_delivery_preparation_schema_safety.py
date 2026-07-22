@@ -24,6 +24,7 @@ from app.tests.test_delivery_preparation_schema_migration import (
     NOW,
     REVISION_0014,
     REVISION_0015,
+    REVISION_0016,
     connect,
     insert_0014_graph,
     run_alembic,
@@ -697,7 +698,7 @@ def test_canonical_only_link_downgrades_and_reupgrades_without_duplication(tmp_p
 
 def test_migrated_schema_matches_model_for_delivery_preparation_contract(tmp_path):
     database_path = tmp_path / "model-vs-migration.db"
-    run_alembic(database_path, "upgrade", REVISION_0015)
+    run_alembic(database_path, "upgrade", REVISION_0016)
     engine = create_engine(f"sqlite:///{database_path.as_posix()}", future=True)
     try:
         inspector = inspect(engine)

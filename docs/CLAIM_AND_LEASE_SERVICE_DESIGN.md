@@ -1182,3 +1182,11 @@ trabalho deve ser curto, sem locks adicionais, rede, provider ou parsing pesado.
 Essa composicao nao altera o `ReminderJobClaimService`: claim continua na
 Transacao A e resolver/builder nao adquirem, renovam, liberam ou reparam lease.
 Heartbeat e fencing monotonico permanecem riscos futuros.
+
+## 66. Atualizacao Domain 13M - Claim preservado
+
+Os novos bindings nao participam do claim, nao sao preenchidos pelo
+`ReminderJobClaimService`, nao alteram status claimable, attempts ou lease. O
+service permaneceu intacto. Jobs legados continuam claimable pelos contratos
+atuais, mas o futuro ContextResolver devera falhar fechado quando purpose,
+template ou route estiverem ausentes durante preparation concreta.

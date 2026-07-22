@@ -1030,3 +1030,11 @@ O guard atual continua estrutural e read-only. `DestinationGuard` futuro fara
 validacao aprofundada por canal em preparation e dispatch;
 `ProviderCapabilityGuard` futuro validara route/capability sem rede na
 preparation e novamente no send-time. Nenhum dos dois foi implementado.
+
+## Atualizacao Domain 13M - Bindings disponiveis, guard inalterado
+
+Purpose, template identity e route bundle agora podem ser persistidos no job,
+mas o `DeliveryGuard` nao foi alterado e ainda nao os resolve. Decisions,
+reason codes, production gate, freshness e comportamento read-only permanecem
+iguais. O futuro resolver 13N fornecera os novos valores pelo mesmo contexto;
+DestinationGuard e ProviderCapabilityGuard continuam pendentes.

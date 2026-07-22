@@ -443,3 +443,13 @@ O mesmo contexto alimenta o `DeliveryGuard`; nao ha segunda resolucao. Purpose
 desconhecido ou `authentication` sem mapping aprovado falha antes dos guards.
 Template ID/version/fingerprint e provider route exigem foundation de schema
 antes do resolver concreto.
+
+## Atualizacao Domain 13M - Eligibility preservada
+
+A foundation 0016 tornou persistiveis os inputs futuros, mas
+`DeliveryEligibilityService` e seus mappings permaneceram inalterados. O
+purpose no job usa exatamente `appointment_reminder`,
+`appointment_confirmation`, `reschedule`, `follow_up` ou
+`marketing_campaign`; `authentication` e rejeitado pelo check do job. A
+Domain 13N devera apenas resolver os bindings e construir o mesmo contexto,
+sem executar policy paralela.

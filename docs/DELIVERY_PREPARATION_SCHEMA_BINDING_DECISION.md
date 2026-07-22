@@ -992,3 +992,23 @@ nao pertencem ao snapshot imutavel.
 Decisao: **schema gap bloqueador (Opcao B)**. A proxima sprint exige migration
 aditiva e tenant-scoped: `Domain 13M - Delivery preparation snapshot schema
 foundation`. Nenhuma migration foi criada na 13L.
+
+## Atualizacao Domain 13M - Binding persistente implementado
+
+- Job: `purpose`, `message_template_id`, `provider`,
+  `provider_account_reference`, `provider_route_key`;
+- template identity: `UNIQUE(message_templates.workspace_id,
+  message_templates.id)` e FK composta no job;
+- route: provider/account/route completos juntos e `environment` obrigatorio
+  quando o bundle existe;
+- outbox: `message_template_id`, `template_version` e
+  `template_content_fingerprint` completos juntos;
+- outbox/template: FK composta por workspace e template ID;
+- indices: `(workspace_id, message_template_id)` nos dois consumidores;
+- delete policy: FK rigida, sem cascade; templates referenciadas nao devem ser
+  removidas fisicamente;
+- downgrade: remove indices, FKs, checks, colunas e unique auxiliar em ordem
+  inversa.
+
+Legacy null bundle permanece valido. Nao houve backfill ou dual-write. O
+`AlreadyPrepared` ainda usa o contrato antigo ate builder/integracao futuros.

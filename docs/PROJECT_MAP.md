@@ -1057,3 +1057,13 @@ Ambos continuam futuros. O documento canonico e
 oferece bindings suficientes de purpose, template e provider route nem snapshot
 de template ID/version/fingerprint. Nenhum codigo ou migration foi criado.
 Proxima etapa: `Domain 13M - Delivery preparation snapshot schema foundation`.
+
+## Atualizacao Domain 13M - Delivery preparation snapshot schema foundation
+
+- `alembic/versions/0016_delivery_preparation_snapshot_schema_foundation.py` adiciona os bindings persistentes sem backfill e preserva registros legados com campos nulos.
+- `ReminderJob` passa a oferecer binding imutavel de `purpose`, template tenant-scoped e rota explicita por `provider`, `provider_account_reference` e `provider_route_key`, vinculada ao `environment` do job.
+- `OutboundMessage` passa a oferecer snapshot auditavel de template por identidade, versao e fingerprint, com bundle all-null/all-set.
+- `MessageTemplate` possui identidade auxiliar unica por `(workspace_id, id)` para suportar as FKs compostas tenant-scoped do job e da outbox.
+- Resolver, builder e fluxos operacionais permanecem inalterados; nenhum binding e preenchido automaticamente.
+- Alembic esta em `0016_delivery_preparation_snapshot_schema_foundation (head)`; suite normal `1674 passed, 68 skipped` e PostgreSQL obrigatorio `1742 passed`, zero skips.
+- Proxima etapa: `Domain 13N - DeliveryPreparationContextResolver foundation`.

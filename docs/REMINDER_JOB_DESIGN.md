@@ -718,3 +718,23 @@ pode ser inferido por event/rule/template, template key nao identifica
 language/version/provider account, e route nao possui fonte tenant-scoped. A
 outbox futura deve preservar template ID/version/fingerprint, role e versao de
 normalizacao. Proxima etapa: foundation de schema Domain 13M.
+
+## Atualizacao Domain 13M - Bindings persistentes do job
+
+Campos novos, todos nullable e sem default:
+
+| Campo | Tipo | Semantica |
+| --- | --- | --- |
+| `purpose` | `String(100)` | intent operacional imutavel da delivery |
+| `message_template_id` | `Integer` | template exata do mesmo workspace |
+| `provider` | `String(50)` | provider canonico, sem credencial |
+| `provider_account_reference` | `String(255)` | referencia opaca da conta |
+| `provider_route_key` | `String(255)` | route explicita e opaca |
+
+Purpose aceita cinco valores e exclui `authentication`. A FK
+`fk_reminder_jobs_workspace_message_template` usa `(workspace_id,
+message_template_id)`. O route bundle permite todos nulos ou exige
+provider/account/route preenchidos e environment nao nulo. O relacionamento
+`message_template` e view-only, sem cascade ou dual-write. Jobs historicos
+permanecem nulos; a migration nao escolhe nem altera bindings. Imutabilidade
+apos claim/preparation continua contrato do futuro service de criacao.

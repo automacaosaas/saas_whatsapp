@@ -838,3 +838,12 @@ O snapshot nao e autorizacao eterna. Opt-out, consent, policy, template/provider
 state, destination, capability, kill switch, environment e rate limits devem
 ser revalidados antes do envio. Schema gaps bloqueantes devem ser fechados na
 Domain 13M antes de qualquer resolver operacional.
+
+## Atualizacao Domain 13M - Schema sem efeito operacional
+
+O schema agora suporta purpose/template/route no job e template snapshot na
+outbox. Nenhum binding e preenchido automaticamente, nenhum guard foi alterado
+e a cadeia continua parando antes de qualquer provider. Registros sem bundle
+completo permanecem fail-closed para a futura resolution. Proxima etapa:
+ContextResolver tenant-scoped/read-only; builder, send-time revalidation e
+dispatcher continuam posteriores.

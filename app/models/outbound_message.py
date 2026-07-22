@@ -7,6 +7,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    Integer,
     String,
     Text,
     UniqueConstraint,
@@ -50,15 +51,39 @@ class OutboundMessage(Base):
             "provider_route_key IS NULL OR length(trim(provider_route_key)) > 0",
             name="ck_outbound_messages_provider_route_key_not_blank",
         ),
+        CheckConstraint(
+            "message_template_id IS NULL OR workspace_id IS NOT NULL",
+            name="ck_outbound_messages_template_workspace",
+        ),
+        CheckConstraint(
+            "template_version IS NULL OR template_version >= 1",
+            name="ck_outbound_messages_template_version_positive",
+        ),
+        CheckConstraint(
+            "template_content_fingerprint IS NULL OR length(trim(template_content_fingerprint)) > 0",
+            name="ck_outbound_messages_template_content_fingerprint_not_blank",
+        ),
+        CheckConstraint(
+            "(message_template_id IS NULL AND template_version IS NULL AND template_content_fingerprint IS NULL) OR "
+            "(message_template_id IS NOT NULL AND template_version IS NOT NULL AND "
+            "template_content_fingerprint IS NOT NULL)",
+            name="ck_outbound_messages_template_snapshot_bundle",
+        ),
         ForeignKeyConstraint(
             ["workspace_id", "reminder_job_id"],
             ["reminder_jobs.workspace_id", "reminder_jobs.id"],
             name="fk_outbound_messages_workspace_reminder_job",
             use_alter=True,
         ),
+        ForeignKeyConstraint(
+            ["workspace_id", "message_template_id"],
+            ["message_templates.workspace_id", "message_templates.id"],
+            name="fk_outbound_messages_workspace_message_template",
+        ),
         UniqueConstraint("reminder_job_id", name="uq_outbound_messages_reminder_job_id"),
         Index("uq_outbound_messages_idempotency_key", "idempotency_key", unique=True),
         Index("ix_outbound_messages_workspace_id", "workspace_id"),
+        Index("ix_outbound_messages_workspace_message_template", "workspace_id", "message_template_id"),
         Index(
             "ix_outbound_messages_workspace_status_next_attempt",
             "workspace_id",
@@ -75,6 +100,7 @@ class OutboundMessage(Base):
         nullable=True,
     )
     reminder_job_id: Mapped[int | None] = mapped_column(nullable=True)
+    message_template_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     phone_number: Mapped[str | None] = mapped_column(String(50), nullable=True)
     destination: Mapped[str | None] = mapped_column(String(255), nullable=True)
     channel: Mapped[str] = mapped_column(String(20), nullable=False, default="whatsapp")
@@ -88,6 +114,8 @@ class OutboundMessage(Base):
     body: Mapped[str | None] = mapped_column(Text, nullable=True)
     template_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     template_language: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    template_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    template_content_fingerprint: Mapped[str | None] = mapped_column(String(255), nullable=True)
     template_components: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
     attempt_count: Mapped[int] = mapped_column(default=0, nullable=False)
@@ -102,6 +130,15 @@ class OutboundMessage(Base):
 
     user = relationship("User", back_populates="outbound_messages")
     reminder = relationship("Reminder", back_populates="outbound_messages")
+    message_template = relationship(
+        "MessageTemplate",
+        primaryjoin=(
+            "and_(OutboundMessage.workspace_id == MessageTemplate.workspace_id, "
+            "OutboundMessage.message_template_id == MessageTemplate.id)"
+        ),
+        foreign_keys="[OutboundMessage.workspace_id, OutboundMessage.message_template_id]",
+        viewonly=True,
+    )
     reminder_job = relationship(
         "ReminderJob",
         primaryjoin=(

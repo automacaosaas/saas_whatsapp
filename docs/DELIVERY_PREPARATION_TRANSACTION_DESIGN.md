@@ -1498,3 +1498,15 @@ deterministico. O schema atual bloqueia a implementacao operacional porque nao
 ha purpose/template/route bindings completos nem template ID/version/fingerprint
 na outbox. Proxima etapa: `Domain 13M - Delivery preparation snapshot schema
 foundation`.
+
+## Atualizacao Domain 13M - Fundacao persistente disponivel
+
+A migration 0016 adicionou ao job purpose, template FK tenant-scoped e route
+bundle explicito; a outbox ganhou template ID/version/fingerprint. Todos os
+campos sao nullable e sem backfill para preservar legado. A
+`DeliveryPreparationService` permaneceu inalterada e continua dependendo de
+resolver e builder injetados; ela ainda nao le ou persiste os novos bindings.
+
+Claim, row lock, savepoint, ownership, idempotencia e transicoes permanecem
+iguais. A proxima implementacao e somente o resolver read-only da Domain 13N;
+builder e integracao continuam posteriores.

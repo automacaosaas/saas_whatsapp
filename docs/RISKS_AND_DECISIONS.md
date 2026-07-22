@@ -1436,3 +1436,24 @@ Riscos restantes: jobs legados sem binding, route incorreta/cross-tenant,
 fingerprint ausente, destination sem normalizacao versionada, PII na outbox,
 TOCTOU, DestinationGuard, ProviderCapabilityGuard, heartbeat, fencing
 monotonico, dispatcher e producao nao autorizada.
+
+## Atualizacao Domain 13M - Integridade persistente
+
+Decisoes:
+
+- nenhuma inferencia ou backfill semantico;
+- campos novos nullable e sem defaults para compatibilidade legada;
+- jobs sem bundle completo permanecem fail-closed para preparation concreta;
+- purpose do job exclui `authentication` e valores desconhecidos;
+- template usa FK composta tenant-scoped e delete restrito, sem cascade;
+- route e bundle denormalizado provider/account/key no job, com environment
+  explicito e sem secrets;
+- outbox preserva template ID/version/fingerprint completos juntos;
+- fingerprint e opaco; migration nao calcula valor;
+- destination/body/PII nao foram ampliados nesta sprint;
+- producao continua nao autorizada.
+
+Riscos restantes: enforcement de imutabilidade no service futuro, jobs legados
+sem binding, recipient role/normalization/provider template ID ausentes,
+DestinationGuard, ProviderCapabilityGuard, TOCTOU, send-time revalidation,
+heartbeat, fencing monotonico e dispatcher.

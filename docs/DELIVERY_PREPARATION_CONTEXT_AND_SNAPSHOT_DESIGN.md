@@ -754,3 +754,30 @@ evidencia concorrente autoritativa; SQLite e compatibilidade funcional.
 - Opção B e a decisao documentada;
 - proxima sprint e unicamente a foundation de schema;
 - nenhuma implementacao, migration ou autorizacao de producao foi criada.
+
+## 60. Atualizacao Domain 13M - Snapshot schema foundation implementada
+
+A migration `0016_delivery_preparation_snapshot_schema_foundation` fechou os
+gaps persistentes bloqueadores sem integrar fluxo operacional.
+
+`ReminderJob` agora possui campos nullable e sem default: `purpose`,
+`message_template_id`, `provider`, `provider_account_reference` e
+`provider_route_key`. Purpose aceita os cinco purposes preparaveis e rejeita
+`authentication`. O route binding e um bundle explicito no proprio job,
+tenant-scoped por `workspace_id`, environment-aware pelo `environment` ja
+existente e sem credenciais. A escolha denormalizada e a referencia imutavel
+equivalente permitida pela decisao 13L; nenhuma tabela global de route foi
+criada.
+
+`MessageTemplate` recebeu `UNIQUE(workspace_id, id)`. Job e outbox usam FKs
+compostas para essa identidade. `OutboundMessage` recebeu
+`message_template_id`, `template_version` e
+`template_content_fingerprint`, todos nullable para legado e obrigatoriamente
+preenchidos juntos para snapshots novos. As relacoes ORM sao view-only, sem
+cascade ou dual-write.
+
+Nao houve backfill de purpose, template, route ou fingerprint. Jobs/outboxes
+legados permanecem validos e continuam fail-closed para o futuro resolver.
+Ainda faltam recipient role, normalization version e provider template ID no
+snapshot. Proxima etapa: `Domain 13N - DeliveryPreparationContextResolver
+foundation`.
