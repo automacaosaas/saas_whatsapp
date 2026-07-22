@@ -781,3 +781,26 @@ legados permanecem validos e continuam fail-closed para o futuro resolver.
 Ainda faltam recipient role, normalization version e provider template ID no
 snapshot. Proxima etapa: `Domain 13N - DeliveryPreparationContextResolver
 foundation`.
+
+## 61. Atualizacao Domain 13N - ContextResolver implementado
+
+`app/services/delivery_preparation_context_resolver.py` implementa
+`DeliveryPreparationContextResolver(Session)`. A API concreta recebe o
+`ReminderJob` ja carregado, `workspace_id`, `environment` e o mesmo
+`evaluated_at` UTC da transacao. O resolver nao consulta `reminder_jobs`.
+
+O plano executa cinco `SELECT` simples, sem locks: Event, ReminderRule,
+NotificationRecipient, Contact e MessageTemplate. Todas as consultas incluem
+`workspace_id` e rodam em `Session.no_autoflush`. A route vem exclusivamente
+do bundle persistido no job, sem query, fallback ou credencial.
+
+O DTO canonico existente foi preservado e estendido de forma compativel com
+template ID, fingerprint e identidades opcionais do provider. Destination,
+account reference, fingerprint, IDs externos e variables nao aparecem no
+`repr`. Falhas esperadas usam enum e exception sanitizados; infraestrutura
+propaga.
+
+Resultados: `41 passed` locais, regressao `627 passed`, suite normal `1715
+passed, 73 skipped`; PostgreSQL novo `5 passed` duas vezes, regressao `73
+passed` e suite obrigatoria `1788 passed`, zero skips. Alembic permanece em
+0016. SnapshotBuilder e integracao automatica continuam pendentes para 13O.

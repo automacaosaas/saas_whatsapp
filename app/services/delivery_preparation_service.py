@@ -104,7 +104,7 @@ class DeliveryPreparationContext:
     reminder_rule_id: int
     contact_id: int
     channel: str
-    destination: str
+    destination: str = field(repr=False)
     purpose: str
     recipient_role: str
     environment: str
@@ -113,10 +113,14 @@ class DeliveryPreparationContext:
     template_language: str
     template_version: int
     template_category: str
-    provider_account_reference: str
+    provider_account_reference: str = field(repr=False)
     provider_route_key: str
-    template_variables: Mapping[str, object] = field(default_factory=_empty_mapping)
+    template_variables: Mapping[str, object] = field(default_factory=_empty_mapping, repr=False)
     evaluated_at: datetime | None = None
+    message_template_id: int | None = None
+    template_content_fingerprint: str | None = field(default=None, repr=False)
+    provider_template_id: str | None = field(default=None, repr=False)
+    provider_template_name: str | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         if isinstance(self.template_variables, Mapping):

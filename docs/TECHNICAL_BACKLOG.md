@@ -2766,3 +2766,25 @@ Pendente:
 5. DestinationGuard e ProviderCapabilityGuard;
 6. send-time revalidation;
 7. heartbeat, fencing monotonico, dispatcher e producao.
+
+## Domain 13N - DeliveryPreparationContextResolver foundation concluida
+
+Concluido:
+
+- concrete context resolver;
+- tenant-scoped Event/Rule/Recipient/Contact/Template resolution;
+- canonical destination source e Contact cross-check sem fallback;
+- purpose mapping consumption sem inferencia;
+- exact template binding e provider route binding resolution;
+- no-autoflush, zero second job SELECT e zero additional row locks;
+- errors sanitizados e PII-safe DTO repr;
+- PostgreSQL resolver/visibility/read-only coverage.
+
+Pendente:
+
+1. Domain 13O: SnapshotBuilder puro e deterministico;
+2. integracao concreta resolver/builder/preparation;
+3. normalization version e provider template ID no snapshot;
+4. DestinationGuard e ProviderCapabilityGuard;
+5. send-time revalidation;
+6. heartbeat, fencing monotonico, dispatcher e producao.

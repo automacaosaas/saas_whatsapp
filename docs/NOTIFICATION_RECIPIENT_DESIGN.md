@@ -580,3 +580,11 @@ Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.
 `NotificationRecipient` continua representando quem deve ser avisado em um evento especifico. Consentimento auditavel fica no escopo workspace/contact/channel/destination e sera consultado por guardrails futuros.
 
 Proxima etapa recomendada: `Domain 6C - ConsentLogService foundation`.
+
+## Atualizacao Domain 13N - Fonte de destination e role
+
+`NotificationRecipient.destination` e a unica fonte de destination do
+ContextResolver e `role` e a unica fonte da recipient role. Recipient e
+carregado por workspace, ID e event. Contact e obrigatorio no escopo atual,
+mas serve somente para cross-check do destino comparavel; nunca e fallback.
+Destination nao aparece em reason code, exception ou `repr` do contexto.

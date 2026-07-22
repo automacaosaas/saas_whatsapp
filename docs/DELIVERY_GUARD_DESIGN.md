@@ -1038,3 +1038,11 @@ mas o `DeliveryGuard` nao foi alterado e ainda nao os resolve. Decisions,
 reason codes, production gate, freshness e comportamento read-only permanecem
 iguais. O futuro resolver 13N fornecera os novos valores pelo mesmo contexto;
 DestinationGuard e ProviderCapabilityGuard continuam pendentes.
+
+## Atualizacao Domain 13N - Mesma fonte canonica
+
+O resolver agora produz channel, destination, purpose, recipient role,
+environment e provider route a partir das fontes persistidas e com o mesmo
+`evaluated_at`. Ele nao executa `DeliveryGuard`. A integracao permanece
+injetada e futura; production gate, reason precedence e checks do guard nao
+foram alterados.

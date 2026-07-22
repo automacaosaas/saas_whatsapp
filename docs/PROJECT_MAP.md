@@ -1067,3 +1067,14 @@ Proxima etapa: `Domain 13M - Delivery preparation snapshot schema foundation`.
 - Resolver, builder e fluxos operacionais permanecem inalterados; nenhum binding e preenchido automaticamente.
 - Alembic esta em `0016_delivery_preparation_snapshot_schema_foundation (head)`; suite normal `1674 passed, 68 skipped` e PostgreSQL obrigatorio `1742 passed`, zero skips.
 - Proxima etapa: `Domain 13N - DeliveryPreparationContextResolver foundation`.
+
+## Atualizacao Domain 13N - DeliveryPreparationContextResolver foundation
+
+- `app/services/delivery_preparation_context_resolver.py`: carrega contexto autoritativo tenant-scoped a partir do job ja carregado.
+- API: `resolve(job, workspace_id, environment, evaluated_at)`.
+- Query plan: Event, ReminderRule, NotificationRecipient, Contact e MessageTemplate; cinco SELECTs, todos por workspace e sem locks.
+- Fronteira: nao consulta novamente ReminderJob, nao executa eligibility ou DeliveryGuard, nao cria snapshot/outbox e nao chama provider.
+- Destination vem exclusivamente do recipient; Contact e somente cross-check; purpose/template/route usam bindings persistidos.
+- Testes: local `41 passed`, regressao `627 passed`, normal `1715 passed, 73 skipped`; PostgreSQL `5 passed` duas vezes, regressao `73 passed`, completa `1788 passed` sem skips.
+- Alembic permanece em `0016_delivery_preparation_snapshot_schema_foundation (head)`; nenhuma migration ou model alterado.
+- Proxima etapa: `Domain 13O - DeliveryPreparationSnapshotBuilder foundation`.

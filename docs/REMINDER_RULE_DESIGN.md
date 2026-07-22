@@ -550,3 +550,10 @@ Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.
 `ReminderRule` continua sendo apenas regra de quando/como avisar. Ela nao cria consentimento, nao interpreta consentimento e nao autoriza envio real.
 
 Proxima etapa recomendada: `Domain 6C - ConsentLogService foundation`.
+
+## Atualizacao Domain 13N - Cross-check na resolution
+
+O resolver carrega ReminderRule por workspace, ID, event e recipient. Channel
+deve coincidir com job e recipient. `template_key`, quando presente, apenas
+confere a template vinculada por ID; nao seleciona template, purpose ou route.
+Status e policy continuam responsabilidades dos componentes existentes.

@@ -1274,3 +1274,23 @@ Proxima etapa: `Domain 13M - Delivery preparation snapshot schema foundation`.
 
 Commit planejado: `Add delivery preparation snapshot schema`.
 Proxima etapa: `Domain 13N - DeliveryPreparationContextResolver foundation`.
+
+## 2026-07-22 - Domain 13N - DeliveryPreparationContextResolver foundation
+
+- criado resolver Session-injected, tenant-scoped e read-only;
+- cinco queries adicionais: Event, Rule, Recipient, Contact e Template;
+- zero segundo SELECT do job e zero row lock adicional;
+- destination exclusiva do recipient; Contact somente cross-check;
+- purpose, template e route consumidos sem fallback ou heuristica;
+- DTO existente estendido compativelmente e PII removida do repr;
+- reason codes/exception tipados e sanitizados;
+- local `41 passed`; regressao dirigida `627 passed`;
+- suite normal `1715 passed, 73 skipped` em 232.03s;
+- PostgreSQL novo `5 passed` duas vezes; regressao `73 passed`;
+- suite PostgreSQL `1788 passed`, zero skips em 435.95s;
+- Alembic 0016, nenhuma migration/model e somente quatro drifts historicos;
+- container PostgreSQL descartavel sem volume e cleanup concluido;
+- nenhum builder, outbox, provider, HTTP ou envio; producao nao autorizada.
+
+Commit planejado: `Add delivery preparation context resolver`.
+Proxima etapa: `Domain 13O - DeliveryPreparationSnapshotBuilder foundation`.

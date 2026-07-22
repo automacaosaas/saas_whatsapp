@@ -1457,3 +1457,24 @@ Riscos restantes: enforcement de imutabilidade no service futuro, jobs legados
 sem binding, recipient role/normalization/provider template ID ausentes,
 DestinationGuard, ProviderCapabilityGuard, TOCTOU, send-time revalidation,
 heartbeat, fencing monotonico e dispatcher.
+
+## Atualizacao Domain 13N - Context resolution fail-closed
+
+Decisoes:
+
+- nenhum fallback ou heuristica;
+- destination vem somente do recipient;
+- Contact e apenas cross-check por canal;
+- template e carregada pelo ID exato tenant-scoped;
+- purpose e route vem somente do job;
+- cinco queries projetam colunas e ignoram estado dirty da identity map;
+- `Session.no_autoflush`, sem segundo SELECT do job ou locks adicionais;
+- destination, account, fingerprint, variables e IDs externos ficam fora do
+  `repr`; errors/reasons nao carregam PII;
+- erros de infraestrutura propagam;
+- producao permanece nao autorizada.
+
+Riscos restantes: SnapshotBuilder e integracao concreta, normalization
+version/provider template ID no snapshot, DestinationGuard,
+ProviderCapabilityGuard, TOCTOU/send-time revalidation, heartbeat, fencing
+monotonico e dispatcher.

@@ -1190,3 +1190,11 @@ Os novos bindings nao participam do claim, nao sao preenchidos pelo
 service permaneceu intacto. Jobs legados continuam claimable pelos contratos
 atuais, mas o futuro ContextResolver devera falhar fechado quando purpose,
 template ou route estiverem ausentes durante preparation concreta.
+
+## 67. Atualizacao Domain 13N - Resolver sob Transaction B
+
+O resolver recebe o objeto job ja carregado/locked pela Transaction B, rejeita
+instancia detached, dirty ou com atributos obrigatorios unloaded e nao faz
+segundo SELECT do job. Ele nao adquire, renova ou libera claim; nao altera
+attempts, owner, token ou lease. As cinco consultas relacionadas nao usam
+`FOR UPDATE` ou `FOR SHARE`.

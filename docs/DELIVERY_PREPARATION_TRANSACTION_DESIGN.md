@@ -1510,3 +1510,12 @@ resolver e builder injetados; ela ainda nao le ou persiste os novos bindings.
 Claim, row lock, savepoint, ownership, idempotencia e transicoes permanecem
 iguais. A proxima implementacao e somente o resolver read-only da Domain 13N;
 builder e integracao continuam posteriores.
+
+## Atualizacao Domain 13N - Resolver concreto disponivel
+
+O resolver concreto e tenant-scoped, read-only, usa o job ja row-locked e nao
+adquire locks adicionais. Ele preserva o `evaluated_at` recebido e nao altera
+claim, attempts, lease ou transicoes. O `DeliveryPreparationService` continua
+recebendo resolver por injecao; nenhum default ou acoplamento automatico foi
+adicionado. SnapshotBuilder permanece abstrato e a preparation operacional
+continua incompleta.

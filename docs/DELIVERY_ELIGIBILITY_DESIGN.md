@@ -453,3 +453,11 @@ purpose no job usa exatamente `appointment_reminder`,
 `marketing_campaign`; `authentication` e rejeitado pelo check do job. A
 Domain 13N devera apenas resolver os bindings e construir o mesmo contexto,
 sem executar policy paralela.
+
+## Atualizacao Domain 13N - Inputs canonicos resolvidos
+
+O resolver consome o purpose persistido no job, a role do recipient, a
+template exata e a route persistida. Os cinco purposes aprovados permanecem
+inalterados; `authentication`, ausente e desconhecido falham antes de policy.
+O resolver nao chama `DeliveryEligibilityService`; a futura integracao devera
+converter o mesmo DTO e preservar exatamente o `evaluated_at` recebido.

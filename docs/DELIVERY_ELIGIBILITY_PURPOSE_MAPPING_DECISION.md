@@ -124,3 +124,10 @@ matriz, sem default e sem inferencia. Os valores preparaveis sao os cinco
 mapeados; `authentication`, desconhecidos e vazios sao rejeitados. A migration
 nao converte `Event.type`, `ReminderRule.type` ou `template_key` em purpose e
 nao altera nenhum mapping aprovado.
+
+## 23. Consumo Domain 13N
+
+`DeliveryPreparationContextResolver` valida o valor exato de
+`ReminderJob.purpose` contra os cinco mappings aprovados e exige igualdade com
+`MessageTemplate.purpose/category`. Event, Rule e template nunca originam ou
+substituem o purpose. Nenhum mapping de eligibility foi alterado.

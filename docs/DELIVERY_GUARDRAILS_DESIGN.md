@@ -847,3 +847,11 @@ e a cadeia continua parando antes de qualquer provider. Registros sem bundle
 completo permanecem fail-closed para a futura resolution. Proxima etapa:
 ContextResolver tenant-scoped/read-only; builder, send-time revalidation e
 dispatcher continuam posteriores.
+
+## Atualizacao Domain 13N - Resolution sem autorizacao
+
+O ContextResolver concreto apenas materializa contexto autoritativo. Nao
+executa eligibility, guards, provider capability, HTTP ou envio. Destination
+vem do recipient e Contact e somente cross-check. SnapshotBuilder,
+send-time revalidation, DestinationGuard e ProviderCapabilityGuard continuam
+obrigatorios antes de dispatcher ou producao.

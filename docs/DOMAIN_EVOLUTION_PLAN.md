@@ -1062,3 +1062,12 @@ provider route e snapshot minimo antes de qualquer componente operacional.
 - Domain 13N - proxima: `DeliveryPreparationContextResolver foundation`;
 - SnapshotBuilder, integracao, guards adicionais, dispatcher e producao
   permanecem posteriores.
+
+## Checkpoint Domain 13N
+
+- Domain 13M - concluida: bindings persistentes e snapshot schema;
+- Domain 13N - concluida: ContextResolver concreto, tenant-scoped, read-only e
+  validado em SQLite/PostgreSQL;
+- Domain 13O - proxima: `DeliveryPreparationSnapshotBuilder foundation`;
+- integracao resolver/builder, guards adicionais, dispatcher e producao
+  permanecem posteriores.

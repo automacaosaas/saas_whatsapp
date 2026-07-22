@@ -29,3 +29,11 @@ account.
 Nao houve selecao automatica, backfill, fingerprint gerado ou alteracao do
 `MessageTemplateService`. Proxima etapa: o ContextResolver 13N carregara a
 template exata usando o novo binding, ainda sem autorizar envio.
+
+## Atualizacao Domain 13N - Resolution por identidade exata
+
+O resolver consulta somente `(workspace_id, message_template_id)` e valida
+channel, purpose/category, environment, provider, account, language, version,
+fingerprint, status e janela de validade. Nao pesquisa alternativas por key,
+language, versao ou ordem. O contexto preserva ID/version/fingerprint e
+identidades opcionais do provider sem expor conteudo ou credenciais.

@@ -738,3 +738,11 @@ provider/account/route preenchidos e environment nao nulo. O relacionamento
 `message_template` e view-only, sem cascade ou dual-write. Jobs historicos
 permanecem nulos; a migration nao escolhe nem altera bindings. Imutabilidade
 apos claim/preparation continua contrato do futuro service de criacao.
+
+## Atualizacao Domain 13N - Job como fonte autoritativa
+
+O ContextResolver usa diretamente `workspace_id`, IDs relacionados, channel,
+environment, purpose, template binding e route bundle do job recebido. Nao
+recarrega a linha e nao usa metadata livre. Purpose/template/route ausentes ou
+invalidos falham fechado. Template key legada e somente cross-check quando
+presente, nunca mecanismo de selecao.

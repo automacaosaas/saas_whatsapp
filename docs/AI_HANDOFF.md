@@ -1357,3 +1357,32 @@ Domain 13N - DeliveryPreparationContextResolver foundation
 Modelo: GPT-5.6 Sol
 Reasoning: High
 ```
+
+## Handoff Domain 13N - DeliveryPreparationContextResolver foundation
+
+Estado: resolver concreto implementado em
+`app/services/delivery_preparation_context_resolver.py`, tenant-scoped,
+read-only, sem segundo SELECT do job, sem row locks adicionais e sem integracao
+automatica. `DeliveryPreparationContext` foi estendido de forma compativel e
+protege PII no `repr`.
+
+O resolver executa cinco queries sob `no_autoflush`, usa destination do
+recipient, Contact apenas como cross-check, purpose/template/route dos bindings
+exatos e o mesmo `evaluated_at`. Reason codes sao enums fechados e exceptions
+sao sanitizadas. Nenhum model ou migration foi alterado; Alembic continua em
+`0016_delivery_preparation_snapshot_schema_foundation (head)`.
+
+Validacao: local `41 passed`; regressao `627 passed`; suite normal `1715
+passed, 73 skipped`; PostgreSQL novo `5 passed` duas vezes, regressao `73
+passed`; suite PostgreSQL `1788 passed`, zero skips. Container descartavel sem
+volume e cleanup concluido. Producao nao autorizada.
+
+Commit desta sprint: `Add delivery preparation context resolver`.
+
+Proxima sprint:
+
+```text
+Domain 13O - DeliveryPreparationSnapshotBuilder foundation
+Modelo: GPT-5.6 Sol
+Reasoning: High
+```

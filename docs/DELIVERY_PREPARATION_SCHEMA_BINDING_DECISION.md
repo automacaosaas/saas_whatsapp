@@ -1012,3 +1012,12 @@ foundation`. Nenhuma migration foi criada na 13L.
 
 Legacy null bundle permanece valido. Nao houve backfill ou dual-write. O
 `AlreadyPrepared` ainda usa o contrato antigo ate builder/integracao futuros.
+
+## Atualizacao Domain 13N - Consumo read-only dos bindings
+
+O resolver exige purpose, template ID e route provider/account/key completos
+no job. Bundle legado nulo falha fechado; nada e inferido de Event, Rule,
+template key ou configuracao global. Template e carregada por
+`workspace_id + message_template_id`; route e lida do job e comparada com
+provider/account/environment da template. Nenhuma coluna, constraint ou
+migration foi alterada.
