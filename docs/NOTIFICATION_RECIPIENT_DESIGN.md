@@ -588,3 +588,11 @@ ContextResolver e `role` e a unica fonte da recipient role. Recipient e
 carregado por workspace, ID e event. Contact e obrigatorio no escopo atual,
 mas serve somente para cross-check do destino comparavel; nunca e fallback.
 Destination nao aparece em reason code, exception ou `repr` do contexto.
+
+## Atualizacao Domain 13O - Destination copiada sem transformacao
+
+O builder copia exatamente `context.destination`; nao normaliza, mascara,
+consulta Contact ou usa fallback. O valor operacional completo integra o
+snapshot persistivel, mas fica fora de `repr`, exceptions e reason codes.
+Recipient role continua usada para validar eligibility e nao foi adicionada ao
+schema da outbox nesta sprint.

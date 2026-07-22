@@ -2788,3 +2788,24 @@ Pendente:
 4. DestinationGuard e ProviderCapabilityGuard;
 5. send-time revalidation;
 6. heartbeat, fencing monotonico, dispatcher e producao.
+
+## Domain 13O - DeliveryPreparationSnapshotBuilder foundation concluida
+
+Concluido:
+
+1. SnapshotBuilder concreto, puro e deterministico;
+2. DTO imutavel com template ID/version/fingerprint e idempotency key;
+3. SHA-256 namespaced compartilhado sem seed exposta;
+4. destination, purpose e provider route copiados sem fallback;
+5. campos legados nulos e raw payload proibido;
+6. minimizacao de PII no repr e errors/reasons sanitizados;
+7. testes de precondicao, pureza, determinismo, nao mutacao e persistencia.
+
+Pendente:
+
+1. Domain 13P: integracao concreta resolver/builder/preparation e safety;
+2. registry/rendering canonico para template variables;
+3. recipient role, normalization version e provider template ID no snapshot;
+4. DestinationGuard e ProviderCapabilityGuard;
+5. send-time revalidation;
+6. heartbeat, fencing monotonico, dispatcher e producao.

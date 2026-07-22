@@ -461,3 +461,11 @@ template exata e a route persistida. Os cinco purposes aprovados permanecem
 inalterados; `authentication`, ausente e desconhecido falham antes de policy.
 O resolver nao chama `DeliveryEligibilityService`; a futura integracao devera
 converter o mesmo DTO e preservar exatamente o `evaluated_at` recebido.
+
+## Atualizacao Domain 13O - Eligibility como precondicao positiva
+
+O builder aceita somente `DeliveryEligibilityResult` com decision `eligible`,
+reason positiva canonica e bindings exatos de workspace, channel, purpose,
+recipient role, environment e `evaluated_at`. `not_eligible`, `indeterminate`,
+bool, mapping ou objeto malformed falham fechado. Nenhuma policy e executada
+novamente e nenhuma evidence detalhada e persistida.

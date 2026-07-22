@@ -1519,3 +1519,12 @@ claim, attempts, lease ou transicoes. O `DeliveryPreparationService` continua
 recebendo resolver por injecao; nenhum default ou acoplamento automatico foi
 adicionado. SnapshotBuilder permanece abstrato e a preparation operacional
 continua incompleta.
+
+## Atualizacao Domain 13O - Builder concreto ainda injetado
+
+Resolver e SnapshotBuilder concretos estao disponiveis, mas nenhum default foi
+registrado e a chamada transacional atual nao foi integrada ao novo contrato de
+quatro inputs. O builder somente transforma contexto e resultados ja
+calculados; nao executa eligibility/guard, nao acessa claim/lease e nao cria
+outbox. A proxima sprint deve alinhar explicitamente a injecao e validar
+rollback, AlreadyPrepared e concorrencia sem ativar provider ou dispatcher.

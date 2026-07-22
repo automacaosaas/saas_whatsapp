@@ -746,3 +746,10 @@ environment, purpose, template binding e route bundle do job recebido. Nao
 recarrega a linha e nao usa metadata livre. Purpose/template/route ausentes ou
 invalidos falham fechado. Template key legada e somente cross-check quando
 presente, nunca mecanismo de selecao.
+
+## Atualizacao Domain 13O - Bindings do job no snapshot
+
+O contexto passa workspace/job, purpose, template binding, provider route e a
+semente de idempotencia do job para a transformacao pura. O builder persiste
+somente a chave SHA-256 namespaced, nunca a seed original. Ele nao recebe o ORM,
+nao altera job, claim, lease ou attempts e nao cria o link de outbox.

@@ -804,3 +804,32 @@ Resultados: `41 passed` locais, regressao `627 passed`, suite normal `1715
 passed, 73 skipped`; PostgreSQL novo `5 passed` duas vezes, regressao `73
 passed` e suite obrigatoria `1788 passed`, zero skips. Alembic permanece em
 0016. SnapshotBuilder e integracao automatica continuam pendentes para 13O.
+
+## Atualizacao Domain 13O - SnapshotBuilder concreto
+
+`app/services/delivery_preparation_snapshot_builder.py` implementa
+`DeliveryPreparationSnapshotBuilder.build(context, eligibility_result,
+guard_result, evaluated_at)`. O componente e puro, frozen e sem Session,
+queries, clock, UUID, environment global, filesystem, rede ou provider.
+
+O builder exige contexto completo, eligibility `eligible`, guard `passed` e o
+mesmo instante aware em todos os contratos. Destination, channel, environment,
+purpose, template ID/version/fingerprint e provider/account/route sao copiados
+sem fallback. O fingerprint e validado e copiado, nunca recalculado. A chave
+usa `reminder-job:{sha256(seed UTF-8)}:delivery:v1` pelo helper puro
+compartilhado; o seed nao entra no snapshot ou em representacoes.
+
+O snapshot canonico agora inclui template ID/version/fingerprint e idempotency
+key, com destination, account, route, body, components, fingerprint e key fora
+do `repr`. O message type atual e `template`; provider template name e
+obrigatorio e components vazios representam o contexto concreto atual sem
+variables. Variables nao vazias falham fechado ate existir registry/rendering
+canonico. Provider template ID, recipient role e normalization version nao
+foram adicionados ao snapshot.
+
+O helper de persistencia existente reconhece os tres campos de template, mas o
+builder concreto ainda nao e integrado automaticamente ao
+`DeliveryPreparationService`. Validacao: builder `81 passed`, dirigida `491
+passed`, regressao de job/outbox/template `539 passed`, suite normal `1796
+passed, 73 skipped` e suite PostgreSQL `1869 passed`, zero skips. Alembic
+permanece em 0016, sem migration ou model alterado.

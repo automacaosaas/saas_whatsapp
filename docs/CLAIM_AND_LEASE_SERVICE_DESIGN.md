@@ -1198,3 +1198,10 @@ instancia detached, dirty ou com atributos obrigatorios unloaded e nao faz
 segundo SELECT do job. Ele nao adquire, renova ou libera claim; nao altera
 attempts, owner, token ou lease. As cinco consultas relacionadas nao usam
 `FOR UPDATE` ou `FOR SHARE`.
+
+## 68. Atualizacao Domain 13O - Builder fora do ownership
+
+O SnapshotBuilder nao recebe job ORM, Session, owner, lock token, lease ou
+attempt state do claim. Ele nao adquire, renova, libera ou valida ownership e
+nao altera attempts. O maximo de attempts de dispatch e politica pura e
+explicita do construtor, separada de `ReminderJob.attempt_count`.

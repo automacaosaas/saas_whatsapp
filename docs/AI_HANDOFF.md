@@ -1132,6 +1132,37 @@ Modelo: GPT-5.6 Sol
 Reasoning: High
 ```
 
+## Handoff Domain 13O - DeliveryPreparationSnapshotBuilder foundation
+
+Estado:
+
+- builder concreto em `app/services/delivery_preparation_snapshot_builder.py`;
+- API de quatro inputs, pura, deterministica e sem Session;
+- DTO canonico estendido de forma compativel com template snapshot e
+  idempotency key;
+- resolver passa a seed do job somente no contexto e com `repr=False`;
+- helper SHA-256 compartilhado preserva o namespace `delivery:v1`;
+- helper de persistencia mapeia template ID/version/fingerprint;
+- nenhuma integracao default com DeliveryPreparationService;
+- nenhuma migration/model; Alembic 0016;
+- testes: 81 builder, 491 dirigidos, 539 regressao, normal 1796/73 e
+  PostgreSQL 1869/0;
+- commit: `Add delivery preparation snapshot builder`;
+- producao nao autorizada.
+
+Gaps: integracao concreta e safety, variables/rendering canonico, recipient
+role, normalization version, provider template ID, DestinationGuard,
+ProviderCapabilityGuard, send-time revalidation, heartbeat, fencing e
+dispatcher.
+
+Proxima sprint:
+
+```text
+Domain 13P - Context resolver and snapshot builder integration safety
+Modelo: GPT-5.6 Sol
+Reasoning: Extra High
+```
+
 ## Domain 13G - Delivery preparation transaction design
 
 Natureza: exclusivamente documental e arquitetural.

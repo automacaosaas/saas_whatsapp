@@ -37,6 +37,13 @@ ALLOWED_PREPARATION_ENVIRONMENTS = frozenset({"development", "staging", "product
 MAX_OWNER_LENGTH = 255
 
 
+def build_delivery_idempotency_key(job_idempotency_key: str) -> str:
+    if not isinstance(job_idempotency_key, str) or not job_idempotency_key:
+        raise ValueError("Job idempotency key is required.")
+    digest = sha256(job_idempotency_key.encode("utf-8")).hexdigest()
+    return f"reminder-job:{digest}:delivery:v1"
+
+
 class DeliveryPreparationDecision(str, Enum):
     PREPARED = "prepared"
     ALREADY_PREPARED = "already_prepared"
@@ -121,6 +128,7 @@ class DeliveryPreparationContext:
     template_content_fingerprint: str | None = field(default=None, repr=False)
     provider_template_id: str | None = field(default=None, repr=False)
     provider_template_name: str | None = field(default=None, repr=False)
+    job_idempotency_key: str | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         if isinstance(self.template_variables, Mapping):
@@ -133,20 +141,24 @@ class DeliveryPreparationContext:
 class PreparedOutboundSnapshot:
     workspace_id: int
     reminder_job_id: int
-    destination: str
+    destination: str = field(repr=False)
     channel: str
     environment: str
     purpose: str
     provider: str
-    provider_account_reference: str
-    provider_route_key: str
+    provider_account_reference: str = field(repr=False)
+    provider_route_key: str = field(repr=False)
     eligibility_evaluated_at: datetime
     message_type: str
-    body: str | None = None
+    body: str | None = field(default=None, repr=False)
     template_name: str | None = None
     template_language: str | None = None
-    template_components: tuple[Mapping[str, object], ...] | None = None
+    template_components: tuple[Mapping[str, object], ...] | None = field(default=None, repr=False)
     max_attempts: int = 3
+    message_template_id: int | None = None
+    template_version: int | None = None
+    template_content_fingerprint: str | None = field(default=None, repr=False)
+    idempotency_key: str | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         if self.template_components is not None:
@@ -925,6 +937,9 @@ class DeliveryPreparationService:
             "body": snapshot.body,
             "template_name": snapshot.template_name,
             "template_language": snapshot.template_language,
+            "message_template_id": snapshot.message_template_id,
+            "template_version": snapshot.template_version,
+            "template_content_fingerprint": snapshot.template_content_fingerprint,
             "template_components": components,
             "status": "pending",
             "attempt_count": 0,
@@ -976,10 +991,7 @@ class DeliveryPreparationService:
 
     @staticmethod
     def build_idempotency_key(job_idempotency_key: str) -> str:
-        if not isinstance(job_idempotency_key, str) or not job_idempotency_key:
-            raise ValueError("Job idempotency key is required.")
-        digest = sha256(job_idempotency_key.encode("utf-8")).hexdigest()
-        return f"reminder-job:{digest}:delivery:v1"
+        return build_delivery_idempotency_key(job_idempotency_key)
 
     def _recognized_outbox_unique(self, error: IntegrityError) -> bool:
         constraint = getattr(getattr(error.orig, "diag", None), "constraint_name", None)

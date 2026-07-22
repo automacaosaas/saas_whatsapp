@@ -58,6 +58,7 @@ _REQUIRED_JOB_ATTRIBUTES = frozenset(
         "provider_account_reference",
         "provider_route_key",
         "template_key",
+        "idempotency_key",
     }
 )
 
@@ -270,6 +271,7 @@ class DeliveryPreparationContextResolver:
             template_content_fingerprint=template_row.content_fingerprint,
             provider_template_id=template_row.provider_template_id,
             provider_template_name=template_row.provider_template_name,
+            job_idempotency_key=job.idempotency_key,
         )
 
     def _validate_job_attachment(self, job: object) -> None:

@@ -855,3 +855,11 @@ executa eligibility, guards, provider capability, HTTP ou envio. Destination
 vem do recipient e Contact e somente cross-check. SnapshotBuilder,
 send-time revalidation, DestinationGuard e ProviderCapabilityGuard continuam
 obrigatorios antes de dispatcher ou producao.
+
+## Atualizacao Domain 13O - Evidencias consumidas sem reavaliacao
+
+Eligibility e DeliveryGuard sao apenas precondicoes estruturadas do builder.
+Reasons completas e summaries nao sao copiadas para a outbox. Resultado
+negativo, indeterminado, divergente ou temporalmente incoerente impede o
+snapshot. DestinationGuard, ProviderCapabilityGuard e revalidacao no envio
+continuam pendentes e nenhuma autorizacao de producao foi criada.

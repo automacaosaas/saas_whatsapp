@@ -1478,3 +1478,23 @@ Riscos restantes: SnapshotBuilder e integracao concreta, normalization
 version/provider template ID no snapshot, DestinationGuard,
 ProviderCapabilityGuard, TOCTOU/send-time revalidation, heartbeat, fencing
 monotonico e dispatcher.
+
+## Atualizacao Domain 13O - Builder puro e snapshot minimizado
+
+Decisoes:
+
+- builder frozen, sem Session, queries, clock, UUID, environment ou rede;
+- eligibility positiva e guard passed sao precondicoes, nunca reexecutados;
+- `evaluated_at` e compartilhado por igualdade de instante aware;
+- fingerprint e copiado da template validada, sem recalculo;
+- idempotency usa SHA-256 UTF-8 com namespace/version `delivery:v1`;
+- seed, destination, account, route e conteudo potencial ficam fora do repr;
+- legacy IDs/phone/raw payload permanecem nulos;
+- variables nao vazias falham fechado ate existir rendering canonico;
+- integracao concreta continua deliberadamente pendente;
+- producao continua nao autorizada.
+
+Riscos restantes: integration safety e AlreadyPrepared completo, recipient
+role, normalization version, provider template ID, rendering de variables,
+DestinationGuard, ProviderCapabilityGuard, TOCTOU/send-time revalidation,
+heartbeat, fencing monotonico e dispatcher.

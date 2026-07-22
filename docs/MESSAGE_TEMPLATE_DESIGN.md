@@ -37,3 +37,12 @@ channel, purpose/category, environment, provider, account, language, version,
 fingerprint, status e janela de validade. Nao pesquisa alternativas por key,
 language, versao ou ordem. O contexto preserva ID/version/fingerprint e
 identidades opcionais do provider sem expor conteudo ou credenciais.
+
+## Atualizacao Domain 13O - Identidade imutavel no snapshot
+
+O builder exige e copia message template ID, version, content fingerprint,
+provider template name e language. O fingerprint vem pronto da template e nao
+e recalculado ou normalizado. Provider template ID permanece fora da outbox.
+Como o resolver atual produz variables vazias, components e uma tupla vazia;
+variables nao vazias falham fechado ate existir rendering canonico, sem payload
+livre ou metadata de contorno.

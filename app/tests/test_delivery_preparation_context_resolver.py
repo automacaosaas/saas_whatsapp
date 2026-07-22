@@ -206,10 +206,12 @@ def test_resolves_exact_immutable_context_without_exposing_pii(database):
     assert context.template_content_fingerprint == FINGERPRINT
     assert context.provider_template_id == graph.template.provider_template_id
     assert context.provider_route_key == ROUTE_KEY
+    assert context.job_idempotency_key == graph.job.idempotency_key
     assert context.evaluated_at is EVALUATED_AT
     assert DESTINATION not in repr(context)
     assert ACCOUNT_REFERENCE not in repr(context)
     assert FINGERPRINT not in repr(context)
+    assert graph.job.idempotency_key not in repr(context)
     with pytest.raises(FrozenInstanceError):
         context.purpose = "follow_up"
 

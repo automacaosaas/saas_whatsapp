@@ -1294,3 +1294,21 @@ Proxima etapa: `Domain 13N - DeliveryPreparationContextResolver foundation`.
 
 Commit planejado: `Add delivery preparation context resolver`.
 Proxima etapa: `Domain 13O - DeliveryPreparationSnapshotBuilder foundation`.
+
+## 2026-07-22 - Domain 13O - DeliveryPreparationSnapshotBuilder foundation
+
+- criado builder puro, frozen e fail-closed com API de quatro inputs;
+- snapshot inclui bindings de template e chave SHA-256 namespaced;
+- destination/account/route/body/components/fingerprint/key protegidos no repr;
+- fingerprint copiado sem recalculo e variables nao vazias rejeitadas;
+- service nao ganhou integracao default; helper de persistencia apenas reconhece
+  os campos aditivos da 0016;
+- builder `81 passed`; dirigida `491 passed`; regressao `539 passed`;
+- suite normal `1796 passed, 73 skipped in 316.32s`;
+- PostgreSQL 16: regressao `73 passed in 222.44s`, suite `1869 passed in
+  539.18s`, zero skips e cleanup completo;
+- Alembic 0016, nenhuma migration/model e somente quatro drifts historicos;
+- nenhum provider, HTTP, envio ou autorizacao de producao.
+
+Commit planejado: `Add delivery preparation snapshot builder`.
+Proxima etapa: `Domain 13P - Context resolver and snapshot builder integration safety`.

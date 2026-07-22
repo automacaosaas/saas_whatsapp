@@ -1063,6 +1063,13 @@ provider route e snapshot minimo antes de qualquer componente operacional.
 - SnapshotBuilder, integracao, guards adicionais, dispatcher e producao
   permanecem posteriores.
 
+## Checkpoint Domain 13O
+
+- Domain 13N - concluida: ContextResolver concreto e read-only;
+- Domain 13O - concluida: SnapshotBuilder puro, deterministico e validado;
+- Domain 13P - proxima: integracao explicita resolver/builder/service e safety;
+- dispatcher, provider e producao permanecem bloqueados.
+
 ## Checkpoint Domain 13N
 
 - Domain 13M - concluida: bindings persistentes e snapshot schema;

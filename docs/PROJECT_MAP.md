@@ -1078,3 +1078,16 @@ Proxima etapa: `Domain 13M - Delivery preparation snapshot schema foundation`.
 - Testes: local `41 passed`, regressao `627 passed`, normal `1715 passed, 73 skipped`; PostgreSQL `5 passed` duas vezes, regressao `73 passed`, completa `1788 passed` sem skips.
 - Alembic permanece em `0016_delivery_preparation_snapshot_schema_foundation (head)`; nenhuma migration ou model alterado.
 - Proxima etapa: `Domain 13O - DeliveryPreparationSnapshotBuilder foundation`.
+
+## Atualizacao Domain 13O - DeliveryPreparationSnapshotBuilder foundation
+
+- `app/services/delivery_preparation_snapshot_builder.py`: transforma contexto e evidencias aprovadas em snapshot imutavel.
+- API: `build(context, eligibility_result, guard_result, evaluated_at)`.
+- Fronteira: nenhuma Session, query, clock, UUID, environment global, rede, provider ou criacao de outbox.
+- Snapshot: workspace/job, destination/channel/environment/purpose, provider/account/route, template ID/version/fingerprint, freshness, message snapshot, max attempts e idempotency key.
+- Idempotency: `reminder-job:{sha256(seed UTF-8)}:delivery:v1`; seed nao e persistida nem exposta.
+- Template: fingerprint copiado; provider template name/language preservados; variables nao vazias falham fechado sem registry canonico.
+- Compatibilidade: helper de persistencia reconhece template snapshot, mas nenhuma integracao default foi adicionada ao DeliveryPreparationService.
+- Testes: builder `81 passed`, dirigida `491 passed`, regressao `539 passed`, normal `1796 passed, 73 skipped`; PostgreSQL `1869 passed`, zero skips.
+- Alembic permanece em `0016_delivery_preparation_snapshot_schema_foundation (head)`; nenhuma migration ou model alterado.
+- Proxima etapa: `Domain 13P - Context resolver and snapshot builder integration safety`.

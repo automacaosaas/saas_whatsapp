@@ -1021,3 +1021,14 @@ template key ou configuracao global. Template e carregada por
 `workspace_id + message_template_id`; route e lida do job e comparada com
 provider/account/environment da template. Nenhuma coluna, constraint ou
 migration foi alterada.
+
+## Atualizacao Domain 13O - Mapeamento puro do snapshot
+
+O builder mapeia workspace/job, destination/channel/environment/purpose,
+provider/account/route, eligibility time, template ID/version/fingerprint,
+message type/template name/language/components, max attempts e idempotency key.
+O helper existente continua preenchendo status `pending`, attempt zero,
+`next_attempt_at = evaluated_at`, erros/provider message ID nulos e timestamps
+pelo model/banco. `user_id`, `reminder_id`, `phone_number` e `raw_payload`
+permanecem nulos; nao existe dual-write. Nenhuma coluna, constraint, index,
+model ou migration foi alterado.

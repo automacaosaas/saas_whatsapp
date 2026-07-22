@@ -1046,3 +1046,11 @@ environment e provider route a partir das fontes persistidas e com o mesmo
 `evaluated_at`. Ele nao executa `DeliveryGuard`. A integracao permanece
 injetada e futura; production gate, reason precedence e checks do guard nao
 foram alterados.
+
+## Atualizacao Domain 13O - Guard como precondicao
+
+O SnapshotBuilder recebe `DeliveryGuardResult` pronto e aceita somente
+`passed`, com workspace, job, channel, environment e `evaluated_at` coerentes.
+`blocked`, `indeterminate` e resultado malformed falham fechado sem snapshot.
+O builder nao instancia nem executa DeliveryGuard e nao cria bypass de
+production; production continua bloqueada pela autoridade operacional atual.
