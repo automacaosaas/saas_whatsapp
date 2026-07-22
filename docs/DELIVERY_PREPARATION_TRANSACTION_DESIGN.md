@@ -1528,3 +1528,22 @@ quatro inputs. O builder somente transforma contexto e resultados ja
 calculados; nao executa eligibility/guard, nao acessa claim/lease e nao cria
 outbox. A proxima sprint deve alinhar explicitamente a injecao e validar
 rollback, AlreadyPrepared e concorrencia sem ativar provider ou dispatcher.
+
+## Atualizacao Domain 13P - Fluxo executavel ate a outbox
+
+O fluxo concreto e: row lock do ReminderJob, ownership/lease, clock do banco,
+ContextResolver, DeliveryEligibilityService, DeliveryGuard, SnapshotBuilder,
+insert idempotente da OutboundMessage e finalizacao condicional do job. O
+chamador continua dono do commit ou rollback.
+
+Os savepoints de escrita usam a conexao da Session ja pertencente a Transacao
+B. Isso evita o flush incondicional de objetos externos que ocorreria com
+`Session.begin_nested()`. Nao existe flush global ao final: os writes SQL
+intencionais ja foram executados. Rollback externo remove outbox e restaura
+job/lease; blocked pode ser commitado como `skipped` ou integralmente revertido.
+
+```text
+outbox criada != mensagem enviada
+```
+
+Nao existe provider, rede, dispatcher ou autorizacao de producao neste fluxo.

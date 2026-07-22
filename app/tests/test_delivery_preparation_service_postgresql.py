@@ -361,7 +361,9 @@ def test_postgresql_already_prepared_is_idempotent_and_read_only(postgresql_head
         assert db.scalar(
             select(func.count()).select_from(OutboundMessage).where(OutboundMessage.reminder_job_id == job.id)
         ) == 1
-        assert eligibility.contexts == guard.contexts == resolver.calls == builder.contexts == []
+        assert eligibility.contexts == guard.contexts == builder.contexts == []
+        assert len(resolver.calls) == 1
+        assert resolver.calls[0][0] == job.id
         assert db.commit_calls == 0
 
 

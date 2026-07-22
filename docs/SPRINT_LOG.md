@@ -1312,3 +1312,22 @@ Proxima etapa: `Domain 13O - DeliveryPreparationSnapshotBuilder foundation`.
 
 Commit planejado: `Add delivery preparation snapshot builder`.
 Proxima etapa: `Domain 13P - Context resolver and snapshot builder integration safety`.
+
+## 2026-07-22 - Domain 13P - Context resolver and snapshot builder integration safety
+
+- criada factory explicita com Session e politicas fornecidas pelo chamador;
+- alinhadas as APIs reais do resolver e builder no PreparationService;
+- eligibility e DeliveryGuard reais integrados ao contexto canonico;
+- `AlreadyPrepared` passou a comparar snapshot/bindings completos;
+- savepoints migrados para a conexao da Session, sem flush global incidental;
+- criados testes end-to-end locais e PostgreSQL, incluindo row lock, rollback,
+  visibility, blocked, indeterminate, ownership e tenant/environment;
+- integracao local `29 passed`; PostgreSQL `7 passed` em duas execucoes;
+- dirigida local `480 passed`;
+- suite normal `1825 passed, 80 skipped in 222.33s`;
+- suite PostgreSQL obrigatoria `1905 passed in 444.60s`, zero skips;
+- Alembic 0016, nenhuma migration/model;
+- nenhum provider, rede, dispatcher, envio ou autorizacao de producao.
+
+Commit planejado: `Integrate delivery preparation components`.
+Proxima etapa: `Domain 13Q - Template rendering and provider components design`, exclusivamente documental.

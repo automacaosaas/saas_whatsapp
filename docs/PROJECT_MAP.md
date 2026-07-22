@@ -1091,3 +1091,25 @@ Proxima etapa: `Domain 13M - Delivery preparation snapshot schema foundation`.
 - Testes: builder `81 passed`, dirigida `491 passed`, regressao `539 passed`, normal `1796 passed, 73 skipped`; PostgreSQL `1869 passed`, zero skips.
 - Alembic permanece em `0016_delivery_preparation_snapshot_schema_foundation (head)`; nenhuma migration ou model alterado.
 - Proxima etapa: `Domain 13P - Context resolver and snapshot builder integration safety`.
+## Atualizacao Domain 13P - Composition point de preparation
+
+- `app/services/delivery_preparation_composition.py`: factory explicita dos componentes concretos.
+- `app/services/delivery_preparation_service.py`: orquestra o contrato completo e persiste somente OutboundMessage/ReminderJob.
+- `app/tests/test_delivery_preparation_integration.py`: integracao SQLite real e safety transacional.
+- `app/tests/test_delivery_preparation_integration_postgresql.py`: clock, row lock, visibility e rollback reais.
+
+Fluxo atual:
+
+```text
+ClaimService
+-> DeliveryPreparationService
+-> DeliveryPreparationContextResolver
+-> DeliveryEligibilityService
+-> DeliveryGuard
+-> DeliveryPreparationSnapshotBuilder
+-> OutboundMessage
+```
+
+Os quatro componentes stateful compartilham a Session do chamador; o builder e
+puro. O fluxo termina na outbox e nao chama scheduler, dispatcher, provider,
+HTTP ou Meta. Alembic permanece em 0016 e producao nao esta autorizada.

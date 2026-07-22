@@ -121,7 +121,7 @@ class DeliveryPreparationContext:
     template_version: int
     template_category: str
     provider_account_reference: str = field(repr=False)
-    provider_route_key: str
+    provider_route_key: str = field(repr=False)
     template_variables: Mapping[str, object] = field(default_factory=_empty_mapping, repr=False)
     evaluated_at: datetime | None = None
     message_template_id: int | None = None
@@ -194,6 +194,8 @@ class DeliveryPreparationContextResolver(Protocol):
         self,
         *,
         job: ReminderJob,
+        workspace_id: int,
+        environment: str,
         evaluated_at: datetime,
     ) -> DeliveryPreparationContext | None: ...
 
@@ -203,6 +205,9 @@ class DeliverySnapshotBuilder(Protocol):
         self,
         *,
         context: DeliveryPreparationContext,
+        eligibility_result: DeliveryEligibilityResult,
+        guard_result: DeliveryGuardResult,
+        evaluated_at: datetime,
     ) -> PreparedOutboundSnapshot | None: ...
 
 
@@ -300,17 +305,7 @@ class DeliveryPreparationService:
                     retryable=True,
                 )
 
-            context = self._context_resolver.resolve(job=job, evaluated_at=evaluated_at)
-            if context is None:
-                self._raise_rollback(
-                    DeliveryPreparationDecision.INDETERMINATE,
-                    DeliveryPreparationReason.CONTEXT_UNAVAILABLE,
-                    workspace_id,
-                    job_id,
-                    evaluated_at=evaluated_at,
-                    retryable=True,
-                )
-            self._validate_context(context, job, evaluated_at)
+            context = self._resolve_context(job, evaluated_at)
 
             eligibility = self._eligibility_service.evaluate(self._eligibility_context(context))
             self._validate_eligibility_result(eligibility, context, evaluated_at)
@@ -370,7 +365,12 @@ class DeliveryPreparationService:
                     retryable=True,
                 )
 
-            snapshot = self._snapshot_builder.build(context=context)
+            snapshot = self._snapshot_builder.build(
+                context=context,
+                eligibility_result=eligibility,
+                guard_result=guard_result,
+                evaluated_at=evaluated_at,
+            )
             if snapshot is None:
                 self._raise_rollback(
                     DeliveryPreparationDecision.INDETERMINATE,
@@ -442,7 +442,9 @@ class DeliveryPreparationService:
             return None
         if job.status != "sent_to_outbox" or not self._lease_is_empty(job):
             self._invalid_state(job, DeliveryPreparationReason.OUTBOX_CONFLICT)
-        if not self._minimum_existing_outbox_consistent(job, canonical):
+        evaluated_at = self._database_now()
+        context = self._resolve_context(job, evaluated_at)
+        if not self._minimum_existing_outbox_consistent(job, canonical, context):
             self._invalid_state(job, DeliveryPreparationReason.OUTBOX_CONFLICT)
         return self._result(
             DeliveryPreparationDecision.ALREADY_PREPARED,
@@ -452,6 +454,29 @@ class DeliveryPreparationService:
             outbound_message_id=canonical.id,
             evaluated_at=to_utc(canonical.eligibility_evaluated_at),
         )
+
+    def _resolve_context(
+        self,
+        job: ReminderJob,
+        evaluated_at: datetime,
+    ) -> DeliveryPreparationContext:
+        context = self._context_resolver.resolve(
+            job=job,
+            workspace_id=job.workspace_id,
+            environment=job.environment,
+            evaluated_at=evaluated_at,
+        )
+        if context is None:
+            self._raise_rollback(
+                DeliveryPreparationDecision.INDETERMINATE,
+                DeliveryPreparationReason.CONTEXT_UNAVAILABLE,
+                job.workspace_id,
+                job.id,
+                evaluated_at=evaluated_at,
+                retryable=True,
+            )
+        self._validate_context(context, job, evaluated_at)
+        return context
 
     def _validate_preparable_status(self, job: ReminderJob) -> DeliveryPreparationResult | None:
         if job.status == "locked":
@@ -566,6 +591,33 @@ class DeliveryPreparationService:
             self._invalid_state(job, DeliveryPreparationReason.CONTEXT_INVALID, evaluated_at)
         if not self._valid_positive_integer(context.template_version):
             self._invalid_state(job, DeliveryPreparationReason.CONTEXT_INVALID, evaluated_at)
+        optional_job_pairs = (
+            (context.purpose, job.purpose),
+            (context.message_template_id, job.message_template_id),
+            (context.template_provider, job.provider),
+            (context.provider_account_reference, job.provider_account_reference),
+            (context.provider_route_key, job.provider_route_key),
+            (context.template_key, job.template_key),
+            (context.job_idempotency_key, job.idempotency_key),
+        )
+        if any(
+            actual is not None and expected is not None and actual != expected
+            for actual, expected in optional_job_pairs
+        ):
+            self._invalid_state(job, DeliveryPreparationReason.CONTEXT_INVALID, evaluated_at)
+        concrete_bindings = (
+            context.message_template_id,
+            context.template_content_fingerprint,
+            context.provider_template_name,
+            context.job_idempotency_key,
+        )
+        if any(value is not None for value in concrete_bindings) and (
+            not self._valid_positive_integer(context.message_template_id)
+            or not self._valid_exact_string(context.template_content_fingerprint)
+            or not self._valid_exact_string(context.provider_template_name)
+            or not self._valid_exact_string(context.job_idempotency_key)
+        ):
+            self._invalid_state(job, DeliveryPreparationReason.CONTEXT_INVALID, evaluated_at)
 
     def _eligibility_context(self, context: DeliveryPreparationContext) -> DeliveryEligibilityContext:
         return DeliveryEligibilityContext(
@@ -646,6 +698,15 @@ class DeliveryPreparationService:
             (snapshot.provider_account_reference, context.provider_account_reference),
             (snapshot.provider_route_key, context.provider_route_key),
             (snapshot.eligibility_evaluated_at, context.evaluated_at),
+            (snapshot.message_template_id, context.message_template_id),
+            (snapshot.template_version, context.template_version if context.message_template_id is not None else None),
+            (snapshot.template_content_fingerprint, context.template_content_fingerprint),
+            (
+                snapshot.idempotency_key,
+                self.build_idempotency_key(context.job_idempotency_key)
+                if context.job_idempotency_key is not None
+                else None,
+            ),
         )
         if any(actual != expected for actual, expected in exact_pairs):
             self._invalid_state_from_context(context, DeliveryPreparationReason.SNAPSHOT_INVALID)
@@ -662,8 +723,13 @@ class DeliveryPreparationService:
         elif snapshot.message_type == "template":
             if (
                 not self._valid_exact_string(snapshot.template_name)
+                or (
+                    context.provider_template_name is not None
+                    and snapshot.template_name != context.provider_template_name
+                )
                 or snapshot.template_language != context.template_language
                 or snapshot.template_components is None
+                or snapshot.body is not None
             ):
                 self._invalid_state_from_context(context, DeliveryPreparationReason.SNAPSHOT_INVALID)
         else:
@@ -678,7 +744,7 @@ class DeliveryPreparationService:
         reason: DeliveryPreparationReason,
     ) -> DeliveryPreparationResult:
         self._ensure_outer_transaction_materialized()
-        nested = self.db.begin_nested()
+        nested = self.db.connection().begin_nested()
         try:
             final_now = self._database_now()
             if not self._conditional_finalize(
@@ -703,7 +769,6 @@ class DeliveryPreparationService:
             if nested.is_active:
                 nested.rollback()
             raise
-        self.db.flush()
         return self._result(
             DeliveryPreparationDecision.BLOCKED,
             reason,
@@ -721,7 +786,7 @@ class DeliveryPreparationService:
     ) -> DeliveryPreparationResult:
         idempotency_key = self.build_idempotency_key(job.idempotency_key)
         self._ensure_outer_transaction_materialized()
-        nested = self.db.begin_nested()
+        nested = self.db.connection().begin_nested()
         try:
             try:
                 outbound_message_id = self._insert_outbox(snapshot, idempotency_key)
@@ -758,7 +823,6 @@ class DeliveryPreparationService:
             if nested.is_active:
                 nested.rollback()
             raise
-        self.db.flush()
         return self._result(
             DeliveryPreparationDecision.PREPARED,
             DeliveryPreparationReason.PREPARED,
@@ -802,7 +866,7 @@ class DeliveryPreparationService:
         if existing is None or not self._outbox_matches(existing, snapshot, idempotency_key):
             self._invalid_state(job, DeliveryPreparationReason.OUTBOX_CONFLICT, snapshot.eligibility_evaluated_at)
         self._ensure_outer_transaction_materialized()
-        nested = self.db.begin_nested()
+        nested = self.db.connection().begin_nested()
         try:
             final_now = self._database_now()
             if not self._conditional_finalize(
@@ -827,7 +891,6 @@ class DeliveryPreparationService:
             if nested.is_active:
                 nested.rollback()
             raise
-        self.db.flush()
         return self._result(
             DeliveryPreparationDecision.ALREADY_PREPARED,
             DeliveryPreparationReason.ALREADY_PREPARED,
@@ -879,20 +942,47 @@ class DeliveryPreparationService:
         self,
         job: ReminderJob,
         outbound: OutboundMessage,
+        context: DeliveryPreparationContext,
     ) -> bool:
-        return (
+        base_consistent = (
             outbound.workspace_id == job.workspace_id
             and outbound.reminder_job_id == job.id
-            and outbound.environment == job.environment
-            and outbound.channel == job.channel
+            and outbound.workspace_id == context.workspace_id
+            and outbound.reminder_job_id == context.job_id
+            and outbound.environment == context.environment
+            and outbound.channel == context.channel
             and outbound.idempotency_key == self.build_idempotency_key(job.idempotency_key)
-            and self._valid_exact_string(outbound.destination)
-            and self._valid_exact_string(outbound.purpose)
-            and self._valid_exact_string(outbound.provider)
-            and self._valid_exact_string(outbound.provider_account_reference)
-            and self._valid_exact_string(outbound.provider_route_key)
+            and outbound.destination == context.destination
+            and outbound.purpose == context.purpose
+            and outbound.provider == context.template_provider
+            and outbound.provider_account_reference == context.provider_account_reference
+            and outbound.provider_route_key == context.provider_route_key
             and self._valid_datetime(outbound.eligibility_evaluated_at)
-            and self._valid_outbox_message_snapshot(outbound)
+            and outbound.user_id is None
+            and outbound.reminder_id is None
+            and outbound.phone_number is None
+            and outbound.raw_payload is None
+            and outbound.max_attempts == self._dispatch_max_attempts
+            and self._valid_non_negative_integer(outbound.attempt_count)
+        )
+        if not base_consistent:
+            return False
+        if context.message_template_id is None:
+            return (
+                outbound.message_template_id is None
+                and outbound.template_version is None
+                and outbound.template_content_fingerprint is None
+                and self._valid_outbox_message_snapshot(outbound)
+            )
+        return (
+            outbound.message_template_id == context.message_template_id
+            and outbound.template_version == context.template_version
+            and outbound.template_content_fingerprint == context.template_content_fingerprint
+            and outbound.message_type == "template"
+            and outbound.body is None
+            and outbound.template_name == context.provider_template_name
+            and outbound.template_language == context.template_language
+            and outbound.template_components == []
         )
 
     def _outbox_matches(

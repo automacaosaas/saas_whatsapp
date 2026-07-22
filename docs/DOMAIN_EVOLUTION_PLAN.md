@@ -1078,3 +1078,13 @@ provider route e snapshot minimo antes de qualquer componente operacional.
 - Domain 13O - proxima: `DeliveryPreparationSnapshotBuilder foundation`;
 - integracao resolver/builder, guards adicionais, dispatcher e producao
   permanecem posteriores.
+
+## Checkpoint Domain 13P
+
+- Domain 13O - concluida: SnapshotBuilder puro e deterministico;
+- Domain 13P - concluida: composicao concreta, contexto/eligibility/guard/
+  builder integrados, AlreadyPrepared completo e safety SQLite/PostgreSQL;
+- Domain 13Q - proxima: design documental de rendering e componentes do
+  provider;
+- renderer, DestinationGuard, ProviderCapabilityGuard, revalidacao no envio,
+  heartbeat, fencing, dispatcher e producao permanecem posteriores.

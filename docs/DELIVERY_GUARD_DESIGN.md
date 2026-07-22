@@ -1054,3 +1054,14 @@ O SnapshotBuilder recebe `DeliveryGuardResult` pronto e aceita somente
 `blocked`, `indeterminate` e resultado malformed falham fechado sem snapshot.
 O builder nao instancia nem executa DeliveryGuard e nao cria bypass de
 production; production continua bloqueada pela autoridade operacional atual.
+
+## Atualizacao Domain 13P - Guard real no fluxo
+
+DeliveryGuard recebe a mesma Session, destination, purpose, role, route,
+environment e `evaluated_at` derivados do contexto canonico. Ele roda somente
+depois de eligibility positiva e antes do builder. Passed permite construir o
+snapshot; blocked finaliza `skipped`; indeterminate exige rollback.
+
+O teste integrado confirma o production gate real, ownership/lease, status,
+schedule, attempts, outbox, destination e route. Production permanece
+bloqueada e nenhum resultado do guard autoriza envio externo.

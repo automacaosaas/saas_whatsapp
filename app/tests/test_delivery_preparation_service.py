@@ -158,7 +158,14 @@ class StubContextResolver:
         self.return_none = False
         self.error: Exception | None = None
 
-    def resolve(self, *, job: ReminderJob, evaluated_at: datetime):
+    def resolve(
+        self,
+        *,
+        job: ReminderJob,
+        workspace_id: int | None = None,
+        environment: str | None = None,
+        evaluated_at: datetime,
+    ):
         self.calls.append((job.id, evaluated_at))
         if self.error is not None:
             raise self.error
@@ -198,7 +205,14 @@ class StubSnapshotBuilder:
         self.return_none = False
         self.error: Exception | None = None
 
-    def build(self, *, context: DeliveryPreparationContext):
+    def build(
+        self,
+        *,
+        context: DeliveryPreparationContext,
+        eligibility_result=None,
+        guard_result=None,
+        evaluated_at: datetime | None = None,
+    ):
         self.contexts.append(context)
         if self.error is not None:
             raise self.error
@@ -774,7 +788,7 @@ def test_dependency_exceptions_propagate_without_conversion(database, dependency
     assert db.scalar(select(func.count()).select_from(OutboundMessage)) == 0
 
 
-def test_already_prepared_is_read_only_idempotent_and_does_not_run_dependencies(database):
+def test_already_prepared_is_read_only_and_resolves_only_canonical_context(database):
     db = database.db
     _, contact, job = create_claimed_job(db)
     service, *_ = build_service(db, contact.id)
@@ -789,8 +803,9 @@ def test_already_prepared_is_read_only_idempotent_and_does_not_run_dependencies(
     assert second.outbound_message_id == first.outbound_message_id
     assert not second.reconciled_existing_outbox
     assert db.scalar(select(func.count()).select_from(OutboundMessage)) == 1
-    assert eligibility.contexts == guard.contexts == resolver.calls == builder.contexts == []
-    assert clock.calls == []
+    assert eligibility.contexts == guard.contexts == builder.contexts == []
+    assert resolver.calls == [(job.id, EVALUATED_AT)]
+    assert clock.calls == [EVALUATED_AT]
     assert db.commit_calls == 0
 
 

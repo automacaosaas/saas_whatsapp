@@ -753,3 +753,15 @@ O contexto passa workspace/job, purpose, template binding, provider route e a
 semente de idempotencia do job para a transformacao pura. O builder persiste
 somente a chave SHA-256 namespaced, nunca a seed original. Ele nao recebe o ORM,
 nao altera job, claim, lease ou attempts e nao cria o link de outbox.
+
+## Atualizacao Domain 13P - Preparation concreta
+
+O ReminderJob claimed e a raiz tenant-scoped da preparacao. Purpose, template
+ID, provider/account/route, channel, environment e seed de idempotencia sao
+resolvidos exatamente do job e comparados com as entidades relacionadas.
+Bindings nullable legados continuam persistiveis, mas falham fechado antes de
+eligibility e da outbox.
+
+Sucesso muda o status para `sent_to_outbox`, limpa a lease e preserva attempts.
+Blocked muda para `skipped` sob commit externo. Indeterminate, OwnershipLost e
+falhas de infraestrutura exigem rollback sem sucesso parcial.

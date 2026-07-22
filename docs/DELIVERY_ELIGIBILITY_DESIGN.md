@@ -469,3 +469,15 @@ reason positiva canonica e bindings exatos de workspace, channel, purpose,
 recipient role, environment e `evaluated_at`. `not_eligible`, `indeterminate`,
 bool, mapping ou objeto malformed falham fechado. Nenhuma policy e executada
 novamente e nenhuma evidence detalhada e persistida.
+
+## Atualizacao Domain 13P - Consumo real no preparation
+
+O composition point instancia OptOutGuard, ConsentGuard, ChannelPolicyGuard e
+TemplateGuard sobre services que compartilham a Session do preparation. O
+ContextResolver e convertido uma unica vez para `DeliveryEligibilityContext`;
+nenhuma fonte e reconstruida por configuracao global.
+
+Testes integrados exercitam eligible, opt-out, consentimento revogado, policy
+deny, template com variavel obrigatoria ausente e evidence stale. Resultado
+negativo finaliza blocked sem outbox; indeterminate exige rollback. Os cinco
+purposes canonicos foram validados de ponta a ponta.

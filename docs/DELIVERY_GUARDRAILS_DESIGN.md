@@ -863,3 +863,15 @@ Reasons completas e summaries nao sao copiadas para a outbox. Resultado
 negativo, indeterminado, divergente ou temporalmente incoerente impede o
 snapshot. DestinationGuard, ProviderCapabilityGuard e revalidacao no envio
 continuam pendentes e nenhuma autorizacao de producao foi criada.
+
+## Atualizacao Domain 13P - Guardrails compostos sem bypass
+
+A factory concreta elimina fallback silencioso para resolver ou builder fake,
+mas preserva o construtor injetavel para testes unitarios. A ordem obrigatoria
+e resolver, eligibility, DeliveryGuard, builder, outbox e final update.
+Short-circuit impede builder/outbox em blocked ou indeterminate.
+
+Mesma Session e mesmo `evaluated_at` foram provados em SQLite e PostgreSQL.
+Destination sem recipient nao usa Contact como fallback; template e sempre a
+vinculada pelo ID do job; route e sempre o bundle persistido no job. Nao ha
+efeito externo, credential, provider client ou producao.

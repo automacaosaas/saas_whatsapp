@@ -1205,3 +1205,16 @@ O SnapshotBuilder nao recebe job ORM, Session, owner, lock token, lease ou
 attempt state do claim. Ele nao adquire, renova, libera ou valida ownership e
 nao altera attempts. O maximo de attempts de dispatch e politica pura e
 explicita do construtor, separada de `ReminderJob.attempt_count`.
+
+## 69. Atualizacao Domain 13P - Ownership preservado na composicao
+
+A composicao concreta atua exclusivamente na Transacao B e recebe o job
+claimed. O service mantem row lock, valida owner/token/lease antes das
+dependencias e repete a validacao no final update condicional. Resolver e
+guards nao renovam nem liberam lease; builder nao recebe ownership.
+
+Prepared e Blocked limpam lease somente no write final controlado; rollback do
+chamador restaura a claim. OwnershipLost reverte a outbox no savepoint.
+`ReminderJob.attempt_count` e preservado e continua separado dos attempts de
+dispatch da outbox. A composicao real preservou a serializacao concorrente no
+PostgreSQL.

@@ -46,3 +46,15 @@ e recalculado ou normalizado. Provider template ID permanece fora da outbox.
 Como o resolver atual produz variables vazias, components e uma tupla vazia;
 variables nao vazias falham fechado ate existir rendering canonico, sem payload
 livre ou metadata de contorno.
+
+## Atualizacao Domain 13P - Template exata de ponta a ponta
+
+Resolver, TemplateGuard, SnapshotBuilder e outbox usam a mesma template
+selecionada por `message_template_id`. Nao existe busca por key, mais recente
+ou fallback global. ID, version, fingerprint, provider template name e
+language sao preservados e verificados por `AlreadyPrepared`.
+
+Fingerprint e copiado, nunca recalculado. Template variable schema que exige
+valor ausente bloqueia na eligibility; variables nao vazias continuam
+rejeitadas pelo builder ate existir rendering canonico. Provider template ID,
+normalization version e rendering permanecem gaps sem schema novo.

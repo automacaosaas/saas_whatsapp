@@ -596,3 +596,15 @@ consulta Contact ou usa fallback. O valor operacional completo integra o
 snapshot persistivel, mas fica fora de `repr`, exceptions e reason codes.
 Recipient role continua usada para validar eligibility e nao foi adicionada ao
 schema da outbox nesta sprint.
+
+## Atualizacao Domain 13P - Recipient no fluxo integrado
+
+O ContextResolver concreto permanece a unica leitura de destination e role
+para a preparacao. Contact e consultado apenas como cross-check da relacao e do
+destino comparavel. Recipient sem destination falha fechado mesmo quando o
+Contact possui telefone valido; nao existe fallback.
+
+O mesmo destination segue para eligibility, DeliveryGuard, snapshot e outbox.
+O valor completo fica fora de DTO/result/exception `repr`, mas e persistido na
+outbox operacional. Recipient role ainda nao possui coluna propria no snapshot
+e permanece gap documentado.

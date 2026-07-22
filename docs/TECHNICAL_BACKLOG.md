@@ -2809,3 +2809,27 @@ Pendente:
 4. DestinationGuard e ProviderCapabilityGuard;
 5. send-time revalidation;
 6. heartbeat, fencing monotonico, dispatcher e producao.
+
+## Domain 13P - Context resolver and snapshot builder integration safety concluida
+
+Concluido:
+
+1. composition point concreto e explicito, sem defaults escondidos;
+2. resolver integrado com mesma Session e contexto tenant-scoped;
+3. eligibility real consumindo o contexto canonico;
+4. DeliveryGuard real consumindo a mesma evidencia e `evaluated_at`;
+5. SnapshotBuilder concreto integrado depois do guard;
+6. outbox completa e `AlreadyPrepared` com consistencia integral;
+7. rollback, ownership, tenant/environment, visibility e row lock validados;
+8. no-autoflush de estado externo e zero commit interno;
+9. suites SQLite e PostgreSQL completas aprovadas.
+
+Pendente:
+
+1. Domain 13Q: design de template rendering e provider components;
+2. template variable rendering canonico;
+3. recipient role, normalization version e provider template ID;
+4. DestinationGuard e ProviderCapabilityGuard;
+5. send-time revalidation;
+6. heartbeat e fencing monotonico;
+7. dispatcher e producao.

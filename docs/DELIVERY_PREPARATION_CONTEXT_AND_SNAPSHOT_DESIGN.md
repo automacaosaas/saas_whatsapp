@@ -833,3 +833,20 @@ builder concreto ainda nao e integrado automaticamente ao
 passed`, regressao de job/outbox/template `539 passed`, suite normal `1796
 passed, 73 skipped` e suite PostgreSQL `1869 passed`, zero skips. Alembic
 permanece em 0016, sem migration ou model alterado.
+
+## Atualizacao Domain 13P - Integracao concreta
+
+`create_delivery_preparation_service()` em
+`app/services/delivery_preparation_composition.py` e o composition point
+explicito. A factory recebe a Session do chamador e todas as politicas, cria
+resolver, quatro guards de eligibility e DeliveryGuard sobre a mesma Session,
+e cria o SnapshotBuilder sem Session. Nao abre transacao, nao faz commit e nao
+le configuracao global.
+
+O service agora chama as APIs concretas completas. Um unico `evaluated_at` do
+banco atravessa resolver, eligibility, guard e builder. O snapshot final usa
+as mesmas fontes tenant-scoped de destination, purpose, template e route.
+`AlreadyPrepared` resolve novamente apenas o contexto canonico e compara todos
+os bindings imutaveis antes de reutilizar a outbox; eligibility, guard e
+builder nao sao reexecutados nesse caminho. Variables continuam fail-closed e
+renderer, provider e envio permanecem ausentes.

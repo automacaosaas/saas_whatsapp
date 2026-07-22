@@ -1417,3 +1417,38 @@ Domain 13O - DeliveryPreparationSnapshotBuilder foundation
 Modelo: GPT-5.6 Sol
 Reasoning: High
 ```
+
+## Handoff Domain 13P - Context resolver and snapshot builder integration safety
+
+Estado:
+
+- composition point explicito em `app/services/delivery_preparation_composition.py`;
+- ContextResolver concreto, eligibility real, DeliveryGuard real e
+  SnapshotBuilder concreto integrados na ordem canonica;
+- mesma Session para todos os componentes stateful e builder sem Session;
+- mesmo `evaluated_at` do banco em todos os contratos;
+- outbox completa, idempotente e vinculada a template/route/destination exatas;
+- `AlreadyPrepared` compara todos os bindings imutaveis e executa somente o
+  resolver canonico;
+- savepoint de conexao evita autoflush de estado externo pendente;
+- nenhum model ou migration; Alembic 0016;
+- testes locais integrados `29 passed`; PostgreSQL integrado `7 passed` duas
+  vezes; suite normal `1825 passed, 80 skipped`; suite PostgreSQL obrigatoria
+  `1905 passed`, zero skips;
+- commit: `Integrate delivery preparation components`;
+- nenhum provider, HTTP, dispatcher ou envio; producao nao autorizada.
+
+Defeitos corrigidos: protocolos antigos nao representavam as APIs concretas e
+`AlreadyPrepared` comparava apenas um subconjunto do snapshot. Tambem foi
+removido o risco de flush incidental causado por savepoint/flush globais.
+
+Gaps: template rendering, recipient role, normalization version, provider
+template ID, DestinationGuard, ProviderCapabilityGuard, send-time
+revalidation, heartbeat, fencing monotonico, dispatcher e producao.
+
+Proxima sprint:
+
+```text
+Domain 13Q - Template rendering and provider components design
+Natureza: exclusivamente documental
+```

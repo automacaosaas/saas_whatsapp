@@ -120,9 +120,14 @@ class NotifyingResolver(StubContextResolver):
         super().__init__(contact_id)
         self.entered = entered
 
-    def resolve(self, *, job: ReminderJob, evaluated_at):
+    def resolve(self, *, job: ReminderJob, workspace_id=None, environment=None, evaluated_at):
         self.entered.set()
-        return super().resolve(job=job, evaluated_at=evaluated_at)
+        return super().resolve(
+            job=job,
+            workspace_id=workspace_id,
+            environment=environment,
+            evaluated_at=evaluated_at,
+        )
 
 
 @pytest.mark.parametrize("worker_count", [2, 10])
@@ -235,10 +240,7 @@ def test_row_lock_serializes_second_preparation(postgresql_head, first_action):
         else DeliveryPreparationDecision.PREPARED
     )
     assert second_result.disposition is expected_second
-    if first_action == "commit":
-        assert not second_resolver_entered.is_set()
-    else:
-        assert second_resolver_entered.is_set()
+    assert second_resolver_entered.is_set()
     saved, outboxes = saved_state(session_local, job_id)
     assert saved.status == "sent_to_outbox"
     assert saved.attempt_count == 1

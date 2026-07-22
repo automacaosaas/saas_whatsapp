@@ -1458,6 +1458,27 @@ sem binding, recipient role/normalization/provider template ID ausentes,
 DestinationGuard, ProviderCapabilityGuard, TOCTOU, send-time revalidation,
 heartbeat, fencing monotonico e dispatcher.
 
+## Domain 13P - Decisoes e riscos da integracao
+
+Decisoes:
+
+- composition root explicito em modulo dedicado;
+- nenhuma dependencia opcional ou fallback silencioso no construtor principal;
+- mesma Session para resolver, eligibility, DeliveryGuard e service;
+- SnapshotBuilder sem Session;
+- mesmo `evaluated_at` autoritativo em todos os componentes;
+- `AlreadyPrepared` resolve contexto canonico e compara bindings imutaveis;
+- divergencia falha fechado, sem segunda outbox ou reparo automatico;
+- savepoint da conexao evita flush de mudancas externas pendentes;
+- destination, account, route, seed e fingerprint ficam fora de repr/errors;
+- variables nao vazias permanecem fail-closed;
+- nenhuma chamada externa e producao nao autorizada.
+
+Riscos restantes: rendering deterministico, recipient role, normalization
+version, provider template ID, DestinationGuard, ProviderCapabilityGuard,
+TOCTOU/send-time revalidation, heartbeat, fencing monotonico, dispatcher e
+operacao de producao.
+
 ## Atualizacao Domain 13N - Context resolution fail-closed
 
 Decisoes:

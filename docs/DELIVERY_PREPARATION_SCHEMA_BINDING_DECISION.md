@@ -1032,3 +1032,17 @@ O helper existente continua preenchendo status `pending`, attempt zero,
 pelo model/banco. `user_id`, `reminder_id`, `phone_number` e `raw_payload`
 permanecem nulos; nao existe dual-write. Nenhuma coluna, constraint, index,
 model ou migration foi alterado.
+
+## Atualizacao Domain 13P - AlreadyPrepared completo
+
+A reutilizacao compara workspace, job, environment, channel, destination,
+purpose, provider, account, route, template ID, version, fingerprint, provider
+template name, language, message type, components, max attempts e chave de
+idempotencia. Tambem exige freshness estruturada e campos legados/raw payload
+nulos. Campos mutaveis de dispatch, como status e attempt count atual, nao sao
+tratados como identidade imutavel.
+
+Qualquer divergencia falha fechado como conflito; nao cria segunda outbox e nao
+repara dados silenciosamente. Jobs legados nullable continuam validos no banco,
+mas purpose, template ou route incompletos nao sao preparaveis. Nenhum model,
+coluna, constraint ou migration foi criado; Alembic permanece em 0016.
