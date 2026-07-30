@@ -875,3 +875,14 @@ Mesma Session e mesmo `evaluated_at` foram provados em SQLite e PostgreSQL.
 Destination sem recipient nao usa Contact como fallback; template e sempre a
 vinculada pelo ID do job; route e sempre o bundle persistido no job. Nao ha
 efeito externo, credential, provider client ou producao.
+
+## Atualizacao Domain 13Q - Guardrails de rendering
+
+Rendering usara grammar propria restrita, registry allowlisted e nenhum
+acesso por reflection, metadata, expression, loop ou filtro. Required variable
+ausente, tipo desconhecido, language divergente, normalization version ausente
+ou fingerprint divergente falha fechado sem valores em reason codes.
+
+Provider components serao provider-agnostic; credentials, payload HTTP e
+retries permanecem fora. DestinationGuard e ProviderCapabilityGuard sao
+fronteiras futuras obrigatorias antes de dispatcher/producao.

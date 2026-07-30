@@ -1331,3 +1331,22 @@ Proxima etapa: `Domain 13P - Context resolver and snapshot builder integration s
 
 Commit planejado: `Integrate delivery preparation components`.
 Proxima etapa: `Domain 13Q - Template rendering and provider components design`, exclusivamente documental.
+
+## 2026-07-29 - Domain 13Q - Template rendering and provider components design
+
+- sprint exclusivamente documental;
+- criado design canonico de VariableResolver, renderer e component builder;
+- definida allowlist minima, types, placeholders, escaping, language/timezone,
+  PII e determinismo;
+- escolhido renderer proprio restrito e rendering durante preparation;
+- escolhido snapshot de identity + components resolvidos, sem mapa duplicado
+  de variables ou provider payload;
+- detectados gaps bloqueadores de rendering version, normalization version,
+  recipient role/provider template ID na outbox e rendered fingerprint;
+- decidida schema foundation 13R, sem migration nesta sprint;
+- nenhum service, model, teste, provider ou fluxo funcional alterado.
+
+Validacao final: `1825 passed, 80 skipped in 338.66s`; Alembic permanece em
+`0016_delivery_preparation_snapshot_schema_foundation (head)` e o check aponta
+somente os quatro indices historicos conhecidos.
+Commit planejado: `Document template rendering and provider components`.

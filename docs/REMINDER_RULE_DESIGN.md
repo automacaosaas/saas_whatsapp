@@ -557,3 +557,10 @@ O resolver carrega ReminderRule por workspace, ID, event e recipient. Channel
 deve coincidir com job e recipient. `template_key`, quando presente, apenas
 confere a template vinculada por ID; nao seleciona template, purpose ou route.
 Status e policy continuam responsabilidades dos componentes existentes.
+
+## Atualizacao Domain 13Q - Rule fora do conteudo
+
+ReminderRule nao e fonte de texto renderizavel na v1. Offset, condition,
+template key, attempts e priority continuam configuracao operacional e nao
+podem ser expostos como variables. O VariableResolver pode carregar a rule
+somente para validar vinculos tenant-scoped; nenhum campo livre e interpolado.

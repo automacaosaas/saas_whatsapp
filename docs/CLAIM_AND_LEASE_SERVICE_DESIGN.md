@@ -1218,3 +1218,13 @@ chamador restaura a claim. OwnershipLost reverte a outbox no savepoint.
 `ReminderJob.attempt_count` e preservado e continua separado dos attempts de
 dispatch da outbox. A composicao real preservou a serializacao concorrente no
 PostgreSQL.
+
+## 70. Atualizacao Domain 13Q - Rendering sob a mesma claim
+
+O futuro VariableResolver executara na mesma Transacao B e sob a mesma claim,
+sem renovar lease, incrementar attempts ou abrir Session. Renderer e component
+builder serao puros. A ordem futura preserva ownership antes das leituras e
+repete o final update condicional depois do insert da outbox.
+
+Falha de schema, variable, rendering ou fingerprint exige rollback integral;
+nenhum componente de rendering assume ownership ou faz commit.

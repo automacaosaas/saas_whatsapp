@@ -58,3 +58,17 @@ Fingerprint e copiado, nunca recalculado. Template variable schema que exige
 valor ausente bloqueia na eligibility; variables nao vazias continuam
 rejeitadas pelo builder ate existir rendering canonico. Provider template ID,
 normalization version e rendering permanecem gaps sem schema novo.
+
+## Atualizacao Domain 13Q - Contrato de rendering
+
+`variable_schema` e `components` existentes serao validados por shape estrito.
+O renderer sera proprio e limitado a placeholders `{{variable_name}}`, sem
+expressions, loops, conditions, filters, attributes ou engine externa.
+Language vem exclusivamente da template; `pt_BR` e o primeiro profile, sem
+fallback.
+
+`content_fingerprint` passara a representar SHA-256 da definicao canonica,
+incluindo rendering version, schema e components, mas sem variables runtime.
+Provider template ID ja existe na template e sera copiado para a outbox.
+`rendering_version` e o unico gap nesta tabela e exige a schema foundation
+13R. Details completos estao no documento canonico da Domain 13Q.

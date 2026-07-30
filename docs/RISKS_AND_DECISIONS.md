@@ -1458,6 +1458,31 @@ sem binding, recipient role/normalization/provider template ID ausentes,
 DestinationGuard, ProviderCapabilityGuard, TOCTOU, send-time revalidation,
 heartbeat, fencing monotonico e dispatcher.
 
+## Domain 13Q - Decisoes e riscos de rendering
+
+Decisoes:
+
+- VariableResolver separado do ContextResolver, mesma Session e read-only;
+- allowlist explicita, sem reflection ou metadata;
+- renderer proprio restrito, puro e deterministico;
+- placeholders `{{name}}`, required na v1, sem expressions/loops/filters;
+- NFC, controles/limites validados e nenhum escape JSON/HTTP no renderer;
+- timezone do Event e language da MessageTemplate, sem fallback;
+- role usada como controle, nao como texto; normalization version no recipient;
+- preparation congela components; dispatcher nunca re-renderiza;
+- template content fingerprint e rendered components fingerprint separados;
+- identity + components na outbox, sem variables duplicadas/raw payload;
+- schema gap bloqueador; proxima sprint 13R cria somente foundation.
+
+Riscos restantes:
+
+- JSON atual aceita shapes amplos ate existir validacao estrita;
+- PII necessaria ficara em components e exige retention policy;
+- registros legados sem versions/fingerprints falharao fechado;
+- DestinationGuard, ProviderCapabilityGuard e send-time revalidation ainda nao
+  existem;
+- dispatcher, provider e production continuam nao autorizados.
+
 ## Domain 13P - Decisoes e riscos da integracao
 
 Decisoes:

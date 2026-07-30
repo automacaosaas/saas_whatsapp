@@ -2833,3 +2833,27 @@ Pendente:
 5. send-time revalidation;
 6. heartbeat e fencing monotonico;
 7. dispatcher e producao.
+
+## Domain 13Q - Template rendering and provider components design concluida
+
+Concluido:
+
+1. componentes futuros e APIs conceituais;
+2. variable registry e fontes canonicas;
+3. tipos, missing policy, placeholders, engine restrita e escaping;
+4. timezone, locale e language sem fallback;
+5. provider identity, components ordenados e dois fingerprints;
+6. recipient role, normalization version e PII;
+7. snapshot/timing/boundaries e send-time revalidation;
+8. classificacao de schema gaps e sequencia futura.
+
+Pendente, em ordem:
+
+1. Domain 13R: schema foundation para rendering/provider components;
+2. Domain 13S: DeliveryTemplateVariableResolver;
+3. Domain 13T: DeliveryTemplateRenderer;
+4. Domain 13U: ProviderTemplateComponentBuilder;
+5. Domain 13V: rendering integration safety;
+6. DestinationGuard e ProviderCapabilityGuard;
+7. send-time revalidation, heartbeat e fencing;
+8. dispatcher e producao.

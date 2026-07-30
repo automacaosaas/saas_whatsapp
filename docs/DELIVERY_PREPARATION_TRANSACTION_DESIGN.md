@@ -1547,3 +1547,18 @@ outbox criada != mensagem enviada
 ```
 
 Nao existe provider, rede, dispatcher ou autorizacao de producao neste fluxo.
+
+## Atualizacao Domain 13Q - Posicao transacional do rendering
+
+O design futuro resolve variables e renderiza components dentro da Transacao
+B, depois de eligibility e DeliveryGuard positivos e antes do SnapshotBuilder.
+VariableResolver compartilhara a Session sob `no_autoflush`; renderer e
+component builder serao puros. Falha de resolution/rendering exige rollback e
+nao produz outbox parcial.
+
+O dispatcher consumira somente components ja congelados apos commit. Ele nao
+podera re-renderizar, escolher template ou alterar destination. Portanto:
+
+```text
+outbox com components resolvidos != payload enviado
+```

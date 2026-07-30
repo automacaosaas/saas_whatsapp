@@ -1088,3 +1088,17 @@ provider route e snapshot minimo antes de qualquer componente operacional.
   provider;
 - renderer, DestinationGuard, ProviderCapabilityGuard, revalidacao no envio,
   heartbeat, fencing, dispatcher e producao permanecem posteriores.
+
+## Checkpoint Domain 13Q
+
+- Domain 13P - concluida: preparation concreta ate a outbox;
+- Domain 13Q - concluida: design de variables, rendering, provider components,
+  fingerprints, identity, PII e boundaries;
+- schema gap bloqueador confirmado;
+- Domain 13R - proxima: template rendering and provider component schema
+  foundation;
+- Domain 13S - depois: DeliveryTemplateVariableResolver foundation;
+- Domain 13T - depois: DeliveryTemplateRenderer foundation;
+- Domain 13U - depois: ProviderTemplateComponentBuilder foundation;
+- Domain 13V - depois: rendering integration safety;
+- dispatcher e producao permanecem proibidos antes dessa sequencia e guards.

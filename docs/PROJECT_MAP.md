@@ -1113,3 +1113,27 @@ ClaimService
 Os quatro componentes stateful compartilham a Session do chamador; o builder e
 puro. O fluxo termina na outbox e nao chama scheduler, dispatcher, provider,
 HTTP ou Meta. Alembic permanece em 0016 e producao nao esta autorizada.
+
+## Atualizacao Domain 13Q - Rendering futuro
+
+Componentes planejados, ainda inexistentes:
+
+```text
+DeliveryPreparationContextResolver
+-> DeliveryTemplateVariableResolver
+-> DeliveryEligibilityService
+-> DeliveryGuard
+-> DeliveryTemplateRenderer
+-> ProviderTemplateComponentBuilder
+-> DeliveryPreparationSnapshotBuilder
+-> OutboundMessage
+```
+
+VariableResolver usara a Session do preparation e somente fontes allowlisted.
+Renderer e component builder serao puros. O dispatcher futuro recebera
+components ja resolvidos e nao podera escolher template ou re-renderizar.
+
+Antes da implementacao, Domain 13R devera criar bindings de rendering version,
+destination normalization version, recipient role/provider template ID na
+outbox e rendered components fingerprint. Nenhum componente funcional foi
+adicionado na Domain 13Q.

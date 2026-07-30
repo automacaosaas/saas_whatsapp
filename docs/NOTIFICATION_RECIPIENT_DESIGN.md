@@ -608,3 +608,14 @@ O mesmo destination segue para eligibility, DeliveryGuard, snapshot e outbox.
 O valor completo fica fora de DTO/result/exception `repr`, mas e persistido na
 outbox operacional. Recipient role ainda nao possui coluna propria no snapshot
 e permanece gap documentado.
+
+## Atualizacao Domain 13Q - Role e normalization version
+
+`NotificationRecipient.role` ja e a fonte canonica e nao sera inferida nem
+renderizada como texto na v1. Ela participa de policy/allowlist e devera ser
+copiada para a outbox para audit e `AlreadyPrepared`.
+
+`destination_normalization_version` sera adicionada ao recipient como source
+of truth do bundle destination+version e copiada para contexto/outbox. Formato
+inicial: `whatsapp-e164-v1`. Legado nulo continua persistivel, mas falhara
+fechado quando o novo fluxo for ativado. Contact segue sem fallback.

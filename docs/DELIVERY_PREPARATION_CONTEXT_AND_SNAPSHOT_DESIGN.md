@@ -850,3 +850,17 @@ as mesmas fontes tenant-scoped de destination, purpose, template e route.
 os bindings imutaveis antes de reutilizar a outbox; eligibility, guard e
 builder nao sao reexecutados nesse caminho. Variables continuam fail-closed e
 renderer, provider e envio permanecem ausentes.
+
+## Atualizacao Domain 13Q - Rendering e components futuros
+
+O contrato canonico esta em
+`DELIVERY_TEMPLATE_RENDERING_AND_PROVIDER_COMPONENTS_DESIGN.md`. O pipeline
+futuro separa VariableResolver stateful, TemplateRenderer puro e
+ProviderTemplateComponentBuilder puro antes do SnapshotBuilder. Rendering
+ocorrera somente depois de eligibility/guard positivos e antes da outbox.
+
+O snapshot futuro preservara components resolvidos, rendering version,
+provider template ID, recipient role, destination normalization version e
+rendered components fingerprint. Variables nao serao persistidas em mapa
+separado e `body`/`raw_payload` permanecerao nulos para provider template.
+Esses bindings exigem schema foundation antes da integracao executavel.

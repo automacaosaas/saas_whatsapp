@@ -525,3 +525,15 @@ Proxima etapa recomendada: `Domain 6B - ConsentLog model foundation`.
 Consentimento auditavel foi criado em `ConsentLog` por workspace/contact/channel/destination. Guardrails futuros deverao combinar event, recipient, rule, job e consentimento antes de qualquer outbox.
 
 Proxima etapa recomendada: `Domain 6C - ConsentLogService foundation`.
+
+## Atualizacao Domain 13Q - Fontes temporais permitidas
+
+Para rendering v1, Event fornece somente `starts_at` e `timezone`, convertidos
+em `event_date` e `event_time`. Timezone IANA ausente/invalida ou datetime naive
+falha fechado. Title, description, type, source e IDs nao sao variables
+permitidas porque incluem texto livre, dado interno ou potencial informacao
+sensivel.
+
+`docs/EVENT_DESIGN.md` nao existe; este documento existente e o contrato de
+Event atualizado conforme a regra de nao criar outro documento alem do design
+canonico da Domain 13Q.

@@ -1046,3 +1046,20 @@ Qualquer divergencia falha fechado como conflito; nao cria segunda outbox e nao
 repara dados silenciosamente. Jobs legados nullable continuam validos no banco,
 mas purpose, template ou route incompletos nao sao preparaveis. Nenhum model,
 coluna, constraint ou migration foi criado; Alembic permanece em 0016.
+
+## Atualizacao Domain 13Q - Schema gap bloqueador
+
+Os JSONs atuais de variable schema, template definition e outbox components
+sao suficientes como storage, mas faltam bindings imutaveis. A decisao e criar
+uma schema foundation antes do renderer:
+
+- `message_templates.rendering_version`;
+- `notification_recipients.destination_normalization_version`;
+- outbox `recipient_role`, `destination_normalization_version`,
+  `provider_template_id`, `rendering_version` e
+  `rendered_components_fingerprint`.
+
+As colunas futuras permanecerao nullable para legado, sem backfill inferido;
+o fluxo novo falhara fechado. Components resolvidos ficam em
+`template_components`; nao sera criada coluna de variables, rendered body ou
+provider payload. Todos os novos bindings entram em `AlreadyPrepared`.

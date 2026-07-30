@@ -765,3 +765,14 @@ eligibility e da outbox.
 Sucesso muda o status para `sent_to_outbox`, limpa a lease e preserva attempts.
 Blocked muda para `skipped` sob commit externo. Indeterminate, OwnershipLost e
 falhas de infraestrutura exigem rollback sem sucesso parcial.
+
+## Atualizacao Domain 13Q - Bindings para rendering
+
+ReminderJob continua raiz da preparation e nao armazena texto renderizado.
+Template ID, purpose e route permanecem seus bindings. Recipient role e
+destination normalization version serao resolvidos do recipient e congelados
+na outbox; rendering version vem da template. Job legado nao recebe inferencia
+ou backfill silencioso.
+
+Mudanca de fonte apos a outbox nao atualiza o job nem re-renderiza; conteudo
+novo exige futuro novo job/outbox e nova idempotency.

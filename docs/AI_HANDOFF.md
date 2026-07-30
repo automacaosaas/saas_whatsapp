@@ -1452,3 +1452,32 @@ Proxima sprint:
 Domain 13Q - Template rendering and provider components design
 Natureza: exclusivamente documental
 ```
+
+## Handoff Domain 13Q - Template rendering and provider components design
+
+Natureza: exclusivamente documental.
+
+Estado:
+
+- preparation integrada ate a outbox;
+- design canonico em
+  `DELIVERY_TEMPLATE_RENDERING_AND_PROVIDER_COMPONENTS_DESIGN.md`;
+- allowlist v1: recipient name minimizado, event date/time e workspace name;
+- renderer proprio restrito, sem Jinja/Mustache/expressions;
+- rendering futuro ocorre em preparation; dispatcher nao re-renderiza;
+- snapshot futuro persiste identity + components resolvidos, sem variables
+  separadas, rendered body ou raw payload;
+- recipient role existe, mas deve ser copiada para a outbox;
+- provider template ID existe na template, mas falta na outbox;
+- normalization version, rendering version e rendered components fingerprint
+  exigem schema;
+- nenhum renderer/component builder/guard/provider foi implementado;
+- suite normal `1825 passed, 80 skipped`; baseline PostgreSQL preservado em
+  `1905 passed`, zero skips, sem rerun obrigatorio nesta sprint documental;
+- Alembic permanece 0016 e producao nao autorizada.
+
+Proxima sprint:
+
+```text
+Domain 13R - Template rendering and provider component schema foundation
+```

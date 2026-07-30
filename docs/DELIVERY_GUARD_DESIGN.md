@@ -1065,3 +1065,13 @@ snapshot; blocked finaliza `skipped`; indeterminate exige rollback.
 O teste integrado confirma o production gate real, ownership/lease, status,
 schedule, attempts, outbox, destination e route. Production permanece
 bloqueada e nenhum resultado do guard autoriza envio externo.
+
+## Atualizacao Domain 13Q - Guard antes do snapshot renderizado
+
+DeliveryGuard permanece antes de renderer e components, evitando persistir PII
+quando o job nao e operacionalmente elegivel. O design adiciona futuramente
+DestinationGuard e ProviderCapabilityGuard em preparation e send-time, sempre
+separados do renderer e sem provider HTTP durante a transacao.
+
+Guard positivo permite construir snapshot; nao autoriza envio e nao substitui
+revalidation imediatamente antes do dispatch.

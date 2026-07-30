@@ -481,3 +481,14 @@ Testes integrados exercitam eligible, opt-out, consentimento revogado, policy
 deny, template com variavel obrigatoria ausente e evidence stale. Resultado
 negativo finaliza blocked sem outbox; indeterminate exige rollback. Os cinco
 purposes canonicos foram validados de ponta a ponta.
+
+## Atualizacao Domain 13Q - Eligibility antes do rendering
+
+Eligibility continua anterior a qualquer materializacao de PII em components.
+VariableResolver pode ler apenas fontes declaradas, mas TemplateRenderer e
+ComponentBuilder so executam depois de todos os guards atuais retornarem
+positivo. Variable schema invalido ou required variable ausente permanece
+fail-closed.
+
+Send-time revalidation futura repetira opt-out e consentimento atuais sem
+re-renderizar ou mutar a outbox.
