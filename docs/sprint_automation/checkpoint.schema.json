@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SaaS WhatsApp sprint checkpoint",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_version",
+    "project",
+    "status",
+    "initial_commit",
+    "final_commit",
+    "branch",
+    "working_tree_clean",
+    "alembic_head",
+    "tests",
+    "changes",
+    "decisions",
+    "gaps",
+    "next_sprint",
+    "safety"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "project": {"const": "saas_whatsapp"},
+    "status": {"enum": ["completed", "blocked", "failed"]},
+    "initial_commit": {"$ref": "#/$defs/commit"},
+    "final_commit": {"$ref": "#/$defs/commit"},
+    "branch": {"type": "string", "minLength": 1},
+    "working_tree_clean": {"type": "boolean"},
+    "alembic_head": {"type": "string", "minLength": 1},
+    "tests": {"type": "object"},
+    "changes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["created", "modified", "deleted"],
+      "properties": {
+        "created": {"$ref": "#/$defs/stringArray"},
+        "modified": {"$ref": "#/$defs/stringArray"},
+        "deleted": {"$ref": "#/$defs/stringArray"}
+      }
+    },
+    "decisions": {"$ref": "#/$defs/stringArray"},
+    "gaps": {"$ref": "#/$defs/stringArray"},
+    "next_sprint": {"type": "object"},
+    "safety": {
+      "type": "object",
+      "required": [
+        "production_authorized",
+        "real_send_enabled",
+        "external_provider_called",
+        "secrets_added"
+      ],
+      "properties": {
+        "production_authorized": {"const": false},
+        "real_send_enabled": {"const": false},
+        "external_provider_called": {"const": false},
+        "secrets_added": {"const": false}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "completed"}}},
+      "then": {"properties": {"working_tree_clean": {"const": true}}}
+    }
+  ],
+  "$defs": {
+    "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "stringArray": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "uniqueItems": true
+    }
+  }
+}

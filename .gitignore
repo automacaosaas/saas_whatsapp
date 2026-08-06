@@ -38,8 +38,12 @@ tmp/
 .tmp/
 *.tmp
 
+# Sprint cycle runtime reports, evidence, locks and packages
+.sprint-cycle/
+
 # OS/editor
 .DS_Store
 Thumbs.db
-.vscode/
+.vscode/*
+!.vscode/tasks.json
 .idea/

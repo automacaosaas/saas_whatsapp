@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.saas-whatsapp.invalid/sprint-completion-report.schema.json",
+  "title": "SaaS WhatsApp sprint completion report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "sprint",
+    "summary",
+    "changes",
+    "decisions",
+    "gaps_and_risks",
+    "safety",
+    "next_sprint"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "sprint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "base_commit", "final_commit"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "title": {"type": "string", "minLength": 1},
+        "base_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "final_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"}
+      }
+    },
+    "summary": {"type": "string", "minLength": 1},
+    "changes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["created", "modified", "deleted"],
+      "properties": {
+        "created": {"$ref": "#/$defs/stringArray"},
+        "modified": {"$ref": "#/$defs/stringArray"},
+        "deleted": {"$ref": "#/$defs/stringArray"}
+      }
+    },
+    "decisions": {"$ref": "#/$defs/stringArray"},
+    "gaps_and_risks": {"$ref": "#/$defs/stringArray"},
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "production_authorized",
+        "real_send_enabled",
+        "external_provider_called",
+        "secrets_added"
+      ],
+      "properties": {
+        "production_authorized": {"const": false},
+        "real_send_enabled": {"const": false},
+        "external_provider_called": {"const": false},
+        "secrets_added": {"const": false}
+      }
+    },
+    "next_sprint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "model", "reasoning"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "title": {"type": "string", "minLength": 1},
+        "model": {"type": "string", "minLength": 1},
+        "reasoning": {"type": "string", "minLength": 1}
+      }
+    }
+  },
+  "$defs": {
+    "stringArray": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "uniqueItems": true
+    }
+  }
+}

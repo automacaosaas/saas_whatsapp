@@ -1,0 +1,82 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Sprint: Inspect Domain 13R",
+      "type": "process",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": [
+        "scripts/sprint_cycle.py",
+        "inspect",
+        "--spec",
+        "docs/sprint_automation/sprints/domain-13r.json"
+      ],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": [],
+      "presentation": {"reveal": "always", "panel": "dedicated", "clear": true}
+    },
+    {
+      "label": "Sprint: Validate Domain 13R",
+      "type": "process",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": [
+        "scripts/sprint_cycle.py",
+        "validate",
+        "--spec",
+        "docs/sprint_automation/sprints/domain-13r.json",
+        "--sprint-working-tree"
+      ],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": [],
+      "presentation": {"reveal": "always", "panel": "dedicated", "clear": true}
+    },
+    {
+      "label": "Sprint: Prepare Domain 13R",
+      "type": "process",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": [
+        "scripts/sprint_cycle.py",
+        "prepare",
+        "--spec",
+        "docs/sprint_automation/sprints/domain-13r.json"
+      ],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": [],
+      "presentation": {"reveal": "always", "panel": "dedicated", "clear": true}
+    },
+    {
+      "label": "Sprint: Create Checkpoint Domain 13R",
+      "type": "process",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": [
+        "scripts/sprint_cycle.py",
+        "checkpoint",
+        "--spec",
+        "docs/sprint_automation/sprints/domain-13r.json",
+        "--report",
+        ".sprint-cycle/domain-13r/completion-report.json"
+      ],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": [],
+      "presentation": {"reveal": "always", "panel": "dedicated", "clear": true}
+    },
+    {
+      "label": "Sprint: Prepare Next Prompt Context",
+      "type": "process",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": [
+        "scripts/sprint_cycle.py",
+        "next-prompt-context",
+        "--spec",
+        "docs/sprint_automation/sprints/domain-13r.json",
+        "--report",
+        ".sprint-cycle/domain-13r/completion-report.json",
+        "--output",
+        ".sprint-cycle/domain-13r/next-prompt-context.json"
+      ],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": [],
+      "presentation": {"reveal": "always", "panel": "dedicated", "clear": true}
+    }
+  ]
+}
