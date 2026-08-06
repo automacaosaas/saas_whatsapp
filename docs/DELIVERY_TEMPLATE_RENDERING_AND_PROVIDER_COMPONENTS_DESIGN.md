@@ -869,3 +869,20 @@ O resolver valida schema estrito, tenant, `evaluated_at`, timezone IANA e
 tipos antes de devolver valores imutaveis. Datas e horarios permanecem tipados
 para o futuro renderer. Schema vazio resolve sem query. PII fica fora de
 `repr`, erros e logs. A proxima etapa e Domain 13T.
+
+## 51. Checkpoint implementado na Domain 13T
+
+`DeliveryTemplateRenderer` agora existe como componente puro, deterministico e
+provider-agnostic, ainda sem integracao automatica. Sua API recebe
+`DeliveryTemplateDefinition`, `ResolvedTemplateVariables`, language e rendering
+version explicitas e devolve `RenderedTemplate` imutavel.
+
+O parser proprio aceita somente `{{variable_name}}`, em passagem unica, sem
+engine generica, expressions, loops, conditionals, attributes, filters ou
+expansao recursiva. O profile v1 e exatamente `pt_BR`, com date `dd/MM/yyyy`,
+time `HH:mm` e version `restricted-components-v1`.
+
+Os DTOs preservam components e parameters logicos em ordem canonica. Conteudo
+fica fora de `repr`, errors e logs. O renderer valida somente o formato do
+template content fingerprint; o rendered components fingerprint continua
+responsabilidade exclusiva do futuro ProviderTemplateComponentBuilder.

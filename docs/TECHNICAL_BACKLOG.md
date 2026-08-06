@@ -2856,6 +2856,30 @@ Pendente, em ordem:
 5. send-time revalidation, heartbeat e fencing;
 6. dispatcher e producao.
 
+## Domain 13T - DeliveryTemplateRenderer foundation concluida
+
+Entregue:
+
+1. API tipada e DTOs frozen provider-agnostic;
+2. parser proprio para placeholders simples em single pass;
+3. validacao de variables resolvidas, ordem, positions e tipos v1;
+4. formatting explicito `pt_BR` para string, date e time;
+5. rendering version exata e content fingerprint estrutural;
+6. Unicode NFC, controles, linhas e limites provider-agnostic;
+7. PII protegida de `repr`, errors e logs;
+8. pureza sem Session, banco, clock, filesystem, rede ou provider;
+9. zero migration e zero integracao ao pipeline.
+
+Pendente, em ordem:
+
+1. Domain 13U: ProviderTemplateComponentBuilder foundation;
+2. Domain 13V: rendering integration safety;
+3. validacao semantica final de fingerprints no composition point;
+4. controls de PII persistida;
+5. DestinationGuard e ProviderCapabilityGuard;
+6. send-time revalidation, heartbeat e fencing;
+7. dispatcher e producao.
+
 ## Domain 13Q - Template rendering and provider components design concluida
 
 Concluido:

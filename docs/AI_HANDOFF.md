@@ -1522,3 +1522,22 @@ Domain 13S - DeliveryTemplateVariableResolver foundation
 - suite normal: `1952 passed, 96 skipped`;
 - suite PostgreSQL obrigatoria: `2048 passed`, zero skips;
 - proxima sprint: Domain 13T - DeliveryTemplateRenderer foundation.
+
+## Handoff Domain 13T - DeliveryTemplateRenderer foundation
+
+- cadeia herdada: Domain 13S base `ba54aee`, bootstrap `a180576`, final `693d588`;
+- VariableResolver e TemplateRenderer estao implementados, mas desacoplados;
+- renderer puro, deterministico, imutavel e sem infraestrutura;
+- parser proprio aceita apenas placeholders simples em single pass;
+- registry v1 permanece fechado a string/date/time ja resolvidos;
+- language exata `pt_BR`; rendering version `restricted-components-v1`;
+- Unicode NFC, controles, linhas e limites provider-agnostic validados;
+- PII, body e fingerprint ficam fora de `repr`, errors e logs;
+- rendered components fingerprint permanece responsabilidade do futuro builder;
+- nenhum ProviderTemplateComponentBuilder ou integracao automatica;
+- nenhum provider, HTTP, outbox ou envio real;
+- Alembic esperado permanece em `0017_template_rendering_provider_component_schema_foundation`;
+- testes novos: `61 passed`; regressao direcionada: `339 passed`;
+- suite normal completa: `2013 passed, 96 skipped`;
+- suite PostgreSQL obrigatoria: `2109 passed`, zero skips;
+- proxima sprint: Domain 13U - ProviderTemplateComponentBuilder foundation.

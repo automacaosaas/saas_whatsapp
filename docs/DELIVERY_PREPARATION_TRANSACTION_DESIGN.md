@@ -1569,3 +1569,12 @@ O `DeliveryTemplateVariableResolver` foi implementado como dependencia
 read-only, mas nao foi conectado a Transacao B. Ele nao inicia nem encerra
 transacoes, nao persiste estado e nao cria outbox. Erros de schema, tenant,
 timezone ou valor sao fail-closed e sanitizados para futura composicao.
+
+## Atualizacao Domain 13T - Rendering sem efeito transacional
+
+`DeliveryTemplateRenderer` nao possui Session, query, clock, filesystem, rede
+ou lifecycle transacional. Nenhuma chamada foi adicionada a Transacao B e
+nenhum rollback/commit/outbox pode ser produzido pelo renderer isolado.
+
+Na futura integracao, uma falha tipada de rendering devera ocorrer antes do
+SnapshotBuilder e impedir qualquer persistencia parcial.

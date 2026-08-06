@@ -1161,3 +1161,15 @@ adicionado na Domain 13Q.
 - nao houve model, migration, alteracao de Alembic ou integracao com preparation/outbox;
 - Alembic permanece em `0017_template_rendering_provider_component_schema_foundation (head)`;
 - proxima etapa: `Domain 13T - DeliveryTemplateRenderer foundation`.
+## Atualizacao Domain 13T - DeliveryTemplateRenderer foundation
+
+- `app/services/delivery_template_renderer.py` adiciona renderer puro e deterministico;
+- DTOs frozen representam definition, components, parameters e resultado provider-agnostic;
+- parser proprio aceita somente `{{variable_name}}` e executa uma unica passagem;
+- language suportada e exatamente `pt_BR`; rendering version e `restricted-components-v1`;
+- string, date e time usam formatters explicitos, sem timezone ou locale global;
+- Unicode NFC, controles, linhas e limites provider-agnostic sao validados;
+- template content fingerprint e validado estruturalmente; rendered fingerprint permanece no futuro builder;
+- nenhum model, migration, Session, banco, outbox, provider ou integracao foi adicionado;
+- Alembic permanece em `0017_template_rendering_provider_component_schema_foundation (head)`;
+- proxima etapa: `Domain 13U - ProviderTemplateComponentBuilder foundation`.

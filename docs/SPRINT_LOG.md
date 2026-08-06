@@ -1388,3 +1388,22 @@ Proxima etapa: `Domain 13S - DeliveryTemplateVariableResolver foundation`.
 - producao permanece nao autorizada.
 
 Proxima etapa: `Domain 13T - DeliveryTemplateRenderer foundation`.
+
+## 2026-08-06 - Domain 13T - DeliveryTemplateRenderer foundation
+
+- criado `DeliveryTemplateRenderer` puro e provider-agnostic;
+- criados DTOs frozen para definition, components, parameters e resultado;
+- parser manual aceita somente `{{variable_name}}` em passagem unica;
+- expressions, loops, conditionals, attributes, filters e engines genericas sao proibidos;
+- string/date/time recebem formatters explicitos para `pt_BR`;
+- language e `restricted-components-v1` sao exatas, sem fallback;
+- Unicode NFC, controles, 20 linhas, 1024 caracteres por parameter e 4096 totais sao validados;
+- template content fingerprint e apenas validado; rendered fingerprint segue pendente para Domain 13U;
+- conteudo sensivel fica fora de `repr`, exceptions e logs;
+- testes novos: `61 passed`; regressao direcionada: `339 passed`;
+- suite normal completa: `2013 passed, 96 skipped`;
+- suite PostgreSQL completa: `2109 passed`, zero skips;
+- nenhuma migration, model, component builder ou integracao ao pipeline;
+- producao permanece nao autorizada.
+
+Proxima etapa: `Domain 13U - ProviderTemplateComponentBuilder foundation`.

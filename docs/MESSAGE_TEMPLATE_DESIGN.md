@@ -82,3 +82,14 @@ proibidos ou com tipo divergente falham fechado.
 
 Nenhum conteudo de template e renderizado nesta etapa. `components`,
 `rendering_version` e provider bindings permanecem fora do resolver.
+
+## Atualizacao Domain 13T - Definition tipada e rendering restrito
+
+O renderer recebe uma `DeliveryTemplateDefinition` fechada, com language,
+rendering version, content fingerprint e components/parameters imutaveis. Ele
+nao recebe nem acessa `MessageTemplate` ORM e nao aceita dict livre.
+
+Language suportada: `pt_BR`, sem fallback ou normalizacao silenciosa.
+Rendering version suportada: `restricted-components-v1`. O content fingerprint
+e apenas validado estruturalmente como SHA-256 lowercase de 64 caracteres; nao
+e recalculado durante preparation.

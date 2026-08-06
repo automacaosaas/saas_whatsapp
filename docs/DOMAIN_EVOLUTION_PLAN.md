@@ -1123,3 +1123,12 @@ provider route e snapshot minimo antes de qualquer componente operacional.
 - Domain 13U - depois: `ProviderTemplateComponentBuilder foundation`;
 - Domain 13V - depois: rendering integration safety;
 - provider, dispatcher e producao continuam proibidos.
+
+## Checkpoint Domain 13T
+
+- Domain 13T - concluida: renderer puro, parser restrito e DTOs imutaveis;
+- language `pt_BR`, version `restricted-components-v1` e formatters explicitos;
+- nenhum banco, clock, environment, filesystem, rede ou provider;
+- Domain 13U - proxima: `ProviderTemplateComponentBuilder foundation`;
+- Domain 13V - depois: rendering integration safety;
+- DestinationGuard, ProviderCapabilityGuard, dispatcher e producao continuam pendentes.

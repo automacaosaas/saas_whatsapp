@@ -1476,6 +1476,25 @@ component builder ainda nao existem; o limite agregado de texto precisara ser
 revalidado apos rendering; PII renderizada exigira controles de snapshot e
 observabilidade; dispatcher e producao permanecem nao autorizados.
 
+## Domain 13T - Decisoes e riscos do TemplateRenderer
+
+Decisoes:
+
+- renderer proprio substitui engines genericas e executa uma unica passagem;
+- definition e resultado usam DTOs frozen; dict livre e ORM sao proibidos;
+- `pt_BR` e `restricted-components-v1` sao valores exatos, sem fallback;
+- string/date/time possuem formatters explicitos; conversao generica e proibida;
+- braces inseridas por values nunca sao reprocessadas;
+- LF e permitido, CR/NUL/tab/bidi/surrogates invalidos falham fechado;
+- content fingerprint nao e recalculado; rendered fingerprint pertence ao builder;
+- conteudo, PII e fingerprints ficam fora de representacoes e logs;
+- renderer nao acessa infraestrutura nem altera transacao/outbox.
+
+Riscos restantes: o component builder ainda nao existe; components renderizados
+nao sao persistidos; o fingerprint renderizado ainda nao e calculado; controls
+de PII persistida e integracao transacional seguem pendentes; provider,
+dispatcher e producao continuam nao autorizados.
+
 ## Domain 13R - Decisoes e riscos do schema de rendering
 
 Decisoes:

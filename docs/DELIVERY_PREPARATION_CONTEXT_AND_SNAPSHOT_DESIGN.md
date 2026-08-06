@@ -874,3 +874,13 @@ rollback e executa sob `Session.no_autoflush`.
 
 O resultado ainda nao entra no SnapshotBuilder. Essa integracao permanece
 reservada para Domain 13V, depois do renderer e component builder.
+
+## Atualizacao Domain 13T - Renderer puro ainda desacoplado
+
+O renderer consome apenas DTOs imutaveis e valores ja resolvidos. Ele nao
+consulta contexto, models ou banco e nao altera o `DeliveryPreparationContext`.
+O `DeliveryPreparationSnapshotBuilder` permanece funcionalmente inalterado e
+nao recebe `RenderedTemplate` nesta sprint.
+
+A composicao rendering/components/snapshot continua reservada para Domain 13V,
+depois da foundation do component builder em Domain 13U.
