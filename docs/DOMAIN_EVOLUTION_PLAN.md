@@ -1102,3 +1102,14 @@ provider route e snapshot minimo antes de qualquer componente operacional.
 - Domain 13U - depois: ProviderTemplateComponentBuilder foundation;
 - Domain 13V - depois: rendering integration safety;
 - dispatcher e producao permanecem proibidos antes dessa sequencia e guards.
+
+## Checkpoint Domain 13R
+
+- Domain 13Q - concluida: design canonico de rendering e provider components;
+- Domain 13R - concluida: migration 0017, sete bindings nullable, constraints
+  portaveis, compatibilidade legada e validacao SQLite/PostgreSQL;
+- Domain 13S - proxima: `DeliveryTemplateVariableResolver foundation`;
+- Domain 13T - depois: `DeliveryTemplateRenderer foundation`;
+- Domain 13U - depois: `ProviderTemplateComponentBuilder foundation`;
+- Domain 13V - depois: rendering integration safety;
+- renderer, builder, dispatcher, provider e producao continuam ausentes.

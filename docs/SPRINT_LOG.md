@@ -1350,3 +1350,23 @@ Validacao final: `1825 passed, 80 skipped in 338.66s`; Alembic permanece em
 `0016_delivery_preparation_snapshot_schema_foundation (head)` e o check aponta
 somente os quatro indices historicos conhecidos.
 Commit planejado: `Document template rendering and provider components`.
+
+## 2026-08-06 - Domain 13R - Template rendering and provider component schema foundation
+
+- criada migration reversivel `0017_template_rendering_provider_component_schema_foundation`;
+- adicionados sete bindings nullable, sem defaults e sem backfill;
+- modelos MessageTemplate, NotificationRecipient e OutboundMessage alinhados;
+- constraints rejeitam blank, versoes desconhecidas, role `all`, bundles
+  parciais e fingerprint com comprimento diferente de 64;
+- registros legados all-null continuam validos;
+- corrigido defeito PostgreSQL de nomes de constraints acima de 63 caracteres;
+- allowlist alinhada ao teste legado de schema de MessageTemplate necessario;
+- testes SQLite/schema dirigidos: `91 passed`;
+- PostgreSQL dirigido: `22 passed`;
+- suite normal: `1895 passed, 90 skipped`;
+- suite PostgreSQL obrigatoria: `1985 passed`, zero skips;
+- nenhum service, provider, HTTP, dispatcher ou envio real foi implementado;
+- producao permanece nao autorizada.
+
+Commit planejado: `Add template rendering provider schema foundation`.
+Proxima etapa: `Domain 13S - DeliveryTemplateVariableResolver foundation`.

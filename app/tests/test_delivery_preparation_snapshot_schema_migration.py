@@ -54,9 +54,9 @@ def index_columns(connection: sqlite3.Connection, index_name: str) -> tuple[str,
     return tuple(row[2] for row in connection.execute(f'PRAGMA index_info("{index_name}")'))
 
 
-def test_clean_database_migrates_from_base_to_single_0016_head(tmp_path):
+def test_clean_database_migrates_from_base_to_0016_revision(tmp_path):
     database_path = tmp_path / "clean-snapshot.db"
-    run_alembic(database_path, "upgrade", "head")
+    run_alembic(database_path, "upgrade", REVISION_0016)
 
     with connect(database_path) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == REVISION_0016
@@ -68,10 +68,6 @@ def test_clean_database_migrates_from_base_to_single_0016_head(tmp_path):
             connection,
             "outbound_messages",
         )
-
-    heads = run_alembic(database_path, "heads")
-    assert f"{REVISION_0016} (head)" in heads.stdout
-
 
 def test_upgrade_from_0015_preserves_legacy_rows_without_semantic_backfill(tmp_path):
     database_path = tmp_path / "legacy-snapshot.db"

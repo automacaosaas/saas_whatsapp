@@ -61,6 +61,14 @@ class MessageTemplate(Base):
             name="ck_message_templates_provider_account_reference_not_blank",
         ),
         CheckConstraint(
+            "rendering_version IS NULL OR length(trim(rendering_version)) > 0",
+            name="ck_message_templates_rendering_version_not_blank",
+        ),
+        CheckConstraint(
+            "rendering_version IS NULL OR rendering_version = 'restricted-components-v1'",
+            name="ck_message_templates_rendering_version_supported",
+        ),
+        CheckConstraint(
             "valid_until IS NULL OR valid_from IS NULL OR valid_until >= valid_from",
             name="ck_message_templates_validity_window",
         ),
@@ -108,6 +116,7 @@ class MessageTemplate(Base):
     environment: Mapped[str] = mapped_column(String(50), nullable=False)
     provider_account_reference: Mapped[str] = mapped_column(String(255), nullable=False)
     content_fingerprint: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    rendering_version: Mapped[str | None] = mapped_column(String(50), nullable=True)
     variable_schema: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     components: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
     approved_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)

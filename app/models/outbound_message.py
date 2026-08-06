@@ -44,6 +44,25 @@ class OutboundMessage(Base):
             name="ck_outbound_messages_destination_not_blank",
         ),
         CheckConstraint(
+            "recipient_role IS NULL OR recipient_role IN ('primary', 'self', 'patient', 'client', "
+            "'reception', 'caregiver', 'family', 'responsible', 'staff', 'admin', 'observer')",
+            name="ck_outbound_messages_recipient_role",
+        ),
+        CheckConstraint(
+            "destination_normalization_version IS NULL OR "
+            "length(trim(destination_normalization_version)) > 0",
+            name="ck_outbound_messages_dest_norm_version_not_blank",
+        ),
+        CheckConstraint(
+            "destination_normalization_version IS NULL OR "
+            "(channel = 'whatsapp' AND destination_normalization_version = 'whatsapp-e164-v1')",
+            name="ck_outbound_messages_dest_norm_version_supported",
+        ),
+        CheckConstraint(
+            "destination_normalization_version IS NULL OR destination IS NOT NULL",
+            name="ck_outbound_messages_destination_normalization_bundle",
+        ),
+        CheckConstraint(
             "provider_account_reference IS NULL OR length(trim(provider_account_reference)) > 0",
             name="ck_outbound_messages_provider_account_reference_not_blank",
         ),
@@ -62,6 +81,32 @@ class OutboundMessage(Base):
         CheckConstraint(
             "template_content_fingerprint IS NULL OR length(trim(template_content_fingerprint)) > 0",
             name="ck_outbound_messages_template_content_fingerprint_not_blank",
+        ),
+        CheckConstraint(
+            "provider_template_id IS NULL OR length(trim(provider_template_id)) > 0",
+            name="ck_outbound_messages_provider_template_id_not_blank",
+        ),
+        CheckConstraint(
+            "rendering_version IS NULL OR length(trim(rendering_version)) > 0",
+            name="ck_outbound_messages_rendering_version_not_blank",
+        ),
+        CheckConstraint(
+            "rendering_version IS NULL OR rendering_version = 'restricted-components-v1'",
+            name="ck_outbound_messages_rendering_version_supported",
+        ),
+        CheckConstraint(
+            "rendered_components_fingerprint IS NULL OR "
+            "length(trim(rendered_components_fingerprint)) > 0",
+            name="ck_outbound_messages_rendered_components_fingerprint_not_blank",
+        ),
+        CheckConstraint(
+            "rendered_components_fingerprint IS NULL OR length(rendered_components_fingerprint) = 64",
+            name="ck_outbound_messages_rendered_components_fingerprint_length",
+        ),
+        CheckConstraint(
+            "(rendering_version IS NULL AND rendered_components_fingerprint IS NULL) OR "
+            "(rendering_version IS NOT NULL AND rendered_components_fingerprint IS NOT NULL)",
+            name="ck_outbound_messages_rendering_bundle",
         ),
         CheckConstraint(
             "(message_template_id IS NULL AND template_version IS NULL AND template_content_fingerprint IS NULL) OR "
@@ -103,6 +148,8 @@ class OutboundMessage(Base):
     message_template_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     phone_number: Mapped[str | None] = mapped_column(String(50), nullable=True)
     destination: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    recipient_role: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    destination_normalization_version: Mapped[str | None] = mapped_column(String(50), nullable=True)
     channel: Mapped[str] = mapped_column(String(20), nullable=False, default="whatsapp")
     environment: Mapped[str | None] = mapped_column(String(50), nullable=True)
     purpose: Mapped[str | None] = mapped_column(String(100), nullable=True)
@@ -116,6 +163,9 @@ class OutboundMessage(Base):
     template_language: Mapped[str | None] = mapped_column(String(20), nullable=True)
     template_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
     template_content_fingerprint: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    provider_template_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    rendering_version: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    rendered_components_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
     template_components: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
     attempt_count: Mapped[int] = mapped_column(default=0, nullable=False)

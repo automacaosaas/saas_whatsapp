@@ -135,6 +135,7 @@ def test_message_template_table_has_expected_schema_constraints_indexes_and_iden
             "environment",
             "provider_account_reference",
             "content_fingerprint",
+            "rendering_version",
             "variable_schema",
             "components",
             "approved_at",
@@ -176,6 +177,8 @@ def test_message_template_table_has_expected_schema_constraints_indexes_and_iden
             "ck_message_templates_template_key_not_blank",
             "ck_message_templates_language_not_blank",
             "ck_message_templates_provider_account_reference_not_blank",
+            "ck_message_templates_rendering_version_not_blank",
+            "ck_message_templates_rendering_version_supported",
             "ck_message_templates_validity_window",
         }
         assert uniques["uq_message_templates_logical_identity"] == (

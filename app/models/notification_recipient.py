@@ -29,6 +29,20 @@ class NotificationRecipient(Base):
             "'reschedule_requested', 'no_response', 'unknown')",
             name="ck_notification_recipients_response_status",
         ),
+        CheckConstraint(
+            "destination_normalization_version IS NULL OR "
+            "length(trim(destination_normalization_version)) > 0",
+            name="ck_notification_recipients_dest_norm_version_not_blank",
+        ),
+        CheckConstraint(
+            "destination_normalization_version IS NULL OR "
+            "(channel = 'whatsapp' AND destination_normalization_version = 'whatsapp-e164-v1')",
+            name="ck_notification_recipients_dest_norm_version_supported",
+        ),
+        CheckConstraint(
+            "destination_normalization_version IS NULL OR destination IS NOT NULL",
+            name="ck_notification_recipients_destination_normalization_bundle",
+        ),
         Index("ix_notification_recipients_workspace_id", "workspace_id"),
         Index("ix_notification_recipients_event_id", "event_id"),
         Index("ix_notification_recipients_contact_id", "contact_id"),
@@ -43,6 +57,7 @@ class NotificationRecipient(Base):
     role: Mapped[str] = mapped_column(String(50), nullable=False)
     channel: Mapped[str] = mapped_column(String(50), nullable=False)
     destination: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    destination_normalization_version: Mapped[str | None] = mapped_column(String(50), nullable=True)
     status: Mapped[str] = mapped_column(String(50), nullable=False)
     priority: Mapped[int | None] = mapped_column(Integer, nullable=True)
     requires_response: Mapped[bool] = mapped_column(Boolean, nullable=False)

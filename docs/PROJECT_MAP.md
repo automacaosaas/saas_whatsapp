@@ -1137,3 +1137,15 @@ Antes da implementacao, Domain 13R devera criar bindings de rendering version,
 destination normalization version, recipient role/provider template ID na
 outbox e rendered components fingerprint. Nenhum componente funcional foi
 adicionado na Domain 13Q.
+
+## Atualizacao Domain 13R - Schema de rendering e provider components
+
+- `alembic/versions/0017_template_rendering_provider_component_schema_foundation.py` adiciona sete colunas nullable, sem defaults e sem backfill;
+- `MessageTemplate` passa a expor `rendering_version`;
+- `NotificationRecipient` passa a expor `destination_normalization_version`;
+- `OutboundMessage` passa a expor `recipient_role`, normalization version, provider template ID, rendering version e rendered components fingerprint;
+- constraints nomeadas preservam legado all-null e rejeitam estados parciais ou versoes/roles fora do contrato;
+- nenhum service usa os novos campos por default; preparation, scheduler, webhook, outbox operacional e envio permanecem funcionalmente inalterados;
+- Alembic atual: `0017_template_rendering_provider_component_schema_foundation (head)`;
+- validacao: `1895 passed, 90 skipped` no perfil normal e `1985 passed`, zero skips, com PostgreSQL real descartavel;
+- proxima etapa: `Domain 13S - DeliveryTemplateVariableResolver foundation`.

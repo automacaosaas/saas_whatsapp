@@ -100,13 +100,15 @@
       "app/tests/test_delivery_preparation_snapshot_schema_migration.py",
       "app/tests/test_delivery_preparation_snapshot_schema_postgresql.py",
       "app/tests/test_delivery_preparation_snapshot_schema_safety.py",
+      "app/tests/test_message_template_model_foundation.py",
       "docs/DELIVERY_TEMPLATE_RENDERING_AND_PROVIDER_COMPONENTS_DESIGN.md",
       "docs/AI_HANDOFF.md",
       "docs/SPRINT_LOG.md",
       "docs/PROJECT_MAP.md",
       "docs/DOMAIN_EVOLUTION_PLAN.md",
       "docs/TECHNICAL_BACKLOG.md",
-      "docs/RISKS_AND_DECISIONS.md"
+      "docs/RISKS_AND_DECISIONS.md",
+      "docs/sprint_automation/sprints/domain-13r.json"
     ]
   }
 }

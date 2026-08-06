@@ -836,3 +836,24 @@ Dispatcher e producao nao podem ser antecipados.
 - send-time revalidation sem mutacao;
 - testes SQLite/PostgreSQL e no external effects;
 - producao ainda bloqueada ate guards e dispatcher aprovados.
+
+## 49. Checkpoint implementado na Domain 13R
+
+A fundacao persistente foi concluida pela migration
+`0017_template_rendering_provider_component_schema_foundation`, sem backfill,
+default Python ou `server_default`:
+
+- `message_templates.rendering_version` reconhece somente
+  `restricted-components-v1` quando preenchido;
+- `notification_recipients.destination_normalization_version` reconhece
+  somente `whatsapp-e164-v1` para WhatsApp e exige destination quando presente;
+- `outbound_messages` recebeu recipient role concreto, normalization version,
+  provider template ID, rendering version e rendered components fingerprint;
+- recipient role rejeita `all` e aceita somente os papeis concretos definidos;
+- rendering version e fingerprint formam bundle atomico all-null ou all-present;
+- fingerprint tem tamanho estrutural de 64 caracteres; verificacao semantica
+  SHA-256 exata permanece responsabilidade futura do renderer/builder;
+- linhas legadas com todos os bindings novos nulos continuam validas.
+
+Nenhum resolver, renderer, component builder, guard, dispatcher, provider ou
+envio real foi integrado. A proxima etapa permanece Domain 13S.

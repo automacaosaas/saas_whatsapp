@@ -1458,6 +1458,30 @@ sem binding, recipient role/normalization/provider template ID ausentes,
 DestinationGuard, ProviderCapabilityGuard, TOCTOU, send-time revalidation,
 heartbeat, fencing monotonico e dispatcher.
 
+## Domain 13R - Decisoes e riscos do schema de rendering
+
+Decisoes:
+
+- todos os sete bindings sao nullable, sem default e sem backfill;
+- `restricted-components-v1` e a unica rendering version reconhecida nesta fase;
+- `whatsapp-e164-v1` e a unica normalization version reconhecida nesta fase;
+- recipient role da outbox aceita apenas papeis concretos e rejeita `all`;
+- provider template ID nao pode ser blank quando presente;
+- rendering version e rendered fingerprint sao atomicos;
+- o banco valida comprimento 64 do fingerprint, nao semantica hexadecimal/SHA;
+- legado all-null permanece valido, mas componentes futuros devem falhar
+  fechado quando bindings obrigatorios estiverem ausentes;
+- nenhuma integracao funcional ou producao foi autorizada.
+
+Riscos restantes:
+
+- resolver, renderer e component builder ainda nao existem;
+- validacao semantica do fingerprint e canonicalizacao ainda sao futuras;
+- JSON de components continua amplo ate existir builder estrito;
+- PII minima futura nos components ainda exige retention/redaction policy;
+- DestinationGuard, ProviderCapabilityGuard e send-time revalidation faltam;
+- dispatcher, provider e producao continuam proibidos.
+
 ## Domain 13Q - Decisoes e riscos de rendering
 
 Decisoes:

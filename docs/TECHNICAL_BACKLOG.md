@@ -2857,3 +2857,27 @@ Pendente, em ordem:
 6. DestinationGuard e ProviderCapabilityGuard;
 7. send-time revalidation, heartbeat e fencing;
 8. dispatcher e producao.
+
+## Domain 13R - Template rendering and provider component schema foundation concluida
+
+Concluido:
+
+1. migration 0017 reversivel, sem defaults ou backfill;
+2. rendering version em MessageTemplate;
+3. normalization version em NotificationRecipient;
+4. role, normalization version, provider template ID, rendering version e
+   rendered fingerprint em OutboundMessage;
+5. constraints nomeadas, portaveis e fail-closed para estados novos;
+6. compatibilidade all-null para registros e fluxos legados;
+7. testes de model, migration, safety, SQLite e PostgreSQL real;
+8. zero integracao funcional ou efeito externo.
+
+Pendente, em ordem:
+
+1. Domain 13S: DeliveryTemplateVariableResolver foundation;
+2. Domain 13T: DeliveryTemplateRenderer foundation;
+3. Domain 13U: ProviderTemplateComponentBuilder foundation;
+4. Domain 13V: rendering integration safety;
+5. DestinationGuard e ProviderCapabilityGuard;
+6. send-time revalidation, heartbeat e fencing;
+7. dispatcher e producao.

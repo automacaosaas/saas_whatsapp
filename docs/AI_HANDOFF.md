@@ -1481,3 +1481,30 @@ Proxima sprint:
 ```text
 Domain 13R - Template rendering and provider component schema foundation
 ```
+
+## Handoff Domain 13R - Template rendering and provider component schema foundation
+
+Estado concluido:
+
+- Alembic avancou para
+  `0017_template_rendering_provider_component_schema_foundation (head)`;
+- sete colunas nullable e sem defaults foram adicionadas a MessageTemplate,
+  NotificationRecipient e OutboundMessage;
+- constraints fecham blank, versoes desconhecidas, role `all`, bundles parciais
+  e fingerprint com tamanho diferente de 64;
+- legado all-null permanece compativel e nenhum dado foi preenchido por backfill;
+- nenhum service ou fluxo de produto passou a gravar os novos campos;
+- nenhum provider, HTTP, dispatcher ou envio foi chamado;
+- suite normal: `1895 passed, 90 skipped`;
+- suite PostgreSQL obrigatoria: `1985 passed`, zero skips.
+
+Defeito corrigido: quatro nomes de constraints excediam o limite portavel de
+63 caracteres do PostgreSQL; os identificadores foram encurtados sem alterar
+as regras. A allowlist da sprint foi alinhada ao teste legado exato de schema
+de MessageTemplate que precisou reconhecer a nova coluna e constraints.
+
+Proxima sprint:
+
+```text
+Domain 13S - DeliveryTemplateVariableResolver foundation
+```
