@@ -1113,3 +1113,13 @@ provider route e snapshot minimo antes de qualquer componente operacional.
 - Domain 13U - depois: `ProviderTemplateComponentBuilder foundation`;
 - Domain 13V - depois: rendering integration safety;
 - renderer, builder, dispatcher, provider e producao continuam ausentes.
+
+## Checkpoint Domain 13S
+
+- Domain 13S - concluida: resolver de variaveis estrito, tenant-scoped,
+  read-only, deterministico e sem integracao funcional;
+- registry v1: workspace/recipient name e data/horario do evento;
+- Domain 13T - proxima: `DeliveryTemplateRenderer foundation`;
+- Domain 13U - depois: `ProviderTemplateComponentBuilder foundation`;
+- Domain 13V - depois: rendering integration safety;
+- provider, dispatcher e producao continuam proibidos.

@@ -1370,3 +1370,21 @@ Commit planejado: `Document template rendering and provider components`.
 
 Commit planejado: `Add template rendering provider schema foundation`.
 Proxima etapa: `Domain 13S - DeliveryTemplateVariableResolver foundation`.
+
+## 2026-08-06 - Domain 13S - DeliveryTemplateVariableResolver foundation
+
+- criado `DeliveryTemplateVariableResolver` sem integracao ao fluxo;
+- registry v1 limitado a quatro variaveis explicitamente autorizadas;
+- schema, tenant, tempo, timezone, tipos e strings validados fail-closed;
+- queries read-only sob `no_autoflush`, sem locks ou lifecycle transacional;
+- resultados imutaveis e PII protegida de `repr`, erros e logs;
+- testes locais novos: `57 passed`;
+- regressao local direcionada: `229 passed`;
+- testes PostgreSQL novos executados duas vezes: `6 passed` por rodada;
+- regressao PostgreSQL direcionada: `21 passed`;
+- suite normal completa: `1952 passed, 96 skipped`;
+- suite PostgreSQL completa: `2048 passed`, zero skips;
+- nenhuma migration, model, renderer, builder, provider ou envio real;
+- producao permanece nao autorizada.
+
+Proxima etapa: `Domain 13T - DeliveryTemplateRenderer foundation`.

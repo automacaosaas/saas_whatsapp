@@ -2834,6 +2834,28 @@ Pendente:
 6. heartbeat e fencing monotonico;
 7. dispatcher e producao.
 
+## Domain 13S - DeliveryTemplateVariableResolver foundation concluida
+
+Entregue:
+
+1. registry explicito de variaveis v1;
+2. validacao estrita e fail-closed de `variable_schema`;
+3. resolucao tenant-scoped de Workspace, Contact e Event;
+4. timezone IANA e valores `date`/`time` tipados;
+5. execucao read-only, sem autoflush, locks ou efeitos externos;
+6. protecao de PII em representacoes, erros e logs;
+7. testes SQLite e PostgreSQL, incluindo isolamento e concorrencia basica;
+8. zero migration e zero integracao ao pipeline.
+
+Pendente, em ordem:
+
+1. Domain 13T: DeliveryTemplateRenderer foundation;
+2. Domain 13U: ProviderTemplateComponentBuilder foundation;
+3. Domain 13V: rendering integration safety;
+4. DestinationGuard e ProviderCapabilityGuard;
+5. send-time revalidation, heartbeat e fencing;
+6. dispatcher e producao.
+
 ## Domain 13Q - Template rendering and provider components design concluida
 
 Concluido:

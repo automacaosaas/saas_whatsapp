@@ -619,3 +619,10 @@ copiada para a outbox para audit e `AlreadyPrepared`.
 of truth do bundle destination+version e copiada para contexto/outbox. Formato
 inicial: `whatsapp-e164-v1`. Legado nulo continua persistivel, mas falhara
 fechado quando o novo fluxo for ativado. Contact segue sem fallback.
+
+## Atualizacao Domain 13S - Nome do destinatario como PII
+
+`recipient_name` e resolvido exclusivamente por `Contact.id` combinado com
+`workspace_id`. Nao existe fallback para destination, telefone, recipient ou
+outro tenant. O valor completo nao aparece em `repr`, motivo de erro ou log do
+resolver e nao e persistido por esta foundation.

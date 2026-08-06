@@ -72,3 +72,13 @@ incluindo rendering version, schema e components, mas sem variables runtime.
 Provider template ID ja existe na template e sera copiado para a outbox.
 `rendering_version` e o unico gap nesta tabela e exige a schema foundation
 13R. Details completos estao no documento canonico da Domain 13Q.
+
+## Atualizacao Domain 13S - Consumo estrito de variable_schema
+
+O resolver v1 aceita `{}` como schema vazio ou o shape exato com `header`,
+`body` e `buttons`. Declaracoes exigem `name`, `type`, `required=true` e
+`position` contigua por componente. Nomes duplicados, desconhecidos,
+proibidos ou com tipo divergente falham fechado.
+
+Nenhum conteudo de template e renderizado nesta etapa. `components`,
+`rendering_version` e provider bindings permanecem fora do resolver.

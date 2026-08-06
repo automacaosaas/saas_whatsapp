@@ -1508,3 +1508,17 @@ Proxima sprint:
 ```text
 Domain 13S - DeliveryTemplateVariableResolver foundation
 ```
+
+## Handoff Domain 13S - DeliveryTemplateVariableResolver foundation
+
+- criado resolver read-only, deterministico e fail-closed;
+- registry v1: `workspace_name`, `recipient_name`, `event_date`, `event_time`;
+- schema estrito, limite de 32 variaveis e posicoes contiguas;
+- queries minimas e tenant-scoped para Workspace, Contact e Event;
+- schema vazio executa zero queries;
+- valores temporais permanecem tipados; PII nao aparece em representacoes;
+- nao houve model, migration, renderer, builder ou integracao funcional;
+- Alembic esperado permanece em `0017_template_rendering_provider_component_schema_foundation`;
+- suite normal: `1952 passed, 96 skipped`;
+- suite PostgreSQL obrigatoria: `2048 passed`, zero skips;
+- proxima sprint: Domain 13T - DeliveryTemplateRenderer foundation.

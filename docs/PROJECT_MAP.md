@@ -1149,3 +1149,15 @@ adicionado na Domain 13Q.
 - Alembic atual: `0017_template_rendering_provider_component_schema_foundation (head)`;
 - validacao: `1895 passed, 90 skipped` no perfil normal e `1985 passed`, zero skips, com PostgreSQL real descartavel;
 - proxima etapa: `Domain 13S - DeliveryTemplateVariableResolver foundation`.
+
+## Atualizacao Domain 13S - DeliveryTemplateVariableResolver foundation
+
+- `app/services/delivery_template_variable_resolver.py` adiciona resolver read-only e fail-closed;
+- registry v1 permite somente `workspace_name`, `recipient_name`, `event_date` e `event_time`;
+- Workspace, Contact e Event sao consultados por IDs do contexto e filtros de tenant;
+- schema vazio executa zero queries; schema nao vazio exige shape, tipos e posicoes estritos;
+- datas e horarios sao devolvidos tipados apos conversao por timezone IANA do Event;
+- resultados sao imutaveis e valores pessoais ficam fora de `repr`, erros e logs;
+- nao houve model, migration, alteracao de Alembic ou integracao com preparation/outbox;
+- Alembic permanece em `0017_template_rendering_provider_component_schema_foundation (head)`;
+- proxima etapa: `Domain 13T - DeliveryTemplateRenderer foundation`.

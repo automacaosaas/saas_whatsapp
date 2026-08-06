@@ -1562,3 +1562,10 @@ podera re-renderizar, escolher template ou alterar destination. Portanto:
 ```text
 outbox com components resolvidos != payload enviado
 ```
+
+## Atualizacao Domain 13S - Sem mudanca transacional
+
+O `DeliveryTemplateVariableResolver` foi implementado como dependencia
+read-only, mas nao foi conectado a Transacao B. Ele nao inicia nem encerra
+transacoes, nao persiste estado e nao cria outbox. Erros de schema, tenant,
+timezone ou valor sao fail-closed e sanitizados para futura composicao.

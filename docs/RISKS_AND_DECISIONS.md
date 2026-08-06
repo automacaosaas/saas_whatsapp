@@ -1458,6 +1458,24 @@ sem binding, recipient role/normalization/provider template ID ausentes,
 DestinationGuard, ProviderCapabilityGuard, TOCTOU, send-time revalidation,
 heartbeat, fencing monotonico e dispatcher.
 
+## Domain 13S - Decisoes e riscos do VariableResolver
+
+Decisoes:
+
+- registry explicito substitui introspeccao, `getattr` e nomes dinamicos;
+- schema vazio e valido e custa zero queries; schema nao vazio e estrito;
+- Contact e Event exigem ID mais workspace; nao ha fallback cross-tenant;
+- strings sao normalizadas em NFC, limitadas e rejeitam controles/bidi;
+- `evaluated_at` deve coincidir com o contexto e nao usa relogio interno;
+- timezone vem somente do Event e deve ser IANA valida;
+- resolver nao grava, nao controla transacao e nao emite logs com valores;
+- erros de infraestrutura propagam; erros de dominio sao sanitizados.
+
+Riscos restantes: o resolver ainda nao esta integrado ao pipeline; renderer e
+component builder ainda nao existem; o limite agregado de texto precisara ser
+revalidado apos rendering; PII renderizada exigira controles de snapshot e
+observabilidade; dispatcher e producao permanecem nao autorizados.
+
 ## Domain 13R - Decisoes e riscos do schema de rendering
 
 Decisoes:

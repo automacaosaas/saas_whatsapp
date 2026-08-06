@@ -864,3 +864,13 @@ provider template ID, recipient role, destination normalization version e
 rendered components fingerprint. Variables nao serao persistidas em mapa
 separado e `body`/`raw_payload` permanecerao nulos para provider template.
 Esses bindings exigem schema foundation antes da integracao executavel.
+
+## Atualizacao Domain 13S - VariableResolver concreto e isolado
+
+O resolver concreto consome `DeliveryPreparationContext` sem altera-lo e usa
+somente IDs ja resolvidos para consultar Workspace, Contact e Event no tenant.
+Ele nao consulta ReminderJob ou OutboundMessage, nao faz lock, flush, commit ou
+rollback e executa sob `Session.no_autoflush`.
+
+O resultado ainda nao entra no SnapshotBuilder. Essa integracao permanece
+reservada para Domain 13V, depois do renderer e component builder.

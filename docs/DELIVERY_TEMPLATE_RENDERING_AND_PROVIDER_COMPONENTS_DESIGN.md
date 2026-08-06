@@ -857,3 +857,15 @@ default Python ou `server_default`:
 
 Nenhum resolver, renderer, component builder, guard, dispatcher, provider ou
 envio real foi integrado. A proxima etapa permanece Domain 13S.
+
+## 50. Checkpoint implementado na Domain 13S
+
+`DeliveryTemplateVariableResolver` agora existe como foundation stateful e
+read-only, ainda sem integracao com preparation, snapshot, outbox ou envio.
+O registry v1 e explicito e limitado a `workspace_name`, `recipient_name`,
+`event_date` e `event_time`; nenhum lookup dinamico ou fallback e permitido.
+
+O resolver valida schema estrito, tenant, `evaluated_at`, timezone IANA e
+tipos antes de devolver valores imutaveis. Datas e horarios permanecem tipados
+para o futuro renderer. Schema vazio resolve sem query. PII fica fora de
+`repr`, erros e logs. A proxima etapa e Domain 13T.

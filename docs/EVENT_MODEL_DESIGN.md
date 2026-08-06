@@ -537,3 +537,11 @@ sensivel.
 `docs/EVENT_DESIGN.md` nao existe; este documento existente e o contrato de
 Event atualizado conforme a regra de nao criar outro documento alem do design
 canonico da Domain 13Q.
+
+## Atualizacao Domain 13S - Resolucao temporal concreta
+
+`event_date` e `event_time` agora podem ser resolvidos a partir de
+`Event.starts_at` e `Event.timezone`, sempre com filtro de workspace. O
+resolver exige datetime aware e timezone IANA valida, aplica a conversao de
+fuso inclusive em DST e devolve `date` e `time` tipados. Nao ha timezone do
+processo, fallback de configuracao ou uso do relogio atual.
