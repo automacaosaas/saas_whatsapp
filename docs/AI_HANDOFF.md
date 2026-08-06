@@ -1541,3 +1541,21 @@ Domain 13S - DeliveryTemplateVariableResolver foundation
 - suite normal completa: `2013 passed, 96 skipped`;
 - suite PostgreSQL obrigatoria: `2109 passed`, zero skips;
 - proxima sprint: Domain 13U - ProviderTemplateComponentBuilder foundation.
+
+## Handoff Domain 13U - ProviderTemplateComponentBuilder foundation
+
+- `ProviderTemplateComponentBuilder` puro, deterministico e provider-agnostic foi implementado;
+- DTOs frozen cobrem identity, components, parameters e resultado;
+- header textual e opcional, body e obrigatorio e buttons falham fechado;
+- language funcional exata `pt_BR`; rendering version `restricted-components-v1`;
+- texto renderizado e preservado, sem placeholders, formatacao ou normalizacao adicional;
+- ordem header/body e positions contiguas sao validadas, nunca corrigidas silenciosamente;
+- rendered fingerprint e SHA-256 UTF-8 de JSON canonico com identity e components;
+- IDs internos, destination, account, route, credentials e retry ficam fora do hash;
+- valores, template IDs e fingerprints ficam fora de `repr`, errors e logs;
+- nenhuma Session, migration, model, snapshot, outbox, provider, HTTP ou integracao;
+- Alembic esperado permanece em `0017_template_rendering_provider_component_schema_foundation`;
+- testes novos: `78 passed`; regressao direcionada: `533 passed`;
+- suite normal completa: `2091 passed, 96 skipped`;
+- suite PostgreSQL obrigatoria: `2187 passed`, zero skips;
+- proxima sprint: Domain 13V - Rendering and provider component integration safety.

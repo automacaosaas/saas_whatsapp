@@ -1132,3 +1132,12 @@ provider route e snapshot minimo antes de qualquer componente operacional.
 - Domain 13U - proxima: `ProviderTemplateComponentBuilder foundation`;
 - Domain 13V - depois: rendering integration safety;
 - DestinationGuard, ProviderCapabilityGuard, dispatcher e producao continuam pendentes.
+
+## Checkpoint Domain 13U
+
+- Domain 13U - concluida: builder puro, DTOs frozen e fingerprint canonico;
+- header textual opcional, body obrigatorio, buttons proibidos na v1;
+- identity e components provider-agnostic, sem account/route/credentials/HTTP;
+- `pt_BR` e `restricted-components-v1` permanecem contratos exatos;
+- Domain 13V - proxima: rendering and provider component integration safety;
+- DestinationGuard, ProviderCapabilityGuard, dispatcher e producao continuam pendentes.

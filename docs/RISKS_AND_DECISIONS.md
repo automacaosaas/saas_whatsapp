@@ -1458,6 +1458,24 @@ sem binding, recipient role/normalization/provider template ID ausentes,
 DestinationGuard, ProviderCapabilityGuard, TOCTOU, send-time revalidation,
 heartbeat, fencing monotonico e dispatcher.
 
+## Decisoes Domain 13U - Components e rendered fingerprint
+
+Decisoes:
+
+- builder puro, frozen e sem acesso a infraestrutura;
+- header textual opcional, body obrigatorio e buttons proibidos na v1;
+- ordem/positions divergentes falham fechado, sem reorder silencioso;
+- texto renderizado deve chegar NFC e nao recebe segunda normalizacao;
+- JSON canonico usa UTF-8, keys ordenadas, separators compactos e arrays semanticos;
+- hash inclui identity provider-facing, versoes, content fingerprint e components;
+- internal/workspace/job IDs e dados operacionais ficam fora do hash;
+- values, IDs provider-facing e fingerprints permanecem fora de repr/errors/logs;
+- nenhuma integracao com snapshot/outbox/provider foi antecipada.
+
+Riscos restantes: integrar o resultado sem mutacao ou duplicacao de PII,
+comparar o bundle completo em `AlreadyPrepared`, definir retention dos components,
+revalidar capabilities no send-time e impedir qualquer re-render em retry.
+
 ## Domain 13S - Decisoes e riscos do VariableResolver
 
 Decisoes:

@@ -1063,3 +1063,15 @@ As colunas futuras permanecerao nullable para legado, sem backfill inferido;
 o fluxo novo falhara fechado. Components resolvidos ficam em
 `template_components`; nao sera criada coluna de variables, rendered body ou
 provider payload. Todos os novos bindings entram em `AlreadyPrepared`.
+
+## Atualizacao Domain 13U - Uso logico dos bindings 0017
+
+O builder puro passa a produzir os dados compativeis com os bindings criados em
+0017: provider template ID, rendering version, template content fingerprint,
+components tipados e rendered components fingerprint. Nenhuma coluna, constraint,
+model ou migration foi alterado nesta sprint.
+
+O internal message template ID acompanha o DTO para futura ligacao do snapshot,
+mas fica deliberadamente fora do JSON canonico do rendered fingerprint. A
+persistencia em `template_components` e a comparacao em `AlreadyPrepared`
+permanecem pendentes para Domain 13V.

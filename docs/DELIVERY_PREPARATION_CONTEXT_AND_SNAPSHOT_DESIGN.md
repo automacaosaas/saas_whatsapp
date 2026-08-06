@@ -884,3 +884,14 @@ nao recebe `RenderedTemplate` nesta sprint.
 
 A composicao rendering/components/snapshot continua reservada para Domain 13V,
 depois da foundation do component builder em Domain 13U.
+
+## Atualizacao Domain 13U - Components provider-agnostic ainda desacoplados
+
+O novo builder recebe somente o resultado frozen do renderer e uma identity
+provider-facing tipada. Ele nao acessa `DeliveryPreparationContext`,
+`PreparedOutboundSnapshot`, models ou Session e nao conhece destination,
+provider account ou route.
+
+O resultado contem components ordenados, bindings de template e rendered
+fingerprint, mas ainda nao e copiado para snapshot/outbox. A validacao cruzada e
+a compatibilidade `AlreadyPrepared` continuam reservadas para Domain 13V.

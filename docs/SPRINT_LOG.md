@@ -1407,3 +1407,21 @@ Proxima etapa: `Domain 13T - DeliveryTemplateRenderer foundation`.
 - producao permanece nao autorizada.
 
 Proxima etapa: `Domain 13U - ProviderTemplateComponentBuilder foundation`.
+
+## 2026-08-06 - Domain 13U - ProviderTemplateComponentBuilder foundation
+
+- criado builder puro para converter `RenderedTemplate` em components provider-agnostic;
+- criada identity frozen com apenas bindings internos/provider-facing necessarios;
+- v1 aceita header textual opcional e body obrigatorio; buttons sao proibidos;
+- ordem, positions, type `text`, NFC, controles, linhas e limites sao fail-closed;
+- calculado rendered fingerprint SHA-256 sobre JSON canonico compacto UTF-8;
+- material canonico exclui IDs internos, destination, account, route, credentials e retry;
+- PII, component values, template IDs e fingerprints nao aparecem em repr/errors/logs;
+- nenhum model, migration, provider payload, outbox ou integracao funcional;
+- Alembic permanece em `0017_template_rendering_provider_component_schema_foundation`;
+- testes novos: `78 passed`; regressao direcionada: `533 passed`;
+- suite normal completa: `2091 passed, 96 skipped`;
+- suite PostgreSQL completa: `2187 passed`, zero skips;
+- producao permanece nao autorizada.
+
+Proxima etapa: `Domain 13V - Rendering and provider component integration safety`.

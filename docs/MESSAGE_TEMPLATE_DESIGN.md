@@ -93,3 +93,15 @@ Language suportada: `pt_BR`, sem fallback ou normalizacao silenciosa.
 Rendering version suportada: `restricted-components-v1`. O content fingerprint
 e apenas validado estruturalmente como SHA-256 lowercase de 64 caracteres; nao
 e recalculado durante preparation.
+
+## Atualizacao Domain 13U - ProviderTemplateIdentity
+
+`ProviderTemplateIdentity` e frozen e contem somente ID interno da template,
+provider, nome/ID provider-facing, language, template version, content fingerprint
+e rendering version. Account, route, credentials, destination, payload HTTP e
+retry nao pertencem ao contrato.
+
+O builder exige language funcional exatamente `pt_BR`, version
+`restricted-components-v1`, version positiva e fingerprint SHA-256 lowercase.
+Ele nao busca `MessageTemplate`, nao escolhe latest e nao recalcula o content
+fingerprint; apenas exige igualdade com o `RenderedTemplate`.

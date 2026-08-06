@@ -1578,3 +1578,13 @@ nenhum rollback/commit/outbox pode ser produzido pelo renderer isolado.
 
 Na futura integracao, uma falha tipada de rendering devera ocorrer antes do
 SnapshotBuilder e impedir qualquer persistencia parcial.
+
+## Atualizacao Domain 13U - Component builder sem efeito transacional
+
+`ProviderTemplateComponentBuilder` e puro: nao abre Session, nao consulta dados,
+nao executa flush/commit/rollback e nao cria outbox. Falhas esperadas geram apenas
+reason codes sanitizados; bugs inesperados continuam propagando.
+
+Na futura Domain 13V, resolution, rendering e component build deverao terminar
+antes da persistencia do snapshot. Esta sprint nao alterou a Transacao B nem a
+semantica de rollback.

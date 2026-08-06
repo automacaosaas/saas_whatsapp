@@ -2834,6 +2834,25 @@ Pendente:
 6. heartbeat e fencing monotonico;
 7. dispatcher e producao.
 
+## Checkpoint Domain 13U - ProviderTemplateComponentBuilder
+
+Concluido:
+
+1. DTOs frozen para provider identity, components, parameters e resultado;
+2. header/body e positions canonicos com body obrigatorio;
+3. rejeicao de buttons, tipos nao textuais, controls, non-NFC e excesso de tamanho;
+4. rendered components fingerprint SHA-256 sobre JSON canonico;
+5. exclusao de IDs internos e metadados operacionais do material do hash;
+6. testes de determinismo, pureza, PII e compatibilidade conceitual.
+
+Pendente, em ordem:
+
+1. Domain 13V: rendering and provider component integration safety;
+2. comparar/copy snapshot e `AlreadyPrepared` sem re-render;
+3. DestinationGuard e ProviderCapabilityGuard;
+4. send-time revalidation, heartbeat e fencing;
+5. dispatcher e producao.
+
 ## Domain 13S - DeliveryTemplateVariableResolver foundation concluida
 
 Entregue:

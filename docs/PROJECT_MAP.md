@@ -1173,3 +1173,16 @@ adicionado na Domain 13Q.
 - nenhum model, migration, Session, banco, outbox, provider ou integracao foi adicionado;
 - Alembic permanece em `0017_template_rendering_provider_component_schema_foundation (head)`;
 - proxima etapa: `Domain 13U - ProviderTemplateComponentBuilder foundation`.
+## Atualizacao Domain 13U - ProviderTemplateComponentBuilder foundation
+
+- `app/services/provider_template_component_builder.py` adiciona builder puro e deterministico;
+- DTOs frozen representam provider identity, components, parameters e resultado;
+- identity contem somente bindings necessarios, sem destination, account, route ou credentials;
+- v1 aceita header textual opcional e body obrigatorio; buttons falham fechado;
+- ordem header/body e positions contiguas devem chegar canonicas;
+- o builder preserva texto NFC renderizado sem placeholders ou segunda formatacao;
+- rendered fingerprint usa SHA-256 UTF-8 sobre JSON canonico provider-agnostic;
+- IDs internos e metadados operacionais ficam fora do material do fingerprint;
+- nenhum model, migration, Session, outbox, provider, HTTP ou integracao foi adicionado;
+- Alembic permanece em `0017_template_rendering_provider_component_schema_foundation (head)`;
+- proxima etapa: `Domain 13V - Rendering and provider component integration safety`.

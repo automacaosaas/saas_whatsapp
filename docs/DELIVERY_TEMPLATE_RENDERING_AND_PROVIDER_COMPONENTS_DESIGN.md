@@ -886,3 +886,21 @@ Os DTOs preservam components e parameters logicos em ordem canonica. Conteudo
 fica fora de `repr`, errors e logs. O renderer valida somente o formato do
 template content fingerprint; o rendered components fingerprint continua
 responsabilidade exclusiva do futuro ProviderTemplateComponentBuilder.
+
+## 52. Checkpoint implementado na Domain 13U
+
+`ProviderTemplateComponentBuilder` agora transforma `RenderedTemplate` e
+`ProviderTemplateIdentity` em `ProviderTemplateComponents` frozen, sem provider,
+HTTP, banco ou efeitos externos. A identity exige provider estrutural conhecido,
+nome e ID provider-facing, `pt_BR`, template version positiva, content fingerprint
+SHA-256 lowercase e `restricted-components-v1`.
+
+A v1 aceita header textual opcional e body obrigatorio; buttons e parameter types
+diferentes de `text` falham fechado. Ordem e positions devem chegar canonicas e o
+texto NFC ja renderizado e preservado sem segunda passagem. O
+`rendered_components_fingerprint` usa SHA-256 UTF-8 sobre JSON canonico compacto,
+incluindo identity provider-facing, versoes, content fingerprint e components,
+mas excluindo IDs internos, destination, account, route, credentials e retry.
+
+O builder permanece desacoplado de SnapshotBuilder, preparation, outbox,
+AlreadyPrepared, dispatcher e envio. Essa composicao pertence a Domain 13V.
