@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import Enum
 from hashlib import sha256
+import json
 from types import MappingProxyType
 from typing import Protocol
 from uuid import UUID
@@ -72,6 +73,7 @@ class DeliveryPreparationReason(str, Enum):
     CONTEXT_INVALID = "context_invalid"
     SNAPSHOT_UNAVAILABLE = "snapshot_unavailable"
     SNAPSHOT_INVALID = "snapshot_invalid"
+    TEMPLATE_RENDERING_UNAVAILABLE = "template_rendering_unavailable"
     DEPENDENCY_RESULT_INVALID = "dependency_result_invalid"
     INSUFFICIENT_REMAINING_LEASE = "insufficient_remaining_lease"
     ELIGIBILITY_NOT_ELIGIBLE = "eligibility_not_eligible"
@@ -129,12 +131,27 @@ class DeliveryPreparationContext:
     provider_template_id: str | None = field(default=None, repr=False)
     provider_template_name: str | None = field(default=None, repr=False)
     job_idempotency_key: str | None = field(default=None, repr=False)
+    destination_normalization_version: str | None = None
+    template_variable_schema: Mapping[str, object] | None = field(default=None, repr=False)
+    template_component_definitions: tuple[Mapping[str, object], ...] | None = field(
+        default=None,
+        repr=False,
+    )
+    rendering_version: str | None = None
 
     def __post_init__(self) -> None:
         if isinstance(self.template_variables, Mapping):
             frozen = _freeze_json(self.template_variables)
             if isinstance(frozen, Mapping):
                 object.__setattr__(self, "template_variables", frozen)
+        if isinstance(self.template_variable_schema, Mapping):
+            frozen_schema = _freeze_json(self.template_variable_schema)
+            if isinstance(frozen_schema, Mapping):
+                object.__setattr__(self, "template_variable_schema", frozen_schema)
+        if self.template_component_definitions is not None:
+            frozen_components = _freeze_json(self.template_component_definitions)
+            if isinstance(frozen_components, tuple):
+                object.__setattr__(self, "template_component_definitions", frozen_components)
 
 
 @dataclass(frozen=True)
@@ -159,6 +176,11 @@ class PreparedOutboundSnapshot:
     template_version: int | None = None
     template_content_fingerprint: str | None = field(default=None, repr=False)
     idempotency_key: str | None = field(default=None, repr=False)
+    recipient_role: str | None = None
+    destination_normalization_version: str | None = None
+    provider_template_id: str | None = field(default=None, repr=False)
+    rendering_version: str | None = None
+    rendered_components_fingerprint: str | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         if self.template_components is not None:
@@ -207,8 +229,18 @@ class DeliverySnapshotBuilder(Protocol):
         context: DeliveryPreparationContext,
         eligibility_result: DeliveryEligibilityResult,
         guard_result: DeliveryGuardResult,
+        provider_template_components: object,
         evaluated_at: datetime,
     ) -> PreparedOutboundSnapshot | None: ...
+
+
+class DeliveryTemplateRenderingPipeline(Protocol):
+    def build(
+        self,
+        *,
+        context: DeliveryPreparationContext,
+        evaluated_at: datetime,
+    ) -> object | None: ...
 
 
 class DeliveryPreparationService:
@@ -221,6 +253,7 @@ class DeliveryPreparationService:
         eligibility_service: DeliveryEligibilityService,
         delivery_guard: DeliveryGuard,
         context_resolver: DeliveryPreparationContextResolver,
+        template_rendering_pipeline: DeliveryTemplateRenderingPipeline,
         snapshot_builder: DeliverySnapshotBuilder,
         eligibility_max_age: timedelta,
         minimum_remaining_lease: timedelta,
@@ -235,6 +268,8 @@ class DeliveryPreparationService:
             raise ValueError("A DeliveryGuard is required.")
         if not callable(getattr(context_resolver, "resolve", None)):
             raise ValueError("A delivery preparation context resolver is required.")
+        if not callable(getattr(template_rendering_pipeline, "build", None)):
+            raise ValueError("A delivery template rendering pipeline is required.")
         if not callable(getattr(snapshot_builder, "build", None)):
             raise ValueError("A delivery snapshot builder is required.")
         if not isinstance(eligibility_max_age, timedelta) or eligibility_max_age <= timedelta(0):
@@ -251,6 +286,7 @@ class DeliveryPreparationService:
         self._eligibility_service = eligibility_service
         self._delivery_guard = delivery_guard
         self._context_resolver = context_resolver
+        self._template_rendering_pipeline = template_rendering_pipeline
         self._snapshot_builder = snapshot_builder
         self._eligibility_max_age = eligibility_max_age
         self._minimum_remaining_lease = minimum_remaining_lease
@@ -365,10 +401,25 @@ class DeliveryPreparationService:
                     retryable=True,
                 )
 
+            provider_template_components = self._template_rendering_pipeline.build(
+                context=context,
+                evaluated_at=evaluated_at,
+            )
+            if provider_template_components is None:
+                self._raise_rollback(
+                    DeliveryPreparationDecision.INDETERMINATE,
+                    DeliveryPreparationReason.TEMPLATE_RENDERING_UNAVAILABLE,
+                    workspace_id,
+                    job_id,
+                    evaluated_at=evaluated_at,
+                    retryable=True,
+                )
+
             snapshot = self._snapshot_builder.build(
                 context=context,
                 eligibility_result=eligibility,
                 guard_result=guard_result,
+                provider_template_components=provider_template_components,
                 evaluated_at=evaluated_at,
             )
             if snapshot is None:
@@ -610,12 +661,22 @@ class DeliveryPreparationService:
             context.template_content_fingerprint,
             context.provider_template_name,
             context.job_idempotency_key,
+            context.destination_normalization_version,
+            context.provider_template_id,
+            context.rendering_version,
+            context.template_variable_schema,
+            context.template_component_definitions,
         )
         if any(value is not None for value in concrete_bindings) and (
             not self._valid_positive_integer(context.message_template_id)
             or not self._valid_exact_string(context.template_content_fingerprint)
             or not self._valid_exact_string(context.provider_template_name)
             or not self._valid_exact_string(context.job_idempotency_key)
+            or not self._valid_exact_string(context.destination_normalization_version)
+            or not self._valid_exact_string(context.provider_template_id)
+            or not self._valid_exact_string(context.rendering_version)
+            or not isinstance(context.template_variable_schema, Mapping)
+            or not isinstance(context.template_component_definitions, tuple)
         ):
             self._invalid_state(job, DeliveryPreparationReason.CONTEXT_INVALID, evaluated_at)
 
@@ -634,9 +695,49 @@ class DeliveryPreparationService:
             template_version=context.template_version,
             template_category=context.template_category,
             provider_account_reference=context.provider_account_reference,
-            template_variables=context.template_variables,
+            template_variables=self._declared_template_variables(
+                context.template_variable_schema,
+                context.template_variables,
+            ),
             evaluated_at=context.evaluated_at,
         )
+
+    @staticmethod
+    def _declared_template_variables(
+        variable_schema: object,
+        legacy_variables: Mapping[str, object],
+    ) -> Mapping[str, object]:
+        if legacy_variables:
+            return legacy_variables
+        if variable_schema == {}:
+            return MappingProxyType({})
+        if not isinstance(variable_schema, Mapping) or set(variable_schema) != {
+            "header",
+            "body",
+            "buttons",
+        }:
+            return MappingProxyType({})
+
+        names: dict[str, object] = {}
+        for component_name in ("header", "body", "buttons"):
+            declarations = variable_schema[component_name]
+            if not isinstance(declarations, tuple):
+                return MappingProxyType({})
+            expected_position = 1
+            for declaration in declarations:
+                if (
+                    not isinstance(declaration, Mapping)
+                    or set(declaration) != {"name", "type", "required", "position"}
+                    or not isinstance(declaration["name"], str)
+                    or not declaration["name"]
+                    or declaration["required"] is not True
+                    or declaration["position"] != expected_position
+                    or declaration["name"] in names
+                ):
+                    return MappingProxyType({})
+                names[declaration["name"]] = None
+                expected_position += 1
+        return MappingProxyType(names)
 
     def _validate_eligibility_result(
         self,
@@ -718,6 +819,11 @@ class DeliveryPreparationService:
                 or snapshot.template_name is not None
                 or snapshot.template_language is not None
                 or snapshot.template_components is not None
+                or snapshot.recipient_role is not None
+                or snapshot.destination_normalization_version is not None
+                or snapshot.provider_template_id is not None
+                or snapshot.rendering_version is not None
+                or snapshot.rendered_components_fingerprint is not None
             ):
                 self._invalid_state_from_context(context, DeliveryPreparationReason.SNAPSHOT_INVALID)
         elif snapshot.message_type == "template":
@@ -730,6 +836,12 @@ class DeliveryPreparationService:
                 or snapshot.template_language != context.template_language
                 or snapshot.template_components is None
                 or snapshot.body is not None
+                or snapshot.recipient_role != context.recipient_role
+                or snapshot.destination_normalization_version
+                != context.destination_normalization_version
+                or snapshot.provider_template_id != context.provider_template_id
+                or snapshot.rendering_version != context.rendering_version
+                or not self._valid_rendered_fingerprint(snapshot.rendered_components_fingerprint)
             ):
                 self._invalid_state_from_context(context, DeliveryPreparationReason.SNAPSHOT_INVALID)
         else:
@@ -982,8 +1094,74 @@ class DeliveryPreparationService:
             and outbound.body is None
             and outbound.template_name == context.provider_template_name
             and outbound.template_language == context.template_language
-            and outbound.template_components == []
+            and outbound.recipient_role == context.recipient_role
+            and outbound.destination_normalization_version == context.destination_normalization_version
+            and outbound.provider_template_id == context.provider_template_id
+            and outbound.rendering_version == context.rendering_version
+            and isinstance(outbound.template_components, list)
+            and bool(outbound.template_components)
+            and self._valid_rendered_fingerprint(outbound.rendered_components_fingerprint)
+            and outbound.rendered_components_fingerprint
+            == self._persisted_components_fingerprint(outbound, context)
         )
+
+    @staticmethod
+    def _persisted_components_fingerprint(
+        outbound: OutboundMessage,
+        context: DeliveryPreparationContext,
+    ) -> str | None:
+        if not isinstance(outbound.template_components, list):
+            return None
+        canonical_components = []
+        try:
+            for component in outbound.template_components:
+                if not isinstance(component, dict) or set(component) != {"type", "parameters"}:
+                    return None
+                parameters = component["parameters"]
+                if not isinstance(parameters, list) or not parameters:
+                    return None
+                canonical_parameters = []
+                for parameter in parameters:
+                    if not isinstance(parameter, dict) or set(parameter) != {
+                        "position",
+                        "value_type",
+                        "value",
+                    }:
+                        return None
+                    canonical_parameters.append(
+                        {
+                            "parameter_type": parameter["value_type"],
+                            "position": parameter["position"],
+                            "value": parameter["value"],
+                        }
+                    )
+                canonical_components.append(
+                    {
+                        "component_type": component["type"],
+                        "parameters": canonical_parameters,
+                    }
+                )
+            material = {
+                "components": canonical_components,
+                "components_contract_version": "restricted-components-v1",
+                "language": context.template_language,
+                "provider": context.template_provider,
+                "provider_template_id": context.provider_template_id,
+                "provider_template_name": context.provider_template_name,
+                "rendering_version": context.rendering_version,
+                "template_content_fingerprint": context.template_content_fingerprint,
+                "template_version": context.template_version,
+            }
+            canonical_json = json.dumps(
+                material,
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+                allow_nan=False,
+            )
+            return sha256(canonical_json.encode("utf-8")).hexdigest()
+        except (TypeError, ValueError, UnicodeEncodeError):
+            return None
 
     def _outbox_matches(
         self,
@@ -1022,6 +1200,8 @@ class DeliveryPreparationService:
             "provider": snapshot.provider,
             "provider_account_reference": snapshot.provider_account_reference,
             "provider_route_key": snapshot.provider_route_key,
+            "recipient_role": snapshot.recipient_role,
+            "destination_normalization_version": snapshot.destination_normalization_version,
             "eligibility_evaluated_at": snapshot.eligibility_evaluated_at,
             "message_type": snapshot.message_type,
             "body": snapshot.body,
@@ -1030,6 +1210,9 @@ class DeliveryPreparationService:
             "message_template_id": snapshot.message_template_id,
             "template_version": snapshot.template_version,
             "template_content_fingerprint": snapshot.template_content_fingerprint,
+            "provider_template_id": snapshot.provider_template_id,
+            "rendering_version": snapshot.rendering_version,
+            "rendered_components_fingerprint": snapshot.rendered_components_fingerprint,
             "template_components": components,
             "status": "pending",
             "attempt_count": 0,
@@ -1056,6 +1239,14 @@ class DeliveryPreparationService:
                 and isinstance(outbound.template_components, list)
             )
         return False
+
+    @staticmethod
+    def _valid_rendered_fingerprint(value: object) -> bool:
+        return (
+            isinstance(value, str)
+            and len(value) == 64
+            and all(character in "0123456789abcdef" for character in value)
+        )
 
     def _database_now(self) -> datetime:
         if self._dialect_name() == "postgresql":

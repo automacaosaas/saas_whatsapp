@@ -1186,3 +1186,14 @@ adicionado na Domain 13Q.
 - nenhum model, migration, Session, outbox, provider, HTTP ou integracao foi adicionado;
 - Alembic permanece em `0017_template_rendering_provider_component_schema_foundation (head)`;
 - proxima etapa: `Domain 13V - Rendering and provider component integration safety`.
+## Domain 13V - rendering integration safety
+
+- `DeliveryTemplateRenderingPipeline` compoe explicitamente variable resolver, renderer e provider component builder.
+- A ordem e eligibility, delivery guard, rendering, snapshot, insert da outbox e update condicional do job.
+- O resolver usa a Session da preparacao; renderer, component builder e snapshot builder continuam puros.
+- Context/snapshot/outbox carregam role, normalization version, provider template ID, rendering version, components e rendered fingerprint.
+- `AlreadyPrepared` valida bindings, components e fingerprint sem re-rendering ou reparo.
+- Rollback externo remove outbox/components nao commitados; testes PostgreSQL cobrem visibilidade, ownership e concorrencia.
+- Nenhum model, migration, provider, HTTP, dispatcher ou envio foi criado.
+- Alembic permanece `0017_template_rendering_provider_component_schema_foundation (head)`.
+- Producao nao autorizada; proxima sprint recomendada: Domain 13W, exclusivamente documental.

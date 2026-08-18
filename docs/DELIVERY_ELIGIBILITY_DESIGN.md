@@ -492,3 +492,10 @@ fail-closed.
 
 Send-time revalidation futura repetira opt-out e consentimento atuais sem
 re-renderizar ou mutar a outbox.
+
+## Domain 13V — fronteira com rendering
+
+Eligibility continua anterior ao acesso aos valores pessoais usados no rendering.
+Somente decisão positiva permite executar o pipeline. O contrato de nomes
+declarados é apresentado ao TemplateGuard sem persistir valores resolvidos;
+blocked/indeterminate não produz components nem outbox.

@@ -68,7 +68,7 @@ def database():
         engine.dispose()
 
 
-def test_preparation_contracts_do_not_gain_rendering_pipeline_inputs():
+def test_preparation_public_contract_is_stable_and_snapshot_receives_components():
     assert set(signature(DeliveryPreparationService.prepare_claimed_job).parameters) == {
         "self",
         "workspace_id",
@@ -89,20 +89,26 @@ def test_preparation_contracts_do_not_gain_rendering_pipeline_inputs():
         "context",
         "eligibility_result",
         "guard_result",
+        "provider_template_components",
         "evaluated_at",
     }
-    assert NEW_COLUMNS.isdisjoint(PreparedOutboundSnapshot.__dataclass_fields__)
+    assert NEW_COLUMNS <= set(PreparedOutboundSnapshot.__dataclass_fields__)
 
 
-def test_services_do_not_reference_new_rendering_or_normalization_bindings():
-    forbidden = (
-        "destination_normalization_version",
-        "rendering_version",
-        "rendered_components_fingerprint",
-    )
+def test_services_explicitly_bind_rendering_and_normalization_snapshot_fields():
+    required_by_file = {
+        "delivery_preparation_service.py": NEW_COLUMNS,
+        "delivery_preparation_context_resolver.py": {
+            "destination_normalization_version",
+            "provider_template_id",
+            "rendering_version",
+        },
+        "delivery_preparation_snapshot_builder.py": NEW_COLUMNS,
+    }
     for path in SERVICE_PATHS:
         source = path.read_text(encoding="utf-8")
-        assert not [name for name in forbidden if name in source]
+        required = required_by_file[path.name]
+        assert required <= {name for name in required if name in source}
 
 
 def test_migration_does_not_touch_operational_state_or_workarounds():

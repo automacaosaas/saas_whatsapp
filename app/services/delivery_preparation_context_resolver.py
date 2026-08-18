@@ -77,6 +77,7 @@ class DeliveryPreparationContextResolutionReason(str, Enum):
     CHANNEL_MISMATCH = "channel_mismatch"
     DESTINATION_UNAVAILABLE = "destination_unavailable"
     DESTINATION_MISMATCH = "destination_mismatch"
+    DESTINATION_NORMALIZATION_VERSION_UNRESOLVED = "destination_normalization_version_unresolved"
     PURPOSE_UNAVAILABLE = "purpose_unavailable"
     PURPOSE_UNSUPPORTED = "purpose_unsupported"
     RECIPIENT_ROLE_UNRESOLVED = "recipient_role_unresolved"
@@ -87,6 +88,7 @@ class DeliveryPreparationContextResolutionReason(str, Enum):
     TEMPLATE_PURPOSE_MISMATCH = "template_purpose_mismatch"
     TEMPLATE_LANGUAGE_MISSING = "template_language_missing"
     TEMPLATE_MISMATCH = "template_mismatch"
+    TEMPLATE_RENDERING_BINDING_UNAVAILABLE = "template_rendering_binding_unavailable"
     PROVIDER_ROUTE_BINDING_MISSING = "provider_route_binding_missing"
     PROVIDER_ROUTE_BINDING_INVALID = "provider_route_binding_invalid"
 
@@ -166,6 +168,7 @@ class DeliveryPreparationContextResolver:
                     NotificationRecipient.role,
                     NotificationRecipient.channel,
                     NotificationRecipient.destination,
+                    NotificationRecipient.destination_normalization_version,
                 ).where(
                     NotificationRecipient.id == job.notification_recipient_id,
                     NotificationRecipient.workspace_id == workspace_id,
@@ -216,6 +219,9 @@ class DeliveryPreparationContextResolver:
                     MessageTemplate.environment,
                     MessageTemplate.provider_account_reference,
                     MessageTemplate.content_fingerprint,
+                    MessageTemplate.rendering_version,
+                    MessageTemplate.variable_schema,
+                    MessageTemplate.components,
                     MessageTemplate.valid_from,
                     MessageTemplate.valid_until,
                 ).where(
@@ -233,6 +239,10 @@ class DeliveryPreparationContextResolver:
         purpose = self._validate_purpose(job.purpose)
         recipient_role = self._validate_recipient_role(recipient_row.role)
         destination = self._validate_destination(channel, recipient_row.destination, contact_row)
+        destination_normalization_version = self._validate_destination_normalization_version(
+            channel,
+            recipient_row.destination_normalization_version,
+        )
         provider, account_reference, route_key = self._validate_route(job)
         self._validate_template(
             template_row,
@@ -272,6 +282,10 @@ class DeliveryPreparationContextResolver:
             provider_template_id=template_row.provider_template_id,
             provider_template_name=template_row.provider_template_name,
             job_idempotency_key=job.idempotency_key,
+            destination_normalization_version=destination_normalization_version,
+            template_variable_schema=template_row.variable_schema,
+            template_component_definitions=tuple(template_row.components),
+            rendering_version=template_row.rendering_version,
         )
 
     def _validate_job_attachment(self, job: object) -> None:
@@ -354,6 +368,13 @@ class DeliveryPreparationContextResolver:
             self._fail(DeliveryPreparationContextResolutionReason.DESTINATION_MISMATCH)
         return canonical
 
+    def _validate_destination_normalization_version(self, channel: str, value: object) -> str:
+        if channel != "whatsapp" or value != "whatsapp-e164-v1":
+            self._fail(
+                DeliveryPreparationContextResolutionReason.DESTINATION_NORMALIZATION_VERSION_UNRESOLVED
+            )
+        return value
+
     def _validate_route(self, job: ReminderJob) -> tuple[str, str, str]:
         values = (job.provider, job.provider_account_reference, job.provider_route_key)
         if all(value is None for value in values):
@@ -408,6 +429,16 @@ class DeliveryPreparationContextResolver:
             or (template_row.valid_until is not None and to_utc(template_row.valid_until) < evaluated_at)
         ):
             self._fail(DeliveryPreparationContextResolutionReason.TEMPLATE_NOT_USABLE, retryable=True)
+        if (
+            not self._is_exact_string(template_row.provider_template_name)
+            or not self._is_exact_string(template_row.provider_template_id)
+            or template_row.rendering_version != "restricted-components-v1"
+            or not isinstance(template_row.variable_schema, dict)
+            or not isinstance(template_row.components, list)
+        ):
+            self._fail(
+                DeliveryPreparationContextResolutionReason.TEMPLATE_RENDERING_BINDING_UNAVAILABLE
+            )
 
     def _validate_positive_integer(
         self,

@@ -776,3 +776,10 @@ ou backfill silencioso.
 
 Mudanca de fonte apos a outbox nao atualiza o job nem re-renderiza; conteudo
 novo exige futuro novo job/outbox e nova idempotency.
+
+## Domain 13V — preparação idempotente
+
+O job mantém row lock, ownership, environment, template e idempotency seed durante
+todo o pipeline. Após persistência, `AlreadyPrepared` reutiliza a outbox sem
+re-rendering quando todos os bindings coincidem. Divergência retorna conflito e não
+finaliza falsamente o job. Commit e rollback continuam responsabilidade do chamador.

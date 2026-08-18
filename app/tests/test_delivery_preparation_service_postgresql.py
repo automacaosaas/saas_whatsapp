@@ -35,6 +35,7 @@ from app.tests.test_delivery_preparation_service import (
     StubDeliveryGuard,
     StubEligibilityService,
     StubSnapshotBuilder,
+    StubTemplateRenderingPipeline,
     TrackingSession,
     inserted_outbox_values,
 )
@@ -161,6 +162,7 @@ def pg_service(
         eligibility_service=eligibility,
         delivery_guard=guard,
         context_resolver=resolver,
+        template_rendering_pipeline=StubTemplateRenderingPipeline(),
         snapshot_builder=builder,
         eligibility_max_age=timedelta(minutes=5),
         minimum_remaining_lease=minimum_remaining_lease,

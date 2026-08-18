@@ -1588,3 +1588,11 @@ reason codes sanitizados; bugs inesperados continuam propagando.
 Na futura Domain 13V, resolution, rendering e component build deverao terminar
 antes da persistencia do snapshot. Esta sprint nao alterou a Transacao B nem a
 semantica de rollback.
+
+## Domain 13V — ordem transacional efetiva
+
+A preparação executa resolver de variáveis, renderer e component builder somente
+após eligibility e delivery guard positivos, antes do snapshot e do insert da
+outbox. Todas as leituras stateful usam a `Session` do chamador. Nenhum componente
+faz commit/rollback; falha tardia, insert, update ou flush continuam sujeitos ao
+rollback integral externo, inclusive removendo components ainda não commitados.

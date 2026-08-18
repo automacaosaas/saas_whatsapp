@@ -626,3 +626,10 @@ fechado quando o novo fluxo for ativado. Contact segue sem fallback.
 `workspace_id`. Nao existe fallback para destination, telefone, recipient ou
 outro tenant. O valor completo nao aparece em `repr`, motivo de erro ou log do
 resolver e nao e persistido por esta foundation.
+
+## Domain 13V — binding no snapshot
+
+`role`, `destination` e `destination_normalization_version` do recipient são
+resolvidos no mesmo workspace/evento do job. Role e normalization version passam ao
+snapshot/outbox; legacy null falha fechado. O destination pode ser usado para envio
+futuro, mas permanece oculto de DTOs de relatório, reason codes e logs.

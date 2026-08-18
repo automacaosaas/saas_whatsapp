@@ -2834,6 +2834,19 @@ Pendente:
 6. heartbeat e fencing monotonico;
 7. dispatcher e producao.
 
+## Domain 13V — concluída
+
+- pipeline explícito após eligibility/guard;
+- snapshot/outbox com components, identity e rendered fingerprint;
+- `AlreadyPrepared` sem re-rendering e com conflito fail-closed;
+- rollback, tenant isolation, ownership e concorrência validados local/PostgreSQL;
+- Alembic mantido em 0017; produção não autorizada.
+
+## Próxima sprint — Domain 13W
+
+Design exclusivamente documental de DestinationGuard e ProviderCapabilityGuard.
+Não implementar guard, provider, dispatcher, HTTP ou envio nesta etapa.
+
 ## Checkpoint Domain 13U - ProviderTemplateComponentBuilder
 
 Concluido:

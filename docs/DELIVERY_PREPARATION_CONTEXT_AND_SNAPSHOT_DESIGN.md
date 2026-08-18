@@ -895,3 +895,14 @@ provider account ou route.
 O resultado contem components ordenados, bindings de template e rendered
 fingerprint, mas ainda nao e copiado para snapshot/outbox. A validacao cruzada e
 a compatibilidade `AlreadyPrepared` continuam reservadas para Domain 13V.
+
+## Domain 13V — contexto e snapshot integrados
+
+O contexto transporta sem inferência `recipient_role`, normalization version,
+provider template ID, rendering version, variable schema e component definitions.
+Legacy null nesses bindings falha fechado. O snapshot copia os components
+ordenados e o rendered fingerprint produzidos pelo builder, preservando
+`body`/`raw_payload` nulos e sem persistir o mapa resolvido de variáveis.
+
+`AlreadyPrepared` exige coincidência dos bindings e valida o fingerprint contra
+os components persistidos; divergência gera conflito sem reparo ou re-rendering.

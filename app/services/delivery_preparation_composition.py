@@ -16,10 +16,14 @@ from app.services.delivery_guard import DeliveryGuard
 from app.services.delivery_preparation_context_resolver import DeliveryPreparationContextResolver
 from app.services.delivery_preparation_service import DeliveryPreparationService
 from app.services.delivery_preparation_snapshot_builder import DeliveryPreparationSnapshotBuilder
+from app.services.delivery_template_renderer import DeliveryTemplateRenderer
+from app.services.delivery_template_rendering_pipeline import DeliveryTemplateRenderingPipeline
+from app.services.delivery_template_variable_resolver import DeliveryTemplateVariableResolver
 from app.services.message_template_service import MessageTemplateService
 from app.services.opt_out_guard import OptOutGuard
 from app.services.opt_out_service import OptOutService
 from app.services.template_guard import TemplateGuard
+from app.services.provider_template_component_builder import ProviderTemplateComponentBuilder
 
 
 def create_delivery_preparation_service(
@@ -41,11 +45,18 @@ def create_delivery_preparation_service(
             provider_status_max_age=template_provider_status_max_age,
         ),
     )
+    variable_resolver = DeliveryTemplateVariableResolver(db)
+    template_rendering_pipeline = DeliveryTemplateRenderingPipeline(
+        variable_resolver=variable_resolver,
+        renderer=DeliveryTemplateRenderer(),
+        component_builder=ProviderTemplateComponentBuilder(),
+    )
     return DeliveryPreparationService(
         db,
         eligibility_service=eligibility_service,
         delivery_guard=DeliveryGuard(db, eligibility_max_age=eligibility_max_age),
         context_resolver=DeliveryPreparationContextResolver(db),
+        template_rendering_pipeline=template_rendering_pipeline,
         snapshot_builder=DeliveryPreparationSnapshotBuilder(max_attempts=dispatch_max_attempts),
         eligibility_max_age=eligibility_max_age,
         minimum_remaining_lease=minimum_remaining_lease,

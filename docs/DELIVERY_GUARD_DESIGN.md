@@ -1075,3 +1075,10 @@ separados do renderer e sem provider HTTP durante a transacao.
 
 Guard positivo permite construir snapshot; nao autoriza envio e nao substitui
 revalidation imediatamente antes do dispatch.
+
+## Domain 13V — guard antes do pipeline
+
+O `DeliveryGuard` permanece imediatamente antes do pipeline de rendering. Decisão
+blocked/indeterminate encerra o fluxo antes da resolução de PII. Guard positivo
+autoriza apenas construir snapshot/outbox dentro da transação; não autoriza provider,
+HTTP, dispatcher ou produção.

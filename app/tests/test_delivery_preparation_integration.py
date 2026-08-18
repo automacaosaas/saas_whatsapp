@@ -43,7 +43,7 @@ TOKEN = "11111111-1111-4111-8111-111111111111"
 DESTINATION = "+5511999999999"
 ACCOUNT_REFERENCE = "meta-account-staging"
 ROUTE_KEY = "meta-staging-primary"
-FINGERPRINT = "template-fingerprint-v1"
+FINGERPRINT = "a" * 64
 PURPOSE_CONFIG = {
     "appointment_reminder": ("reminder", "utility"),
     "appointment_confirmation": ("confirmation", "utility"),
@@ -122,6 +122,7 @@ def create_graph(
     consent_status: str = "granted",
     policy_effect: str = "allow",
     template_variable_schema: dict | None = None,
+    template_components: list[dict] | None = None,
     template_last_synced_at: datetime | None = None,
     recipient_destination: str | None = DESTINATION,
     evaluated_at: datetime = EVALUATED_AT,
@@ -147,6 +148,7 @@ def create_graph(
         status="scheduled",
         title=f"Appointment {suffix}",
         starts_at=evaluated_at + timedelta(hours=2),
+        timezone="America/Sao_Paulo",
     )
     db.add(event_model)
     db.flush()
@@ -157,6 +159,7 @@ def create_graph(
         role="patient",
         channel="whatsapp",
         destination=recipient_destination,
+        destination_normalization_version="whatsapp-e164-v1",
         status="active",
         requires_response=True,
         response_status="awaiting_response",
@@ -192,8 +195,14 @@ def create_graph(
         environment=environment,
         provider_account_reference=ACCOUNT_REFERENCE,
         content_fingerprint=FINGERPRINT,
-        variable_schema=template_variable_schema,
-        components=[],
+        variable_schema={} if template_variable_schema is None else template_variable_schema,
+        components=template_components or [
+            {
+                "type": "body",
+                "parameters": [{"position": 1, "value_template": "Lembrete de consulta"}],
+            }
+        ],
+        rendering_version="restricted-components-v1",
         approved_at=evaluated_at - timedelta(days=1),
         last_synced_at=template_last_synced_at,
         valid_from=evaluated_at - timedelta(days=1),
@@ -333,7 +342,19 @@ def assert_outbox_snapshot(
     assert outbound.template_language == graph.template.language
     assert outbound.message_type == "template"
     assert outbound.body is None
-    assert outbound.template_components == []
+    assert outbound.recipient_role == graph.recipient.role
+    assert outbound.destination_normalization_version == "whatsapp-e164-v1"
+    assert outbound.provider_template_id == graph.template.provider_template_id
+    assert outbound.rendering_version == "restricted-components-v1"
+    assert outbound.template_components == [
+        {
+            "type": "body",
+            "parameters": [
+                {"position": 1, "value_type": "text", "value": "Lembrete de consulta"}
+            ],
+        }
+    ]
+    assert len(outbound.rendered_components_fingerprint) == 64
     assert outbound.eligibility_evaluated_at == expected_evaluated_at
     assert outbound.idempotency_key == build_delivery_idempotency_key(graph.job.idempotency_key)
     assert outbound.status == "pending"
@@ -558,6 +579,7 @@ def test_legacy_or_incomplete_canonical_sources_fail_closed(database, invalid_so
         graph.job.provider_route_key = None
     else:
         graph.recipient.destination = None
+        graph.recipient.destination_normalization_version = None
     db.commit()
     db.commit_calls = 0
     service, _ = build_concrete_service(db)

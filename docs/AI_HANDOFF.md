@@ -1559,3 +1559,19 @@ Domain 13S - DeliveryTemplateVariableResolver foundation
 - suite normal completa: `2091 passed, 96 skipped`;
 - suite PostgreSQL obrigatoria: `2187 passed`, zero skips;
 - proxima sprint: Domain 13V - Rendering and provider component integration safety.
+
+## Checkpoint Domain 13V
+
+- pipeline explícito: variable resolver → renderer → provider component builder;
+- integração após eligibility/guard e antes de snapshot/outbox;
+- outbox persiste role, normalization version, provider template ID, rendering
+  version, components ordenados e rendered fingerprint;
+- `AlreadyPrepared` valida bindings/components/fingerprint sem re-rendering;
+- nenhum model/migration/provider/HTTP/dispatcher/envio foi criado;
+- Alembic permanece em `0017_template_rendering_provider_component_schema_foundation`;
+- suíte normal: `2110 passed, 100 skipped`;
+- PostgreSQL direcionado: arquivo novo `4 passed` em duas execuções; conjunto
+  PostgreSQL específico: `100 passed`;
+- suíte PostgreSQL completa: `2210 passed`, zero skips;
+- produção não autorizada;
+- próxima sprint recomendada: Domain 13W, exclusivamente documental.

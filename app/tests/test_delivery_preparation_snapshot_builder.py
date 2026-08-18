@@ -29,6 +29,12 @@ from app.services.delivery_preparation_snapshot_builder import (
     DeliveryPreparationSnapshotError,
     DeliveryPreparationSnapshotReason,
 )
+from app.services.delivery_template_variable_resolver import DeliveryTemplateVariableComponent
+from app.services.provider_template_component_builder import (
+    ProviderTemplateComponent,
+    ProviderTemplateComponents,
+    ProviderTemplateParameter,
+)
 
 
 EVALUATED_AT = datetime(2026, 7, 22, 15, 30, tzinfo=timezone.utc)
@@ -36,7 +42,8 @@ DESTINATION = "+5511999999999"
 ACCOUNT_REFERENCE = "account-reference-canary"
 ROUTE_KEY = "route-key-canary"
 IDEMPOTENCY_SEED = "private-idempotency-seed-canary"
-FINGERPRINT = "Canonical-Fingerprint-V1"
+FINGERPRINT = "a" * 64
+RENDERED_FINGERPRINT = "b" * 64
 
 
 def canonical_context(**overrides: object) -> DeliveryPreparationContext:
@@ -66,6 +73,12 @@ def canonical_context(**overrides: object) -> DeliveryPreparationContext:
         "provider_template_id": "provider-template-id-gap",
         "provider_template_name": "appointment_reminder_provider_v1",
         "job_idempotency_key": IDEMPOTENCY_SEED,
+        "destination_normalization_version": "whatsapp-e164-v1",
+        "template_variable_schema": {},
+        "template_component_definitions": (
+            {"type": "body", "parameters": [{"position": 1, "value_template": "Lembrete"}]},
+        ),
+        "rendering_version": "restricted-components-v1",
     }
     values.update(overrides)
     return DeliveryPreparationContext(**values)
@@ -130,6 +143,26 @@ def guard_result(
     return DeliveryGuardResult(**values)
 
 
+def provider_components(context: DeliveryPreparationContext) -> ProviderTemplateComponents:
+    return ProviderTemplateComponents(
+        internal_message_template_id=context.message_template_id,
+        provider=context.template_provider,
+        provider_template_name=context.provider_template_name,
+        provider_template_id=context.provider_template_id,
+        language=context.template_language,
+        template_version=context.template_version,
+        template_content_fingerprint=context.template_content_fingerprint,
+        rendering_version=context.rendering_version,
+        components=(
+            ProviderTemplateComponent(
+                component_type=DeliveryTemplateVariableComponent.BODY,
+                parameters=(ProviderTemplateParameter(1, "text", "Lembrete"),),
+            ),
+        ),
+        rendered_components_fingerprint=RENDERED_FINGERPRINT,
+    )
+
+
 def build_snapshot(
     context: DeliveryPreparationContext | None = None,
     eligibility: object | None = None,
@@ -144,6 +177,7 @@ def build_snapshot(
         context=resolved_context,
         eligibility_result=resolved_eligibility,
         guard_result=resolved_guard,
+        provider_template_components=provider_components(resolved_context),
         evaluated_at=resolved_evaluated_at,
     )
 
@@ -173,12 +207,19 @@ def test_happy_path_builds_complete_immutable_persistable_snapshot():
         message_type="template",
         template_name="appointment_reminder_provider_v1",
         template_language="pt_BR",
-        template_components=(),
+        template_components=(
+            {"type": "body", "parameters": [{"position": 1, "value_type": "text", "value": "Lembrete"}]},
+        ),
         max_attempts=5,
         message_template_id=71,
         template_version=7,
         template_content_fingerprint=FINGERPRINT,
         idempotency_key=f"reminder-job:{expected_digest}:delivery:v1",
+        recipient_role="patient",
+        destination_normalization_version="whatsapp-e164-v1",
+        provider_template_id="provider-template-id-gap",
+        rendering_version="restricted-components-v1",
+        rendered_components_fingerprint=RENDERED_FINGERPRINT,
     )
     with pytest.raises(FrozenInstanceError):
         snapshot.destination = "changed"
@@ -199,6 +240,7 @@ def test_rejects_invalid_context_type(invalid_context):
             context=invalid_context,
             eligibility_result=eligibility_result(context),
             guard_result=guard_result(context),
+            provider_template_components=provider_components(context),
             evaluated_at=EVALUATED_AT,
         ),
     )
@@ -277,6 +319,7 @@ def test_rejects_malformed_eligibility(invalid_result):
             context=context,
             eligibility_result=invalid_result,
             guard_result=guard_result(context),
+            provider_template_components=provider_components(context),
             evaluated_at=EVALUATED_AT,
         ),
     )
@@ -329,6 +372,7 @@ def test_rejects_malformed_guard(invalid_result):
             context=context,
             eligibility_result=eligibility_result(context),
             guard_result=invalid_result,
+            provider_template_components=provider_components(context),
             evaluated_at=EVALUATED_AT,
         ),
     )
@@ -384,6 +428,7 @@ def test_rejects_invalid_or_divergent_authoritative_time(invalid_evaluated_at):
             context=context,
             eligibility_result=eligibility_result(context),
             guard_result=guard_result(context),
+            provider_template_components=provider_components(context),
             evaluated_at=invalid_evaluated_at,
         ),
     )
@@ -448,7 +493,8 @@ def test_repeated_builds_do_not_mutate_or_share_mutable_state():
 
     assert (context, eligibility, guard) == before
     assert first == second
-    assert first.template_components == second.template_components == ()
+    assert first.template_components == second.template_components
+    assert first.template_components[0]["type"] == "body"
 
 
 def test_repr_and_errors_do_not_expose_sensitive_operational_values():
@@ -507,11 +553,15 @@ def test_snapshot_contains_already_prepared_consistency_bindings():
     } <= names
 
 
-def test_provider_template_id_is_not_added_to_outbox_snapshot_contract():
+def test_rendering_bindings_are_part_of_outbox_snapshot_contract():
     names = {item.name for item in fields(PreparedOutboundSnapshot)}
-    assert "provider_template_id" not in names
-    assert "recipient_role" not in names
-    assert "destination_normalization_version" not in names
+    assert {
+        "provider_template_id",
+        "recipient_role",
+        "destination_normalization_version",
+        "rendering_version",
+        "rendered_components_fingerprint",
+    } <= names
 
 
 def test_builder_module_has_no_database_clock_random_environment_network_or_provider_runtime():

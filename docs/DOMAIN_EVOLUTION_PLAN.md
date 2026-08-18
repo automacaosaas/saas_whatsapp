@@ -1133,6 +1133,16 @@ provider route e snapshot minimo antes de qualquer componente operacional.
 - Domain 13V - depois: rendering integration safety;
 - DestinationGuard, ProviderCapabilityGuard, dispatcher e producao continuam pendentes.
 
+## Checkpoint Domain 13V
+
+Concluída a integração do resolver de variáveis, renderer e component builder no
+fluxo transacional de preparation. Snapshot/outbox agora recebem components e
+bindings determinísticos; `AlreadyPrepared` é fail-closed e não re-renderiza.
+
+Próxima sprint recomendada: **Domain 13W — Destination and provider capability
+guards design**, exclusivamente documental. Dispatcher, provider HTTP e produção
+continuam fora de escopo.
+
 ## Checkpoint Domain 13U
 
 - Domain 13U - concluida: builder puro, DTOs frozen e fingerprint canonico;

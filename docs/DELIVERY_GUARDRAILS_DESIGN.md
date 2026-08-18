@@ -886,3 +886,11 @@ ou fingerprint divergente falha fechado sem valores em reason codes.
 Provider components serao provider-agnostic; credentials, payload HTTP e
 retries permanecem fora. DestinationGuard e ProviderCapabilityGuard sao
 fronteiras futuras obrigatorias antes de dispatcher/producao.
+
+## Domain 13V — guardrails validados
+
+O pipeline é determinístico, single-pass e provider-agnostic. Components preservam
+ordem e fingerprint; variáveis, canonical JSON, destination, account, route,
+credentials e tokens não são persistidos separadamente nem expostos por `repr` ou
+erros esperados. Testes locais e PostgreSQL cobrem rollback, concorrência,
+tenant/ownership e ausência de efeitos externos.

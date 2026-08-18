@@ -545,3 +545,10 @@ canonico da Domain 13Q.
 resolver exige datetime aware e timezone IANA valida, aplica a conversao de
 fuso inclusive em DST e devolve `date` e `time` tipados. Nao ha timezone do
 processo, fallback de configuracao ou uso do relogio atual.
+
+## Domain 13V — rendering integrado
+
+`event_date` e `event_time` agora percorrem o pipeline completo até components
+provider-agnostic. A conversão usa o timezone IANA do evento e o mesmo
+`evaluated_at` da preparação. Não há fallback de timezone, clock oculto ou
+persistência separada dos valores resolvidos.

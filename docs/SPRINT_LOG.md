@@ -1425,3 +1425,19 @@ Proxima etapa: `Domain 13U - ProviderTemplateComponentBuilder foundation`.
 - producao permanece nao autorizada.
 
 Proxima etapa: `Domain 13V - Rendering and provider component integration safety`.
+
+## Domain 13V — Rendering and provider component integration safety
+
+- criado `DeliveryTemplateRenderingPipeline` com composição explícita e sem efeitos externos;
+- context, snapshot e outbox recebem os bindings de rendering já existentes no schema 0017;
+- `AlreadyPrepared` compara components/fingerprint e não re-renderiza;
+- rollback externo remove integralmente outbox/components não commitados;
+- nenhum model ou migration criado; Alembic permanece `0017`;
+- testes locais direcionados: `220 passed`; compatibilidade: `55 passed`;
+- suíte normal: `2110 passed, 100 skipped`;
+- PostgreSQL novo: `4 passed` duas vezes; PostgreSQL específico: `100 passed`;
+- suíte PostgreSQL completa: `2210 passed`, zero skips;
+- produção não autorizada.
+
+Próxima etapa recomendada: `Domain 13W — Destination and provider capability guards design`,
+exclusivamente documental e não iniciada.

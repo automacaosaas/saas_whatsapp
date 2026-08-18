@@ -1075,3 +1075,13 @@ O internal message template ID acompanha o DTO para futura ligacao do snapshot,
 mas fica deliberadamente fora do JSON canonico do rendered fingerprint. A
 persistencia em `template_components` e a comparacao em `AlreadyPrepared`
 permanecem pendentes para Domain 13V.
+
+## Domain 13V — bindings operacionais
+
+A outbox passa a persistir role, destination normalization version, provider
+template ID, rendering version, components JSON-compatible ordenados e rendered
+fingerprint. O snapshot não recalcula o hash. `AlreadyPrepared` compara bindings,
+components e fingerprint de forma fail-closed, sem criar segunda outbox.
+
+Nenhum model ou migration foi criado; Alembic permanece em
+`0017_template_rendering_provider_component_schema_foundation`.

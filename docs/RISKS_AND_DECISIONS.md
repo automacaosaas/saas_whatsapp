@@ -1458,6 +1458,19 @@ sem binding, recipient role/normalization/provider template ID ausentes,
 DestinationGuard, ProviderCapabilityGuard, TOCTOU, send-time revalidation,
 heartbeat, fencing monotonico e dispatcher.
 
+## Domain 13V — decisões e riscos residuais
+
+Decisões:
+
+- rendering ocorre somente após eligibility e delivery guard positivos;
+- resolver stateful compartilha a `Session`; demais estágios permanecem puros;
+- snapshot copia components/fingerprint do builder sem recálculo;
+- `AlreadyPrepared` não re-renderiza e falha fechado em divergência;
+- nenhum envio/provider/HTTP é permitido nesta fundação.
+
+Riscos restantes: ausência de DestinationGuard e ProviderCapabilityGuard,
+revalidation send-time, heartbeat/fencing, dispatcher e autorização de produção.
+
 ## Decisoes Domain 13U - Components e rendered fingerprint
 
 Decisoes:

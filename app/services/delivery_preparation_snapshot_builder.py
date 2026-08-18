@@ -22,6 +22,7 @@ from app.services.delivery_preparation_service import (
     PreparedOutboundSnapshot,
     build_delivery_idempotency_key,
 )
+from app.services.provider_template_component_builder import ProviderTemplateComponents
 
 
 class DeliveryPreparationSnapshotReason(str, Enum):
@@ -44,6 +45,7 @@ class DeliveryPreparationSnapshotReason(str, Enum):
     PROVIDER_BINDING_MISSING = "provider_binding_missing"
     IDEMPOTENCY_SEED_INVALID = "idempotency_seed_invalid"
     UNSUPPORTED_SNAPSHOT_FIELD = "unsupported_snapshot_field"
+    PROVIDER_COMPONENTS_INVALID = "provider_components_invalid"
 
 
 class DeliveryPreparationSnapshotError(ValueError):
@@ -71,15 +73,32 @@ class DeliveryPreparationSnapshotBuilder:
         context: DeliveryPreparationContext,
         eligibility_result: DeliveryEligibilityResult,
         guard_result: DeliveryGuardResult,
+        provider_template_components: ProviderTemplateComponents,
         evaluated_at: datetime,
     ) -> PreparedOutboundSnapshot:
         self._validate_evaluated_at(evaluated_at)
         self._validate_context(context, evaluated_at)
         self._validate_eligibility(eligibility_result, context, evaluated_at)
         self._validate_guard(guard_result, context, evaluated_at)
+        self._validate_provider_components(provider_template_components, context)
 
         if context.template_variables:
             self._fail(DeliveryPreparationSnapshotReason.UNSUPPORTED_SNAPSHOT_FIELD)
+
+        serialized_components = tuple(
+            {
+                "type": component.component_type.value,
+                "parameters": [
+                    {
+                        "position": parameter.position,
+                        "value_type": parameter.parameter_type,
+                        "value": parameter.value,
+                    }
+                    for parameter in component.parameters
+                ],
+            }
+            for component in provider_template_components.components
+        )
 
         return PreparedOutboundSnapshot(
             workspace_id=context.workspace_id,
@@ -96,12 +115,19 @@ class DeliveryPreparationSnapshotBuilder:
             body=None,
             template_name=context.provider_template_name,
             template_language=context.template_language,
-            template_components=(),
+            template_components=serialized_components,
             max_attempts=self.max_attempts,
             message_template_id=context.message_template_id,
             template_version=context.template_version,
             template_content_fingerprint=context.template_content_fingerprint,
             idempotency_key=build_delivery_idempotency_key(context.job_idempotency_key),
+            recipient_role=context.recipient_role,
+            destination_normalization_version=context.destination_normalization_version,
+            provider_template_id=context.provider_template_id,
+            rendering_version=context.rendering_version,
+            rendered_components_fingerprint=(
+                provider_template_components.rendered_components_fingerprint
+            ),
         )
 
     def _validate_context(self, context: object, evaluated_at: datetime) -> None:
@@ -135,6 +161,9 @@ class DeliveryPreparationSnapshotBuilder:
                 context.template_key,
                 context.template_language,
                 context.template_category,
+                context.destination_normalization_version,
+                context.provider_template_id,
+                context.rendering_version,
             )
         ):
             self._fail(DeliveryPreparationSnapshotReason.CONTEXT_INCOMPLETE)
@@ -159,6 +188,38 @@ class DeliveryPreparationSnapshotBuilder:
             self._fail(DeliveryPreparationSnapshotReason.IDEMPOTENCY_SEED_INVALID)
         if not isinstance(context.template_variables, Mapping):
             self._fail(DeliveryPreparationSnapshotReason.CONTEXT_INVALID)
+        if not isinstance(context.template_variable_schema, Mapping) or not isinstance(
+            context.template_component_definitions,
+            tuple,
+        ):
+            self._fail(DeliveryPreparationSnapshotReason.CONTEXT_INCOMPLETE)
+
+    def _validate_provider_components(
+        self,
+        result: object,
+        context: DeliveryPreparationContext,
+    ) -> None:
+        if not isinstance(result, ProviderTemplateComponents):
+            self._fail(DeliveryPreparationSnapshotReason.PROVIDER_COMPONENTS_INVALID)
+        expected = (
+            (result.internal_message_template_id, context.message_template_id),
+            (result.provider, context.template_provider),
+            (result.provider_template_name, context.provider_template_name),
+            (result.provider_template_id, context.provider_template_id),
+            (result.language, context.template_language),
+            (result.template_version, context.template_version),
+            (result.template_content_fingerprint, context.template_content_fingerprint),
+            (result.rendering_version, context.rendering_version),
+        )
+        if any(actual != required for actual, required in expected) or not result.components:
+            self._fail(DeliveryPreparationSnapshotReason.PROVIDER_COMPONENTS_INVALID)
+        fingerprint = result.rendered_components_fingerprint
+        if (
+            not isinstance(fingerprint, str)
+            or len(fingerprint) != 64
+            or any(character not in "0123456789abcdef" for character in fingerprint)
+        ):
+            self._fail(DeliveryPreparationSnapshotReason.PROVIDER_COMPONENTS_INVALID)
 
     def _validate_eligibility(
         self,

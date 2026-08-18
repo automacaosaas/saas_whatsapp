@@ -904,3 +904,14 @@ mas excluindo IDs internos, destination, account, route, credentials e retry.
 
 O builder permanece desacoplado de SnapshotBuilder, preparation, outbox,
 AlreadyPrepared, dispatcher e envio. Essa composicao pertence a Domain 13V.
+
+## Domain 13V — integração concluída
+
+`DeliveryTemplateRenderingPipeline` agora compõe explicitamente o resolver de
+variáveis, o renderer e o component builder depois de eligibility/guard positivos.
+O resolver compartilha a `Session` da preparação; renderer, builder e snapshot
+builder continuam puros. O resultado provider-agnostic é copiado sem recálculo
+para `template_components` e `rendered_components_fingerprint` da outbox.
+
+Não há adapter de provider, HTTP, dispatcher ou envio. Produção permanece não
+autorizada.

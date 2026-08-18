@@ -29,7 +29,7 @@ EVALUATED_AT = datetime(2026, 7, 22, 15, 0, tzinfo=UTC)
 DESTINATION = "+5511999999999"
 ACCOUNT_REFERENCE = "meta-account-staging"
 ROUTE_KEY = "meta-staging-primary"
-FINGERPRINT = "template-fingerprint-v1"
+FINGERPRINT = "a" * 64
 
 
 @pytest.fixture
@@ -97,6 +97,9 @@ def create_resolvable_graph(
         role="client",
         channel=channel,
         destination=destination,
+        destination_normalization_version=(
+            "whatsapp-e164-v1" if channel == "whatsapp" else None
+        ),
         status="active",
         requires_response=True,
         response_status="awaiting_response",
@@ -132,6 +135,14 @@ def create_resolvable_graph(
         "environment": environment,
         "provider_account_reference": ACCOUNT_REFERENCE,
         "content_fingerprint": FINGERPRINT,
+        "rendering_version": "restricted-components-v1",
+        "variable_schema": {},
+        "components": [
+            {
+                "type": "body",
+                "parameters": [{"position": 1, "value_template": "Lembrete"}],
+            }
+        ],
         "valid_from": EVALUATED_AT - timedelta(days=1),
         "valid_until": EVALUATED_AT + timedelta(days=1),
     }
@@ -205,6 +216,10 @@ def test_resolves_exact_immutable_context_without_exposing_pii(database):
     assert context.template_version == 1
     assert context.template_content_fingerprint == FINGERPRINT
     assert context.provider_template_id == graph.template.provider_template_id
+    assert context.destination_normalization_version == "whatsapp-e164-v1"
+    assert context.rendering_version == "restricted-components-v1"
+    assert context.template_variable_schema == {}
+    assert context.template_component_definitions[0]["type"] == "body"
     assert context.provider_route_key == ROUTE_KEY
     assert context.job_idempotency_key == graph.job.idempotency_key
     assert context.evaluated_at is EVALUATED_AT
@@ -344,7 +359,7 @@ def test_missing_destination_never_falls_back_to_contact(database):
     database.db.execute(
         update(NotificationRecipient)
         .where(NotificationRecipient.id == graph.recipient.id)
-        .values(destination=None)
+        .values(destination=None, destination_normalization_version=None)
     )
     database.db.commit()
 

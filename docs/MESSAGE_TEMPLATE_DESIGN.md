@@ -105,3 +105,11 @@ O builder exige language funcional exatamente `pt_BR`, version
 `restricted-components-v1`, version positiva e fingerprint SHA-256 lowercase.
 Ele nao busca `MessageTemplate`, nao escolhe latest e nao recalcula o content
 fingerprint; apenas exige igualdade com o `RenderedTemplate`.
+
+## Domain 13V — uso na preparação
+
+A preparação lê variable schema, component definitions, provider template identity,
+language, version e fingerprints da `MessageTemplate` tenant-scoped. Não escolhe
+latest nem infere binding ausente. O rendering usa exatamente `pt_BR` e
+`restricted-components-v1`; alterações posteriores da template não reparam uma
+outbox já preparada.

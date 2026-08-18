@@ -13,6 +13,7 @@ import app.models  # noqa: F401
 from app.core.database import Base
 from app.models.contact import Contact
 from app.models.event import Event
+from app.models.message_template import MessageTemplate
 from app.models.notification_recipient import NotificationRecipient
 from app.models.outbound_message import OutboundMessage
 from app.models.reminder_job import ReminderJob
@@ -211,6 +212,7 @@ class StubSnapshotBuilder:
         context: DeliveryPreparationContext,
         eligibility_result=None,
         guard_result=None,
+        provider_template_components=None,
         evaluated_at: datetime | None = None,
     ):
         self.contexts.append(context)
@@ -237,6 +239,15 @@ class StubSnapshotBuilder:
         }
         payload.update(self.overrides)
         return PreparedOutboundSnapshot(**payload)
+
+
+class StubTemplateRenderingPipeline:
+    def __init__(self):
+        self.calls = []
+
+    def build(self, *, context, evaluated_at):
+        self.calls.append((context, evaluated_at))
+        return object()
 
 
 @pytest.fixture
@@ -380,6 +391,7 @@ def build_service(
         eligibility_service=eligibility,
         delivery_guard=guard,
         context_resolver=resolver,
+        template_rendering_pipeline=StubTemplateRenderingPipeline(),
         snapshot_builder=builder,
         eligibility_max_age=timedelta(minutes=5),
         minimum_remaining_lease=timedelta(seconds=5),
@@ -934,7 +946,48 @@ def test_idempotency_key_contract_is_stable_private_and_namespaced():
 
 def test_template_snapshot_is_copied_without_raw_payload_or_ownership_data(database):
     db = database.db
-    _, contact, job = create_claimed_job(db)
+    workspace, contact, job = create_claimed_job(db)
+    fingerprint = "a" * 64
+    template = MessageTemplate(
+        workspace_id=workspace.id,
+        channel="whatsapp",
+        provider="meta",
+        template_key="appointment_reminder_v1",
+        provider_template_id="provider-template-id",
+        provider_template_name="appointment_reminder_v1",
+        language="pt_BR",
+        category="utility",
+        purpose="appointment_reminder",
+        version=1,
+        internal_status="active",
+        provider_status="approved",
+        environment="staging",
+        provider_account_reference="account-reference",
+        content_fingerprint=fingerprint,
+        rendering_version="restricted-components-v1",
+        variable_schema={},
+        components=[
+            {"type": "body", "parameters": [{"position": 1, "value_template": "Consulta"}]}
+        ],
+    )
+    db.add(template)
+    db.flush()
+    resolver = StubContextResolver(
+        contact.id,
+        overrides={
+            "message_template_id": template.id,
+            "template_content_fingerprint": fingerprint,
+            "provider_template_id": "provider-template-id",
+            "provider_template_name": "appointment_reminder_v1",
+            "destination_normalization_version": "whatsapp-e164-v1",
+            "template_variable_schema": {},
+            "template_component_definitions": (
+                {"type": "body", "parameters": [{"position": 1, "value_template": "Consulta"}]},
+            ),
+            "rendering_version": "restricted-components-v1",
+            "job_idempotency_key": job.idempotency_key,
+        },
+    )
     builder = StubSnapshotBuilder(
         overrides={
             "message_type": "template",
@@ -942,9 +995,20 @@ def test_template_snapshot_is_copied_without_raw_payload_or_ownership_data(datab
             "template_name": "appointment_reminder_v1",
             "template_language": "pt_BR",
             "template_components": ({"type": "body", "parameters": [{"text": "Consulta"}]},),
+            "message_template_id": template.id,
+            "template_version": 1,
+            "template_content_fingerprint": fingerprint,
+            "recipient_role": "patient",
+            "destination_normalization_version": "whatsapp-e164-v1",
+            "provider_template_id": "provider-template-id",
+            "rendering_version": "restricted-components-v1",
+            "rendered_components_fingerprint": "b" * 64,
+            "idempotency_key": DeliveryPreparationService.build_idempotency_key(
+                job.idempotency_key
+            ),
         }
     )
-    service, *_ = build_service(db, contact.id, builder=builder)
+    service, *_ = build_service(db, contact.id, resolver=resolver, builder=builder)
 
     result = prepare(service, job)
     outbound = db.get(OutboundMessage, result.outbound_message_id)
