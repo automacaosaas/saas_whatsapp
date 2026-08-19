@@ -1,5 +1,20 @@
 # SPRINT_LOG
 
+## 2026-08-19 — Domain 14A — Guard evidence loaders design
+
+- criado `docs/GUARD_EVIDENCE_LOADERS_DESIGN.md`;
+- definidos `DestinationPolicyEvidenceLoader`,
+  `ProviderCapabilityEvidenceLoader` e `SendTimeComplianceEvidenceLoader`;
+- fontes classificadas entre banco, configuração e estado operacional;
+- cache, TTL, freshness, invalidação e indisponibilidade fechados;
+- preparation-time ficou sem rede e sem provider client disfarçado;
+- estado volátil exige nova evidência no send-time;
+- tenant/environment, PII, masking e ausência de credentials fechados;
+- schema gap bloqueador: não;
+- nenhuma implementação, migration, model, teste, provider, HTTP ou produção.
+
+Próxima etapa: Domain 14B — Preparation evidence loaders foundation.
+
 ## 2026-08-19 — Domain 13Z — Guard integration safety
 
 - integrada a ordem Eligibility -> DeliveryGuard -> DestinationGuard ->

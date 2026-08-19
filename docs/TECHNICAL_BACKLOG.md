@@ -1,5 +1,25 @@
 ﻿# TECHNICAL_BACKLOG
 
+## Domain 14A — Guard evidence loaders design
+
+Concluído no design:
+
+1. contratos de destination policy, provider capability e send-time compliance;
+2. sources of truth separadas em banco, configuração e estado operacional;
+3. tenant/environment isolation e DTOs sem credentials;
+4. cache, TTL, freshness, invalidação e indisponibilidade fail-closed;
+5. preparation sem provider network ou HTTP;
+6. estado volátil obrigatoriamente revalidado no send-time;
+7. `blocked > indeterminate > passed` e reason codes sanitizados;
+8. schema gap bloqueador classificado como não.
+
+Próxima sequência:
+
+1. Domain 14B — Preparation evidence loaders foundation;
+2. Domain 14C — Send-time revalidation design;
+3. Domain 14D — Send-time evidence loaders foundation;
+4. design de dispatcher somente após esses gates.
+
 ## Domain 13Z — Guard integration safety
 
 Concluído:

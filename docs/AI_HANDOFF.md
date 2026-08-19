@@ -1,5 +1,21 @@
 ﻿# AI_HANDOFF
 
+## Checkpoint Domain 14A
+
+- design canônico: `docs/GUARD_EVIDENCE_LOADERS_DESIGN.md`;
+- contratos fechados para destination policy, provider capability e send-time
+  compliance evidence loaders;
+- sources of truth, tenant/environment isolation, cache, TTL, invalidação e
+  freshness definidos;
+- preparation usa somente banco/configuração/materialização local fresca e não
+  chama provider ou HTTP;
+- estado operacional volátil deve ser relido no send-time;
+- DTOs não transportam credentials e protegem PII/referências da telemetria;
+- `blocked > indeterminate > passed`, sempre fail-closed;
+- schema gap bloqueador: não;
+- nenhuma implementação, migration, model, teste, provider ou produção;
+- próxima sprint: Domain 14B — Preparation evidence loaders foundation.
+
 ## Checkpoint Domain 13Z
 
 - pipeline de preparation integrado até outbox com os três guards em ordem;

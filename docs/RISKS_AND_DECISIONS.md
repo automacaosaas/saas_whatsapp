@@ -1,5 +1,30 @@
 ﻿# RISKS_AND_DECISIONS
 
+## Domain 14A — decisões e riscos dos evidence loaders
+
+Decisões:
+
+- loader carrega evidência autoritativa; service não inventa policy/readiness;
+- dados relativamente estáveis podem ser usados na preparação;
+- compliance e estado operacional volátil exigem revalidação send-time;
+- preparation usa banco/configuração/materialização fresca, sem provider/HTTP;
+- eventual coleta de provider ocorre por componente explícito fora da
+  Transaction B e sem credentials nos DTOs;
+- cache exige tenant/environment scope, versão, timestamps e invalidação;
+- ausência, stale, conflito e indisponibilidade são `indeterminate`;
+- negação explícita fresca é `blocked`; ambos falham fechado;
+- schema gap bloqueador: não.
+
+Riscos restantes:
+
+- source ports e loaders concretos ainda não existem;
+- stores operacionais de account/route/template, switch, feature e rate ainda
+  precisam de escolha operacional antes de produção;
+- TTLs v1 precisam de calibração por métricas sem ampliação silenciosa;
+- auditoria persistente sanitizada de evidence lineage pode exigir schema futuro;
+- send-time orchestration, collector, dispatcher, adapter, HTTP e produção
+  continuam ausentes e não autorizados.
+
 ## Domain 13Z — decisões e riscos da integração dos guards
 
 Decisões:

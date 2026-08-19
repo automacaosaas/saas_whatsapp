@@ -1,5 +1,17 @@
 # Destination and Provider Capability Guards design
 
+## Domain 14A — fontes autoritativas de evidência
+
+O contrato canônico dos loaders está em
+`docs/GUARD_EVIDENCE_LOADERS_DESIGN.md`. Ele define fontes tenant-scoped,
+cache/TTL/freshness, invalidação, indisponibilidade e a separação entre dados
+estáveis da preparação e estado operacional relido no envio.
+
+Preparation não chama provider nem HTTP e não transforma o evidence resolver
+em provider client dentro da Transaction B. Schema gap bloqueador foi
+classificado como não; a próxima implementação é a Domain 14B, restrita aos
+loaders read-only de preparation.
+
 ## Domain 13Z — integração segura no preparation
 
 O pipeline concreto agora executa `DeliveryEligibilityService -> DeliveryGuard

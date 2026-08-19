@@ -1,5 +1,18 @@
 ﻿# DOMAIN_EVOLUTION_PLAN
 
+## Checkpoint Domain 14A
+
+- design dos três evidence loaders fechado em
+  `GUARD_EVIDENCE_LOADERS_DESIGN.md`;
+- dados estáveis podem ser carregados na preparação por banco/config/cache
+  versionado; estado volátil deve ser revalidado no envio;
+- preparation não chama provider nem executa HTTP dentro da Transaction B;
+- loaders são tenant/environment-scoped, fail-closed e não levam secrets;
+- cache exige versão, `evaluated_at`, `valid_until` e invalidação explícita;
+- schema gap bloqueador: não;
+- sequência: 14B preparation loaders, 14C send-time design, 14D send-time
+  loaders; dispatcher somente depois.
+
 ## Checkpoint Domain 13Z
 
 - preparation executa DestinationGuard e ProviderCapabilityGuard antes do rendering;
