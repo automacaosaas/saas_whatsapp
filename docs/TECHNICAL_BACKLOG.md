@@ -1,5 +1,25 @@
 ﻿# TECHNICAL_BACKLOG
 
+## Domain 13W — Destination and provider capability guards design
+
+Concluído no design:
+
+1. contratos conceituais `evaluate(context, evaluated_at)`;
+2. decisões `passed`, `blocked` e `indeterminate` com precedência fail-closed;
+3. source of truth, normalização E.164 v1, environment e test numbers;
+4. provider/account/route/template/components e readiness;
+5. freshness distinta entre preparation-time e send-time;
+6. PII/masking e reason codes sanitizados;
+7. schema gap bloqueador classificado como não.
+
+Próxima sequência:
+
+1. Domain 13X: DestinationGuard foundation;
+2. Domain 13Y: ProviderCapabilityGuard foundation;
+3. Domain 13Z: Guard integration safety;
+4. contrato próprio de send-time compliance/dispatch;
+5. dispatcher, adapter/HTTP e produção somente após gates posteriores.
+
 ## Sprint 1 â€” Estabilizar fluxo de texto
 
 **Objetivo:**  

@@ -1,5 +1,17 @@
 # Delivery preparation context and snapshot design
 
+## Domain 13W — guards antes e depois do snapshot
+
+Na ordem futura de preparation, `DestinationGuard` e
+`ProviderCapabilityGuard` executam depois de `DeliveryGuard` e antes do
+rendering. Eles recebem o mesmo `evaluated_at`; nenhum resultado operacional é
+válido indefinidamente.
+
+O snapshot/outbox preserva a intenção preparada, mas não é autorização de
+envio. No send-time, destination e provider bindings são comparados com o
+estado tenant-scoped atual; mismatch bloqueia sem redirecionar, reparar,
+re-renderizar ou trocar route/template/account.
+
 ## 1. Sumario
 
 Esta decisao fecha o contrato futuro de resolucao de contexto e construcao do

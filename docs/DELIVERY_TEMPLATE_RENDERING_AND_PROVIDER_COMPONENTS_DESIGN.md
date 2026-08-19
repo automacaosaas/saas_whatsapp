@@ -1,5 +1,17 @@
 # Delivery template rendering and provider components design
 
+## Domain 13W — guards fechados antes da implementação
+
+O pipeline futuro passa a ter a ordem explícita `Eligibility -> DeliveryGuard
+-> DestinationGuard -> ProviderCapabilityGuard -> rendering -> snapshot ->
+outbox`. Um resultado diferente de `passed` encerra a preparação antes de
+resolver variáveis e materializar PII.
+
+No dispatch, os guards são executados novamente após compliance revalidation e
+antes do adapter. Readiness atual, kill switch, feature flags, template,
+destination e rate state usam freshness de send-time; o dispatcher nunca
+reutiliza o `passed` da preparação.
+
 ## 1. Status
 
 Design canonico aprovado na Domain 13Q. Nenhum componente descrito aqui esta

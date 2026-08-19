@@ -1,5 +1,16 @@
 # DELIVERY_GUARDRAILS_DESIGN
 
+## Domain 13W — fronteiras de destination e capability
+
+`DestinationGuard` e `ProviderCapabilityGuard` foram definidos como novas
+fronteiras fail-closed, sem implementação. A preparação valida bindings e
+estrutura antes do rendering; o envio revalida compliance, destination,
+readiness, kill switch, feature flags e rate state com evidência fresca.
+
+O resultado positivo da preparação não autoriza dispatch. PII e referências
+de account/route/template ficam fora de `repr`, errors, logs, reason codes,
+reports e checkpoints. Produção continua não autorizada.
+
 ## 1. Objetivo da camada Delivery Guardrails
 
 `Delivery Guardrails` sera a camada futura que decide se um `ReminderJob` pode ou nao virar uma tentativa de entrega via outbox.

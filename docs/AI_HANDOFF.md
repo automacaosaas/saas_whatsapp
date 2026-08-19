@@ -1,5 +1,16 @@
 ﻿# AI_HANDOFF
 
+## Checkpoint Domain 13W
+
+- design canônico: `docs/DESTINATION_AND_PROVIDER_CAPABILITY_GUARDS_DESIGN.md`;
+- somente documentação, sem service, model, migration ou teste novo;
+- preparation-time e send-time são avaliações independentes;
+- APIs, DTOs, reason codes, freshness, PII, readiness e kill switch fechados;
+- schema gap bloqueador: não;
+- próxima sequência: 13X DestinationGuard, 13Y ProviderCapabilityGuard e 13Z integração;
+- Alembic permanece `0017_template_rendering_provider_component_schema_foundation`;
+- provider, HTTP, dispatcher e produção continuam não autorizados.
+
 ## Resumo executivo
 
 Projeto: `saas_whatsapp`.

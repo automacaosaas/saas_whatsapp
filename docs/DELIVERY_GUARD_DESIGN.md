@@ -1,5 +1,19 @@
 # Delivery Guard design
 
+## Domain 13W — DestinationGuard e ProviderCapabilityGuard
+
+O contrato canônico está em
+`docs/DESTINATION_AND_PROVIDER_CAPABILITY_GUARDS_DESIGN.md`. Preparation-time
+valida estrutura relativamente estável antes do rendering; send-time revalida
+estado operacional atual imediatamente antes do provider. Ambos usam
+`passed`, `blocked` e `indeterminate`, com precedência
+`blocked > indeterminate > passed` e freshness explícita.
+
+O schema `0017` já contém bindings suficientes para foundations puras dos dois
+guards. Readiness, kill switch, rate state e capability version permanecem
+evidências temporais injetadas, nunca autorização eterna da outbox. Schema gap
+bloqueador: não.
+
 ## 1. Objetivo
 
 Definir formalmente o futuro `DeliveryGuard`, componente estritamente read-only que avalia se um candidato ja considerado elegivel pode tentar avancar para uma etapa transacional de preparacao de entrega.

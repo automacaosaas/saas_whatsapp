@@ -1,5 +1,18 @@
 # SPRINT_LOG
 
+## 2026-08-18 — Domain 13W — Destination and provider capability guards design
+
+- criado documento canônico dos dois guards;
+- fechadas fontes de destination, normalização E.164 v1, environment e test numbers;
+- fechados provider/account/route/template/components, readiness e kill switch;
+- definidos DTOs, APIs, reason codes, precedência e freshness por fase;
+- preparation-time não autoriza send-time;
+- schema gap bloqueador: não;
+- nenhum código, model, migration, teste, provider, HTTP ou dispatcher criado;
+- produção não autorizada.
+
+Próxima sequência: Domain 13X, Domain 13Y e Domain 13Z.
+
 ## Base MVP
 
 - API FastAPI criada com `GET /health`, `GET /webhook` e `POST /webhook`.

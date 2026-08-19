@@ -1,5 +1,16 @@
 ﻿# DOMAIN_EVOLUTION_PLAN
 
+## Checkpoint Domain 13W
+
+- design canônico criado em `DESTINATION_AND_PROVIDER_CAPABILITY_GUARDS_DESIGN.md`;
+- preparation-time e send-time são julgamentos separados e obrigatórios;
+- APIs, DTOs, reason codes, freshness, PII, readiness e kill switch foram fechados;
+- schema gap bloqueador: não;
+- Domain 13X: `DestinationGuard foundation`;
+- Domain 13Y: `ProviderCapabilityGuard foundation`;
+- Domain 13Z: `Guard integration safety`;
+- dispatcher, provider HTTP e produção permanecem posteriores e não autorizados.
+
 ## Visao central
 
 A evolucao de dominio deve seguir a frase:

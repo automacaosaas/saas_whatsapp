@@ -1,5 +1,28 @@
 ﻿# RISKS_AND_DECISIONS
 
+## Domain 13W — decisões e riscos dos guards
+
+Decisões:
+
+- preparation-time prova estrutura; send-time prova permissão/operação atual;
+- `passed` da preparação nunca autoriza envio;
+- destination vem do recipient na preparação e a outbox preserva a intenção
+  imutável; no envio ambas devem continuar iguais;
+- mismatch nunca redireciona ou repara silenciosamente;
+- readiness, capability, kill switch, flags e rate state são evidências
+  versionadas com freshness, não estado eterno persistido na outbox;
+- decisões comuns seguem `blocked > indeterminate > passed`;
+- PII e referências opacas ficam fora de telemetria e resultados;
+- schema gap bloqueador: não.
+
+Riscos restantes:
+
+- os dois guards ainda não estão implementados nem integrados;
+- loaders/resolvers de evidência operacional tenant-scoped ainda não existem;
+- auditoria persistente sanitizada de decisões pode ser necessária antes de produção;
+- send-time compliance, dispatcher, provider adapter, HTTP e produção continuam ausentes;
+- políticas de freshness deverão ser calibradas sem ampliação silenciosa.
+
 ## Estado da auditoria
 
 - o fluxo principal de texto estÃ¡ funcional em modo mock;
