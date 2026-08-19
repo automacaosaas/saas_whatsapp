@@ -1,5 +1,20 @@
 # SPRINT_LOG
 
+## 2026-08-19 — Domain 13X — DestinationGuard foundation
+
+- implementado guard puro, read-only, determinístico e tenant-scoped por evidência;
+- adicionados DTOs frozen, decisions, checks, policy states e reason codes;
+- implementados E.164 v1, environment/region/test-number policy e freshness por phase;
+- send-time exige recipient/snapshot/outbox completos e coincidentes;
+- PII protegida de `repr`, results, exceptions e reason codes;
+- testes novos: `91 passed`; regressão adjacente: `358 passed`;
+- suíte normal: `2201 passed, 100 skipped`;
+- suíte PostgreSQL completa: `2301 passed, 0 skipped`;
+- nenhuma Session, query, clock, provider, HTTP, integração, model ou migration;
+- produção não autorizada.
+
+Próxima etapa: Domain 13Y — ProviderCapabilityGuard foundation.
+
 ## 2026-08-18 — Domain 13W — Destination and provider capability guards design
 
 - criado documento canônico dos dois guards;

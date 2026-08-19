@@ -1,5 +1,19 @@
 ﻿# AI_HANDOFF
 
+## Checkpoint Domain 13X
+
+- criado `app/services/destination_guard.py`, puro e sem integração;
+- API: `DestinationGuard.evaluate(context, evaluated_at)`;
+- DTOs frozen e destination excluída de `repr`, resultados e erros;
+- E.164 `whatsapp-e164-v1`, tenant scope, environment, region e test numbers;
+- freshness: 5 minutos em preparation e 30 segundos em send;
+- `blocked > indeterminate > passed`; preparation não autoriza envio;
+- testes novos: `91 passed`; regressão adjacente: `358 passed`;
+- suíte normal: `2201 passed, 100 skipped`;
+- suíte PostgreSQL completa: `2301 passed, 0 skipped`;
+- nenhuma migration, model, provider, HTTP, dispatcher ou produção;
+- próxima sprint: Domain 13Y — ProviderCapabilityGuard foundation.
+
 ## Checkpoint Domain 13W
 
 - design canônico: `docs/DESTINATION_AND_PROVIDER_CAPABILITY_GUARDS_DESIGN.md`;

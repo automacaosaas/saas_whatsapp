@@ -1,5 +1,14 @@
 ﻿# DOMAIN_EVOLUTION_PLAN
 
+## Checkpoint Domain 13X
+
+- DestinationGuard foundation concluída como componente puro e desacoplado;
+- preparation/send, tenant scope, E.164 v1, policy e freshness são executáveis;
+- não existe integração com DeliveryGuard, rendering, snapshot ou outbox;
+- Domain 13Y: `ProviderCapabilityGuard foundation`;
+- Domain 13Z permanece a integração segura dos dois guards;
+- dispatcher, provider HTTP e produção continuam posteriores e não autorizados.
+
 ## Checkpoint Domain 13W
 
 - design canônico criado em `DESTINATION_AND_PROVIDER_CAPABILITY_GUARDS_DESIGN.md`;

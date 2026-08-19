@@ -1,5 +1,16 @@
 # Delivery Guard design
 
+## Domain 13X — DestinationGuard foundation isolada
+
+`DestinationGuard` agora existe como componente puro, sem `Session`, queries,
+clock, rede ou efeitos externos. Ele usa contexto/evidência frozen e decisões
+fail-closed para destination, versão de normalização, channel, environment,
+tenant scope, freshness e bindings recipient/snapshot/outbox.
+
+Ainda não há integração: o `DeliveryGuard` atual permanece inalterado. A ordem
+futura continua `DeliveryGuard -> DestinationGuard -> ProviderCapabilityGuard
+-> rendering`. Um `passed` em preparation não autoriza send-time.
+
 ## Domain 13W — DestinationGuard e ProviderCapabilityGuard
 
 O contrato canônico está em

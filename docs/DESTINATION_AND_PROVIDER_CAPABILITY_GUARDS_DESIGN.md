@@ -1,5 +1,32 @@
 # Destination and Provider Capability Guards design
 
+## Domain 13X — DestinationGuard foundation implementada
+
+`app/services/destination_guard.py` implementa o contrato puro
+`DestinationGuard.evaluate(context, evaluated_at)`. O componente não recebe
+`Session`, não consulta banco ou relógio, não usa rede e não altera estado.
+
+Contratos executáveis:
+
+- phases `preparation` e `send`;
+- decisions `passed`, `blocked` e `indeterminate` com precedência fail-closed;
+- `whatsapp` + `whatsapp-e164-v1` e regex E.164 exata;
+- policy evidence frozen, tenant/environment/channel/destination-scoped;
+- freshness de 5 minutos em preparation e 30 segundos em send;
+- send exige recipient, snapshot e outbox completos e coincidentes;
+- production bloqueada; environment, region e test/real number são tri-state;
+- destination fica fora de `repr`, result, exception, reason e logs;
+- reason codes seguem o catálogo v1 documentado.
+
+A foundation permanece isolada: não foi ligada a eligibility, DeliveryGuard,
+rendering, snapshot, outbox, dispatcher ou provider. Não existe migration nem
+teste PostgreSQL específico porque o componente é deliberadamente puro. A
+suíte PostgreSQL completa continua sendo gate obrigatório.
+
+Validação da Domain 13X: `91 passed` nos testes novos, `358 passed` na
+regressão adjacente, suíte normal `2201 passed, 100 skipped` e suíte PostgreSQL
+completa `2301 passed, 0 skipped`. Alembic permanece em `0017`.
+
 ## 1. Status e decisão
 
 Este documento fecha o design da Domain 13W. Ele não implementa guards, não

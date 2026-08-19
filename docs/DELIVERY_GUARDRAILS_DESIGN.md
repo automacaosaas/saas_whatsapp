@@ -1,5 +1,15 @@
 # DELIVERY_GUARDRAILS_DESIGN
 
+## Domain 13X — DestinationGuard executável, ainda desacoplado
+
+A primeira foundation do `DestinationGuard` implementa E.164 v1, policy
+tenant-scoped injetada, environment/region/test-number tri-state, freshness,
+mismatches e PII redigida. Não consulta policy por conta própria e não altera
+recipient, snapshot ou outbox.
+
+ProviderCapabilityGuard, loaders de evidência, integração ao preparation,
+send-time compliance, dispatcher, adapter/HTTP e produção continuam pendentes.
+
 ## Domain 13W — fronteiras de destination e capability
 
 `DestinationGuard` e `ProviderCapabilityGuard` foram definidos como novas

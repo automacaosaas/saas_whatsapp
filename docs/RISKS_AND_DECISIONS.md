@@ -1,5 +1,25 @@
 ﻿# RISKS_AND_DECISIONS
 
+## Domain 13X — decisões e riscos da DestinationGuard foundation
+
+Decisões:
+
+- guard puro, sem Session, banco, clock interno, rede ou estado mutável;
+- policy evidence é injetada e vinculada ao mesmo workspace/destination/channel/environment;
+- production permanece bloqueada;
+- evidence ausente, inválida, future, stale ou unavailable é indeterminate;
+- negação explícita e mismatch conhecido são blocked;
+- destination nunca aparece no resultado, reason, erro ou `repr`;
+- não existe teste PostgreSQL específico para lógica pura; a suíte completa é gate.
+
+Riscos restantes:
+
+- resolver/loader tenant-scoped de policy evidence ainda não existe;
+- DestinationGuard ainda não participa do pipeline de preparation;
+- ProviderCapabilityGuard ainda não existe;
+- send-time compliance, dispatcher, provider adapter e HTTP permanecem ausentes;
+- produção continua não autorizada.
+
 ## Domain 13W — decisões e riscos dos guards
 
 Decisões:

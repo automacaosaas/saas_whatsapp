@@ -1,5 +1,24 @@
 ﻿# TECHNICAL_BACKLOG
 
+## Domain 13X — DestinationGuard foundation
+
+Concluído:
+
+1. service puro com API `evaluate(context, evaluated_at)`;
+2. DTOs e resultados frozen, determinísticos e sanitizados;
+3. E.164/normalization version/channel/environment fail-closed;
+4. policy evidence tenant-scoped com region e test/real numbers;
+5. freshness distinta para preparation e send;
+6. mismatch recipient/snapshot/outbox sem reparo;
+7. testes de contrato e safety, sem integração ou migration.
+
+Pendente:
+
+1. Domain 13Y: ProviderCapabilityGuard foundation;
+2. Domain 13Z: integração dos guards em preparation;
+3. contrato/implementação posterior de send-time compliance e dispatcher;
+4. provider adapter, HTTP e produção somente após gates específicos.
+
 ## Domain 13W — Destination and provider capability guards design
 
 Concluído no design:
