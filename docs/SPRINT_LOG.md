@@ -1,5 +1,21 @@
 # SPRINT_LOG
 
+## 2026-08-19 — Domain 13Y — ProviderCapabilityGuard foundation
+
+- implementado guard puro, read-only, determinístico e tenant-scoped por evidence;
+- adicionados DTOs frozen, catálogo Meta/WhatsApp template v1 e reason codes;
+- capability/account/route/template, kill switch, feature e rate são tri-state;
+- freshness é distinta por grupo operacional e por phase;
+- send exige bindings completos e coincidentes, sem fallback ou reparo;
+- referências opacas foram excluídas de `repr`, result e errors;
+- testes novos: `127 passed`; regressão adjacente: `556 passed`;
+- suíte normal: `2328 passed, 100 skipped`;
+- suíte PostgreSQL completa: `2428 passed, 0 skipped`;
+- nenhuma Session, query, clock, provider, HTTP, integração, model ou migration;
+- produção não autorizada.
+
+Próxima etapa: Domain 13Z — Guard integration safety.
+
 ## 2026-08-19 — Domain 13X — DestinationGuard foundation
 
 - implementado guard puro, read-only, determinístico e tenant-scoped por evidência;

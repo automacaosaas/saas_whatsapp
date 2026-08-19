@@ -1,5 +1,34 @@
 # Destination and Provider Capability Guards design
 
+## Domain 13Y — ProviderCapabilityGuard foundation implementada
+
+`app/services/provider_capability_guard.py` implementa o contrato puro
+`ProviderCapabilityGuard.evaluate(context, evaluated_at)`. O guard não recebe
+`Session`, não consulta banco, cache, relógio ou rede e não altera estado.
+
+Contratos executáveis:
+
+- phases `preparation` e `send` com resultado fail-closed;
+- catálogo v1 restrito a Meta, WhatsApp, template, `pt_BR` e
+  `restricted-components-v1`;
+- identidade exata de account, route, provider template, language, rendering e
+  components, com referências sensíveis fora de `repr` e resultados;
+- capability/readiness evidence frozen e tenant/environment-scoped;
+- freshness independente para capability, kill switch/feature flag e rate;
+- account, route, template, capability, switch, feature e rate tri-state;
+- send exige snapshot/outbox completos e coincidentes;
+- rate limited é bloqueio retryable; o guard não agenda retry;
+- `blocked > indeterminate > passed`, reason codes ordenados e deduplicados.
+
+A foundation permanece desacoplada de DeliveryGuard, DestinationGuard,
+preparation, rendering, snapshot, outbox, dispatcher e provider. Não existe
+migration, model ou teste PostgreSQL específico porque o componente é puro; a
+suíte PostgreSQL completa continua sendo gate obrigatório.
+
+Validação da Domain 13Y: `127 passed` nos testes novos, `556 passed` na
+regressão adjacente, suíte normal `2328 passed, 100 skipped` e suíte PostgreSQL
+completa `2428 passed, 0 skipped`. Alembic permanece em `0017`.
+
 ## Domain 13X — DestinationGuard foundation implementada
 
 `app/services/destination_guard.py` implementa o contrato puro

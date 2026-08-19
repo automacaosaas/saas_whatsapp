@@ -1,5 +1,17 @@
 # Delivery Guard design
 
+## Domain 13Y — ProviderCapabilityGuard foundation isolada
+
+`ProviderCapabilityGuard` agora existe como componente puro, sem `Session`,
+queries, cache, clock, rede ou efeitos externos. Ele avalia binding estrutural,
+capability/readiness, kill switch, feature flags, rate state e freshness por
+fase com evidência tenant-scoped injetada.
+
+Ainda não há integração: `DeliveryGuard` e `DestinationGuard` permanecem
+inalterados. A futura ordem de preparation continua `DeliveryGuard ->
+DestinationGuard -> ProviderCapabilityGuard -> rendering`. Um `passed` em
+preparation não autoriza send-time.
+
 ## Domain 13X — DestinationGuard foundation isolada
 
 `DestinationGuard` agora existe como componente puro, sem `Session`, queries,

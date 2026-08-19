@@ -1,5 +1,16 @@
 # DELIVERY_GUARDRAILS_DESIGN
 
+## Domain 13Y — ProviderCapabilityGuard executável, ainda desacoplado
+
+A foundation do `ProviderCapabilityGuard` implementa catálogo Meta/WhatsApp
+template v1, bindings imutáveis, readiness tri-state, kill switch, feature
+flags, rate state e freshness por phase. A evidence chega pronta e
+tenant-scoped; o guard não consulta provider, cache, banco ou relógio.
+
+DestinationGuard e ProviderCapabilityGuard agora existem isoladamente. Loaders
+de evidência, integração ao preparation, send-time compliance, dispatcher,
+adapter/HTTP e produção continuam pendentes.
+
 ## Domain 13X — DestinationGuard executável, ainda desacoplado
 
 A primeira foundation do `DestinationGuard` implementa E.164 v1, policy

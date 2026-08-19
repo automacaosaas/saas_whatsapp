@@ -1,5 +1,21 @@
 ﻿# AI_HANDOFF
 
+## Checkpoint Domain 13Y
+
+- criado `app/services/provider_capability_guard.py`, puro e sem integração;
+- API: `ProviderCapabilityGuard.evaluate(context, evaluated_at)`;
+- DTOs frozen; account, route e template references protegidas de `repr` e result;
+- catálogo Meta/WhatsApp template v1, language/rendering/components fechados;
+- evidence tenant-scoped com capability, account, route e template readiness;
+- kill switch, feature flag e rate state têm versões e freshness próprias;
+- send exige snapshot/outbox completos e iguais ao contexto atual;
+- `blocked > indeterminate > passed`; preparation não autoriza envio;
+- testes novos: `127 passed`; regressão adjacente: `556 passed`;
+- suíte normal: `2328 passed, 100 skipped`;
+- suíte PostgreSQL completa: `2428 passed, 0 skipped`;
+- nenhuma migration, model, provider client, HTTP, dispatcher ou produção;
+- próxima sprint: Domain 13Z — Guard integration safety.
+
 ## Checkpoint Domain 13X
 
 - criado `app/services/destination_guard.py`, puro e sem integração;

@@ -1,5 +1,26 @@
 ﻿# RISKS_AND_DECISIONS
 
+## Domain 13Y — decisões e riscos da ProviderCapabilityGuard foundation
+
+Decisões:
+
+- guard puro, sem Session, banco, cache, clock interno, rede ou estado mutável;
+- evidence é injetada e vinculada ao mesmo workspace/environment/binding;
+- catálogo v1 aceita somente Meta/WhatsApp/template em development e staging;
+- capability, account, route, template, switches, feature e rate são tri-state;
+- freshness varia por grupo e phase, sem grace period;
+- rate limited bloqueia com retryable; o guard não escolhe delay nem altera attempts;
+- references opacas não aparecem em resultado, reason, erro ou `repr`;
+- não existe teste PostgreSQL específico para lógica pura; a suíte completa é gate.
+
+Riscos restantes:
+
+- loaders tenant-scoped das evidências ainda não existem;
+- os dois guards continuam fora do pipeline de preparation;
+- integração deve preservar rollback e `evaluated_at` único na Domain 13Z;
+- send-time compliance, dispatcher, provider adapter e HTTP permanecem ausentes;
+- produção continua não autorizada.
+
 ## Domain 13X — decisões e riscos da DestinationGuard foundation
 
 Decisões:

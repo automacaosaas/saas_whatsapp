@@ -1,5 +1,24 @@
 ﻿# TECHNICAL_BACKLOG
 
+## Domain 13Y — ProviderCapabilityGuard foundation
+
+Concluído:
+
+1. service puro com API `evaluate(context, evaluated_at)`;
+2. DTOs/resultados frozen, determinísticos e sanitizados;
+3. catálogo Meta/WhatsApp/template/language/rendering/components v1;
+4. capability/readiness evidence tenant-scoped e versionada;
+5. freshness própria para capability, switches/features e rate;
+6. bindings context/snapshot/outbox imutáveis e sem fallback;
+7. testes de contrato e safety, sem integração ou migration.
+
+Pendente:
+
+1. Domain 13Z: integração de DestinationGuard e ProviderCapabilityGuard em preparation;
+2. loaders/resolvers tenant-scoped das evidências;
+3. contrato posterior de send-time compliance/dispatch;
+4. provider adapter, HTTP e produção somente após gates próprios.
+
 ## Domain 13X — DestinationGuard foundation
 
 Concluído:

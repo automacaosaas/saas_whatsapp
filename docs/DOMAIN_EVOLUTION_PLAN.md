@@ -1,5 +1,15 @@
 ﻿# DOMAIN_EVOLUTION_PLAN
 
+## Checkpoint Domain 13Y
+
+- ProviderCapabilityGuard foundation concluída como componente puro e desacoplado;
+- provider/account/route/template/components e evidence/freshness são executáveis;
+- kill switch, feature flag e rate readiness falham fechado;
+- preparation e send continuam avaliações independentes;
+- não existe integração com DeliveryGuard, DestinationGuard, rendering ou outbox;
+- Domain 13Z permanece a integração segura dos dois guards em preparation;
+- send-time orchestration, dispatcher, provider HTTP e produção continuam posteriores.
+
 ## Checkpoint Domain 13X
 
 - DestinationGuard foundation concluída como componente puro e desacoplado;
