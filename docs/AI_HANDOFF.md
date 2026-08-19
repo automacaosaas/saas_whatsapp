@@ -1,5 +1,17 @@
 ﻿# AI_HANDOFF
 
+## Checkpoint Domain 13Z
+
+- pipeline de preparation integrado até outbox com os três guards em ordem;
+- bundle frozen `DeliveryPreparationGuardEvidence` e resolver protocol explícito;
+- recipient active/updated_at resolvidos sem query adicional;
+- blocked encerra antes de PII; indeterminate exige rollback retryable;
+- evidência e resultados de preparation não autorizam envio futuro;
+- sem loader concreto, send-time orchestration, provider, HTTP ou produção;
+- Alembic permanece em `0017_template_rendering_provider_component_schema_foundation`;
+- validação final: `2359 passed, 100 skipped` e PostgreSQL `2459 passed, 0 skipped`;
+- próxima sprint recomendada: Domain 14A — Guard evidence loaders design.
+
 ## Checkpoint Domain 13Y
 
 - criado `app/services/provider_capability_guard.py`, puro e sem integração;

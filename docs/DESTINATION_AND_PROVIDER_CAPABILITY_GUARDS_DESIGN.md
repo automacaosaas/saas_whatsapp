@@ -1,5 +1,22 @@
 # Destination and Provider Capability Guards design
 
+## Domain 13Z — integração segura no preparation
+
+O pipeline concreto agora executa `DeliveryEligibilityService -> DeliveryGuard
+-> DestinationGuard -> ProviderCapabilityGuard -> rendering -> snapshot ->
+outbox`. Os dois novos guards recebem o mesmo `evaluated_at` UTC do banco e um
+bundle transitório de evidências resolvido por dependência explícita.
+
+Somente `passed` nos dois guards permite rendering. `blocked` usa a finalização
+bloqueada existente; `indeterminate`, evidência ausente/divergente e resultado
+fora de escopo exigem rollback integral e não criam snapshot ou outbox. O
+resolver concreto de evidências continua fora desta sprint.
+
+Essa avaliação é somente preparation-time. Ela não é persistida como
+autorização de envio: a futura orquestração send-time deve reler contexto,
+obter evidência fresca e repetir compliance, destination e provider capability
+antes do adapter.
+
 ## Domain 13Y — ProviderCapabilityGuard foundation implementada
 
 `app/services/provider_capability_guard.py` implementa o contrato puro

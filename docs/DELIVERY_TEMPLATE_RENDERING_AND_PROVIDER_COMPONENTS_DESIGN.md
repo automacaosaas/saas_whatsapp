@@ -1,5 +1,13 @@
 # Delivery template rendering and provider components design
 
+## Domain 13Z — rendering protegido pelos guards
+
+O rendering e a expansão de variáveis/PII somente começam depois de
+`DeliveryGuard`, `DestinationGuard` e `ProviderCapabilityGuard` retornarem
+`passed`. Os component types enviados ao guard de provider são derivados das
+definições estruturais, sem resolver valores. Definição ausente, malformada ou
+não suportada falha fechado antes do renderer e do component builder.
+
 ## Domain 13W — guards fechados antes da implementação
 
 O pipeline futuro passa a ter a ordem explícita `Eligibility -> DeliveryGuard

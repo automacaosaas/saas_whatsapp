@@ -1,5 +1,12 @@
 # Delivery Guard design
 
+## Domain 13Z — cadeia integrada no preparation
+
+`DeliveryGuard`, `DestinationGuard` e `ProviderCapabilityGuard` agora formam
+uma cadeia fail-closed antes do rendering. O primeiro mantém suas verificações
+operacionais persistidas; os dois seguintes consomem evidências injetadas e
+frescas vinculadas ao mesmo `evaluated_at`. Nenhum deles autoriza send-time.
+
 ## Domain 13Y — ProviderCapabilityGuard foundation isolada
 
 `ProviderCapabilityGuard` agora existe como componente puro, sem `Session`,

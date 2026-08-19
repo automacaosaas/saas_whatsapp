@@ -1,5 +1,14 @@
 # Delivery Preparation Transaction Design
 
+## Domain 13Z — semântica transacional dos guards
+
+Depois de eligibility e DeliveryGuard, o service resolve um bundle de
+evidências e executa DestinationGuard e ProviderCapabilityGuard antes de
+rendering. `blocked` finaliza pelo caminho `skipped` existente sob controle da
+transação do caller. `indeterminate`, evidência inválida/ausente, exception
+sanitizada ou resultado divergente exige rollback integral, retryable quando a
+causa é operacional, sem commit interno nem outbox parcial.
+
 ## 1. Status
 
 Documento canonico da Domain 13G.

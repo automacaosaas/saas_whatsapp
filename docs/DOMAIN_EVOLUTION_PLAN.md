@@ -1,5 +1,14 @@
 ﻿# DOMAIN_EVOLUTION_PLAN
 
+## Checkpoint Domain 13Z
+
+- preparation executa DestinationGuard e ProviderCapabilityGuard antes do rendering;
+- evidence loader permanece uma porta injetada, sem implementação oculta;
+- a fronteira PII/snapshot/outbox está protegida por decisões fail-closed;
+- preparação bem-sucedida não substitui revalidação send-time;
+- próximo marco: desenhar loaders tenant-scoped/freshness e depois a
+  orquestração send-time, mantendo provider/HTTP fora até revisão específica.
+
 ## Checkpoint Domain 13Y
 
 - ProviderCapabilityGuard foundation concluída como componente puro e desacoplado;

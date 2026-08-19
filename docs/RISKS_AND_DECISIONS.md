@@ -1,5 +1,23 @@
 ﻿# RISKS_AND_DECISIONS
 
+## Domain 13Z — decisões e riscos da integração dos guards
+
+Decisões:
+
+- guards executam antes de qualquer rendering ou expansão de PII;
+- evidence resolver é obrigatório e não possui fallback sintético de produção;
+- o mesmo `evaluated_at` UTC do banco vincula context, evidence e resultados;
+- `blocked` é definitivo para a tentativa de preparation; `indeterminate` é
+  rollback retryable;
+- resultados de preparation não são autorização send-time.
+
+Riscos restantes:
+
+- ainda não existe loader/cache autoritativo de evidence;
+- freshness send-time e compliance revalidation ainda não são orquestradas;
+- dispatcher, provider adapter, HTTP, fencing/heartbeat e produção continuam
+  ausentes e não autorizados.
+
 ## Domain 13Y — decisões e riscos da ProviderCapabilityGuard foundation
 
 Decisões:

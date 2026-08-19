@@ -1,5 +1,17 @@
 # Delivery preparation context and snapshot design
 
+## Domain 13Z — contexto e evidência transitória
+
+`DeliveryPreparationContext` passa a carregar `recipient_active` e
+`recipient_updated_at`, lidos da mesma query tenant-scoped de
+`NotificationRecipient`. Não há query, lock, coluna ou migration adicional.
+
+`DeliveryPreparationGuardEvidence` agrega as evidências de destination e
+provider capability com o mesmo `evaluated_at` do banco. O bundle e os
+resultados dos guards não entram no snapshot como autorização durável; o
+snapshot continua registrando apenas a preparação e deverá ser revalidado no
+send-time.
+
 ## Domain 13W — guards antes e depois do snapshot
 
 Na ordem futura de preparation, `DestinationGuard` e

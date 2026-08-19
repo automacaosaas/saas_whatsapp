@@ -1,5 +1,17 @@
 # SPRINT_LOG
 
+## 2026-08-19 — Domain 13Z — Guard integration safety
+
+- integrada a ordem Eligibility -> DeliveryGuard -> DestinationGuard ->
+  ProviderCapabilityGuard -> rendering -> snapshot -> outbox;
+- criado contrato frozen de evidence bundle e resolver injetado;
+- resultados blocked/indeterminate impedem rendering e PII expansion;
+- scope e timestamp dos dois guards são validados fail-closed;
+- recipient state/freshness entra no contexto sem schema change;
+- nenhuma migration, provider, HTTP, dispatcher ou autorização de produção;
+- testes: `2359 passed, 100 skipped`; PostgreSQL: `2459 passed, 0 skipped`;
+- próxima etapa: Domain 14A — Guard evidence loaders design.
+
 ## 2026-08-19 — Domain 13Y — ProviderCapabilityGuard foundation
 
 - implementado guard puro, read-only, determinístico e tenant-scoped por evidence;

@@ -103,6 +103,8 @@ def create_resolvable_graph(
         status="active",
         requires_response=True,
         response_status="awaiting_response",
+        created_at=EVALUATED_AT - timedelta(days=1),
+        updated_at=EVALUATED_AT - timedelta(minutes=1),
     )
     db.add(recipient)
     db.flush()
@@ -223,6 +225,8 @@ def test_resolves_exact_immutable_context_without_exposing_pii(database):
     assert context.provider_route_key == ROUTE_KEY
     assert context.job_idempotency_key == graph.job.idempotency_key
     assert context.evaluated_at is EVALUATED_AT
+    assert context.recipient_active is True
+    assert context.recipient_updated_at == EVALUATED_AT - timedelta(minutes=1)
     assert DESTINATION not in repr(context)
     assert ACCOUNT_REFERENCE not in repr(context)
     assert FINGERPRINT not in repr(context)

@@ -31,6 +31,20 @@ from app.services.delivery_guard import (
     DeliveryGuardDecision,
     DeliveryGuardResult,
 )
+from app.services.destination_guard import (
+    DestinationGuard,
+    DestinationGuardContext,
+    DestinationGuardDecision,
+    DestinationGuardPhase,
+    DestinationGuardResult,
+)
+from app.services.provider_capability_guard import (
+    ProviderCapabilityGuard,
+    ProviderCapabilityGuardContext,
+    ProviderCapabilityGuardDecision,
+    ProviderCapabilityGuardPhase,
+    ProviderCapabilityGuardResult,
+)
 from app.utils.datetime_utils import now_utc, to_utc
 
 
@@ -80,6 +94,12 @@ class DeliveryPreparationReason(str, Enum):
     ELIGIBILITY_INDETERMINATE = "eligibility_indeterminate"
     DELIVERY_GUARD_BLOCKED = "delivery_guard_blocked"
     DELIVERY_GUARD_INDETERMINATE = "delivery_guard_indeterminate"
+    GUARD_EVIDENCE_UNAVAILABLE = "guard_evidence_unavailable"
+    GUARD_EVIDENCE_INVALID = "guard_evidence_invalid"
+    DESTINATION_GUARD_BLOCKED = "destination_guard_blocked"
+    DESTINATION_GUARD_INDETERMINATE = "destination_guard_indeterminate"
+    PROVIDER_CAPABILITY_GUARD_BLOCKED = "provider_capability_guard_blocked"
+    PROVIDER_CAPABILITY_GUARD_INDETERMINATE = "provider_capability_guard_indeterminate"
 
 
 def _empty_mapping() -> Mapping[str, object]:
@@ -138,6 +158,8 @@ class DeliveryPreparationContext:
         repr=False,
     )
     rendering_version: str | None = None
+    recipient_active: bool | None = None
+    recipient_updated_at: datetime | None = None
 
     def __post_init__(self) -> None:
         if isinstance(self.template_variables, Mapping):
@@ -203,6 +225,13 @@ class DeliveryPreparationResult:
     reconciled_existing_outbox: bool = False
 
 
+@dataclass(frozen=True)
+class DeliveryPreparationGuardEvidence:
+    evaluated_at: datetime
+    destination_policy_evidence: object = field(repr=False)
+    provider_capability_evidence: object = field(repr=False)
+
+
 class DeliveryPreparationRollbackRequired(RuntimeError):
     """Require the caller to roll back Transaction B without exposing PII."""
 
@@ -220,6 +249,15 @@ class DeliveryPreparationContextResolver(Protocol):
         environment: str,
         evaluated_at: datetime,
     ) -> DeliveryPreparationContext | None: ...
+
+
+class DeliveryPreparationGuardEvidenceResolver(Protocol):
+    def resolve(
+        self,
+        *,
+        context: DeliveryPreparationContext,
+        evaluated_at: datetime,
+    ) -> DeliveryPreparationGuardEvidence | None: ...
 
 
 class DeliverySnapshotBuilder(Protocol):
@@ -252,6 +290,9 @@ class DeliveryPreparationService:
         *,
         eligibility_service: DeliveryEligibilityService,
         delivery_guard: DeliveryGuard,
+        destination_guard: DestinationGuard,
+        provider_capability_guard: ProviderCapabilityGuard,
+        guard_evidence_resolver: DeliveryPreparationGuardEvidenceResolver,
         context_resolver: DeliveryPreparationContextResolver,
         template_rendering_pipeline: DeliveryTemplateRenderingPipeline,
         snapshot_builder: DeliverySnapshotBuilder,
@@ -266,6 +307,12 @@ class DeliveryPreparationService:
             raise ValueError("A DeliveryEligibilityService is required.")
         if not callable(getattr(delivery_guard, "evaluate", None)):
             raise ValueError("A DeliveryGuard is required.")
+        if not callable(getattr(destination_guard, "evaluate", None)):
+            raise ValueError("A DestinationGuard is required.")
+        if not callable(getattr(provider_capability_guard, "evaluate", None)):
+            raise ValueError("A ProviderCapabilityGuard is required.")
+        if not callable(getattr(guard_evidence_resolver, "resolve", None)):
+            raise ValueError("A delivery preparation guard evidence resolver is required.")
         if not callable(getattr(context_resolver, "resolve", None)):
             raise ValueError("A delivery preparation context resolver is required.")
         if not callable(getattr(template_rendering_pipeline, "build", None)):
@@ -285,6 +332,9 @@ class DeliveryPreparationService:
         self.db = db
         self._eligibility_service = eligibility_service
         self._delivery_guard = delivery_guard
+        self._destination_guard = destination_guard
+        self._provider_capability_guard = provider_capability_guard
+        self._guard_evidence_resolver = guard_evidence_resolver
         self._context_resolver = context_resolver
         self._template_rendering_pipeline = template_rendering_pipeline
         self._snapshot_builder = snapshot_builder
@@ -395,6 +445,99 @@ class DeliveryPreparationService:
                 self._raise_rollback(
                     DeliveryPreparationDecision.INDETERMINATE,
                     DeliveryPreparationReason.DELIVERY_GUARD_INDETERMINATE,
+                    workspace_id,
+                    job_id,
+                    evaluated_at=evaluated_at,
+                    retryable=True,
+                )
+
+            guard_evidence = self._resolve_guard_evidence(context, evaluated_at)
+            try:
+                destination_result = self._destination_guard.evaluate(
+                    DestinationGuardContext(
+                        phase=DestinationGuardPhase.PREPARATION,
+                        workspace_id=context.workspace_id,
+                        job_id=context.job_id,
+                        notification_recipient_id=context.notification_recipient_id,
+                        channel=context.channel,
+                        environment=context.environment,
+                        recipient_destination=context.destination,
+                        recipient_normalization_version=context.destination_normalization_version,
+                        recipient_active=context.recipient_active,
+                        recipient_updated_at=context.recipient_updated_at,
+                        policy_evidence=guard_evidence.destination_policy_evidence,
+                    ),
+                    evaluated_at,
+                )
+            except Exception:
+                self._invalid_state_from_context(
+                    context,
+                    DeliveryPreparationReason.DEPENDENCY_RESULT_INVALID,
+                    suppress_context=True,
+                )
+            self._validate_destination_guard_result(destination_result, context, evaluated_at)
+            if destination_result.decision is DestinationGuardDecision.BLOCKED:
+                return self._finalize_blocked(
+                    job,
+                    owner,
+                    lock_token,
+                    evaluated_at,
+                    DeliveryPreparationReason.DESTINATION_GUARD_BLOCKED,
+                )
+            if destination_result.decision is DestinationGuardDecision.INDETERMINATE:
+                self._raise_rollback(
+                    DeliveryPreparationDecision.INDETERMINATE,
+                    DeliveryPreparationReason.DESTINATION_GUARD_INDETERMINATE,
+                    workspace_id,
+                    job_id,
+                    evaluated_at=evaluated_at,
+                    retryable=True,
+                )
+
+            try:
+                provider_result = self._provider_capability_guard.evaluate(
+                    ProviderCapabilityGuardContext(
+                        phase=ProviderCapabilityGuardPhase.PREPARATION,
+                        workspace_id=context.workspace_id,
+                        job_id=context.job_id,
+                        environment=context.environment,
+                        channel=context.channel,
+                        message_type="template",
+                        provider=context.template_provider,
+                        provider_account_reference=context.provider_account_reference,
+                        provider_route_key=context.provider_route_key,
+                        provider_template_id=context.provider_template_id,
+                        provider_template_name=context.provider_template_name,
+                        template_language=context.template_language,
+                        rendering_version=context.rendering_version,
+                        component_types=self._provider_component_types(context),
+                        capability_evidence=guard_evidence.provider_capability_evidence,
+                    ),
+                    evaluated_at,
+                )
+            except Exception:
+                self._invalid_state_from_context(
+                    context,
+                    DeliveryPreparationReason.DEPENDENCY_RESULT_INVALID,
+                    suppress_context=True,
+                )
+            self._validate_provider_capability_guard_result(
+                provider_result,
+                context,
+                evaluated_at,
+            )
+            if provider_result.decision is ProviderCapabilityGuardDecision.BLOCKED:
+                return self._finalize_blocked(
+                    job,
+                    owner,
+                    lock_token,
+                    evaluated_at,
+                    DeliveryPreparationReason.PROVIDER_CAPABILITY_GUARD_BLOCKED,
+                )
+            if provider_result.decision is ProviderCapabilityGuardDecision.INDETERMINATE:
+                self._raise_rollback(
+                    DeliveryPreparationDecision.INDETERMINATE,
+                    DeliveryPreparationReason.PROVIDER_CAPABILITY_GUARD_INDETERMINATE,
                     workspace_id,
                     job_id,
                     evaluated_at=evaluated_at,
@@ -625,6 +768,9 @@ class DeliveryPreparationService:
             or context.environment != job.environment
             or context.evaluated_at != evaluated_at
             or not self._is_utc_aware(context.evaluated_at)
+            or not isinstance(context.recipient_active, bool)
+            or not self._is_utc_aware(context.recipient_updated_at)
+            or context.recipient_updated_at > evaluated_at
         ):
             self._invalid_state(job, DeliveryPreparationReason.CONTEXT_INVALID, evaluated_at)
         required_strings = (
@@ -780,6 +926,116 @@ class DeliveryPreparationService:
             or result.reason_codes[0] is not result.primary_reason
         ):
             self._invalid_state_from_context(context, DeliveryPreparationReason.DEPENDENCY_RESULT_INVALID)
+
+    def _resolve_guard_evidence(
+        self,
+        context: DeliveryPreparationContext,
+        evaluated_at: datetime,
+    ) -> DeliveryPreparationGuardEvidence:
+        try:
+            evidence = self._guard_evidence_resolver.resolve(
+                context=context,
+                evaluated_at=evaluated_at,
+            )
+        except Exception:
+            self._raise_rollback(
+                DeliveryPreparationDecision.INDETERMINATE,
+                DeliveryPreparationReason.GUARD_EVIDENCE_UNAVAILABLE,
+                context.workspace_id,
+                context.job_id,
+                evaluated_at=evaluated_at,
+                retryable=True,
+                suppress_context=True,
+            )
+        if evidence is None:
+            self._raise_rollback(
+                DeliveryPreparationDecision.INDETERMINATE,
+                DeliveryPreparationReason.GUARD_EVIDENCE_UNAVAILABLE,
+                context.workspace_id,
+                context.job_id,
+                evaluated_at=evaluated_at,
+                retryable=True,
+            )
+        if (
+            not isinstance(evidence, DeliveryPreparationGuardEvidence)
+            or not self._is_utc_aware(evidence.evaluated_at)
+            or evidence.evaluated_at != evaluated_at
+        ):
+            self._raise_rollback(
+                DeliveryPreparationDecision.INDETERMINATE,
+                DeliveryPreparationReason.GUARD_EVIDENCE_INVALID,
+                context.workspace_id,
+                context.job_id,
+                evaluated_at=evaluated_at,
+                retryable=True,
+            )
+        return evidence
+
+    def _validate_destination_guard_result(
+        self,
+        result: object,
+        context: DeliveryPreparationContext,
+        evaluated_at: datetime,
+    ) -> None:
+        if not isinstance(result, DestinationGuardResult):
+            self._invalid_state_from_context(context, DeliveryPreparationReason.DEPENDENCY_RESULT_INVALID)
+        if (
+            not isinstance(result.decision, DestinationGuardDecision)
+            or result.phase is not DestinationGuardPhase.PREPARATION
+            or result.workspace_id != context.workspace_id
+            or result.job_id != context.job_id
+            or result.notification_recipient_id != context.notification_recipient_id
+            or result.outbound_message_id is not None
+            or result.channel != context.channel
+            or result.environment != context.environment
+            or result.evaluated_at != evaluated_at
+            or not result.reason_codes
+            or result.reason_codes[0] is not result.primary_reason
+        ):
+            self._invalid_state_from_context(context, DeliveryPreparationReason.DEPENDENCY_RESULT_INVALID)
+
+    def _validate_provider_capability_guard_result(
+        self,
+        result: object,
+        context: DeliveryPreparationContext,
+        evaluated_at: datetime,
+    ) -> None:
+        if not isinstance(result, ProviderCapabilityGuardResult):
+            self._invalid_state_from_context(context, DeliveryPreparationReason.DEPENDENCY_RESULT_INVALID)
+        if (
+            not isinstance(result.decision, ProviderCapabilityGuardDecision)
+            or result.phase is not ProviderCapabilityGuardPhase.PREPARATION
+            or result.workspace_id != context.workspace_id
+            or result.job_id != context.job_id
+            or result.outbound_message_id is not None
+            or result.channel != context.channel
+            or result.environment != context.environment
+            or result.provider != context.template_provider
+            or result.evaluated_at != evaluated_at
+            or not result.reason_codes
+            or result.reason_codes[0] is not result.primary_reason
+        ):
+            self._invalid_state_from_context(context, DeliveryPreparationReason.DEPENDENCY_RESULT_INVALID)
+
+    def _provider_component_types(
+        self,
+        context: DeliveryPreparationContext,
+    ) -> tuple[str, ...]:
+        definitions = context.template_component_definitions
+        if not isinstance(definitions, tuple) or not definitions:
+            return ()
+        component_types: list[str] = []
+        for definition in definitions:
+            if not isinstance(definition, Mapping):
+                return ()
+            component_type = definition.get("type")
+            if (
+                not self._valid_exact_string(component_type)
+                or component_type in component_types
+            ):
+                return ()
+            component_types.append(component_type)
+        return tuple(component_types)
 
     def _validate_snapshot(
         self,
@@ -1305,6 +1561,8 @@ class DeliveryPreparationService:
         self,
         context: DeliveryPreparationContext,
         reason: DeliveryPreparationReason,
+        *,
+        suppress_context: bool = False,
     ) -> None:
         self._raise_rollback(
             DeliveryPreparationDecision.INVALID_STATE,
@@ -1312,6 +1570,7 @@ class DeliveryPreparationService:
             context.workspace_id,
             context.job_id,
             evaluated_at=context.evaluated_at,
+            suppress_context=suppress_context,
         )
 
     def _raise_rollback(
@@ -1323,8 +1582,9 @@ class DeliveryPreparationService:
         *,
         evaluated_at: datetime | None = None,
         retryable: bool = False,
+        suppress_context: bool = False,
     ) -> None:
-        raise DeliveryPreparationRollbackRequired(
+        error = DeliveryPreparationRollbackRequired(
             self._result(
                 disposition,
                 reason,
@@ -1334,6 +1594,9 @@ class DeliveryPreparationService:
                 retryable=retryable,
             )
         )
+        if suppress_context:
+            raise error from None
+        raise error
 
     def _result(
         self,

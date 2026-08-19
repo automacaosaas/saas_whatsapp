@@ -13,8 +13,13 @@ from app.services.consent_guard import ConsentGuard
 from app.services.consent_log_service import ConsentLogService
 from app.services.delivery_eligibility_service import DeliveryEligibilityService
 from app.services.delivery_guard import DeliveryGuard
+from app.services.destination_guard import DestinationGuard
+from app.services.provider_capability_guard import ProviderCapabilityGuard
 from app.services.delivery_preparation_context_resolver import DeliveryPreparationContextResolver
-from app.services.delivery_preparation_service import DeliveryPreparationService
+from app.services.delivery_preparation_service import (
+    DeliveryPreparationGuardEvidenceResolver,
+    DeliveryPreparationService,
+)
 from app.services.delivery_preparation_snapshot_builder import DeliveryPreparationSnapshotBuilder
 from app.services.delivery_template_renderer import DeliveryTemplateRenderer
 from app.services.delivery_template_rendering_pipeline import DeliveryTemplateRenderingPipeline
@@ -34,6 +39,7 @@ def create_delivery_preparation_service(
     minimum_remaining_lease: timedelta,
     dispatch_max_attempts: int,
     sqlite_clock: Callable[[], datetime] | None,
+    guard_evidence_resolver: DeliveryPreparationGuardEvidenceResolver,
 ) -> DeliveryPreparationService:
     """Build all stateful components over the caller-owned session."""
     eligibility_service = DeliveryEligibilityService(
@@ -55,6 +61,9 @@ def create_delivery_preparation_service(
         db,
         eligibility_service=eligibility_service,
         delivery_guard=DeliveryGuard(db, eligibility_max_age=eligibility_max_age),
+        destination_guard=DestinationGuard(),
+        provider_capability_guard=ProviderCapabilityGuard(),
+        guard_evidence_resolver=guard_evidence_resolver,
         context_resolver=DeliveryPreparationContextResolver(db),
         template_rendering_pipeline=template_rendering_pipeline,
         snapshot_builder=DeliveryPreparationSnapshotBuilder(max_attempts=dispatch_max_attempts),

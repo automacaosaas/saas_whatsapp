@@ -1,5 +1,17 @@
 # DELIVERY_GUARDRAILS_DESIGN
 
+## Domain 13Z — guardrails de integração
+
+- nenhum `blocked` ou `indeterminate` alcança resolução de variável, rendering,
+  snapshot ou outbox;
+- evidence resolver, DestinationGuard e ProviderCapabilityGuard são
+  dependências explícitas, sem fallback permissivo;
+- scope, IDs, phase, channel, environment, provider e timestamp do resultado
+  são validados antes da decisão;
+- destination, account, route, template identity e evidence permanecem fora de
+  `repr`, resultados e exceptions;
+- send-time revalidation, provider, HTTP, dispatcher e produção seguem ausentes.
+
 ## Domain 13Y — ProviderCapabilityGuard executável, ainda desacoplado
 
 A foundation do `ProviderCapabilityGuard` implementa catálogo Meta/WhatsApp

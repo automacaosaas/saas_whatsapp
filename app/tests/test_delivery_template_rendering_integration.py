@@ -24,7 +24,6 @@ from app.services.delivery_template_variable_resolver import (
     DeliveryTemplateVariableResolutionError,
     DeliveryTemplateVariableResolver,
 )
-from app.services.provider_template_component_builder import ProviderTemplateComponentError
 from app.tests.test_delivery_preparation_integration import (
     DESTINATION,
     EVALUATED_AT,
@@ -265,9 +264,13 @@ def test_real_renderer_and_component_failures_are_sanitized_and_persist_nothing(
     missing_body = create_graph(database.db, "domain-13v-component-failure")
     missing_body.template.components = []
     database.db.commit()
-    with pytest.raises(ProviderTemplateComponentError):
-        prepare(build_concrete_service(database.db)[0], missing_body)
-    database.db.rollback()
+    result = prepare(build_concrete_service(database.db)[0], missing_body)
+
+    assert result.disposition is DeliveryPreparationDecision.BLOCKED
+    assert (
+        result.primary_reason
+        is DeliveryPreparationReason.PROVIDER_CAPABILITY_GUARD_BLOCKED
+    )
 
     assert database.db.scalar(select(func.count()).select_from(OutboundMessage)) == 0
 

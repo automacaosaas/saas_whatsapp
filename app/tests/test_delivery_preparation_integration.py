@@ -29,9 +29,28 @@ from app.services.delivery_preparation_context_resolver import (
 )
 from app.services.delivery_preparation_service import (
     DeliveryPreparationDecision,
+    DeliveryPreparationGuardEvidence,
     DeliveryPreparationReason,
     DeliveryPreparationRollbackRequired,
     build_delivery_idempotency_key,
+)
+from app.services.destination_guard import (
+    DESTINATION_POLICY_VERSION,
+    DestinationNumberKind,
+    DestinationPolicyEvidence,
+    DestinationPolicyState,
+)
+from app.services.provider_capability_guard import (
+    PROVIDER_CAPABILITY_VERSION,
+    PROVIDER_FEATURE_FLAG_VERSION,
+    PROVIDER_KILL_SWITCH_VERSION,
+    PROVIDER_RATE_STATE_VERSION,
+    PROVIDER_READINESS_SOURCE_VERSION,
+    ProviderCapabilityEvidence,
+    ProviderFeatureState,
+    ProviderKillSwitchState,
+    ProviderRateState,
+    ProviderReadinessState,
 )
 from app.services.delivery_preparation_snapshot_builder import DeliveryPreparationSnapshotBuilder
 from app.utils.datetime_utils import UTC
@@ -81,6 +100,72 @@ class FixedClock:
     def __call__(self) -> datetime:
         self.calls.append(self.value)
         return self.value
+
+
+class StaticPreparationGuardEvidenceResolver:
+    def __init__(self):
+        self.calls = []
+
+    def resolve(self, *, context, evaluated_at):
+        self.calls.append((context, evaluated_at))
+        destination_evidence = DestinationPolicyEvidence(
+            workspace_id=context.workspace_id,
+            environment=context.environment,
+            channel=context.channel,
+            destination=context.destination,
+            normalization_version=context.destination_normalization_version,
+            policy_version=DESTINATION_POLICY_VERSION,
+            available=True,
+            environment_state=DestinationPolicyState.ALLOWED,
+            region_state=DestinationPolicyState.ALLOWED,
+            number_kind=DestinationNumberKind.TEST,
+            test_number_state=DestinationPolicyState.ALLOWED,
+            real_destination_state=DestinationPolicyState.BLOCKED,
+            evaluated_at=evaluated_at,
+            valid_until=evaluated_at + timedelta(minutes=1),
+        )
+        provider_evidence = ProviderCapabilityEvidence(
+            workspace_id=context.workspace_id,
+            environment=context.environment,
+            channel=context.channel,
+            message_type="template",
+            provider=context.template_provider,
+            provider_account_reference=context.provider_account_reference,
+            provider_route_key=context.provider_route_key,
+            provider_template_id=context.provider_template_id,
+            provider_template_name=context.provider_template_name,
+            capability_version=PROVIDER_CAPABILITY_VERSION,
+            source_version=PROVIDER_READINESS_SOURCE_VERSION,
+            available=True,
+            supported_message_types=("template",),
+            supported_languages=(context.template_language,),
+            supported_rendering_versions=(context.rendering_version,),
+            supported_component_types=("header", "body"),
+            environment_state=ProviderReadinessState.READY,
+            capability_state=ProviderReadinessState.READY,
+            account_state=ProviderReadinessState.READY,
+            route_state=ProviderReadinessState.READY,
+            template_state=ProviderReadinessState.READY,
+            kill_switch_state=ProviderKillSwitchState.INACTIVE,
+            feature_state=ProviderFeatureState.ENABLED,
+            rate_state=ProviderRateState.READY,
+            kill_switch_version=PROVIDER_KILL_SWITCH_VERSION,
+            feature_flag_version=PROVIDER_FEATURE_FLAG_VERSION,
+            rate_state_version=PROVIDER_RATE_STATE_VERSION,
+            capability_evaluated_at=evaluated_at,
+            capability_valid_until=evaluated_at + timedelta(minutes=5),
+            kill_switch_evaluated_at=evaluated_at,
+            kill_switch_valid_until=evaluated_at + timedelta(minutes=1),
+            feature_evaluated_at=evaluated_at,
+            feature_valid_until=evaluated_at + timedelta(minutes=1),
+            rate_evaluated_at=evaluated_at,
+            rate_valid_until=evaluated_at + timedelta(minutes=1),
+        )
+        return DeliveryPreparationGuardEvidence(
+            evaluated_at=evaluated_at,
+            destination_policy_evidence=destination_evidence,
+            provider_capability_evidence=provider_evidence,
+        )
 
 
 @pytest.fixture
@@ -163,6 +248,8 @@ def create_graph(
         status="active",
         requires_response=True,
         response_status="awaiting_response",
+        created_at=evaluated_at - timedelta(days=1),
+        updated_at=evaluated_at - timedelta(minutes=1),
     )
     db.add(recipient)
     db.flush()
@@ -288,6 +375,7 @@ def build_concrete_service(db: Session, clock: FixedClock | None = None):
         minimum_remaining_lease=timedelta(minutes=1),
         dispatch_max_attempts=4,
         sqlite_clock=clock,
+        guard_evidence_resolver=StaticPreparationGuardEvidenceResolver(),
     ), clock
 
 
@@ -392,6 +480,7 @@ def test_composition_uses_one_session_and_requires_every_policy(database):
         "minimum_remaining_lease",
         "dispatch_max_attempts",
         "sqlite_clock",
+        "guard_evidence_resolver",
     ):
         assert parameters[name].default is inspect.Parameter.empty
 
@@ -407,6 +496,10 @@ def test_real_happy_path_preserves_order_context_clock_and_complete_snapshot(dat
     original_builder = DeliveryPreparationSnapshotBuilder.build
     original_eligibility = service._eligibility_service.evaluate
     original_guard = service._delivery_guard.evaluate
+    original_evidence = service._guard_evidence_resolver.resolve
+    original_destination_guard = service._destination_guard.evaluate
+    original_provider_guard = service._provider_capability_guard.evaluate
+    original_rendering = service._template_rendering_pipeline.build
     original_insert = service._insert_outbox
     original_finalize = service._conditional_finalize
 
@@ -431,6 +524,30 @@ def test_real_happy_path_preserves_order_context_clock_and_complete_snapshot(dat
         captured["guard_result"] = result
         return result
 
+    def evidence_spy(**kwargs):
+        order.append("evidence")
+        captured["evidence_arguments"] = kwargs
+        return original_evidence(**kwargs)
+
+    def destination_guard_spy(context, evaluated_at):
+        order.append("destination_guard")
+        captured["destination_guard_context"] = context
+        result = original_destination_guard(context, evaluated_at)
+        captured["destination_guard_result"] = result
+        return result
+
+    def provider_guard_spy(context, evaluated_at):
+        order.append("provider_guard")
+        captured["provider_guard_context"] = context
+        result = original_provider_guard(context, evaluated_at)
+        captured["provider_guard_result"] = result
+        return result
+
+    def rendering_spy(**kwargs):
+        order.append("rendering")
+        captured["rendering_arguments"] = kwargs
+        return original_rendering(**kwargs)
+
     def builder_spy(builder, **kwargs):
         order.append("builder")
         captured["builder_arguments"] = kwargs
@@ -449,6 +566,10 @@ def test_real_happy_path_preserves_order_context_clock_and_complete_snapshot(dat
     monkeypatch.setattr(DeliveryPreparationContextResolver, "resolve", resolve_spy)
     monkeypatch.setattr(service._eligibility_service, "evaluate", eligibility_spy)
     monkeypatch.setattr(service._delivery_guard, "evaluate", guard_spy)
+    monkeypatch.setattr(service._guard_evidence_resolver, "resolve", evidence_spy)
+    monkeypatch.setattr(service._destination_guard, "evaluate", destination_guard_spy)
+    monkeypatch.setattr(service._provider_capability_guard, "evaluate", provider_guard_spy)
+    monkeypatch.setattr(service._template_rendering_pipeline, "build", rendering_spy)
     monkeypatch.setattr(DeliveryPreparationSnapshotBuilder, "build", builder_spy)
     monkeypatch.setattr(service, "_insert_outbox", insert_spy)
     monkeypatch.setattr(service, "_conditional_finalize", finalize_spy)
@@ -458,14 +579,33 @@ def test_real_happy_path_preserves_order_context_clock_and_complete_snapshot(dat
     db.refresh(graph.job)
 
     assert result.disposition is DeliveryPreparationDecision.PREPARED
-    assert order == ["resolver", "eligibility", "guard", "builder", "insert", "finalize"]
+    assert order == [
+        "resolver",
+        "eligibility",
+        "guard",
+        "evidence",
+        "destination_guard",
+        "provider_guard",
+        "rendering",
+        "builder",
+        "insert",
+        "finalize",
+    ]
     assert captured["resolver_arguments"]["evaluated_at"] == EVALUATED_AT
     context = captured["context"]
     eligibility_context = captured["eligibility_context"]
     guard_context = captured["guard_context"]
+    evidence_arguments = captured["evidence_arguments"]
+    destination_guard_context = captured["destination_guard_context"]
+    provider_guard_context = captured["provider_guard_context"]
+    rendering_arguments = captured["rendering_arguments"]
     builder_arguments = captured["builder_arguments"]
     snapshot = captured["snapshot"]
     assert context.evaluated_at == eligibility_context.evaluated_at == guard_context.evaluated_at
+    assert evidence_arguments["evaluated_at"] == EVALUATED_AT
+    assert destination_guard_context.phase.value == "preparation"
+    assert provider_guard_context.phase.value == "preparation"
+    assert rendering_arguments["evaluated_at"] == EVALUATED_AT
     assert builder_arguments["evaluated_at"] == snapshot.eligibility_evaluated_at == EVALUATED_AT
     assert builder_arguments["eligibility_result"] is captured["eligibility_result"]
     assert builder_arguments["guard_result"] is captured["guard_result"]
@@ -500,6 +640,46 @@ def test_prepared_is_controlled_by_caller_rollback(database):
         assert job.status == "locked"
         assert job.lock_token == TOKEN
         assert verification.scalar(select(func.count()).select_from(OutboundMessage)) == 0
+
+
+def test_inactive_recipient_is_blocked_before_rendering(database, monkeypatch):
+    db = database.db
+    graph = create_graph(db, "inactive-recipient")
+    graph.recipient.status = "cancelled"
+    graph.recipient.updated_at = EVALUATED_AT - timedelta(seconds=30)
+    db.commit()
+    service, _ = build_concrete_service(db)
+    monkeypatch.setattr(
+        service._template_rendering_pipeline,
+        "build",
+        lambda **_kwargs: pytest.fail("rendering must not run"),
+    )
+
+    result = prepare(service, graph)
+
+    assert result.disposition is DeliveryPreparationDecision.BLOCKED
+    assert result.primary_reason is DeliveryPreparationReason.DESTINATION_GUARD_BLOCKED
+    assert db.scalar(select(func.count()).select_from(OutboundMessage)) == 0
+
+
+def test_recipient_changed_after_evaluation_fails_closed_before_rendering(database, monkeypatch):
+    db = database.db
+    graph = create_graph(db, "changed-recipient")
+    graph.recipient.updated_at = EVALUATED_AT + timedelta(seconds=1)
+    db.commit()
+    service, _ = build_concrete_service(db)
+    monkeypatch.setattr(
+        service._template_rendering_pipeline,
+        "build",
+        lambda **_kwargs: pytest.fail("rendering must not run"),
+    )
+
+    with pytest.raises(DeliveryPreparationRollbackRequired) as error:
+        prepare(service, graph)
+
+    assert error.value.result.disposition is DeliveryPreparationDecision.INVALID_STATE
+    assert error.value.result.primary_reason is DeliveryPreparationReason.CONTEXT_INVALID
+    assert db.scalar(select(func.count()).select_from(OutboundMessage)) == 0
 
 
 @pytest.mark.parametrize("blocker", ["opt_out", "consent", "policy", "template"])
@@ -622,6 +802,21 @@ def test_already_prepared_reuses_complete_snapshot_without_policy_or_builder(dat
 
     monkeypatch.setattr(service._eligibility_service, "evaluate", lambda *_args, **_kwargs: pytest.fail("eligibility"))
     monkeypatch.setattr(service._delivery_guard, "evaluate", lambda *_args, **_kwargs: pytest.fail("guard"))
+    monkeypatch.setattr(
+        service._guard_evidence_resolver,
+        "resolve",
+        lambda *_args, **_kwargs: pytest.fail("evidence"),
+    )
+    monkeypatch.setattr(
+        service._destination_guard,
+        "evaluate",
+        lambda *_args, **_kwargs: pytest.fail("destination guard"),
+    )
+    monkeypatch.setattr(
+        service._provider_capability_guard,
+        "evaluate",
+        lambda *_args, **_kwargs: pytest.fail("provider guard"),
+    )
     monkeypatch.setattr(
         DeliveryPreparationSnapshotBuilder,
         "build",

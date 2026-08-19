@@ -1,5 +1,23 @@
 ﻿# TECHNICAL_BACKLOG
 
+## Domain 13Z — Guard integration safety
+
+Concluído:
+
+1. integração ordenada dos guards no preparation;
+2. bundle de evidências frozen e resolver obrigatório;
+3. bloqueio antes de rendering/PII/snapshot/outbox;
+4. validação de scope, phase, IDs e relógio único;
+5. rollback integral para indeterminate e dependência inválida;
+6. separação explícita entre preparation e futura autorização send-time.
+
+Próxima sequência recomendada:
+
+1. Domain 14A — Guard evidence loaders design;
+2. foundation dos loaders tenant-scoped com cache/freshness explícitos;
+3. design e safety da orquestração send-time;
+4. dispatcher/provider somente após gates próprios.
+
 ## Domain 13Y — ProviderCapabilityGuard foundation
 
 Concluído:

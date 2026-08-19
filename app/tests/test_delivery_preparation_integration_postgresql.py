@@ -22,6 +22,7 @@ from app.tests.test_delivery_preparation_integration import (
     OWNER,
     TOKEN,
     TrackingSession,
+    StaticPreparationGuardEvidenceResolver,
     add_opt_out,
     assert_outbox_snapshot,
     create_graph,
@@ -75,6 +76,7 @@ def build_pg_service(db):
         minimum_remaining_lease=timedelta(minutes=1),
         dispatch_max_attempts=4,
         sqlite_clock=lambda: pytest.fail("SQLite clock used on PostgreSQL"),
+        guard_evidence_resolver=StaticPreparationGuardEvidenceResolver(),
     )
 
 

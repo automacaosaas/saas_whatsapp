@@ -169,6 +169,8 @@ class DeliveryPreparationContextResolver:
                     NotificationRecipient.channel,
                     NotificationRecipient.destination,
                     NotificationRecipient.destination_normalization_version,
+                    NotificationRecipient.status,
+                    NotificationRecipient.updated_at,
                 ).where(
                     NotificationRecipient.id == job.notification_recipient_id,
                     NotificationRecipient.workspace_id == workspace_id,
@@ -286,6 +288,8 @@ class DeliveryPreparationContextResolver:
             template_variable_schema=template_row.variable_schema,
             template_component_definitions=tuple(template_row.components),
             rendering_version=template_row.rendering_version,
+            recipient_active=recipient_row.status == "active",
+            recipient_updated_at=to_utc(recipient_row.updated_at),
         )
 
     def _validate_job_attachment(self, job: object) -> None:

@@ -30,9 +30,22 @@ from app.services.delivery_guard import (
     DeliveryGuardReason,
     DeliveryGuardResult,
 )
+from app.services.destination_guard import (
+    DestinationGuardDecision,
+    DestinationGuardPhase,
+    DestinationGuardReason,
+    DestinationGuardResult,
+)
+from app.services.provider_capability_guard import (
+    ProviderCapabilityGuardDecision,
+    ProviderCapabilityGuardPhase,
+    ProviderCapabilityGuardReason,
+    ProviderCapabilityGuardResult,
+)
 from app.services.delivery_preparation_service import (
     DeliveryPreparationContext,
     DeliveryPreparationDecision,
+    DeliveryPreparationGuardEvidence,
     DeliveryPreparationReason,
     DeliveryPreparationResult,
     DeliveryPreparationRollbackRequired,
@@ -151,6 +164,118 @@ class StubDeliveryGuard:
         )
 
 
+class StubDestinationGuard:
+    def __init__(
+        self,
+        decision: DestinationGuardDecision = DestinationGuardDecision.PASSED,
+    ):
+        self.decision = decision
+        self.calls = []
+        self.override_result: object | None = None
+        self.error: Exception | None = None
+
+    def evaluate(self, context, evaluated_at):
+        self.calls.append((context, evaluated_at))
+        if self.error is not None:
+            raise self.error
+        if self.override_result is not None:
+            return self.override_result
+        if self.decision is DestinationGuardDecision.PASSED:
+            reason = DestinationGuardReason.DESTINATION_ALLOWED
+        elif self.decision is DestinationGuardDecision.BLOCKED:
+            reason = DestinationGuardReason.DESTINATION_POLICY_BLOCKED
+        else:
+            reason = DestinationGuardReason.DESTINATION_POLICY_UNAVAILABLE
+        return DestinationGuardResult(
+            decision=self.decision,
+            primary_reason=reason,
+            reason_codes=(reason,),
+            phase=DestinationGuardPhase.PREPARATION,
+            evaluated_at=evaluated_at,
+            workspace_id=context.workspace_id,
+            job_id=context.job_id,
+            notification_recipient_id=context.notification_recipient_id,
+            outbound_message_id=None,
+            channel=context.channel,
+            environment=context.environment,
+            retryable=self.decision is DestinationGuardDecision.INDETERMINATE,
+            policy_version=None,
+            policy_evaluated_at=None,
+            policy_valid_until=None,
+            checks=(),
+        )
+
+
+class StubProviderCapabilityGuard:
+    def __init__(
+        self,
+        decision: ProviderCapabilityGuardDecision = ProviderCapabilityGuardDecision.PASSED,
+    ):
+        self.decision = decision
+        self.calls = []
+        self.override_result: object | None = None
+        self.error: Exception | None = None
+
+    def evaluate(self, context, evaluated_at):
+        self.calls.append((context, evaluated_at))
+        if self.error is not None:
+            raise self.error
+        if self.override_result is not None:
+            return self.override_result
+        if self.decision is ProviderCapabilityGuardDecision.PASSED:
+            reason = ProviderCapabilityGuardReason.PROVIDER_CAPABILITY_ALLOWED
+        elif self.decision is ProviderCapabilityGuardDecision.BLOCKED:
+            reason = ProviderCapabilityGuardReason.PROVIDER_ROUTE_UNAVAILABLE
+        else:
+            reason = ProviderCapabilityGuardReason.PROVIDER_READINESS_UNAVAILABLE
+        return ProviderCapabilityGuardResult(
+            decision=self.decision,
+            primary_reason=reason,
+            reason_codes=(reason,),
+            phase=ProviderCapabilityGuardPhase.PREPARATION,
+            evaluated_at=evaluated_at,
+            workspace_id=context.workspace_id,
+            job_id=context.job_id,
+            outbound_message_id=None,
+            channel=context.channel,
+            environment=context.environment,
+            provider=context.provider,
+            retryable=self.decision is ProviderCapabilityGuardDecision.INDETERMINATE,
+            capability_version=None,
+            source_version=None,
+            kill_switch_version=None,
+            feature_flag_version=None,
+            rate_state_version=None,
+            capability_evaluated_at=None,
+            kill_switch_evaluated_at=None,
+            feature_evaluated_at=None,
+            rate_evaluated_at=None,
+            checks=(),
+        )
+
+
+class StubGuardEvidenceResolver:
+    def __init__(self):
+        self.calls = []
+        self.override_result: object | None = None
+        self.return_none = False
+        self.error: Exception | None = None
+
+    def resolve(self, *, context, evaluated_at):
+        self.calls.append((context, evaluated_at))
+        if self.error is not None:
+            raise self.error
+        if self.return_none:
+            return None
+        if self.override_result is not None:
+            return self.override_result
+        return DeliveryPreparationGuardEvidence(
+            evaluated_at=evaluated_at,
+            destination_policy_evidence=object(),
+            provider_capability_evidence=object(),
+        )
+
+
 class StubContextResolver:
     def __init__(self, contact_id: int, *, overrides: dict | None = None):
         self.contact_id = contact_id
@@ -193,6 +318,8 @@ class StubContextResolver:
             "provider_route_key": "meta-staging-primary",
             "template_variables": {"event": "Consulta"},
             "evaluated_at": evaluated_at,
+            "recipient_active": True,
+            "recipient_updated_at": evaluated_at - timedelta(minutes=1),
         }
         payload.update(self.overrides)
         return DeliveryPreparationContext(**payload)
@@ -377,12 +504,18 @@ def build_service(
     *,
     eligibility: StubEligibilityService | None = None,
     guard: StubDeliveryGuard | None = None,
+    destination_guard: StubDestinationGuard | None = None,
+    provider_guard: StubProviderCapabilityGuard | None = None,
+    evidence_resolver: StubGuardEvidenceResolver | None = None,
     resolver: StubContextResolver | None = None,
     builder: StubSnapshotBuilder | None = None,
     clock: SequenceClock | None = None,
 ) -> tuple[DeliveryPreparationService, StubEligibilityService, StubDeliveryGuard, StubContextResolver, StubSnapshotBuilder, SequenceClock]:
     eligibility = eligibility or StubEligibilityService()
     guard = guard or StubDeliveryGuard()
+    destination_guard = destination_guard or StubDestinationGuard()
+    provider_guard = provider_guard or StubProviderCapabilityGuard()
+    evidence_resolver = evidence_resolver or StubGuardEvidenceResolver()
     resolver = resolver or StubContextResolver(contact_id)
     builder = builder or StubSnapshotBuilder()
     clock = clock or SequenceClock(EVALUATED_AT, FINAL_AT)
@@ -390,6 +523,9 @@ def build_service(
         db,
         eligibility_service=eligibility,
         delivery_guard=guard,
+        destination_guard=destination_guard,
+        provider_capability_guard=provider_guard,
+        guard_evidence_resolver=evidence_resolver,
         context_resolver=resolver,
         template_rendering_pipeline=StubTemplateRenderingPipeline(),
         snapshot_builder=builder,
