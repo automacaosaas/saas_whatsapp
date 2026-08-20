@@ -1,5 +1,24 @@
 ﻿# TECHNICAL_BACKLOG
 
+## Domain 14B — Preparation evidence loaders foundation
+
+Concluído:
+
+1. source ports explícitas e DTOs frozen para os dois domínios de evidence;
+2. loaders read-only, tenant/environment-scoped e fail-closed;
+3. `no_autoflush` e detecção de mudança da unit of work;
+4. binding, version, availability e freshness validados sem defaults;
+5. resolver composto compatível com o preparation pipeline existente;
+6. PII/references fora de repr e errors;
+7. cobertura SQLite e PostgreSQL real;
+8. zero migration, provider, HTTP, dispatcher ou produção.
+
+Próxima sequência:
+
+1. Domain 14C — Send-time revalidation design;
+2. Domain 14D — Send-time evidence loaders foundation;
+3. somente depois, design e foundation de dispatcher.
+
 ## Domain 14A — Guard evidence loaders design
 
 Concluído no design:

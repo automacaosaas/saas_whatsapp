@@ -1,5 +1,32 @@
 # Guard evidence loaders design
 
+## Domain 14B — preparation loaders implementados
+
+`app/services/preparation_guard_evidence_loader.py` materializa o contrato de
+preparation sem alterar o pipeline existente. A foundation contém:
+
+- `DestinationPolicyEvidenceLoader`;
+- `ProviderCapabilityEvidenceLoader`;
+- `DeliveryPreparationGuardEvidenceLoader`, compatível com o resolver protocol
+  já exigido por `DeliveryPreparationService`;
+- contexts, source records e resultados frozen, com campos sensíveis fora de
+  `repr`;
+- source ports explícitas que recebem `Session`, scope e `evaluated_at`;
+- execução das fontes sob `Session.no_autoflush`, sem add/flush/commit/rollback;
+- validação de tenant/environment, binding, versão, availability e freshness;
+- `blocked > indeterminate > passed`, preservando evidence completa para a
+  decisão canônica dos guards quando seguro;
+- detecção fail-closed de mutação da unit of work pela source.
+
+Não existe source operacional padrão, fallback de produção, cache global,
+provider client, HTTP ou credential. As fontes autoritativas continuam
+injetadas; ausência ou falha retorna evidence indisponível e impede
+preparation. Nenhuma migration ou model foi criado.
+
+A próxima etapa é exclusivamente o design da revalidação send-time na Domain
+14C. Os loaders desta sprint não autorizam envio e não devem ser reutilizados
+como evidência atual no dispatch.
+
 ## 1. Status e decisão
 
 Este documento fecha o design da Domain 14A. Ele não implementa loaders,

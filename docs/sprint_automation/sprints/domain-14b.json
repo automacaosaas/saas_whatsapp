@@ -42,7 +42,7 @@
     "normal_tests": {
       "command": ["{python}", "-m", "pytest", "-q"],
       "min_passed": 2359,
-      "max_skipped": 100
+      "max_skipped": 104
     },
     "postgresql_tests": {
       "command": ["{python}", "-m", "pytest", "-q"],
@@ -80,6 +80,9 @@
       ".vscode/tasks.json",
       "scripts/sprint_cycle.py",
       "app/tests/test_sprint_cycle_automation.py",
+      "app/tests/test_delivery_preparation_service_postgresql.py",
+      "docs/CLAIM_AND_LEASE_SERVICE_DESIGN.md",
+      "docs/DELIVERY_PREPARATION_TRANSACTION_DESIGN.md",
       "docs/SPRINT_CYCLE_AUTOMATION.md",
       "docs/sprint_automation/**"
     ],

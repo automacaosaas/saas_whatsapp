@@ -1,5 +1,31 @@
 ﻿# RISKS_AND_DECISIONS
 
+## Domain 14B — decisões e riscos dos preparation loaders
+
+Decisões:
+
+- loader não consulta provider e não conhece credentials;
+- source autoritativa é uma port explícita, recebe Session/scope/timestamp e é
+  executada sob `no_autoflush`;
+- o loader não contém fallback `ready` nem policy sintética;
+- source record só vira guard evidence após scope, binding e shape seguros;
+- evidence completa blocked/unknown pode seguir ao guard; ausência de DTO
+  seguro faz o resolver retornar `None`;
+- alteração da unit of work pela source é detectada e falha fechado;
+- nenhum estado de preparation autoriza o envio futuro.
+
+Riscos restantes:
+
+- implementações concretas das source ports e stores operacionais ainda
+  dependem de decisão de configuração/infraestrutura;
+- source que viola o contrato pode sujar a Session antes de ser detectada; a
+  orquestração deve manter rollback fail-closed, como já ocorre na Transaction B;
+- a corrida temporal do teste PostgreSQL legado foi corrigida separadamente em
+  `7a078e9`: o teste controla os fences inicial/final sem sleep e preserva o
+  contrato fail-closed (`lease_expired` no inicio; `ownership_lost` no final);
+- send-time revalidation, collector, dispatcher, provider adapter e produção
+  permanecem ausentes e não autorizados.
+
 ## Domain 14A — decisões e riscos dos evidence loaders
 
 Decisões:

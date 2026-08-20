@@ -1,5 +1,20 @@
 ﻿# AI_HANDOFF
 
+## Checkpoint Domain 14B
+
+- criado `app/services/preparation_guard_evidence_loader.py`;
+- implementados loaders read-only de destination policy e provider capability;
+- implementado resolver composto compatível com `DeliveryPreparationService`;
+- source ports são injetadas, tenant/environment-scoped e chamadas uma vez;
+- `Session.no_autoflush` preserva unit of work; não há writes internos;
+- DTOs frozen protegem destination/account/route/template references de repr;
+- missing, stale, unknown, conflito e source failure falham fechado;
+- o teste legado de expiracao durante preparation foi estabilizado separadamente
+  em `7a078e9`, com dois tempos de banco deterministas e sem mudar producao;
+- nenhum provider, HTTP, credential, cache global, model ou migration;
+- preparation continua sem autorizar send-time;
+- próxima sprint: Domain 14C — Send-time revalidation design.
+
 ## Checkpoint Domain 14A
 
 - design canônico: `docs/GUARD_EVIDENCE_LOADERS_DESIGN.md`;

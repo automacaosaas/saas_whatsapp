@@ -1,5 +1,19 @@
 # SPRINT_LOG
 
+## 2026-08-19 — Domain 14B — Preparation evidence loaders foundation
+
+- implementados os dois loaders de evidence usados na preparação;
+- adicionado resolver composto para o bundle já consumido pelo pipeline;
+- sources autoritativas permanecem ports injetadas e read-only;
+- `no_autoflush`, unit-of-work safety, tenant/environment e freshness cobertos;
+- evidence bloqueada/unknown é preservada para os guards quando completa;
+- ausência, conflito, source inválida ou exception não produz autorização;
+- testes direcionados: `35 passed` local e `4 passed` PostgreSQL;
+- nenhum provider, HTTP, credential, dispatcher, model ou migration;
+- produção não autorizada.
+
+Próxima etapa: Domain 14C — Send-time revalidation design.
+
 ## 2026-08-19 — Domain 14A — Guard evidence loaders design
 
 - criado `docs/GUARD_EVIDENCE_LOADERS_DESIGN.md`;

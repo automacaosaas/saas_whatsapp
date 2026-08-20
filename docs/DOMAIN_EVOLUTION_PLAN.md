@@ -1,5 +1,17 @@
 ﻿# DOMAIN_EVOLUTION_PLAN
 
+## Checkpoint Domain 14B
+
+- loaders concretos de preparation implementados por ports injetadas;
+- source records são convertidos nos DTOs exatos de DestinationGuard e
+  ProviderCapabilityGuard;
+- resolver composto encaixa no integration boundary criado na Domain 13Z;
+- banco é acessível somente via source read-only sob `no_autoflush`;
+- não há provider network, credential, fallback operacional ou estado global;
+- nenhuma autorização de preparation vale para o envio;
+- próximo marco: Domain 14C fecha compliance/destination/provider revalidation
+  imediatamente antes do adapter.
+
 ## Checkpoint Domain 14A
 
 - design dos três evidence loaders fechado em
