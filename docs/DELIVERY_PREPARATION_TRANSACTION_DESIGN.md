@@ -1572,6 +1572,21 @@ podera re-renderizar, escolher template ou alterar destination. Portanto:
 outbox com components resolvidos != payload enviado
 ```
 
+## Distincao deterministica entre lease expirada e ownership perdido
+
+A classificacao temporal e fechada em dois fences:
+
+1. Se `lock_expires_at <= evaluated_at` na validacao inicial, o resultado e
+   `ownership_lost / lease_expired`; nenhum trabalho de preparation deve seguir.
+2. Se a lease estava ativa inicialmente, mas o update final condicionado afeta
+   zero rows, o resultado e `ownership_lost / ownership_lost`; o savepoint e
+   revertido e nenhuma outbox da chamada permanece.
+
+Uma expiracao durante a preparation pertence ao segundo caso. Testes desse
+contrato devem injetar horarios deterministas antes e depois de
+`lock_expires_at`, sem sleeps de parede. Isso preserva fail-closed e evita que a
+carga da suite mova acidentalmente a observacao para o primeiro fence.
+
 ## Atualizacao Domain 13S - Sem mudanca transacional
 
 O `DeliveryTemplateVariableResolver` foi implementado como dependencia

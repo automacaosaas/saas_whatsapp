@@ -1228,3 +1228,17 @@ repete o final update condicional depois do insert da outbox.
 
 Falha de schema, variable, rendering ou fingerprint exige rollback integral;
 nenhum componente de rendering assume ownership ou faz commit.
+
+## 71. Semantica temporal da expiracao na preparation
+
+`lease_expired` e `ownership_lost` descrevem pontos diferentes da mesma defesa
+fail-closed:
+
+- `lease_expired`: a lease ja esta expirada na validacao inicial, antes do
+  trabalho de preparation;
+- `ownership_lost`: a lease era valida na validacao inicial, mas o update final
+  condicionado afetou zero rows, inclusive quando expirou durante o trabalho.
+
+Testes da segunda janela devem controlar os horarios inicial e final. Sleeps
+reais perto da expiracao deixam a classificacao dependente da carga da suite e
+podem antecipar legitimamente o resultado para `lease_expired`.

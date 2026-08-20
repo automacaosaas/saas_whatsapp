@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from datetime import timedelta
 import os
-import time
 
 import pytest
 from sqlalchemy import event, func, insert, select, text, update
@@ -289,22 +288,29 @@ def test_postgresql_success_snapshot_binding_and_external_rollback(postgresql_he
         assert restored.attempt_count == 1
 
 
-def test_postgresql_final_clock_expiry_returns_ownership_lost_and_rolls_back_insert(postgresql_head):
+def test_postgresql_final_clock_expiry_returns_ownership_lost_and_rolls_back_insert(
+    postgresql_head,
+    monkeypatch: pytest.MonkeyPatch,
+):
     session_local = sessionmaker(bind=postgresql_head, expire_on_commit=False, future=True)
     with session_local() as db:
-        _, contact, job = create_pg_claimed_job(
-            db,
-            suffix="final-expiry",
-            lease_duration=timedelta(milliseconds=350),
-        )
+        _, contact, job = create_pg_claimed_job(db, suffix="final-expiry")
         job_id = job.id
-        builder = StubSnapshotBuilder(callback=lambda _context: time.sleep(0.45))
+        lease_expires_at = to_utc(job.lock_expires_at)
+        database_times = iter(
+            (
+                lease_expires_at - timedelta(seconds=10),
+                lease_expires_at + timedelta(microseconds=1),
+            )
+        )
+        builder = StubSnapshotBuilder()
         service, *_ = pg_service(
             db,
             contact.id,
             builder=builder,
             minimum_remaining_lease=timedelta(milliseconds=5),
         )
+        monkeypatch.setattr(service, "_database_now", lambda: next(database_times))
 
         with pytest.raises(DeliveryPreparationRollbackRequired) as error:
             prepare(service, job)
