@@ -1,5 +1,19 @@
 # SPRINT_LOG
 
+## 2026-08-20 — Domain 14C — Send-time revalidation design
+
+- criado o contrato canônico de revalidação imediatamente anterior ao envio;
+- definido que outbox congelada não autoriza dispatch;
+- fechadas API, DTOs, evidence bundle, reason codes e precedence;
+- compliance, destination e provider capability são relidos no send-time;
+- freshness, cache, invalidation, retry e TOCTOU documentados;
+- nenhuma transação de banco atravessa provider HTTP;
+- gap bloqueador identificado em dispatch claim/lease/attempt e unknown outcome;
+- nenhuma migration, código, teste, provider, HTTP ou produção.
+
+Próxima etapa: Domain 14D — Send-time dispatch claim and decision schema
+foundation.
+
 ## 2026-08-19 — Domain 14B — Preparation evidence loaders foundation
 
 - implementados os dois loaders de evidence usados na preparação;

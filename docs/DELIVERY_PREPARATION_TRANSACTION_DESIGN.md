@@ -1,5 +1,16 @@
 # Delivery Preparation Transaction Design
 
+## Domain 14C — outbox não é autorização
+
+A Transaction B termina ao congelar a outbox; ela não concede autorização de
+dispatch. O futuro fluxo precisa adquirir claim próprio da outbox, reler
+compliance e executar DestinationGuard/ProviderCapabilityGuard em `SEND`.
+
+Nenhuma transação de preparation ou dispatch pode permanecer aberta durante
+HTTP. O fence final de send-time será separado e exigirá owner/token/lease da
+outbox, ausentes no schema 0017. O contrato está em
+`docs/SEND_TIME_REVALIDATION_DESIGN.md`.
+
 ## Domain 13Z — semântica transacional dos guards
 
 Depois de eligibility e DeliveryGuard, o service resolve um bundle de

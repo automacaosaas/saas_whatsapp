@@ -1,5 +1,20 @@
 ﻿# AI_HANDOFF
 
+## Checkpoint Domain 14C
+
+- design canônico criado em `docs/SEND_TIME_REVALIDATION_DESIGN.md`;
+- outbox preparada foi reafirmada como snapshot, nunca autorização de envio;
+- ordem send-time: compliance -> DestinationGuard SEND ->
+  ProviderCapabilityGuard SEND -> decisão agregada;
+- resultado frozen com `blocked > indeterminate > passed`, freshness mínima e
+  reason codes sanitizados;
+- claim, fences, transações, TOCTOU, retry e provider outcome unknown fechados;
+- schema gap bloqueador confirmado: outbox não possui owner/token/lease/attempt
+  fence nem recovery seguro para resultado externo ambíguo;
+- nenhuma migration, model, service, teste, provider, HTTP ou produção;
+- próxima sprint: Domain 14D — Send-time dispatch claim and decision schema
+  foundation.
+
 ## Checkpoint Domain 14B
 
 - criado `app/services/preparation_guard_evidence_loader.py`;

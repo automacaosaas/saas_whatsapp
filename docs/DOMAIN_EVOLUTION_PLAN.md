@@ -1,5 +1,16 @@
 ﻿# DOMAIN_EVOLUTION_PLAN
 
+## Checkpoint Domain 14C
+
+- o boundary send-time passa a exigir claim próprio da outbox;
+- após claim, evidências atuais alimentam compliance, DestinationGuard SEND e
+  ProviderCapabilityGuard SEND;
+- decisão `passed` expira no menor `valid_until` e precisa de fence final;
+- adapter/HTTP ocorre somente depois do commit e nunca dentro da transação;
+- outcome externo ambíguo exige reconciliação, não resend cego;
+- schema 0017 não suporta ownership/fencing de dispatch com segurança;
+- sequência: 14D schema, 14E loaders, 14F service, 14G integração.
+
 ## Checkpoint Domain 14B
 
 - loaders concretos de preparation implementados por ports injetadas;

@@ -1,5 +1,28 @@
 ﻿# RISKS_AND_DECISIONS
 
+## Domain 14C — decisões e riscos send-time
+
+Decisões:
+
+- outbox congelada não autoriza envio;
+- compliance, destination e provider capability são revalidados por tentativa;
+- `blocked > indeterminate > passed`; stale/missing/unavailable nunca passa;
+- resultado expira no menor `valid_until` e não pode ser reutilizado no retry;
+- claim da outbox precisa owner/token/lease/attempt e finalização fenced;
+- nenhuma transação de banco permanece aberta durante provider HTTP;
+- resposta externa ambígua não é tratada como falha segura para resend;
+- raw evidence, PII e credentials não serão persistidos como autorização.
+
+Riscos e gaps:
+
+- `status="sending"` + `updated_at` permite recovery sem ownership explícito;
+- schema 0017 não possui dispatch token/lease/attempt fence;
+- `attempt_count` atual não distingue revalidation de provider send;
+- `provider_message_id` não está ligado a uma attempt identity futura;
+- existe TOCTOU residual inevitável entre commit do fence e HTTP;
+- valores finais de TTL/lease/decision budget dependem de benchmark;
+- produção, dispatcher, provider adapter e HTTP continuam não autorizados.
+
 ## Domain 14B — decisões e riscos dos preparation loaders
 
 Decisões:

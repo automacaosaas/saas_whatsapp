@@ -1,5 +1,19 @@
 # Guard evidence loaders design
 
+## Domain 14C — fronteira send-time fechada
+
+O contrato canônico de orquestração está em
+`docs/SEND_TIME_REVALIDATION_DESIGN.md`. Preparation evidence continua sem
+autorizar envio. No send-time, compliance, destination policy e provider
+capability precisam ser carregados novamente e agregados com precedência
+`blocked > indeterminate > passed`.
+
+A análise do schema 0017 encontrou gap bloqueador de dispatch ownership:
+`OutboundMessage` não possui owner/token/lease/attempt fence nem estado seguro
+para provider outcome unknown. Por isso, a próxima sprint é Domain 14D —
+Send-time dispatch claim and decision schema foundation. Os loaders send-time
+passam para Domain 14E.
+
 ## Domain 14B — preparation loaders implementados
 
 `app/services/preparation_guard_evidence_loader.py` materializa o contrato de

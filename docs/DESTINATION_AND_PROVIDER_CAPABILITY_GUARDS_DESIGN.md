@@ -1,5 +1,16 @@
 # Destination and Provider Capability Guards design
 
+## Domain 14C — consumo obrigatório em send-time
+
+`DestinationGuard` e `ProviderCapabilityGuard` devem ser repetidos com
+`phase=SEND` depois de compliance atual e antes do provider adapter. O contrato
+completo está em `docs/SEND_TIME_REVALIDATION_DESIGN.md`.
+
+Evidence de preparation, `AlreadyPrepared` ou outbox congelada não substituem
+essa avaliação. Destination, policy, kill switch, feature flag, account, route,
+template, capability e rate/readiness precisam estar atuais e dentro da
+freshness agregada da tentativa.
+
 ## Domain 14A — fontes autoritativas de evidência
 
 O contrato canônico dos loaders está em

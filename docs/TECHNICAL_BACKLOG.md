@@ -1,5 +1,26 @@
 ﻿# TECHNICAL_BACKLOG
 
+## Domain 14C — Send-time revalidation design
+
+Concluído no design:
+
+1. API e DTOs frozen da revalidação;
+2. ordem compliance -> destination -> provider;
+3. reason codes e `blocked > indeterminate > passed`;
+4. freshness, cache, invalidation e decision expiry;
+5. claim/lease, fences, transações e TOCTOU residual;
+6. retry, backoff e provider outcome unknown;
+7. PII/masking e observabilidade sanitizada;
+8. schema gap bloqueador classificado.
+
+Próxima sequência:
+
+1. Domain 14D — Send-time dispatch claim and decision schema foundation;
+2. Domain 14E — Send-time evidence loaders foundation;
+3. Domain 14F — SendTimeRevalidationService foundation;
+4. Domain 14G — Send-time revalidation integration safety;
+5. somente depois, dispatcher e provider adapter.
+
 ## Domain 14B — Preparation evidence loaders foundation
 
 Concluído:
