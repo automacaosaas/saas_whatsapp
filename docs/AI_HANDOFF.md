@@ -1,5 +1,30 @@
 ﻿# AI_HANDOFF
 
+## Checkpoint Domain 14E
+
+- criado `app/services/send_time_guard_evidence_loader.py`;
+- implementados loaders read-only de compliance, destination policy e provider
+  capability em send-time;
+- compositor retorna bundle frozen com `blocked > indeterminate > passed` e o
+  menor `valid_until`;
+- contextos vinculam workspace, outbox e dispatch attempt sem adquirir ou
+  modificar claim;
+- source ports são explícitas, chamadas uma vez sob `Session.no_autoflush` e
+  não possuem defaults operacionais permissivos;
+- freshness: compliance 5 s, destination/capability 30 s, switches/features 5
+  s e rate 10 s;
+- missing, unavailable, stale, conflict, scope mismatch e source mutante falham
+  fechado;
+- DTOs são frozen; destination, token e provider references ficam fora de
+  `repr` e reasons;
+- nenhuma migration, model, revalidation service, dispatcher, provider, HTTP,
+  callback ou produção;
+- validação: `2455 passed, 114 skipped`; PostgreSQL real:
+  `2569 passed, 0 skipped`;
+- Alembic permanece em
+  `0018_send_time_dispatch_claim_decision_schema_foundation (head)`;
+- próxima sprint: Domain 14F — `SendTimeRevalidationService foundation`.
+
 ## Checkpoint Domain 14D
 
 - migration `0018_send_time_dispatch_claim_decision_schema_foundation` criada;

@@ -1,5 +1,48 @@
 # Guard evidence loaders design
 
+## Domain 14E — send-time loaders implementados
+
+`app/services/send_time_guard_evidence_loader.py` materializa os contratos
+read-only necessários imediatamente antes da futura revalidação:
+
+- `SendTimeComplianceEvidenceLoader` para opt-out, consent, channel policy e
+  atividade atual de contact/recipient;
+- `SendTimeDestinationPolicyEvidenceLoader` para recipient, destination,
+  normalization version e policy atual;
+- `SendTimeProviderCapabilityEvidenceLoader` para binding, capability,
+  account/route/template readiness, kill switch, feature flag e rate state;
+- `SendTimeGuardEvidenceLoader` para compor um bundle frozen com precedência
+  `blocked > indeterminate > passed` e menor `valid_until`.
+
+As fontes permanecem ports explícitas e injetadas. Todas recebem `Session`,
+scope tenant/environment/attempt e `evaluated_at`, são chamadas uma vez sob
+`Session.no_autoflush` e não podem mutar a unit of work. Não existe source
+operacional padrão, fallback permissivo, cache global, credential lookup,
+provider client, HTTP ou rede.
+
+O contexto vincula workspace, outbox e `OutboundDispatchAttempt`, mas os
+loaders não adquirem, renovam, liberam ou persistem claim. O bundle também não
+executa os guards nem grava decisão. Essas responsabilidades pertencem à
+Domain 14F — `SendTimeRevalidationService foundation`.
+
+Freshness máxima v1 implementada:
+
+| Evidência | Limite send-time |
+| --- | ---: |
+| compliance | 5 s |
+| destination policy | 30 s |
+| provider capability | 30 s |
+| kill switch / feature flag | 5 s |
+| rate/readiness | 10 s |
+
+Missing, unavailable, stale, versão desconhecida, scope mismatch, binding
+conflict ou source mutante nunca produz `passed`. Destination, dispatch token e
+provider references ficam fora de `repr`, reasons e resultados públicos.
+
+Validação da foundation: `31 passed` nos testes locais novos, `5 passed` nos
+testes PostgreSQL novos, suíte normal `2455 passed, 114 skipped` e suíte
+PostgreSQL `2569 passed, 0 skipped`. Alembic permanece em `0018`.
+
 ## Domain 14C — fronteira send-time fechada
 
 O contrato canônico de orquestração está em

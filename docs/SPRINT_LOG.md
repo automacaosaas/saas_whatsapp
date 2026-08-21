@@ -1,5 +1,26 @@
 # SPRINT_LOG
 
+## 2026-08-21 — Domain 14E — Send-time evidence loaders foundation
+
+- implementados loaders read-only para compliance, destination e provider
+  capability atuais;
+- source ports injetadas recebem scope tenant/environment/attempt e
+  `evaluated_at` explícito;
+- `Session.no_autoflush` e comparação da unit of work impedem side effects;
+- DTOs/resultados são frozen e ocultam PII, dispatch token e provider bindings;
+- freshness curta e independente é validada por domínio;
+- bundle composto aplica `blocked > indeterminate > passed` e usa o menor
+  `valid_until`;
+- nenhum claim foi alterado e nenhuma decisão foi persistida na attempt;
+- nenhuma migration, model, revalidation service, dispatcher, provider, HTTP,
+  callback, envio ou produção;
+- testes locais novos: `31 passed`; PostgreSQL novo: `5 passed`;
+- suíte normal: `2455 passed, 114 skipped`; PostgreSQL:
+  `2569 passed, 0 skipped`;
+- Alembic permanece em `0018_send_time_dispatch_claim_decision_schema_foundation`.
+
+Próxima etapa: Domain 14F — `SendTimeRevalidationService foundation`.
+
 ## 2026-08-20 — Domain 14C — Send-time revalidation design
 
 - criado o contrato canônico de revalidação imediatamente anterior ao envio;

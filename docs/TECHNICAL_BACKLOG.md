@@ -1,5 +1,28 @@
 ﻿# TECHNICAL_BACKLOG
 
+## Domain 14E — Send-time evidence loaders foundation
+
+Concluído:
+
+1. loader de compliance atual;
+2. loader de destination policy atual;
+3. loader de provider capability/readiness atual;
+4. bundle composto frozen com precedência e menor `valid_until`;
+5. source ports injetadas e chamadas sob `Session.no_autoflush`;
+6. isolamento por workspace/environment/outbox/dispatch attempt;
+7. TTLs distintos para compliance, destination, capability, switches e rate;
+8. PII/provider references fora de `repr`, errors e reasons;
+9. nenhuma mutation, migration, provider, HTTP ou produção.
+
+Validação: `2455 passed, 114 skipped`; PostgreSQL `2569 passed, 0 skipped`;
+Alembic `0018_send_time_dispatch_claim_decision_schema_foundation (head)`.
+
+Próxima sequência:
+
+1. Domain 14F — `SendTimeRevalidationService foundation`;
+2. Domain 14G — Send-time revalidation integration safety;
+3. somente depois, design de dispatcher e provider adapter.
+
 ## Domain 14D — Send-time dispatch claim and decision schema foundation
 
 Concluído:

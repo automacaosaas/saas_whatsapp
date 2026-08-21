@@ -1,5 +1,20 @@
 ﻿# DOMAIN_EVOLUTION_PLAN
 
+## Checkpoint Domain 14E
+
+- três loaders send-time produzem evidências atuais para compliance,
+  DestinationGuard SEND e ProviderCapabilityGuard SEND;
+- um compositor entrega bundle frozen, reason ordering estável, precedência e
+  menor freshness;
+- sources são ports injetadas, tenant/environment/attempt-scoped e read-only;
+- nenhum loader inventa readiness, policy, consent, opt-out ou autorização;
+- claim e decision da `OutboundDispatchAttempt` permanecem intocados;
+- validação: `2455 passed, 114 skipped`; PostgreSQL `2569 passed, 0 skipped`;
+- Alembic permanece em `0018_send_time_dispatch_claim_decision_schema_foundation`;
+- Domain 14F implementará somente a revalidation agregada e seu fence;
+- Domain 14G fará integration safety antes de qualquer dispatcher;
+- provider adapter, HTTP, envio e produção permanecem proibidos.
+
 ## Checkpoint Domain 14D
 
 - Alembic avança para

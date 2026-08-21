@@ -1,5 +1,29 @@
 ﻿# RISKS_AND_DECISIONS
 
+## Domain 14E — decisões e riscos dos loaders send-time
+
+Decisões:
+
+- evidências atuais chegam por source ports injetadas; loaders não inventam
+  policy, opt-out, consent, readiness, kill switch ou rate state;
+- toda source recebe binding completo de workspace/outbox/attempt e
+  `evaluated_at` UTC explícito;
+- loaders operam sob `Session.no_autoflush` e detectam mutação da unit of work;
+- `blocked > indeterminate > passed`; stale, missing e unavailable nunca passam;
+- bundle expira no menor `valid_until` e não pode autorizar retry futuro;
+- PII, dispatch token e provider references são excluídos de `repr` e reasons;
+- provider network e credential resolution permanecem fora dos loaders.
+
+Riscos restantes:
+
+- source implementations operacionais ainda precisam ser conectadas a stores
+  autoritativos sem criar provider client disfarçado;
+- a futura revalidation precisa verificar ownership/lease e persistir decisão
+  por compare-and-set fenced;
+- parâmetros de TTL exigem calibração operacional antes de produção;
+- não existe dispatcher, adapter, HTTP, callback/reconciliation ou envio;
+- outcome `unknown` continua bloqueando retry automático até reconciliação.
+
 ## Domain 14D — decisões e riscos do schema de dispatch
 
 Decisões:

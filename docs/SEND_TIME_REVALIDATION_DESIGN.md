@@ -1,5 +1,39 @@
 # Send-Time Revalidation Design
 
+## Implementação da Domain 14E
+
+A foundation de carregamento send-time está em
+`app/services/send_time_guard_evidence_loader.py`. Ela implementa três loaders
+read-only e um compositor de bundle, todos tenant/environment/attempt-scoped,
+determinísticos, fail-closed e sem side effects.
+
+O fluxo disponível termina deliberadamente aqui:
+
+```text
+OutboundDispatchAttempt já existente
+-> source ports autoritativas injetadas
+-> compliance evidence
+-> destination evidence
+-> provider capability evidence
+-> SendTimeEvidenceBundle
+-> passed | blocked | indeterminate de carregamento
+```
+
+O bundle ainda não é a decisão final de envio. Ele não executa
+`DestinationGuard`, `ProviderCapabilityGuard`, não persiste revalidation na
+attempt e não autoriza adapter/HTTP. A Domain 14F deverá consumir essas
+evidências, executar a ordem canônica, calcular o menor `valid_until` e gravar
+a decisão sanitizada somente após fence válido.
+
+Source ports podem consultar banco/configuração/materialização operacional sob
+`Session.no_autoflush`, mas não podem chamar provider ou resolver credentials.
+Qualquer indisponibilidade, stale, conflito, versão desconhecida ou mutação da
+unit of work é fail-closed. Produção continua não autorizada.
+
+Gates da Domain 14E: suíte normal `2455 passed, 114 skipped`, PostgreSQL
+`2569 passed, 0 skipped` e Alembic
+`0018_send_time_dispatch_claim_decision_schema_foundation (head)`.
+
 ## 1. Status e decisão
 
 Este documento fecha o design da Domain 14C. A sprint é exclusivamente
