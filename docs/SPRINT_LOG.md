@@ -1540,3 +1540,22 @@ Proxima etapa: `Domain 13V - Rendering and provider component integration safety
 
 Próxima etapa recomendada: `Domain 13W — Destination and provider capability guards design`,
 exclusivamente documental e não iniciada.
+
+## 2026-08-20 — Domain 14D — Send-time dispatch claim and decision schema foundation
+
+- criada migration reversível `0018_send_time_dispatch_claim_decision_schema_foundation`;
+- criado `OutboundDispatchAttempt` como histórico tenant-scoped por outbox;
+- claim de dispatch recebeu owner/token/lease próprios, sem reutilizar preparation;
+- attempt e provider request identity são únicas e estáveis;
+- decisão send-time guarda somente reason codes e timestamps sanitizados;
+- provider outcome diferencia `not_started`, `in_flight`, `accepted`, `rejected`
+  e `unknown`;
+- índice parcial bloqueia segundo claim enquanto houver attempt `active` ou `lost`;
+- `unknown`/`in_flight` não pode ser liberado para resend cego;
+- legado permanece sem attempts e sem backfill semântico;
+- testes locais direcionados: `30 passed`; PostgreSQL direcionado: `22 passed`;
+- suíte normal: `2424 passed, 109 skipped`;
+- suíte PostgreSQL: `2533 passed`, zero skips;
+- Alembic: `0018_send_time_dispatch_claim_decision_schema_foundation (head)`;
+- nenhum service, dispatcher, provider, HTTP, callback ou produção foi criado;
+- próxima etapa: `Domain 14E — Send-time evidence loaders foundation`.

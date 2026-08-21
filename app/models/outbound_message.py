@@ -125,6 +125,7 @@ class OutboundMessage(Base):
             ["message_templates.workspace_id", "message_templates.id"],
             name="fk_outbound_messages_workspace_message_template",
         ),
+        UniqueConstraint("workspace_id", "id", name="uq_outbound_messages_workspace_id_id"),
         UniqueConstraint("reminder_job_id", name="uq_outbound_messages_reminder_job_id"),
         Index("uq_outbound_messages_idempotency_key", "idempotency_key", unique=True),
         Index("ix_outbound_messages_workspace_id", "workspace_id"),
@@ -197,4 +198,9 @@ class OutboundMessage(Base):
         ),
         foreign_keys="[OutboundMessage.workspace_id, OutboundMessage.reminder_job_id]",
         back_populates="prepared_outbound_message",
+    )
+    dispatch_attempts = relationship(
+        "OutboundDispatchAttempt",
+        back_populates="outbound_message",
+        cascade="all, delete-orphan",
     )

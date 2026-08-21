@@ -19,6 +19,7 @@ from app.tests.test_delivery_preparation_snapshot_schema_migration import (
 
 
 REVISION_0017 = "0017_template_rendering_provider_component_schema_foundation"
+REVISION_0018 = "0018_send_time_dispatch_claim_decision_schema_foundation"
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 NEW_COLUMNS = {
     "message_templates": {"rendering_version"},
@@ -60,18 +61,18 @@ def legacy_snapshot(connection: sqlite3.Connection) -> dict[str, list[tuple]]:
     }
 
 
-def test_clean_database_migrates_to_single_0017_head(tmp_path):
+def test_clean_database_latest_head_preserves_0017_foundation(tmp_path):
     database_path = tmp_path / "clean-rendering.db"
     run_alembic(database_path, "upgrade", "head")
 
     with connect(database_path) as connection:
-        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == REVISION_0017
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == REVISION_0018
         for table_name, columns in NEW_COLUMNS.items():
             assert columns <= table_columns(connection, table_name)
 
     heads = run_alembic(database_path, "heads")
     assert heads.stdout.count("(head)") == 1
-    assert f"{REVISION_0017} (head)" in heads.stdout
+    assert f"{REVISION_0018} (head)" in heads.stdout
 
 
 def test_upgrade_from_0016_preserves_legacy_rows_and_leaves_new_columns_null(tmp_path):

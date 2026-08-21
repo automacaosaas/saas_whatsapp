@@ -1,5 +1,22 @@
 ﻿# DOMAIN_EVOLUTION_PLAN
 
+## Checkpoint Domain 14D
+
+- Alembic avança para
+  `0018_send_time_dispatch_claim_decision_schema_foundation`;
+- dispatch usa entidade histórica separada da outbox e do claim de preparation;
+- uma attempt preserva identity, request identity, ownership, lease, decisão e
+  provider outcome;
+- `active` e `lost` são estados não resolvidos mutuamente exclusivos por outbox;
+- conexão perdida/timeout pode produzir `unknown`, que exige reconciliação e
+  bloqueia novo claim;
+- legado permanece intacto e nullable, sem inferência de attempts passadas;
+- validação: `2424 passed, 109 skipped`; PostgreSQL `2533 passed, 0 skipped`;
+- Alembic: `0018_send_time_dispatch_claim_decision_schema_foundation (head)`;
+- Domain 14E implementará somente loaders de evidência send-time;
+- Domain 14F implementará a revalidation service;
+- dispatcher, provider adapter, HTTP e produção permanecem posteriores.
+
 ## Checkpoint Domain 14C
 
 - o boundary send-time passa a exigir claim próprio da outbox;

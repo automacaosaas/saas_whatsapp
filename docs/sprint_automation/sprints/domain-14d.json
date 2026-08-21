@@ -40,13 +40,13 @@
     },
     "normal_tests": {
       "command": ["{python}", "-m", "pytest", "-q"],
-      "min_passed": 2394,
-      "max_skipped": 112
+      "min_passed": 2424,
+      "max_skipped": 109
     },
     "postgresql_tests": {
       "command": ["{python}", "-m", "pytest", "-q"],
       "required": true,
-      "min_passed": 2498,
+      "min_passed": 2533,
       "max_skipped": 0,
       "url_environment_variable": "DELIVERY_PREPARATION_POSTGRESQL_URL",
       "required_environment_variable": "REQUIRE_DELIVERY_PREPARATION_POSTGRESQL"
@@ -91,6 +91,10 @@
       "app/tests/test_send_time_dispatch_schema_migration.py",
       "app/tests/test_send_time_dispatch_schema_postgresql.py",
       "app/tests/test_send_time_dispatch_schema_safety.py",
+      "app/tests/test_delivery_preparation_schema_migration.py",
+      "app/tests/test_delivery_preparation_snapshot_schema_postgresql.py",
+      "app/tests/test_template_rendering_provider_component_schema_migration.py",
+      "app/tests/test_template_rendering_provider_component_schema_postgresql.py",
       "docs/SEND_TIME_REVALIDATION_DESIGN.md",
       "docs/AI_HANDOFF.md",
       "docs/SPRINT_LOG.md",

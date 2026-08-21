@@ -1,5 +1,27 @@
 ﻿# TECHNICAL_BACKLOG
 
+## Domain 14D — Send-time dispatch claim and decision schema foundation
+
+Concluído:
+
+1. model histórico `OutboundDispatchAttempt`;
+2. migration 0018 reversível e sem backfill semântico;
+3. ownership/token/lease próprios de dispatch;
+4. attempt e provider request identities únicas;
+5. decisão send-time sanitizada com freshness;
+6. provider outcomes conhecidos, em voo e ambíguos;
+7. exclusão de segundo claim quando existe attempt `active` ou `lost`;
+8. tenant FK composta, constraints e índices SQLite/PostgreSQL;
+9. compatibilidade legada nullable/fail-closed;
+10. zero service, dispatcher, provider, HTTP ou produção.
+
+Próxima sequência:
+
+1. Domain 14E — Send-time evidence loaders foundation;
+2. Domain 14F — SendTimeRevalidationService foundation;
+3. Domain 14G — Send-time revalidation integration safety;
+4. somente depois, design de dispatcher e provider adapter.
+
 ## Domain 14C — Send-time revalidation design
 
 Concluído no design:

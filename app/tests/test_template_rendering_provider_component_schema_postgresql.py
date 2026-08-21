@@ -204,7 +204,7 @@ def test_postgresql_downgrade_reupgrade_and_known_drift_only(isolated_postgresql
             column["name"] for column in inspect(engine).get_columns("message_templates")
         }
         current = _run_alembic(isolated_postgresql.url, "current")
-        assert f"{REVISION_0017} (head)" in current.stdout
+        assert REVISION_0017 in current.stdout
         check = _run_alembic(isolated_postgresql.url, "check", check=False)
         combined = f"{check.stdout}\n{check.stderr}"
         assert "rendering_version" not in combined

@@ -1,5 +1,26 @@
 ﻿# AI_HANDOFF
 
+## Checkpoint Domain 14D
+
+- migration `0018_send_time_dispatch_claim_decision_schema_foundation` criada;
+- novo model histórico `OutboundDispatchAttempt`, tenant-scoped por FK composta;
+- claim de dispatch possui owner, token, lease e attempt identity próprios;
+- `provider_request_id` permanece estável por attempt e não contém credential;
+- decisão send-time persiste somente codes/timestamps sanitizados;
+- outcome diferencia `not_started`, `in_flight`, `accepted`, `rejected` e
+  `unknown`;
+- attempt `active` ou `lost` bloqueia novo claim da mesma outbox por índice
+  parcial único;
+- `in_flight`/`unknown` não pode ser liberado como retry seguro;
+- outboxes legadas permanecem sem attempts e sem backfill semântico;
+- `outbound_messages.attempt_count` continua legado; não representa a futura
+  invocação fenced do provider;
+- validação final: `2424 passed, 109 skipped`; PostgreSQL real:
+  `2533 passed, 0 skipped`;
+- Alembic: `0018_send_time_dispatch_claim_decision_schema_foundation (head)`;
+- nenhum repository, service, dispatcher, provider, HTTP ou produção;
+- próxima sprint: Domain 14E — Send-time evidence loaders foundation.
+
 ## Checkpoint Domain 14C
 
 - design canônico criado em `docs/SEND_TIME_REVALIDATION_DESIGN.md`;

@@ -1,5 +1,32 @@
 ﻿# RISKS_AND_DECISIONS
 
+## Domain 14D — decisões e riscos do schema de dispatch
+
+Decisões:
+
+- claim de dispatch é persistido em `OutboundDispatchAttempt`, não reutiliza o
+  claim de preparation e não sobrescreve histórico na outbox;
+- attempt e provider request identity são únicas e fornecidas pelo chamador;
+- claim `active` ou `lost` é não resolvido e impede segundo claim da outbox;
+- `lost` só representa provider `in_flight` ou `unknown`;
+- claim `released` nunca aceita outcome `in_flight` ou `unknown`;
+- invocação do provider exige decisão `passed` ainda fresca no schema;
+- reasons persistidos são códigos sanitizados; não há destination, conteúdo,
+  credential, header, URL ou provider payload na nova tabela;
+- rows legadas não recebem backfill; ausência de attempt falha fechado no futuro
+  dispatcher;
+- `outbound_messages.attempt_count` permanece contador legado e não é
+  reinterpretado automaticamente.
+
+Riscos restantes:
+
+- imutabilidade após insert e compare-and-set fenced dependem do futuro service;
+- reconciliação de `unknown` e callback binding ainda não estão implementados;
+- TTL, lease e decision budget ainda exigem calibração operacional;
+- o fluxo legado de scheduler/outbox permanece funcional e não usa a fundação;
+- loaders send-time, revalidation service, dispatcher, provider/HTTP e produção
+  continuam ausentes e não autorizados.
+
 ## Domain 14C — decisões e riscos send-time
 
 Decisões:

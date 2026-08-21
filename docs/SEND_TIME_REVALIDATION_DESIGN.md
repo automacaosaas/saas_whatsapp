@@ -719,7 +719,36 @@ Nenhuma sprint seguinte é iniciada automaticamente.
 - PII e credentials ficam fora dos DTOs/resultados;
 - produção permanece explicitamente não autorizada.
 
-## 35. Produção
+## 35. Implementação da schema foundation na Domain 14D
+
+A migration `0018_send_time_dispatch_claim_decision_schema_foundation` resolve
+o gap bloqueador da seção 31 com uma entidade histórica
+`OutboundDispatchAttempt`.
+
+O claim não é armazenado como estado sobrescrevível da outbox. Cada attempt
+preserva:
+
+- `attempt_id` e `provider_request_id` únicos;
+- owner, token, `dispatch_locked_at` e `dispatch_lock_expires_at`;
+- claim `active | released | lost`;
+- decisão `passed | blocked | indeterminate`, reasons e freshness;
+- outcome `not_started | in_flight | accepted | rejected | unknown`;
+- timestamps de invocação/outcome e provider message id quando aceito.
+
+Um índice parcial único permite no máximo uma attempt `active` ou `lost` por
+outbox. `lost` e `unknown` são estados não resolvidos: não podem ser convertidos
+em release segura para resend sem reconciliação explícita. A FK composta
+`workspace_id + outbound_message_id` impede binding cross-tenant.
+
+Rows legadas não recebem attempt ou backfill. O contador
+`outbound_messages.attempt_count` continua legado; a futura invocação real será
+determinada por `provider_invoked_at` e pelo outcome da attempt.
+
+O schema não implementa claim service, evidence loader, revalidation service,
+dispatcher, provider adapter, callback, HTTP ou produção. Próxima etapa:
+`Domain 14E — Send-time evidence loaders foundation`.
+
+## 36. Produção
 
 Produção não está autorizada. Este documento não cria tráfego, credential
 lookup, provider adapter, dispatcher, HTTP ou envio real.
