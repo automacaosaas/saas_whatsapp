@@ -1,5 +1,34 @@
 ﻿# RISKS_AND_DECISIONS
 
+## Domain 14H — decisões e riscos do boundary operacional
+
+Decisões:
+
+- operational claim é adquirido antes da revalidation e não é recriado após
+  `passed`;
+- `not_started -> in_flight` é CAS fenced e commitado antes de rede;
+- `in_flight` significa invocação possivelmente iniciada, não aceitação;
+- adapter não acessa banco nem decide retry;
+- outcome recorder aceita response da attempt exata mesmo após lease expirar;
+- `unknown` ou crash `in_flight` permanece unresolved e bloqueia resend;
+- transições históricas monotônicas ficam em CAS de service; constraints 0018
+  cobrem bundles e combinações de linha;
+- schema gap bloqueador: não.
+
+Riscos restantes:
+
+- claim service, invocation boundary e outcome recorder ainda não existem;
+- crash após commit `in_flight` e antes do socket pode exigir reconciliação mesmo
+  quando nenhuma mensagem saiu;
+- provider sem idempotency real impede garantia exactly-once;
+- unknown sem provider message id pode não correlacionar callback automaticamente;
+- callback/reconciliation audit detalhado pode exigir schema futuro, mas não
+  bloqueia a próxima foundation;
+- TTL, lease, network timeout e minimum margin exigem calibração;
+- provider adapter, HTTP, callback real, dispatcher e produção seguem ausentes;
+- `docs/PROJECT_MAP.md` tem encoding legado inválido e deve ser reparado em
+  sprint separada.
+
 ## Domain 14G — decisões e riscos da integração send-time
 
 Decisões:

@@ -1,5 +1,19 @@
 ﻿# DOMAIN_EVOLUTION_PLAN
 
+## Checkpoint Domain 14H
+
+- fronteira claim/revalidation/invocation/outcome está documentada;
+- a mesma `OutboundDispatchAttempt` atravessa revalidation e reserva de provider;
+- CAS `not_started -> in_flight` é o último fence e deve ser commitado antes de
+  qualquer rede;
+- provider response usa nova transação e CAS por attempt/token/request identity;
+- `unknown` e `lost/in_flight` bloqueiam retry automático;
+- schema gap bloqueador: não;
+- sequência: 14I claim service, 14J invocation boundary, 14K outcome recorder,
+  14L integration safety e só depois provider adapter design;
+- baseline preservado: `2485 passed, 122 skipped`; PostgreSQL `2607 passed`;
+- Alembic permanece em `0018` e produção não autorizada.
+
 ## Checkpoint Domain 14G
 
 - pipeline integrado: attempt claimed → loaders reais → compliance → guards

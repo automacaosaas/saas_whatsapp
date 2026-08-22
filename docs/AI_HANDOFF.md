@@ -1,5 +1,29 @@
 ﻿# AI_HANDOFF
 
+## Checkpoint Domain 14H
+
+- criado `docs/OPERATIONAL_DISPATCH_AND_PROVIDER_INVOCATION_BOUNDARY_DESIGN.md`;
+- claim operacional é adquirido antes da revalidation e reutilizado após
+  `passed`; não existe segundo claim;
+- último fence é CAS `not_started -> in_flight` com decisão/lease/freshness e
+  binding exatos;
+- `in_flight` é commitado antes da rede e significa que a invocação pode ter
+  começado;
+- provider adapter futuro não acessa banco, não decide retry e faz no máximo uma
+  chamada por comando;
+- accepted/rejected finalizam claim conhecido; unknown ou crash in-flight vira
+  unresolved/lost e nunca permite retry cego;
+- lease expirada durante HTTP não invalida response da attempt/request exata;
+- callbacks e reconciliation ficaram apenas desenhados;
+- schema gap bloqueador: não;
+- nenhuma migration, model, service, teste, provider, HTTP ou produção;
+- baseline preservado: `2485 passed, 122 skipped`; PostgreSQL:
+  `2607 passed, 0 skipped`;
+- Alembic permanece em
+  `0018_send_time_dispatch_claim_decision_schema_foundation (head)`;
+- `docs/PROJECT_MAP.md` permanece intocado por encoding legado inválido;
+- próxima sprint: Domain 14I — `OperationalDispatchClaimService foundation`.
+
 ## Checkpoint Domain 14G
 
 - criado `app/services/send_time_revalidation_integration.py`;

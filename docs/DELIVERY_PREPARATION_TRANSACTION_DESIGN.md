@@ -1,5 +1,25 @@
 # Delivery Preparation Transaction Design
 
+## Atualização Domain 14H — transações antes e depois do provider
+
+A fronteira futura usa quatro unidades curtas e explícitas:
+
+```text
+A: acquire dispatch claim -> commit
+B: send-time revalidation -> commit
+C: CAS not_started -> in_flight -> commit
+sem transação: provider adapter / HTTP
+D: CAS in_flight -> accepted|rejected|unknown -> commit
+```
+
+Um permit não commitado nunca entra no adapter. Uma resposta externa não é
+descartada apenas porque a lease expirou durante HTTP; ela pertence à attempt e
+request identity exatas. Se a persistência falhar, o estado permanece
+`in_flight` e exige reconciliation, não resend.
+
+O caller/dispatcher controla commits e rollbacks. Services database-only não
+fazem commit e o adapter nunca recebe `Session`.
+
 ## Atualização Domain 14G — boundary integrado sem provider
 
 A integração executável agora termina no gate final de continuação:

@@ -1,5 +1,22 @@
 # Claim and lease service design
 
+## Atualização Domain 14H — lifecycle operacional do dispatch claim
+
+O claim operacional nasce antes da revalidation em uma
+`OutboundDispatchAttempt` própria. O futuro `OperationalDispatchClaimService`
+será database-only e controlará aquisição, renewal pré-invocação, release seguro
+e loss sem abrir provider network.
+
+Depois de decisão `passed`, não existe segundo claim. O boundary reserva a
+invocação na mesma attempt por CAS `not_started -> in_flight` e commit. Renewal
+para antes desse CAS. Se a lease expira durante a chamada, outro worker continua
+impedido de enviar e uma resposta da attempt exata ainda pode ser persistida por
+attempt/token/request identity.
+
+`active/not_started` pode ser liberado antes da rede. `in_flight/unknown`
+unresolved vira `lost` e bloqueia retry cego. O contrato completo está em
+`docs/OPERATIONAL_DISPATCH_AND_PROVIDER_INVOCATION_BOUNDARY_DESIGN.md`.
+
 ## Atualização Domain 14G — gate final do fence de dispatch
 
 `FencedSendTimeRevalidationService.validate_continuation()` relê a mesma

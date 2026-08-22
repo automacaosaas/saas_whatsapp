@@ -1,5 +1,23 @@
 # SPRINT_LOG
 
+## 2026-08-22 — Domain 14H — Operational dispatch boundary design
+
+- documentado lifecycle completo do claim operacional;
+- fechado CAS `not_started -> in_flight` e commit obrigatório antes da rede;
+- separados dispatcher, claim service, invocation boundary, adapter e outcome
+  recorder;
+- definidos accepted, rejected, unknown e crash `in_flight`;
+- timeout/conexão interrompida nunca vira rejeição segura para retry;
+- crash matrix, múltiplos workers, lease expirada, callback tardio e
+  reconciliation futura foram fechados;
+- schema 0018 não possui gap bloqueador para os services da próxima sequência;
+- nenhuma migration, código, teste, provider, HTTP ou produção;
+- baseline: `2485 passed, 122 skipped`; PostgreSQL `2607 passed, 0 skipped`;
+- Alembic permanece em `0018_send_time_dispatch_claim_decision_schema_foundation`;
+- `docs/PROJECT_MAP.md` preservado sem reescrita de encoding fora do escopo.
+
+Próxima etapa: Domain 14I — `OperationalDispatchClaimService foundation`.
+
 ## 2026-08-22 — Domain 14G — Send-time revalidation integration safety
 
 - integrado o loader composto aos componentes reais de revalidation fenced;

@@ -1,5 +1,31 @@
 ﻿# TECHNICAL_BACKLOG
 
+## Domain 14H — Operational dispatch claim and provider invocation boundary design
+
+Concluído:
+
+1. lifecycle do operational dispatch claim;
+2. aquisição antes da revalidation e reuse da mesma attempt;
+3. último CAS `not_started -> in_flight` com commit pré-HTTP;
+4. provider adapter isolado do banco e sem política de retry;
+5. recorder pós-invocação para accepted/rejected/unknown;
+6. crash matrix e lease expirada durante provider call;
+7. múltiplos workers, callbacks tardios e reconciliation futura;
+8. state machine, transições proibidas, reason codes e PII safety;
+9. schema gap bloqueador classificado como não;
+10. zero migration, código, teste, provider, HTTP ou produção.
+
+Baseline: `2485 passed, 122 skipped`; PostgreSQL `2607 passed, 0 skipped`;
+Alembic `0018_send_time_dispatch_claim_decision_schema_foundation (head)`.
+
+Próxima sequência:
+
+1. Domain 14I — `OperationalDispatchClaimService foundation`;
+2. Domain 14J — `ProviderInvocationBoundaryService foundation`;
+3. Domain 14K — `ProviderOutcomeRecorder foundation`;
+4. Domain 14L — operational dispatch integration safety;
+5. somente depois, provider adapter design.
+
 ## Domain 14G — Send-time revalidation integration safety
 
 Concluído:

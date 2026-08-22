@@ -1,5 +1,29 @@
 # Send-Time Revalidation Design
 
+## Domain 14H — fronteira operacional desenhada
+
+O contrato pós-revalidation está fechado em
+`docs/OPERATIONAL_DISPATCH_AND_PROVIDER_INVOCATION_BOUNDARY_DESIGN.md`.
+
+A attempt operacional é adquirida antes da revalidation. Depois de `passed`, o
+mesmo owner/token/lease é revalidado e um CAS único reserva a invocação:
+
+```text
+active + not_started + passed/fresh
+-> in_flight + provider_invoked_at
+-> commit
+-> provider adapter sem transação de banco
+-> accepted | rejected | unknown
+```
+
+`in_flight` significa que a chamada pode ter começado. Crash após esse commit,
+timeout ou conexão interrompida nunca volta para `not_started` e nunca autoriza
+retry cego. O schema 0018 foi classificado sem gap bloqueador para a foundation
+dos services; callback/reconciliation detalhados permanecem posteriores.
+
+Próxima sprint recomendada: Domain 14I — `OperationalDispatchClaimService
+foundation`. Nenhum provider, HTTP ou produção foi implementado.
+
 ## Implementação da Domain 14G
 
 `app/services/send_time_revalidation_integration.py` compõe os loaders reais da
