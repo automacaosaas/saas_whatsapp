@@ -1,5 +1,26 @@
 ﻿# RISKS_AND_DECISIONS
 
+## Domain 14J — decisões e riscos de concorrência do claim
+
+Decisões:
+
+- PostgreSQL database time é a autoridade para expiração;
+- somente `active/not_started` expirada pode ser reclamada;
+- a attempt antiga é encerrada por CAS e a nova nasce na mesma transação;
+- rollback preserva o ownership anterior;
+- lock tenant-scoped da outbox e índice de unresolved impedem ownership duplo;
+- stale token, zero rows e estados incompatíveis falham fechado;
+- nenhuma operação altera provider outcome para `in_flight`.
+
+Riscos restantes:
+
+- a transição fenced `not_started -> in_flight` ainda não existe;
+- claim expirando entre revalidation e reserva futura exige fence final;
+- starvation sob volume extremo ainda requer observabilidade operacional;
+- `lost/in_flight/unknown` exigem reconciliation futura e nunca retry cego;
+- provider, HTTP, dispatcher e produção permanecem ausentes;
+- reparo do encoding de `docs/PROJECT_MAP.md` continua separado.
+
 ## Domain 14I — decisões e riscos do claim operacional
 
 Decisões:
@@ -9,13 +30,15 @@ Decisões:
 - a mesma attempt e token seguem pela revalidation; não existe segundo claim;
 - validate não escreve; renew/release usam CAS e database time;
 - caller controla root transaction, commit e rollback;
-- attempt unresolved nunca é reciclada;
+- attempt unresolved nunca é reciclada; somente `active/not_started` expirada é
+  encerrada e substituída antes de qualquer invocação;
 - `not_started -> in_flight` permanece fora do service.
 
 Riscos restantes:
 
 - matriz PostgreSQL ainda precisa ampliar races de acquire/renew/release;
-- recovery de lease expirada ainda não existe;
+- a troca de ownership após lease `not_started` expirada existe; recovery de
+  `lost/in_flight/unknown` ainda não;
 - `lost/in_flight/unknown` exige reconciliação futura;
 - invocation boundary e outcome recorder ainda não existem;
 - provider, HTTP, dispatcher e produção continuam ausentes;

@@ -1,5 +1,23 @@
 # Claim and lease service design
 
+## Implementação Domain 14J — reclaim e concorrência PostgreSQL
+
+`acquire()` também é a única API de reclaim. Uma claim
+`active/not_started` com lease futura retorna `already_claimed`; com lease
+expirada pelo database time, ela é encerrada por CAS como
+`released/lease_expired_reclaimed` e substituída na mesma transação por uma nova
+attempt. Rollback restaura integralmente a claim anterior e remove a nova.
+
+O lock da outbox com `FOR UPDATE SKIP LOCKED` serializa aquisição e reclaim por
+outbound. Token/attempt identity antigos falham fechado após o commit do
+reclaim. `lost`, `in_flight`, `unknown`, bundles inválidos e zero rows nunca são
+interpretados como reclaim autorizado. Renew e release concorrentes mantêm
+fence exato, com somente um vencedor.
+
+Validação final: `24 passed` no contrato unitário, `8 passed` no conjunto
+PostgreSQL direcionado, suíte normal `2509 passed, 130 skipped` e PostgreSQL
+completo `2639 passed, 0 skipped`.
+
 ## Implementação Domain 14I — operational dispatch claim
 
 `OperationalDispatchClaimService` agora cria e mantém a mesma

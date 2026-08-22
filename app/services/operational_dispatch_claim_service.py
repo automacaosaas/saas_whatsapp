@@ -63,6 +63,7 @@ class DispatchClaimReleaseReason(str, Enum):
     REVALIDATION_INDETERMINATE = "revalidation_indeterminate"
     INSUFFICIENT_INVOCATION_MARGIN = "insufficient_invocation_margin"
     CANCELLED_BEFORE_INVOCATION = "cancelled_before_invocation"
+    LEASE_EXPIRED_RECLAIMED = "lease_expired_reclaimed"
 
 
 @dataclass(frozen=True)
@@ -186,13 +187,9 @@ class OperationalDispatchClaimService:
             context.outbound_message_id,
         )
         if unresolved is not None:
-            reason = (
-                DispatchClaimReason.UNRESOLVED_ATTEMPT
-                if unresolved.claim_status == "lost"
-                or unresolved.provider_outcome != "not_started"
-                else DispatchClaimReason.ALREADY_CLAIMED
-            )
-            return self._result(reason, context, operation_now)
+            reason = self._unresolved_acquire_reason(unresolved, operation_now)
+            if reason is not None:
+                return self._result(reason, context, operation_now)
 
         generated = self._generate_unique_identifiers()
         if generated is None:
@@ -216,6 +213,15 @@ class OperationalDispatchClaimService:
         if self._dialect_name() == "postgresql":
             try:
                 with self.db.begin_nested():
+                    if unresolved is not None and not self._write_expired_reclaim(
+                        unresolved,
+                        operation_now,
+                    ):
+                        return self._result(
+                            DispatchClaimReason.CONTENTION_LOST,
+                            context,
+                            operation_now,
+                        )
                     self.db.add(attempt)
                     self.db.flush()
             except IntegrityError:
@@ -225,8 +231,20 @@ class OperationalDispatchClaimService:
                     operation_now,
                 )
         else:
+            if unresolved is not None and not self._write_expired_reclaim(
+                unresolved,
+                operation_now,
+            ):
+                return self._result(
+                    DispatchClaimReason.CONTENTION_LOST,
+                    context,
+                    operation_now,
+                )
             self.db.add(attempt)
             self.db.flush()
+
+        if unresolved is not None:
+            self.db.expire(unresolved)
 
         identity = self._identity(attempt, outbound.environment)
         return self._result(
@@ -427,6 +445,58 @@ class OperationalDispatchClaimService:
             )
         )
         return not bool(self.db.scalar(select(conflict)))
+
+    def _unresolved_acquire_reason(
+        self,
+        attempt: OutboundDispatchAttempt,
+        operation_now: datetime,
+    ) -> DispatchClaimReason | None:
+        if attempt.claim_status != "active" or attempt.provider_outcome != "not_started":
+            return DispatchClaimReason.UNRESOLVED_ATTEMPT
+        try:
+            locked_at = self._utc_datetime(attempt.dispatch_locked_at, "Dispatch locked at")
+            lock_expires_at = self._utc_datetime(
+                attempt.dispatch_lock_expires_at,
+                "Dispatch lock expiration",
+            )
+        except ValueError:
+            return DispatchClaimReason.INVALID_ATTEMPT_STATE
+        if lock_expires_at <= locked_at:
+            return DispatchClaimReason.INVALID_ATTEMPT_STATE
+        if lock_expires_at > operation_now:
+            return DispatchClaimReason.ALREADY_CLAIMED
+        return None
+
+    def _write_expired_reclaim(
+        self,
+        attempt: OutboundDispatchAttempt,
+        operation_now: datetime,
+    ) -> bool:
+        statement_now = self._statement_now()
+        statement = (
+            update(OutboundDispatchAttempt)
+            .where(
+                OutboundDispatchAttempt.id == attempt.id,
+                OutboundDispatchAttempt.workspace_id == attempt.workspace_id,
+                OutboundDispatchAttempt.outbound_message_id == attempt.outbound_message_id,
+                OutboundDispatchAttempt.claim_status == "active",
+                OutboundDispatchAttempt.provider_outcome == "not_started",
+                OutboundDispatchAttempt.dispatch_lock_expires_at
+                == attempt.dispatch_lock_expires_at,
+                OutboundDispatchAttempt.dispatch_lock_expires_at <= statement_now,
+                OutboundDispatchAttempt.claim_ended_at.is_(None),
+                OutboundDispatchAttempt.claim_end_reason.is_(None),
+            )
+            .values(
+                claim_status="released",
+                claim_ended_at=operation_now,
+                claim_end_reason=DispatchClaimReleaseReason.LEASE_EXPIRED_RECLAIMED.value,
+                updated_at=statement_now,
+            )
+            .returning(OutboundDispatchAttempt.id)
+            .execution_options(synchronize_session=False)
+        )
+        return self.db.execute(statement).scalar_one_or_none() is not None
 
     def _load_attempt(
         self,

@@ -1,5 +1,24 @@
 # Operational Dispatch and Provider Invocation Boundary Design
 
+## Domain 14J — concorrência e reclaim operacional
+
+O `OperationalDispatchClaimService` agora substitui uma claim
+`active/not_started` somente quando a lease já expirou segundo o relógio do
+banco. Sob o mesmo lock tenant-scoped da outbox, um CAS encerra a attempt antiga
+como `released/lease_expired_reclaimed` e cria uma nova attempt com owner, token
+e IDs próprios. As duas escritas pertencem à transação do caller.
+
+PostgreSQL comprova disputa entre workers, `SKIP LOCKED`, batches sem
+interseção, reclaim com um vencedor, stale fence, renew/release concorrentes e
+rollback. Attempts `lost`, `in_flight`, `unknown` ou estruturalmente inválidas
+continuam unresolved e nunca são recicladas. Nenhuma operação atravessa
+`not_started -> in_flight`.
+
+Validação: suíte normal `2509 passed, 130 skipped`; PostgreSQL
+`2639 passed, 0 skipped`; Alembic `0018 (head)`.
+
+Próxima sprint: Domain 14K — provider invocation boundary foundation.
+
 ## Domain 14I — OperationalDispatchClaimService foundation
 
 `app/services/operational_dispatch_claim_service.py` implementa o lifecycle

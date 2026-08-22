@@ -1,5 +1,17 @@
 ﻿# DOMAIN_EVOLUTION_PLAN
 
+## Checkpoint Domain 14J
+
+- concorrência real PostgreSQL do claim operacional comprovada;
+- acquire e reclaim serializados por outbox com `SKIP LOCKED`;
+- somente lease `active/not_started` expirada é substituível;
+- reclaim troca owner/token/attempt por CAS e respeita rollback do caller;
+- renew/release concorrentes e stale fences falham fechado;
+- estados unresolved nunca são convertidos em nova tentativa;
+- validação: `2509 passed, 130 skipped`; PostgreSQL `2639 passed, 0 skipped`;
+- próxima sprint: Domain 14K — provider invocation boundary foundation;
+- Alembic `0018`; produção não autorizada.
+
 ## Checkpoint Domain 14I
 
 - operational dispatch claim service implementado sem provider ou rede;

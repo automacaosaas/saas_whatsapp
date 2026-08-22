@@ -1,5 +1,20 @@
 # Delivery Preparation Transaction Design
 
+## Implementação Domain 14J — atomicidade do reclaim
+
+O reclaim operacional é uma única unidade transacional controlada pelo caller:
+
+```text
+lock tenant-scoped da outbox
+-> CAS active/not_started expirado para released
+-> insert da nova active/not_started attempt
+-> commit ou rollback do caller
+```
+
+Rollback não publica encerramento nem ownership novo. O service não usa commit
+ou rollback raiz e o reclaim não incrementa estado de provider nem atravessa
+`not_started -> in_flight`. PostgreSQL database time decide a expiração.
+
 ## Implementação Domain 14I — transação do claim operacional
 
 Acquire, renew e release fazem flush/CAS, mas nunca commit ou rollback. Assim:

@@ -1,5 +1,31 @@
 ﻿# TECHNICAL_BACKLOG
 
+## Domain 14J — OperationalDispatchClaimService PostgreSQL concurrency and safety
+
+Concluído:
+
+1. disputa concorrente com um único owner;
+2. `FOR UPDATE SKIP LOCKED` real;
+3. batches concorrentes sem interseção;
+4. reclaim somente de `active/not_started` com lease expirada;
+5. stale token após reclaim;
+6. renew/release concorrentes por fence exato;
+7. rollback de acquire e reclaim;
+8. isolamento workspace/environment e database time;
+9. estados incompatíveis fail-closed;
+10. zero `in_flight`, migration, provider, HTTP ou envio.
+
+Validação: `24 passed` direcionados locais; `8 passed` direcionados PostgreSQL;
+suíte normal `2509 passed, 130 skipped`; PostgreSQL `2639 passed, 0 skipped`;
+Alembic `0018`.
+
+Próxima sequência:
+
+1. Domain 14K — provider invocation boundary foundation;
+2. ProviderOutcomeRecorder foundation;
+3. operational dispatch integration safety;
+4. somente depois, provider adapter design.
+
 ## Domain 14I — OperationalDispatchClaimService foundation
 
 Concluído:
@@ -9,7 +35,7 @@ Concluído:
 3. renew e release por CAS fenced;
 4. owner/token/lease e IDs operacionais explícitos;
 5. `FOR UPDATE SKIP LOCKED` em PostgreSQL;
-6. active/lost/in-flight/unknown sem reclaim;
+6. active com lease futura, lost, in-flight e unknown sem reclaim;
 7. caller-controlled commit/rollback;
 8. DTOs frozen e PII-safe;
 9. zero migration, provider, HTTP, dispatcher ou envio.

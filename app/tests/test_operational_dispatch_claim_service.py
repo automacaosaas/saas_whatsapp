@@ -236,6 +236,70 @@ def test_active_claim_prevents_second_claim(database):
     assert db.scalar(select(func.count()).select_from(OutboundDispatchAttempt)) == 1
 
 
+def test_expired_not_started_claim_is_reclaimed_with_caller_controlled_transaction(database):
+    _engine, db = database
+    outbound = create_outbound(db, "expired-reclaim")
+    clock = MutableClock()
+    service, original_identity, _clock = acquire_claim(db, outbound, clock)
+    db.commit()
+
+    clock.current = original_identity.lock_expires_at - timedelta(microseconds=1)
+    before_expiry = service.acquire(
+        claim_context(outbound, owner="dispatch-worker-2"),
+        clock.current,
+    )
+    assert before_expiry.reason is DispatchClaimReason.ALREADY_CLAIMED
+
+    clock.current = original_identity.lock_expires_at
+    reclaimed = service.acquire(
+        claim_context(outbound, owner="dispatch-worker-2"),
+        clock.current,
+    )
+    assert reclaimed.reason is DispatchClaimReason.CLAIMED
+    assert reclaimed.identity.attempt_id != original_identity.attempt_id
+    original = db.get(OutboundDispatchAttempt, original_identity.dispatch_attempt_id)
+    assert original.claim_status == "released"
+    assert original.claim_end_reason == "lease_expired_reclaimed"
+    assert db.scalar(select(func.count()).select_from(OutboundDispatchAttempt)) == 2
+
+    db.rollback()
+    original = db.get(OutboundDispatchAttempt, original_identity.dispatch_attempt_id)
+    assert original.claim_status == "active"
+    assert db.scalar(select(func.count()).select_from(OutboundDispatchAttempt)) == 1
+
+    reclaimed = service.acquire(
+        claim_context(outbound, owner="dispatch-worker-2"),
+        clock.current,
+    )
+    assert reclaimed.reason is DispatchClaimReason.CLAIMED
+    db.commit()
+
+    assert (
+        service.validate(original_identity, clock.current).reason
+        is DispatchClaimReason.CLAIM_INACTIVE
+    )
+    assert (
+        service.renew(original_identity, clock.current).reason
+        is DispatchClaimReason.CLAIM_INACTIVE
+    )
+    assert (
+        service.release_before_invocation(
+            original_identity,
+            DispatchClaimReleaseReason.CANCELLED_BEFORE_INVOCATION,
+            clock.current,
+        ).reason
+        is DispatchClaimReason.CLAIM_INACTIVE
+    )
+    assert (
+        db.scalar(
+            select(func.count())
+            .select_from(OutboundDispatchAttempt)
+            .where(OutboundDispatchAttempt.claim_status == "active")
+        )
+        == 1
+    )
+
+
 def test_same_claim_remains_valid_after_revalidation_decision(database):
     _engine, db = database
     outbound = create_outbound(db, "revalidated")
@@ -264,14 +328,15 @@ def test_same_claim_remains_valid_after_revalidation_decision(database):
 def test_in_flight_and_unknown_attempts_are_never_reclaimed(database, outcome, lost):
     _engine, db = database
     outbound = create_outbound(db, f"unresolved-{outcome}")
-    service, identity, _clock = acquire_claim(db, outbound)
+    service, identity, clock = acquire_claim(db, outbound)
     attempt = db.get(OutboundDispatchAttempt, identity.dispatch_attempt_id)
     mark_provider_in_flight(attempt, outcome=outcome, lost=lost)
     db.commit()
+    clock.current = identity.lock_expires_at
 
     repeated = service.acquire(
         claim_context(outbound, owner="dispatch-worker-2"),
-        NOW,
+        clock.current,
     )
 
     assert repeated.reason is DispatchClaimReason.UNRESOLVED_ATTEMPT

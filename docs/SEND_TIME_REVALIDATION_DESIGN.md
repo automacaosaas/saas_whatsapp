@@ -1,5 +1,17 @@
 # Send-Time Revalidation Design
 
+## Domain 14J — ownership concorrente comprovado
+
+A send-time revalidation continua usando exatamente a attempt e o token que
+venceram o claim. Se uma lease `not_started` expira antes da invocação, um novo
+worker pode adquiri-la apenas pelo reclaim transacional da 14J; a identidade
+anterior fica stale. Attempts `in_flight`, `unknown` ou `lost` não entram nesse
+caminho e exigem tratamento futuro próprio.
+
+A matriz PostgreSQL cobre acquire, reclaim, renew e release concorrentes sem
+criar provider invocation. A próxima fronteira continua sendo o CAS fenced
+`not_started -> in_flight`, ainda não implementado.
+
 ## Domain 14I — claim operacional disponível
 
 A send-time revalidation futura já pode receber uma identidade criada por

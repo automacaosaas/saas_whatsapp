@@ -1,5 +1,21 @@
 # SPRINT_LOG
 
+## 2026-08-22 — Domain 14J — dispatch claim PostgreSQL concurrency and safety
+
+- implementado reclaim transacional de claim `active/not_started` expirada;
+- reason persistida: `lease_expired_reclaimed`;
+- database time e CAS determinam expiração e troca de ownership;
+- múltiplos workers mantêm owner único e batches sem interseção;
+- stale token, renew/release concorrentes, rollback e `SKIP LOCKED` comprovados;
+- states `lost/in_flight/unknown` continuam fail-closed;
+- nenhuma transição para `in_flight`, migration, provider, HTTP ou envio;
+- testes direcionados: `24 passed` localmente e `8 passed` no PostgreSQL;
+- suíte normal: `2509 passed, 130 skipped`; PostgreSQL:
+  `2639 passed, 0 skipped`;
+- Alembic permanece em `0018`.
+
+Próxima etapa: Domain 14K — provider invocation boundary foundation.
+
 ## 2026-08-22 — Domain 14I — OperationalDispatchClaimService foundation
 
 - implementado lifecycle fenced acquire/validate/renew/release;

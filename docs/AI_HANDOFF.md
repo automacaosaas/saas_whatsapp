@@ -1,5 +1,22 @@
 ﻿# AI_HANDOFF
 
+## Checkpoint Domain 14J
+
+- reclaim seguro de `active/not_started` somente após lease expirada por
+  database time;
+- attempt anterior vira `released/lease_expired_reclaimed` e a nova recebe
+  owner/token/IDs próprios na mesma transação do caller;
+- rollback restaura a attempt anterior e remove a nova;
+- PostgreSQL cobre disputa, `SKIP LOCKED`, batches disjuntos, reclaim, stale
+  token e renew/release concorrentes;
+- `lost/in_flight/unknown` permanecem unresolved e sem retry cego;
+- nenhuma migration, model, provider, HTTP, dispatcher, envio ou produção;
+- validação: `2509 passed, 130 skipped`; PostgreSQL:
+  `2639 passed, 0 skipped`;
+- Alembic permanece em `0018_send_time_dispatch_claim_decision_schema_foundation`;
+- `docs/PROJECT_MAP.md` permanece intocado;
+- próxima sprint: Domain 14K — provider invocation boundary foundation.
+
 ## Checkpoint Domain 14I
 
 - criado `app/services/operational_dispatch_claim_service.py`;
@@ -9,7 +26,7 @@
 - validate é read-only; renew/release usam CAS completo;
 - caller controla commit/rollback, inclusive aquisição e release;
 - stale token, lease expirada, claim inativa e provider já invocado falham fechado;
-- attempts active/lost/in-flight/unknown nunca são reclaimed;
+- attempts active com lease futura, lost, in-flight e unknown nunca são reclaimed;
 - nenhuma migration/model, provider, HTTP, dispatcher, envio ou produção;
 - baseline: `2508 passed, 125 skipped`; PostgreSQL:
   `2633 passed, 0 skipped`;
