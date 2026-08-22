@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "project": {
+    "name": "saas_whatsapp",
+    "branch": "main",
+    "remote": "origin",
+    "production_send_flag": "WHATSAPP_REAL_SEND_ENABLED"
+  },
+  "sprint": {
+    "id": "domain-14f",
+    "title": "Domain 14F — SendTimeRevalidationService foundation",
+    "model": "GPT-5.6 Sol",
+    "reasoning": "Extra High",
+    "prompt_template": "docs/sprint_automation/prompts/DOMAIN_14F_SEND_TIME_REVALIDATION_SERVICE_FOUNDATION.md"
+  },
+  "checkpoint": {
+    "starting_commit": "f8ac14bcb076e5e40359c8be182ffc9410226723",
+    "starting_alembic_head": "0018_send_time_dispatch_claim_decision_schema_foundation",
+    "normal_test_baseline": "2455 passed, 114 skipped",
+    "postgresql_test_baseline": "2569 passed, 0 skipped"
+  },
+  "canonical_documents": [
+    "docs/SEND_TIME_REVALIDATION_DESIGN.md",
+    "docs/GUARD_EVIDENCE_LOADERS_DESIGN.md",
+    "docs/CLAIM_AND_LEASE_SERVICE_DESIGN.md",
+    "docs/DELIVERY_PREPARATION_TRANSACTION_DESIGN.md",
+    "docs/AI_HANDOFF.md",
+    "docs/SPRINT_LOG.md",
+    "docs/DOMAIN_EVOLUTION_PLAN.md",
+    "docs/TECHNICAL_BACKLOG.md",
+    "docs/RISKS_AND_DECISIONS.md",
+    "docs/CODEX_PLAYBOOK.md"
+  ],
+  "validation": {
+    "expected_final_alembic_head": "0018_send_time_dispatch_claim_decision_schema_foundation",
+    "timeouts_seconds": {
+      "git": 30,
+      "alembic": 240,
+      "tests": 1200,
+      "postgresql_tests": 1800
+    },
+    "normal_tests": {
+      "command": ["{python}", "-m", "pytest", "-q"],
+      "min_passed": 2455,
+      "max_skipped": 114
+    },
+    "postgresql_tests": {
+      "command": ["{python}", "-m", "pytest", "-q"],
+      "required": true,
+      "min_passed": 2569,
+      "max_skipped": 0,
+      "url_environment_variable": "DELIVERY_PREPARATION_POSTGRESQL_URL",
+      "required_environment_variable": "REQUIRE_DELIVERY_PREPARATION_POSTGRESQL"
+    },
+    "alembic_upgrade_command": ["{python}", "-m", "alembic", "upgrade", "head"],
+    "alembic_current_command": ["{python}", "-m", "alembic", "current"],
+    "alembic_heads_command": ["{python}", "-m", "alembic", "heads"],
+    "alembic_check_command": ["{python}", "-m", "alembic", "check"],
+    "allowed_alembic_check_indexes": [
+      "ix_message_logs_id",
+      "ix_pending_reminders_id",
+      "ix_reminders_id",
+      "ix_users_id"
+    ]
+  },
+  "safety": {
+    "banned_tracked_path_patterns": [
+      ".env",
+      ".env.*",
+      ".venv/**",
+      "*.db",
+      "*.db-*",
+      "*.sqlite",
+      "*.sqlite3",
+      "*.log"
+    ],
+    "allowed_tracked_paths": [".env.example"],
+    "allowed_bootstrap_paths": [
+      ".gitignore",
+      ".vscode/tasks.json",
+      "scripts/sprint_cycle.py",
+      "app/tests/test_sprint_cycle_automation.py",
+      "docs/SPRINT_CYCLE_AUTOMATION.md",
+      "docs/sprint_automation/**"
+    ],
+    "allowed_sprint_paths": [
+      "app/services/send_time_revalidation_service.py",
+      "app/tests/test_send_time_revalidation_service.py",
+      "app/tests/test_send_time_revalidation_service_postgresql.py",
+      "docs/SEND_TIME_REVALIDATION_DESIGN.md",
+      "docs/GUARD_EVIDENCE_LOADERS_DESIGN.md",
+      "docs/CLAIM_AND_LEASE_SERVICE_DESIGN.md",
+      "docs/DELIVERY_PREPARATION_TRANSACTION_DESIGN.md",
+      "docs/AI_HANDOFF.md",
+      "docs/SPRINT_LOG.md",
+      "docs/DOMAIN_EVOLUTION_PLAN.md",
+      "docs/TECHNICAL_BACKLOG.md",
+      "docs/RISKS_AND_DECISIONS.md",
+      "docs/sprint_automation/sprints/domain-14f.json",
+      "docs/sprint_automation/prompts/DOMAIN_14F_SEND_TIME_REVALIDATION_SERVICE_FOUNDATION.md"
+    ]
+  }
+}
