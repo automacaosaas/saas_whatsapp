@@ -1,5 +1,22 @@
 # SPRINT_LOG
 
+## 2026-08-22 — Domain 14G — Send-time revalidation integration safety
+
+- integrado o loader composto aos componentes reais de revalidation fenced;
+- adicionado gate final read-only da mesma attempt antes da futura continuação;
+- ownership, token, lease, decisão, outbox e provider outcome são relidos;
+- `blocked > indeterminate > passed` permanece canônico;
+- stale token, expiração e estados `in_flight/unknown` falham fechado;
+- rollback integral, TOCTOU e row locking PostgreSQL foram provados;
+- testes novos: `11 passed` localmente e `4 passed` no PostgreSQL;
+- suíte normal: `2485 passed, 122 skipped`; PostgreSQL:
+  `2607 passed, 0 skipped`;
+- Alembic permanece em `0018_send_time_dispatch_claim_decision_schema_foundation`;
+- nenhuma migration, provider, HTTP, dispatcher, callback ou produção.
+
+Próxima etapa recomendada: Domain 14H — operational dispatch claim and provider
+invocation boundary design.
+
 ## 2026-08-21 — Domain 14F — SendTimeRevalidationService foundation
 
 - implementado avaliador puro para compliance, destination e provider capability;

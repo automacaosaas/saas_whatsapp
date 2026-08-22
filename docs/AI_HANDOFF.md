@@ -1,5 +1,26 @@
 ﻿# AI_HANDOFF
 
+## Checkpoint Domain 14G
+
+- criado `app/services/send_time_revalidation_integration.py`;
+- loaders send-time concretos, compliance e guards `SEND` agora alimentam a
+  mesma decisão fenced da `OutboundDispatchAttempt`;
+- criado gate final read-only para owner, token, attempt, lease, outbox,
+  provider outcome e freshness da decisão;
+- stale token não persiste nem valida decisão; lease ou decisão vencida bloqueia;
+- outcomes `in_flight`/`unknown` e outbox terminal invalidam continuação;
+- row lock PostgreSQL fecha a janela concorrente do gate final sob transação do
+  caller;
+- rollback remove integralmente decisão não commitada;
+- DTOs frozen excluem destination, token e provider references de `repr`;
+- nenhuma migration, model, provider, HTTP, callback, dispatcher ou produção;
+- validação: `2485 passed, 122 skipped`; PostgreSQL real:
+  `2607 passed, 0 skipped`;
+- Alembic permanece em
+  `0018_send_time_dispatch_claim_decision_schema_foundation (head)`;
+- próxima sprint recomendada: Domain 14H — operational dispatch claim and
+  provider invocation boundary design.
+
 ## Checkpoint Domain 14F
 
 - criado `app/services/send_time_revalidation_service.py`;

@@ -1,5 +1,25 @@
 # Claim and lease service design
 
+## Atualização Domain 14G — gate final do fence de dispatch
+
+`FencedSendTimeRevalidationService.validate_continuation()` relê a mesma
+`OutboundDispatchAttempt` imediatamente após a decisão e antes da futura
+fronteira de provider. No PostgreSQL, a leitura usa row lock; em todos os
+bancos, o caller continua responsável pela transação.
+
+O gate exige claim `active`, owner/token/attempt exatos, lease ainda futura,
+provider outcome `not_started`, outbox não terminal, binding completo e decisão
+`passed` ainda fresca. Decisão ausente, bloqueada, indeterminada, inválida ou
+expirada falha fechado. Nenhum lock é convertido em provider invocation nesta
+sprint.
+
+Permanece obrigatório:
+
+```text
+claim de preparation != claim de dispatch
+revalidation passed != provider invoked
+```
+
 ## Atualização Domain 14F — fence da decisão send-time
 
 `FencedSendTimeRevalidationService` não adquire, renova nem libera claim. Ele

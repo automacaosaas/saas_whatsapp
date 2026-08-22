@@ -1,5 +1,28 @@
 ﻿# TECHNICAL_BACKLOG
 
+## Domain 14G — Send-time revalidation integration safety
+
+Concluído:
+
+1. composição explícita dos loaders reais com o recorder fenced;
+2. contexto/tempo/attempt únicos em todo o pipeline;
+3. decisão persistida somente sob ownership/token/lease válidos;
+4. gate final read-only com row lock PostgreSQL;
+5. recusa de stale token, lease expirada e decisão vencida;
+6. recusa de outbox terminal e outcomes `in_flight/unknown`;
+7. rollback integral, concorrência e TOCTOU testados;
+8. PII e provider bindings fora dos DTOs públicos;
+9. zero migration, provider, HTTP, dispatcher ou produção.
+
+Validação: `2485 passed, 122 skipped`; PostgreSQL `2607 passed, 0 skipped`;
+Alembic `0018_send_time_dispatch_claim_decision_schema_foundation (head)`.
+
+Próxima sequência recomendada:
+
+1. Domain 14H — operational dispatch claim and provider invocation boundary design;
+2. foundation do claim/transição operacional fenced;
+3. somente depois, provider adapter e HTTP sob autorização separada.
+
 ## Domain 14F — SendTimeRevalidationService foundation
 
 Concluído:

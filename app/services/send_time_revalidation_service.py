@@ -89,6 +89,11 @@ class SendTimeRevalidationDisposition(str, Enum):
     DECISION_ALREADY_RECORDED = "decision_already_recorded"
     EVIDENCE_EXPIRED = "evidence_expired"
     FENCE_LOST = "fence_lost"
+    DECISION_MISSING = "decision_missing"
+    DECISION_NOT_PASSED = "decision_not_passed"
+    DECISION_INVALID = "decision_invalid"
+    DECISION_EXPIRED = "decision_expired"
+    CONTINUATION_ELIGIBLE = "continuation_eligible"
 
 
 @dataclass(frozen=True)
@@ -126,6 +131,21 @@ class FencedSendTimeRevalidationResult:
     @property
     def recorded(self) -> bool:
         return self.disposition is SendTimeRevalidationDisposition.RECORDED
+
+
+@dataclass(frozen=True)
+class FencedSendTimeContinuationResult:
+    disposition: SendTimeRevalidationDisposition
+    workspace_id: int
+    outbound_message_id: int
+    dispatch_attempt_id: int
+    attempt_id: str
+    validated_at: datetime
+    decision_valid_until: datetime | None = None
+
+    @property
+    def eligible(self) -> bool:
+        return self.disposition is SendTimeRevalidationDisposition.CONTINUATION_ELIGIBLE
 
 
 @dataclass(frozen=True)
@@ -585,6 +605,53 @@ class FencedSendTimeRevalidationService:
             decision,
         )
 
+    def validate_continuation(
+        self,
+        *,
+        context: SendTimeEvidenceContext,
+        dispatch_owner: str,
+    ) -> FencedSendTimeContinuationResult:
+        if not _valid_context(context) or not _exact_string(dispatch_owner):
+            return self._continuation_result(
+                SendTimeRevalidationDisposition.INVALID_REQUEST,
+                context,
+                now_utc(),
+            )
+
+        with self.db.no_autoflush:
+            self._apply_postgresql_lock_timeout()
+            operation_now = self._operation_now()
+            row = self._load_locked_attempt(context)
+        if row is None:
+            return self._continuation_result(
+                SendTimeRevalidationDisposition.ATTEMPT_NOT_FOUND,
+                context,
+                operation_now,
+            )
+        attempt, outbound, job, recipient = row
+        disposition = self._validate_active_fence(
+            context=context,
+            dispatch_owner=dispatch_owner,
+            operation_now=operation_now,
+            attempt=attempt,
+            outbound=outbound,
+            job=job,
+            recipient=recipient,
+        )
+        if disposition is not None:
+            return self._continuation_result(disposition, context, operation_now)
+
+        disposition, decision_valid_until = self._validate_passed_decision(
+            attempt,
+            operation_now,
+        )
+        return self._continuation_result(
+            disposition,
+            context,
+            operation_now,
+            decision_valid_until,
+        )
+
     def _load_locked_attempt(
         self,
         context: SendTimeEvidenceContext,
@@ -627,9 +694,37 @@ class FencedSendTimeRevalidationService:
         )
         if self._dialect_name() == "postgresql":
             statement = statement.with_for_update(of=OutboundDispatchAttempt)
-        return self.db.execute(statement).one_or_none()
+        return self.db.execute(
+            statement.execution_options(populate_existing=True)
+        ).one_or_none()
 
     def _validate_fence(
+        self,
+        *,
+        context: SendTimeEvidenceContext,
+        dispatch_owner: str,
+        operation_now: datetime,
+        attempt: OutboundDispatchAttempt,
+        outbound: OutboundMessage,
+        job: ReminderJob,
+        recipient: NotificationRecipient,
+    ) -> SendTimeRevalidationDisposition | None:
+        disposition = self._validate_active_fence(
+            context=context,
+            dispatch_owner=dispatch_owner,
+            operation_now=operation_now,
+            attempt=attempt,
+            outbound=outbound,
+            job=job,
+            recipient=recipient,
+        )
+        if disposition is not None:
+            return disposition
+        if attempt.revalidation_decision is not None:
+            return SendTimeRevalidationDisposition.DECISION_ALREADY_RECORDED
+        return None
+
+    def _validate_active_fence(
         self,
         *,
         context: SendTimeEvidenceContext,
@@ -652,13 +747,46 @@ class FencedSendTimeRevalidationService:
             return SendTimeRevalidationDisposition.LEASE_EXPIRED
         if attempt.provider_outcome != "not_started":
             return SendTimeRevalidationDisposition.PROVIDER_ALREADY_INVOKED
-        if attempt.revalidation_decision is not None:
-            return SendTimeRevalidationDisposition.DECISION_ALREADY_RECORDED
         if outbound.status in TERMINAL_OUTBOX_STATUSES:
             return SendTimeRevalidationDisposition.OUTBOX_NOT_DISPATCHABLE
         if not _outbox_matches_context(context, outbound, job, recipient):
             return SendTimeRevalidationDisposition.OUTBOX_BINDING_MISMATCH
         return None
+
+    def _validate_passed_decision(
+        self,
+        attempt: OutboundDispatchAttempt,
+        operation_now: datetime,
+    ) -> tuple[SendTimeRevalidationDisposition, datetime | None]:
+        if attempt.revalidation_decision is None:
+            return SendTimeRevalidationDisposition.DECISION_MISSING, None
+        if attempt.revalidation_decision != SendTimeRevalidationDecision.PASSED.value:
+            return SendTimeRevalidationDisposition.DECISION_NOT_PASSED, None
+        try:
+            evaluated_at = _utc_datetime(
+                attempt.revalidation_evaluated_at,
+                "Revalidation evaluated at",
+            )
+            valid_until = _utc_datetime(
+                attempt.revalidation_valid_until,
+                "Revalidation valid until",
+            )
+            lease_expires_at = _utc_datetime(
+                attempt.dispatch_lock_expires_at,
+                "Dispatch lease expiration",
+            )
+        except ValueError:
+            return SendTimeRevalidationDisposition.DECISION_INVALID, None
+        if (
+            evaluated_at > operation_now
+            or valid_until <= evaluated_at
+            or valid_until > lease_expires_at
+            or attempt.revalidation_retryable is not False
+        ):
+            return SendTimeRevalidationDisposition.DECISION_INVALID, valid_until
+        if valid_until <= operation_now:
+            return SendTimeRevalidationDisposition.DECISION_EXPIRED, valid_until
+        return SendTimeRevalidationDisposition.CONTINUATION_ELIGIBLE, valid_until
 
     def _write_fenced_decision(
         self,
@@ -717,6 +845,23 @@ class FencedSendTimeRevalidationService:
             dispatch_attempt_id=_safe_positive_id(context, "dispatch_attempt_id"),
             attempt_id=_safe_exact_string(context, "attempt_id"),
             decision=decision,
+        )
+
+    def _continuation_result(
+        self,
+        disposition: SendTimeRevalidationDisposition,
+        context: object,
+        validated_at: datetime,
+        decision_valid_until: datetime | None = None,
+    ) -> FencedSendTimeContinuationResult:
+        return FencedSendTimeContinuationResult(
+            disposition=disposition,
+            workspace_id=_safe_positive_id(context, "workspace_id"),
+            outbound_message_id=_safe_positive_id(context, "outbound_message_id"),
+            dispatch_attempt_id=_safe_positive_id(context, "dispatch_attempt_id"),
+            attempt_id=_safe_exact_string(context, "attempt_id"),
+            validated_at=validated_at,
+            decision_valid_until=decision_valid_until,
         )
 
     def _operation_now(self) -> datetime:

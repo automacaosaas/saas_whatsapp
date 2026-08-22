@@ -1,5 +1,22 @@
 # Guard evidence loaders design
 
+## Domain 14G — integração e TOCTOU
+
+`SendTimeGuardEvidenceLoader` agora é composto explicitamente por
+`SendTimeRevalidationIntegrationService`. A integração não duplica regras dos
+loaders ou guards: ela carrega o bundle no instante único de avaliação e o
+entrega ao recorder fenced da attempt exata.
+
+O bundle nunca é reutilizado como autorização durável. Mesmo após uma decisão
+`passed`, o gate final relê ownership, token, lease, provider outcome, estado da
+outbox e freshness da decisão. Fonte indisponível, evidência stale, fence
+perdido ou mudança após a carga permanece `blocked`/`indeterminate` ou recusa
+de continuação; nunca há provider fallback.
+
+Os loaders continuam sem provider, HTTP, credential lookup, mutation ou cache
+global. A validação completa fechou em `2485 passed, 122 skipped` localmente e
+`2607 passed, 0 skipped` no PostgreSQL.
+
 ## Domain 14F — consumo fenced das evidências
 
 O bundle produzido pelos loaders agora é consumido por

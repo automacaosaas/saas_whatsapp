@@ -1,5 +1,19 @@
 ﻿# DOMAIN_EVOLUTION_PLAN
 
+## Checkpoint Domain 14G
+
+- pipeline integrado: attempt claimed → loaders reais → compliance → guards
+  `SEND` → decisão fenced;
+- gate final separado relê ownership, token, lease, outbox, provider outcome e
+  decisão/freshness antes de qualquer continuação futura;
+- concorrência e TOCTOU foram validados em PostgreSQL com row locks reais;
+- `passed` expirado ou desacoplado do fence nunca autoriza continuação;
+- validação: `2485 passed, 122 skipped`; PostgreSQL `2607 passed, 0 skipped`;
+- Alembic permanece em `0018_send_time_dispatch_claim_decision_schema_foundation`;
+- próximo passo recomendado: Domain 14H, design do claim operacional e da
+  transição fenced entre revalidation e provider invocation;
+- provider adapter, HTTP, envio e produção continuam ausentes e não autorizados.
+
 ## Checkpoint Domain 14F
 
 - o bundle send-time agora vira decisão única por avaliação pura e determinística;

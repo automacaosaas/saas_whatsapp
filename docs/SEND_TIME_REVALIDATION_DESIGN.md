@@ -1,5 +1,36 @@
 # Send-Time Revalidation Design
 
+## Implementação da Domain 14G
+
+`app/services/send_time_revalidation_integration.py` compõe os loaders reais da
+Domain 14E com o evaluator/recorder fenced da Domain 14F. O mesmo contexto,
+`evaluated_at`, workspace, outbox, attempt row, `attempt_id`, owner e token
+atravessam a carga de evidências e a persistência da decisão, sem fallback ou
+reconstrução permissiva.
+
+Depois da decisão existe um gate separado e read-only:
+
+```text
+decisão fenced persistida
+-> SELECT da mesma attempt com row lock no PostgreSQL
+-> owner/token/attempt/lease atuais
+-> provider outcome ainda not_started
+-> outbox ainda não terminal e binding ainda exato
+-> decisão ainda passed e dentro do valid_until
+-> continuation_eligible | falha fechada
+```
+
+O gate usa database time, não faz autoflush, não altera dados e mantém o lock
+sob controle transacional do caller. Troca de token, lease expirada, decisão
+vencida, outbox terminal ou outcome `in_flight/unknown` invalida o resultado
+anterior. Isso fecha os testes de TOCTOU, mas ainda não implementa a futura
+transição atômica para provider invocation.
+
+Validação: `11 passed` nos testes locais novos, `4 passed` nos testes
+PostgreSQL novos, suíte normal `2485 passed, 122 skipped`, suíte PostgreSQL
+`2607 passed, 0 skipped` e Alembic `0018 (head)`. Nenhuma migration, provider,
+HTTP, dispatcher ou produção foi adicionada.
+
 ## Implementação da Domain 14F
 
 A foundation de decisão send-time está em

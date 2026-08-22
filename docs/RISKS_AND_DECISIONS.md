@@ -1,5 +1,28 @@
 ﻿# RISKS_AND_DECISIONS
 
+## Domain 14G — decisões e riscos da integração send-time
+
+Decisões:
+
+- loaders, evaluator e recorder são compostos sem copiar regras de domínio;
+- carga e decisão compartilham contexto, `evaluated_at` e attempt identity;
+- a continuação exige uma segunda validação fenced, separada da persistência;
+- o gate final usa database time e row lock PostgreSQL, sem autoflush ou write;
+- `passed` expirado, stale owner/token, lease expirada, outbox terminal e
+  provider outcome diferente de `not_started` falham fechado;
+- rollback permanece integral e controlado pelo caller;
+- nenhum provider, HTTP ou side effect externo ocorre no pipeline 14G.
+
+Riscos restantes:
+
+- ainda não existe aquisição/renovação/release operacional do dispatch claim;
+- `continuation_eligible` ainda não possui transição atômica para `in_flight`;
+- não se pode manter row lock/transação aberta durante futuro HTTP;
+- crash após provider receber e antes do outcome persistir continua exigindo
+  política explícita de `unknown` e reconciliação;
+- TTLs e lock timeouts exigem calibração antes de staging operacional;
+- provider adapter, callback, dispatcher e produção continuam ausentes.
+
 ## Domain 14F — decisões e riscos da revalidation fenced
 
 Decisões:

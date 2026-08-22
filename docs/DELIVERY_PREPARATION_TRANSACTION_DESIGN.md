@@ -1,5 +1,24 @@
 # Delivery Preparation Transaction Design
 
+## Atualização Domain 14G — boundary integrado sem provider
+
+A integração executável agora termina no gate final de continuação:
+
+```text
+outbox congelada
+-> attempt de dispatch já claimed
+-> evidências send-time atuais
+-> decisão fenced
+-> revalidação final de ownership/lease/freshness
+-> fim da Domain 14G
+```
+
+Rollback do caller remove integralmente uma decisão ainda não commitada. O gate
+final não faz commit, rollback, provider invocation ou HTTP. A próxima fronteira
+deve desenhar/adquirir o claim operacional e tornar atômica a transição entre
+`continuation_eligible` e o futuro estado `in_flight`, sem manter transação de
+banco aberta durante rede.
+
 ## Atualização Domain 14F — autorização permanece fora da preparation
 
 A preparation continua terminando em snapshot/outbox congelada. A autorização
