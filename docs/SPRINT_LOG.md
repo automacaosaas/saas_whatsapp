@@ -1,5 +1,23 @@
 # SPRINT_LOG
 
+## 2026-08-22 — Domain 14K — provider invocation boundary foundation
+
+- implementada reserva fenced `not_started -> in_flight`;
+- mesma attempt, provider request, owner, token e lease exigidos no CAS;
+- decisão send-time deve permanecer `passed`, completa e fresca;
+- caller controla commit/rollback e rollback desfaz a reserva;
+- `provider_invoked_at` documentado como timestamp local pré-rede;
+- concorrência PostgreSQL direcionada possui um vencedor;
+- nenhuma migration, model, provider adapter, HTTP, envio ou produção;
+- testes direcionados: `25 passed` no contrato unitário e `3 passed` no
+  PostgreSQL;
+- suíte normal: `2534 passed, 133 skipped`; PostgreSQL:
+  `2667 passed, 0 skipped`;
+- Alembic permanece em `0018`.
+
+Próxima etapa: Domain 14L — provider invocation boundary PostgreSQL concurrency
+and safety.
+
 ## 2026-08-22 — Domain 14J — dispatch claim PostgreSQL concurrency and safety
 
 - implementado reclaim transacional de claim `active/not_started` expirada;

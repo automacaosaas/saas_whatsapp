@@ -1,5 +1,16 @@
 # Send-Time Revalidation Design
 
+## Domain 14K — decisão passed reservada por CAS
+
+A decisão send-time persistida só permite a reserva quando continua completa,
+`passed`, não retryable, dentro de `valid_until` e limitada pela lease. O fence
+final repete attempt, provider request, owner, token, timestamps da lease,
+outcome e freshness no mesmo CAS.
+
+`blocked`, `indeterminate`, decisão ausente/inválida/expirada, stale identity ou
+lease expirada nunca alteram `provider_outcome`. A avaliação não é reutilizada
+como autorização eterna e nenhuma rede ocorre na transação.
+
 ## Domain 14J — ownership concorrente comprovado
 
 A send-time revalidation continua usando exatamente a attempt e o token que

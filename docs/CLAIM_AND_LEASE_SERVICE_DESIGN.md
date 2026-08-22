@@ -1,5 +1,16 @@
 # Claim and lease service design
 
+## Implementação Domain 14K — último fence antes da futura rede
+
+A mesma claim operacional atravessa a boundary. Não existe claim secundária:
+`ProviderInvocationBoundaryService` exige a identidade exata e lease futura,
+relê a linha e reserva `in_flight` por CAS. Depois dessa transição, renew,
+release, reclaim e nova reserva permanecem proibidos.
+
+O claim continua `active` durante a reserva. Outcome posterior e eventual loss
+pertencem a services futuros; a Domain 14K não chama provider nem interpreta
+resposta externa.
+
 ## Implementação Domain 14J — reclaim e concorrência PostgreSQL
 
 `acquire()` também é a única API de reclaim. Uma claim

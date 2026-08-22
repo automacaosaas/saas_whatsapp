@@ -1,5 +1,31 @@
 ﻿# TECHNICAL_BACKLOG
 
+## Domain 14K — Provider invocation boundary foundation
+
+Concluído:
+
+1. mesma claim/attempt no fence final;
+2. validação owner/token/lease/environment;
+3. decisão obrigatoriamente `passed` e fresca;
+4. CAS estrito `not_started -> in_flight`;
+5. `provider_invoked_at` como reserva local pré-rede;
+6. rollback controlado pelo caller;
+7. blocked/indeterminate/stale/expired fail-closed;
+8. chamada repetida e outcomes incompatíveis bloqueados;
+9. vencedor único PostgreSQL direcionado;
+10. zero migration, adapter, HTTP, provider ou envio.
+
+Validação: `25 passed` no contrato unitário; `3 passed` no PostgreSQL
+direcionado; suíte normal `2534 passed, 133 skipped`; PostgreSQL completo
+`2667 passed, 0 skipped`; Alembic `0018`.
+
+Próxima sequência:
+
+1. Domain 14L — provider invocation boundary PostgreSQL concurrency and safety;
+2. ProviderOutcomeRecorder foundation;
+3. operational dispatch integration safety;
+4. somente depois, provider adapter design.
+
 ## Domain 14J — OperationalDispatchClaimService PostgreSQL concurrency and safety
 
 Concluído:

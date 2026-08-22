@@ -1,5 +1,17 @@
 ﻿# DOMAIN_EVOLUTION_PLAN
 
+## Checkpoint Domain 14K
+
+- boundary local pré-rede implementada com a mesma dispatch attempt;
+- fence final valida ownership, lease, outcome e decisão send-time fresca;
+- CAS publica somente `in_flight` e timestamp local de reserva;
+- caller deve commitar antes de qualquer futura rede;
+- rollback preserva `not_started`;
+- provider adapter, HTTP, outcome recorder e produção continuam ausentes;
+- validação: `2534 passed, 133 skipped`; PostgreSQL `2667 passed, 0 skipped`;
+- próxima sprint: Domain 14L — concurrency/safety da boundary;
+- Alembic `0018`; produção não autorizada.
+
 ## Checkpoint Domain 14J
 
 - concorrência real PostgreSQL do claim operacional comprovada;

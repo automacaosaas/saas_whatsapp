@@ -1,5 +1,26 @@
 ﻿# RISKS_AND_DECISIONS
 
+## Domain 14K — decisões e riscos da invocation boundary
+
+Decisões:
+
+- `in_flight` é reserva local persistente e não prova chamada ao provider;
+- a mesma claim e attempt atravessam a operação;
+- CAS repete ownership, lease, outcome e freshness da decisão;
+- caller é o único responsável por commit/rollback;
+- rede futura só pode começar após commit confirmado;
+- zero rows, stale fence e estados incompatíveis falham fechado.
+
+Riscos restantes:
+
+- crash após commit `in_flight` e antes do socket permanece ambíguo e exige
+  reconciliação futura, nunca retry cego;
+- lease pode expirar durante a futura chamada, sem invalidar outcome exato;
+- `provider_invoked_at` possui nome legado mais forte que sua semântica pré-rede;
+- concorrência PostgreSQL ampliada ainda pertence à Domain 14L;
+- outcome recorder, adapter, HTTP e produção permanecem ausentes;
+- reparo do encoding de `docs/PROJECT_MAP.md` continua separado.
+
 ## Domain 14J — decisões e riscos de concorrência do claim
 
 Decisões:

@@ -1,5 +1,22 @@
 # Delivery Preparation Transaction Design
 
+## Implementação Domain 14K — commit obrigatório antes da rede
+
+A unidade transacional C desenhada na 14H agora possui foundation executável:
+
+```text
+lock attempt + outbox
+-> validar claim e decisão passed/fresh
+-> CAS not_started -> in_flight
+-> flush
+-> commit do caller
+-> somente depois futura chamada externa
+```
+
+O service não chama commit/rollback. Rollback desfaz `in_flight` e limpa
+`provider_invoked_at`. Nenhuma transação deve permanecer aberta durante uma
+futura chamada ao provider.
+
 ## Implementação Domain 14J — atomicidade do reclaim
 
 O reclaim operacional é uma única unidade transacional controlada pelo caller:

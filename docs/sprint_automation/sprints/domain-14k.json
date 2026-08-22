@@ -41,13 +41,13 @@
     },
     "normal_tests": {
       "command": ["{python}", "-m", "pytest", "-q"],
-      "min_passed": 2509,
-      "max_skipped": 145
+      "min_passed": 2534,
+      "max_skipped": 133
     },
     "postgresql_tests": {
       "command": ["{python}", "-m", "pytest", "-q"],
       "required": true,
-      "min_passed": 2639,
+      "min_passed": 2667,
       "max_skipped": 0,
       "url_environment_variable": "DELIVERY_PREPARATION_POSTGRESQL_URL",
       "required_environment_variable": "REQUIRE_DELIVERY_PREPARATION_POSTGRESQL"

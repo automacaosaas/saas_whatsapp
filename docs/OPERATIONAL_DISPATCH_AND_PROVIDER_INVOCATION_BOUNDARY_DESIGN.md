@@ -1,5 +1,29 @@
 # Operational Dispatch and Provider Invocation Boundary Design
 
+## Domain 14K — provider invocation boundary foundation
+
+`ProviderInvocationBoundaryService.reserve_for_invocation()` recebe a mesma
+`DispatchClaimIdentity`, relê attempt e outbox sob lock, valida owner, token,
+lease, environment e decisão send-time `passed` ainda fresca, e executa um CAS
+estrito de `not_started` para `in_flight`.
+
+O service escreve somente `provider_outcome`, `provider_invoked_at` e
+`updated_at`; não faz commit, adapter, HTTP ou provider call. No schema atual,
+`provider_invoked_at` registra a reserva local pré-rede. Portanto:
+
+```text
+marcar in_flight != invocar provider
+resultado reserved != autorização para chamar antes do commit
+```
+
+O caller deve commitar a reserva antes de qualquer futura rede. Rollback restaura
+`not_started`. Próxima sprint: Domain 14L — concorrência PostgreSQL e safety da
+provider invocation boundary.
+
+Validação: `25 passed` no contrato unitário; `3 passed` no PostgreSQL
+direcionado; suíte normal `2534 passed, 133 skipped`; PostgreSQL completo
+`2667 passed, 0 skipped`; Alembic `0018 (head)`.
+
 ## Domain 14J — concorrência e reclaim operacional
 
 O `OperationalDispatchClaimService` agora substitui uma claim

@@ -1,5 +1,23 @@
 ﻿# AI_HANDOFF
 
+## Checkpoint Domain 14K
+
+- criado `app/services/provider_invocation_boundary_service.py`;
+- a mesma `DispatchClaimIdentity` atravessa o fence final;
+- owner/token/lease/environment e decisão `passed`/fresh são relidos;
+- CAS local reserva `not_started -> in_flight` sem provider ou rede;
+- caller controla commit/rollback e deve commitar antes da futura invocação;
+- `provider_invoked_at` significa reserva pré-rede no schema atual;
+- blocked/indeterminate/stale/expired/incompatible falham fechado;
+- nenhuma migration, model, adapter, HTTP, dispatcher, envio ou produção;
+- validação: `25 passed` no contrato unitário, `3 passed` no PostgreSQL
+  direcionado, suíte normal `2534 passed, 133 skipped` e PostgreSQL completo
+  `2667 passed, 0 skipped`;
+- Alembic permanece em `0018_send_time_dispatch_claim_decision_schema_foundation`;
+- `docs/PROJECT_MAP.md` permanece intocado;
+- próxima sprint: Domain 14L — provider invocation boundary PostgreSQL
+  concurrency and safety.
+
 ## Checkpoint Domain 14J
 
 - reclaim seguro de `active/not_started` somente após lease expirada por
