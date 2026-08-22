@@ -1,5 +1,30 @@
 ﻿# TECHNICAL_BACKLOG
 
+## Domain 14I — OperationalDispatchClaimService foundation
+
+Concluído:
+
+1. acquire tenant/environment-scoped;
+2. validate read-only e fail-closed;
+3. renew e release por CAS fenced;
+4. owner/token/lease e IDs operacionais explícitos;
+5. `FOR UPDATE SKIP LOCKED` em PostgreSQL;
+6. active/lost/in-flight/unknown sem reclaim;
+7. caller-controlled commit/rollback;
+8. DTOs frozen e PII-safe;
+9. zero migration, provider, HTTP, dispatcher ou envio.
+
+Validação: `23 passed` direcionados; suíte normal `2508 passed, 125 skipped`;
+PostgreSQL `2633 passed, 0 skipped`; Alembic `0018`.
+
+Próxima sequência:
+
+1. Domain 14J — OperationalDispatchClaimService PostgreSQL concurrency and safety;
+2. ProviderInvocationBoundaryService foundation;
+3. ProviderOutcomeRecorder foundation;
+4. operational dispatch integration safety;
+5. somente depois, provider adapter design.
+
 ## Domain 14H — Operational dispatch claim and provider invocation boundary design
 
 Concluído:

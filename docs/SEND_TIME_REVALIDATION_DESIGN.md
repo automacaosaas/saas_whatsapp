@@ -1,5 +1,15 @@
 # Send-Time Revalidation Design
 
+## Domain 14I — claim operacional disponível
+
+A send-time revalidation futura já pode receber uma identidade criada por
+`OperationalDispatchClaimService` e preservar a mesma attempt. A foundation
+valida owner/token/lease e permite renewal somente enquanto
+`provider_outcome=not_started`. Decisão persistida não cria segundo claim.
+
+Integração operacional com o boundary `in_flight` continua proibida até a
+matriz PostgreSQL de concorrência e safety da Domain 14J.
+
 ## Domain 14H — fronteira operacional desenhada
 
 O contrato pós-revalidation está fechado em

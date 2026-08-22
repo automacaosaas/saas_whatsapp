@@ -1,5 +1,17 @@
 ﻿# DOMAIN_EVOLUTION_PLAN
 
+## Checkpoint Domain 14I
+
+- operational dispatch claim service implementado sem provider ou rede;
+- mesma attempt atravessa a futura revalidation;
+- ownership usa owner/token/lease e CAS fenced;
+- rollback permanece controlado pelo caller;
+- PostgreSQL foundation cobre `SKIP LOCKED`, persistência e stale token;
+- transição `in_flight` segue fora de escopo;
+- próxima sprint: Domain 14J — PostgreSQL concurrency and safety;
+- depois: ProviderInvocationBoundaryService foundation;
+- Alembic `0018`; produção não autorizada.
+
 ## Checkpoint Domain 14H
 
 - fronteira claim/revalidation/invocation/outcome está documentada;

@@ -1,5 +1,22 @@
 # SPRINT_LOG
 
+## 2026-08-22 — Domain 14I — OperationalDispatchClaimService foundation
+
+- implementado lifecycle fenced acquire/validate/renew/release;
+- aquisição tenant/environment-scoped com PostgreSQL `SKIP LOCKED`;
+- IDs operacionais UUID v4 e token fora de `repr`;
+- renew/release condicionais por attempt, owner, token, lease e outcome;
+- rollback do caller comprovado para aquisição, renewal e release;
+- active/lost/in-flight/unknown bloqueiam nova attempt;
+- `not_started -> in_flight` não foi implementado;
+- nenhuma migration, model, provider, HTTP, dispatcher ou produção;
+- testes direcionados locais: `23 passed`;
+- suíte normal: `2508 passed, 125 skipped`;
+- PostgreSQL: `2633 passed, 0 skipped`;
+- Alembic permanece em `0018`.
+
+Próxima etapa: Domain 14J — concorrência PostgreSQL e safety do claim service.
+
 ## 2026-08-22 — Domain 14H — Operational dispatch boundary design
 
 - documentado lifecycle completo do claim operacional;

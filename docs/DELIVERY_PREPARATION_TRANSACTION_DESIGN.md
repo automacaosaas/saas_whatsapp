@@ -1,5 +1,18 @@
 # Delivery Preparation Transaction Design
 
+## Implementação Domain 14I — transação do claim operacional
+
+Acquire, renew e release fazem flush/CAS, mas nunca commit ou rollback. Assim:
+
+- rollback remove uma aquisição ainda não commitada;
+- rollback desfaz renewal e release;
+- somente o caller publica a mudança de ownership;
+- nenhuma operação mantém transação durante rede;
+- nenhum savepoint SQLite converte aquisição em persistência acidental.
+
+A transição `not_started -> in_flight` permanece fora desta sprint e continuará
+exigindo commit separado antes da futura rede.
+
 ## Atualização Domain 14H — transações antes e depois do provider
 
 A fronteira futura usa quatro unidades curtas e explícitas:

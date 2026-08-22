@@ -1,5 +1,27 @@
 ﻿# RISKS_AND_DECISIONS
 
+## Domain 14I — decisões e riscos do claim operacional
+
+Decisões:
+
+- aquisição bloqueia a outbox por workspace/environment e usa `SKIP LOCKED` em
+  PostgreSQL;
+- a mesma attempt e token seguem pela revalidation; não existe segundo claim;
+- validate não escreve; renew/release usam CAS e database time;
+- caller controla root transaction, commit e rollback;
+- attempt unresolved nunca é reciclada;
+- `not_started -> in_flight` permanece fora do service.
+
+Riscos restantes:
+
+- matriz PostgreSQL ainda precisa ampliar races de acquire/renew/release;
+- recovery de lease expirada ainda não existe;
+- `lost/in_flight/unknown` exige reconciliação futura;
+- invocation boundary e outcome recorder ainda não existem;
+- provider, HTTP, dispatcher e produção continuam ausentes;
+- colisão global de UUID é pré-checada, mas constraints seguem como defesa final;
+- reparo de encoding de `docs/PROJECT_MAP.md` continua separado.
+
 ## Domain 14H — decisões e riscos do boundary operacional
 
 Decisões:

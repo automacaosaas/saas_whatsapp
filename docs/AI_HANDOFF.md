@@ -1,5 +1,23 @@
 ﻿# AI_HANDOFF
 
+## Checkpoint Domain 14I
+
+- criado `app/services/operational_dispatch_claim_service.py`;
+- APIs: acquire, validate, renew e release-before-invocation;
+- claim tenant/environment-scoped com owner/token/lease e IDs UUID v4;
+- PostgreSQL usa database time, row lock e `SKIP LOCKED` na aquisição;
+- validate é read-only; renew/release usam CAS completo;
+- caller controla commit/rollback, inclusive aquisição e release;
+- stale token, lease expirada, claim inativa e provider já invocado falham fechado;
+- attempts active/lost/in-flight/unknown nunca são reclaimed;
+- nenhuma migration/model, provider, HTTP, dispatcher, envio ou produção;
+- baseline: `2508 passed, 125 skipped`; PostgreSQL:
+  `2633 passed, 0 skipped`;
+- Alembic permanece em `0018_send_time_dispatch_claim_decision_schema_foundation`;
+- `docs/PROJECT_MAP.md` permanece intocado;
+- próxima sprint: Domain 14J — OperationalDispatchClaimService PostgreSQL
+  concurrency and safety.
+
 ## Checkpoint Domain 14H
 
 - criado `docs/OPERATIONAL_DISPATCH_AND_PROVIDER_INVOCATION_BOUNDARY_DESIGN.md`;

@@ -1,5 +1,17 @@
 # Claim and lease service design
 
+## Implementação Domain 14I — operational dispatch claim
+
+`OperationalDispatchClaimService` agora cria e mantém a mesma
+`OutboundDispatchAttempt` durante a futura revalidation. A API oferece
+`acquire`, `validate`, `renew` e `release_before_invocation`, sempre
+tenant/environment-scoped, com DTOs frozen e token omitido de `repr`.
+
+Aquisição usa database time e `SKIP LOCKED` no PostgreSQL. Renewal e release
+exigem attempt/workspace/outbox/owner/token/provider request exatos, claim
+`active`, lease futura e outcome `not_started`; zero rows falha fechado. O
+service não faz commit/rollback e não altera outcome para `in_flight`.
+
 ## Atualização Domain 14H — lifecycle operacional do dispatch claim
 
 O claim operacional nasce antes da revalidation em uma

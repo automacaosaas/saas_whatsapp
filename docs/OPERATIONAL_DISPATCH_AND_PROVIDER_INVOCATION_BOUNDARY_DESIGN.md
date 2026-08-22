@@ -1,5 +1,25 @@
 # Operational Dispatch and Provider Invocation Boundary Design
 
+## Domain 14I — OperationalDispatchClaimService foundation
+
+`app/services/operational_dispatch_claim_service.py` implementa o lifecycle
+database-only do claim operacional:
+
+```text
+acquire -> validate -> renew -> release_before_invocation
+```
+
+A aquisição bloqueia a outbox tenant/environment-scoped e usa `FOR UPDATE SKIP
+LOCKED` em PostgreSQL. A attempt nasce `active/not_started`, com owner, token,
+lease, attempt ID e provider request ID imutáveis. Validate é read-only; renew e
+release usam CAS com fence completo e database time. O caller mantém controle
+de commit/rollback.
+
+Attempts `active`, `lost`, `in_flight` ou `unknown` não são reutilizadas. A
+foundation não implementa `not_started -> in_flight`, dispatcher, provider,
+HTTP ou envio. Próxima sprint recomendada: Domain 14J — concorrência PostgreSQL
+e safety do `OperationalDispatchClaimService`.
+
 ## 1. Status e decisão
 
 Documento canônico da Domain 14H. Natureza exclusivamente documental.
