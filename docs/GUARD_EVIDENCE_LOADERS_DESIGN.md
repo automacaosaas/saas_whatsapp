@@ -1,5 +1,17 @@
 # Guard evidence loaders design
 
+## Domain 14F — consumo fenced das evidências
+
+O bundle produzido pelos loaders agora é consumido por
+`SendTimeRevalidationService`. Os loaders continuam read-only e não adquirem
+claim; a nova camada pura executa compliance e os guards `SEND`, enquanto o
+recorder transacional vincula o resultado à `OutboundDispatchAttempt` exata.
+
+Freshness do bundle não é ampliada: a decisão usa o menor `valid_until` entre
+bundle, orçamento de decisão e lease. Evidence ausente, stale ou conflitante
+nunca produz `passed`. Provider network, credential lookup e HTTP continuam
+fora dos loaders e da revalidation.
+
 ## Domain 14E — send-time loaders implementados
 
 `app/services/send_time_guard_evidence_loader.py` materializa os contratos

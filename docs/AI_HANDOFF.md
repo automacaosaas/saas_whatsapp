@@ -1,5 +1,27 @@
 ﻿# AI_HANDOFF
 
+## Checkpoint Domain 14F
+
+- criado `app/services/send_time_revalidation_service.py`;
+- avaliador puro executa compliance, `DestinationGuard SEND` e
+  `ProviderCapabilityGuard SEND` com precedência canônica;
+- recorder transacional exige a mesma workspace/outbox/attempt, owner, token e
+  lease ativa;
+- row lock PostgreSQL e update condicional final impedem stale worker de gravar
+  decisão em fence perdido;
+- decisão anterior nunca é sobrescrita e provider outcome permanece intocado;
+- `valid_until` é limitado por evidence, orçamento de 5 s e lease;
+- caller controla commit/rollback; não existe commit interno;
+- DTOs frozen e auditoria persistida excluem destination, conteúdo, token e
+  provider references;
+- nenhuma migration, model, claim acquisition, dispatcher, provider, HTTP,
+  callback, retry ou produção;
+- validação: `2474 passed, 118 skipped`; PostgreSQL real:
+  `2592 passed, 0 skipped`;
+- Alembic permanece em
+  `0018_send_time_dispatch_claim_decision_schema_foundation (head)`;
+- próxima sprint: Domain 14G — Send-time revalidation integration safety.
+
 ## Checkpoint Domain 14E
 
 - criado `app/services/send_time_guard_evidence_loader.py`;

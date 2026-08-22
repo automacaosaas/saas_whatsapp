@@ -1,5 +1,28 @@
 ﻿# TECHNICAL_BACKLOG
 
+## Domain 14F — SendTimeRevalidationService foundation
+
+Concluído:
+
+1. avaliação pura de compliance, DestinationGuard SEND e ProviderCapabilityGuard SEND;
+2. precedência `blocked > indeterminate > passed` e reason ordering estável;
+3. resultado frozen com freshness mínima e auditoria sanitizada;
+4. row lock da attempt em PostgreSQL;
+5. validação tenant-scoped de owner, token, attempt identity, lease e outbox;
+6. update final compare-and-set com todos os predicados de fence;
+7. proteção contra overwrite, stale worker e provider já iniciado;
+8. commit/rollback controlados pelo caller;
+9. zero migration, provider, HTTP, dispatcher ou produção.
+
+Validação: `2474 passed, 118 skipped`; PostgreSQL `2592 passed, 0 skipped`;
+Alembic `0018_send_time_dispatch_claim_decision_schema_foundation (head)`.
+
+Próxima sequência:
+
+1. Domain 14G — Send-time revalidation integration safety;
+2. design dos loaders/orquestração operacional de dispatch claim;
+3. somente depois, provider adapter e HTTP sob autorização separada.
+
 ## Domain 14E — Send-time evidence loaders foundation
 
 Concluído:

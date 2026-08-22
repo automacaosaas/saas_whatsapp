@@ -1,5 +1,21 @@
 ﻿# DOMAIN_EVOLUTION_PLAN
 
+## Checkpoint Domain 14F
+
+- o bundle send-time agora vira decisão única por avaliação pura e determinística;
+- compliance, DestinationGuard SEND e ProviderCapabilityGuard SEND usam o mesmo
+  `evaluated_at` e precedência `blocked > indeterminate > passed`;
+- persistência exige row lock e fence condicional da mesma
+  `OutboundDispatchAttempt`;
+- outbox terminal, binding divergente, lease expirada, ownership perdido,
+  provider iniciado ou decisão anterior falham fechado;
+- `passed` expira no menor prazo entre bundle, budget e lease;
+- validação: `2474 passed, 118 skipped`; PostgreSQL `2592 passed, 0 skipped`;
+- Alembic permanece em `0018_send_time_dispatch_claim_decision_schema_foundation`;
+- Domain 14G fará integration safety entre loaders e revalidation;
+- claim acquisition, dispatcher, provider adapter, HTTP e produção permanecem
+  posteriores e não autorizados.
+
 ## Checkpoint Domain 14E
 
 - três loaders send-time produzem evidências atuais para compliance,

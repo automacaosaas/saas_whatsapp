@@ -1,5 +1,29 @@
 ﻿# RISKS_AND_DECISIONS
 
+## Domain 14F — decisões e riscos da revalidation fenced
+
+Decisões:
+
+- avaliação pura e persistência fenced são responsabilidades separadas;
+- decisão é inseparável da workspace, outbox e `OutboundDispatchAttempt` que a
+  originaram;
+- owner, token, attempt identity, lease, provider outcome e ausência de decisão
+  são revalidados no write final;
+- zero rows nunca é sucesso e decisão anterior nunca é sobrescrita;
+- `passed` usa freshness mínima e não permanece válido além da lease;
+- caller controla a transação e nenhuma rede ocorre sob row lock;
+- auditoria guarda somente decision, reason codes, timestamps e retryable.
+
+Riscos restantes:
+
+- as source ports operacionais ainda precisam de composição autoritativa;
+- a integração loaders -> service precisa de safety dedicado na Domain 14G;
+- ainda não existe aquisição/renovação/release operacional do dispatch claim;
+- existe TOCTOU residual entre o futuro commit da decisão e provider HTTP;
+- outcome `unknown` continua exigindo reconciliação, sem retry automático;
+- TTL de 5 s e lease exigem calibração antes de qualquer produção;
+- dispatcher, adapter, HTTP, callbacks e produção continuam ausentes.
+
 ## Domain 14E — decisões e riscos dos loaders send-time
 
 Decisões:

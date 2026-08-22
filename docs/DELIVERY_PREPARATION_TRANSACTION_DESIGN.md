@@ -1,5 +1,17 @@
 # Delivery Preparation Transaction Design
 
+## Atualização Domain 14F — autorização permanece fora da preparation
+
+A preparation continua terminando em snapshot/outbox congelada. A autorização
+curta para um futuro envio agora é calculada separadamente por
+`SendTimeRevalidationService` e persistida apenas sob fence válido da
+`OutboundDispatchAttempt`.
+
+Nenhuma decisão da preparation é reutilizada como decisão send-time. Compliance,
+destination policy e provider capability atuais são reavaliados antes de um
+futuro adapter. A Domain 14F não conecta esse resultado a provider, HTTP ou
+produção.
+
 ## Domain 14C — outbox não é autorização
 
 A Transaction B termina ao congelar a outbox; ela não concede autorização de

@@ -1,5 +1,22 @@
 # Claim and lease service design
 
+## Atualização Domain 14F — fence da decisão send-time
+
+`FencedSendTimeRevalidationService` não adquire, renova nem libera claim. Ele
+aceita somente uma `OutboundDispatchAttempt` já `active`, com owner, token,
+attempt identity e lease exatos. O row lock protege a avaliação transacional e
+o update final repete todos os predicados de ownership e freshness.
+
+Essa decisão preserva a separação permanente:
+
+```text
+claim de preparation != claim de dispatch
+```
+
+Commit e rollback continuam responsabilidade do caller. Perda de ownership,
+lease expirada, provider já iniciado ou zero rows no fence falham fechado e não
+alteram provider outcome.
+
 ## 1. Sumario
 
 1. Status, objetivo e escopo

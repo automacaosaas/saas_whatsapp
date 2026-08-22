@@ -1,5 +1,23 @@
 # SPRINT_LOG
 
+## 2026-08-21 — Domain 14F — SendTimeRevalidationService foundation
+
+- implementado avaliador puro para compliance, destination e provider capability;
+- implementado recorder transacional ligado à `OutboundDispatchAttempt` exata;
+- precedência, reason ordering e menor `valid_until` fechados;
+- row lock PostgreSQL e compare-and-set final protegem contra stale worker;
+- ownership, token, attempt, lease, outbox, decisão anterior e provider outcome
+  falham fechado;
+- caller controla commit/rollback e provider outcome não é alterado;
+- DTOs e auditoria não expõem PII, token ou provider references;
+- testes locais novos: `19 passed`; PostgreSQL novo: `4 passed`;
+- suíte normal: `2474 passed, 118 skipped`; PostgreSQL:
+  `2592 passed, 0 skipped`;
+- nenhuma migration, model, provider, HTTP, dispatcher, callback ou produção;
+- Alembic permanece em `0018_send_time_dispatch_claim_decision_schema_foundation`.
+
+Próxima etapa: Domain 14G — Send-time revalidation integration safety.
+
 ## 2026-08-21 — Domain 14E — Send-time evidence loaders foundation
 
 - implementados loaders read-only para compliance, destination e provider

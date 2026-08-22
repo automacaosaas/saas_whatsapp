@@ -1,5 +1,32 @@
 # Send-Time Revalidation Design
 
+## Implementação da Domain 14F
+
+A foundation de decisão send-time está em
+`app/services/send_time_revalidation_service.py` e separa duas responsabilidades:
+
+1. `SendTimeRevalidationService`, puro e determinístico, interpreta o bundle da
+   Domain 14E, avalia compliance, executa `DestinationGuard` e
+   `ProviderCapabilityGuard` na fase `SEND` e aplica
+   `blocked > indeterminate > passed`;
+2. `FencedSendTimeRevalidationService`, transacional, bloqueia a
+   `OutboundDispatchAttempt`, confirma scope, owner, token, attempt identity,
+   lease, outbox e provider outcome e persiste uma única decisão por update
+   condicional final.
+
+Uma decisão nunca é criada para outra attempt nem sobrepõe decisão anterior. O
+`valid_until` persistido é o menor prazo entre evidências, orçamento de decisão
+e lease. Zero rows no update final significa fence perdido, nunca sucesso.
+
+O caller controla commit e rollback. Nenhuma transação contém provider, HTTP,
+DNS ou rede. `passed` continua sendo autorização curta para uma futura etapa,
+não envio. A Domain 14G deverá validar a integração entre loaders, revalidation
+e o futuro boundary de dispatch, ainda sem adapter ou tráfego real.
+
+Gates da Domain 14F: testes direcionados locais `19 passed`, PostgreSQL
+direcionado `4 passed`, suíte normal `2474 passed, 118 skipped`, suíte
+PostgreSQL `2592 passed, 0 skipped` e Alembic `0018 (head)`.
+
 ## Implementação da Domain 14E
 
 A foundation de carregamento send-time está em
