@@ -1,5 +1,25 @@
 ﻿# DOMAIN_EVOLUTION_PLAN
 
+## Checkpoint Domain 14K.1
+
+- novo domínio inbound foi desenhado sem alterar a arquitetura funcional atual;
+- persistência durável precede IA, roteamento, notificação e SLA;
+- Conversation usa lifecycle, attention, control, assignment e SLA separados;
+- notification intent interna não reutiliza `NotificationRecipient` de eventos;
+- autonomia 0–3 é versionada por serviço e defaulta para humano;
+- handoff usa ownership/generation fence contra resposta automática atrasada;
+- AI Orchestrator não autoriza efeito; Workflow Engine aplica policy e
+  idempotência;
+- futuras replies reutilizam eligibility, guards, preparation, outbox e
+  send-time revalidation existentes;
+- roadmap inbound A–I pode evoluir paralelamente à trilha outbound, em sprints
+  isoladas;
+- schema gap bloqueador: sim para Inbound A1; não para retomada da Domain 14L;
+- próxima outbound recomendada: Domain 14L;
+- primeira implementação inbound recomendada: Inbound A1;
+- validação: `2534 passed, 133 skipped`; PostgreSQL `2667 passed, 0 skipped`;
+- Alembic `0018`; produção não autorizada.
+
 ## Checkpoint Domain 14K
 
 - boundary local pré-rede implementada com a mesma dispatch attempt;

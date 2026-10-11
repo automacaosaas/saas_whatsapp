@@ -1,5 +1,36 @@
 ﻿# TECHNICAL_BACKLOG
 
+## Domain 14K.1 — Inbound Messaging, Notifications & Configurable AI Flows Design
+
+Concluído no design:
+
+1. durable inbound event/message e deduplicação tenant-scoped;
+2. Conversation, participants, read cursor, assignments e history;
+3. Inbox com leitura, resposta, resolução e encerramento separados;
+4. notification intent/delivery/ack/escalation e SLA versionado;
+5. Department, BusinessService e FlowRouter determinístico;
+6. modos 0–3 com default humano e capabilities allowlisted;
+7. ownership/generation fencing no handoff humano/IA;
+8. AI Orchestrator separado do Workflow Engine;
+9. contratos financeiros/fiscais baseados em fontes autoritativas;
+10. integração obrigatória com o pipeline outbound oficial;
+11. schema gaps classificados e roadmap A–I criado;
+12. zero migration, model, service, test, provider ou tráfego real.
+
+Validação: suíte normal `2534 passed, 133 skipped`; PostgreSQL
+`2667 passed, 0 skipped`; Alembic `0018`.
+
+Próximas trilhas independentes:
+
+1. Domain 14L — provider invocation boundary PostgreSQL concurrency and safety;
+2. Inbound A1 — inbound event and message schema foundation;
+3. Inbound A2/A3 — services database-only e concurrency safety;
+4. Conversations/Inbox somente após foundation inbound;
+5. IA e integrações sensíveis somente após policies, handoff e Workflow Engine.
+
+Domain 14L permanece em espera apenas durante o planejamento 14K.1; não foi
+cancelada nem bloqueada pelos gaps inbound.
+
 ## Domain 14K — Provider invocation boundary foundation
 
 Concluído:

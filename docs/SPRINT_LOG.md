@@ -1,5 +1,24 @@
 # SPRINT_LOG
 
+## 2026-10-11 — Domain 14K.1 — inbound messaging and configurable AI flows design
+
+- documentada a expansão para messaging inbound, Inbox, notifications e SLA;
+- definidos estados ortogonais de conversation, assignment, processing e SLA;
+- definidos departamentos, serviços e quatro modos de autonomia da IA;
+- policy ausente/inválida/expirada permanece humana e fail-closed;
+- AI Orchestrator foi separado do Workflow Engine determinístico;
+- roteamento incerto vai para triagem humana e handoff usa generation fence;
+- financeiro/fiscal permanecem contratos futuros baseados em fonte autoritativa,
+  approval, idempotência e reconciliation;
+- respostas futuras continuam no pipeline outbound seguro;
+- criado roadmap A–I e mantida trilha outbound independente;
+- Domain 14L segue em espera, não cancelada; retomada recomendada separadamente;
+- primeira implementação inbound recomendada: Inbound A1;
+- nenhuma migration, model, service, test, API, provider, HTTP ou produção;
+- suíte normal: `2534 passed, 133 skipped`; PostgreSQL:
+  `2667 passed, 0 skipped`;
+- Alembic permanece em `0018`.
+
 ## 2026-08-22 — Domain 14K — provider invocation boundary foundation
 
 - implementada reserva fenced `not_started -> in_flight`;

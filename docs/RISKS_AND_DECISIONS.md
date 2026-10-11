@@ -1,5 +1,40 @@
 ﻿# RISKS_AND_DECISIONS
 
+## Domain 14K.1 — decisões e riscos da expansão inbound/AI
+
+Decisões:
+
+- `MessageLog` não será usado como source of truth da futura plataforma inbound;
+- evento recebido, mensagem, conversa e processamento são contratos separados;
+- processamento interno é at-least-once com efeitos idempotentes;
+- falha de IA não pode perder nem marcar como atendida mensagem persistida;
+- estados da Inbox são dimensões ortogonais, não um enum monolítico;
+- notificação interna é domínio separado de `NotificationRecipient` de eventos;
+- SLA humano não é cumprido por saudação automática;
+- configuração ausente, inválida, expirada ou inconsistente resulta em humano;
+- roteamento e handoff são determinísticos e usam version/generation fences;
+- AI Orchestrator produz propostas; Workflow Engine autoriza efeitos;
+- texto/comprovante do cliente não confirma liquidação financeira;
+- toda resposta futura passa pelo pipeline outbound existente;
+- gaps inbound não bloqueiam a retomada da Domain 14L.
+
+Riscos pendentes:
+
+- contrato oficial inbound do provider, ack, retry e ordering ainda exige
+  validação antes de endpoint real;
+- `Contact.phone` pode ser insuficiente para identidades multicanal;
+- retenção, legal hold e exclusão LGPD variam por segmento e base legal;
+- volume, particionamento, busca e storage protegido de mídia estão abertos;
+- SLA exige calendário, feriados e pausas versionados;
+- RBAC atual não cobre departamentos nem segregação financeira/fiscal;
+- AI confidence, avaliação e fallback precisam de gates próprios;
+- workflow com outcome externo unknown exigirá reconciliação e nunca retry cego;
+- automação financeira/fiscal depende de revisão jurídica, segurança e fontes
+  autoritativas;
+- duas trilhas paralelas exigem commits/migrations isolados para evitar
+  acoplamento entre inbound e dispatch;
+- reparo do encoding de `docs/PROJECT_MAP.md` continua separado.
+
 ## Domain 14K — decisões e riscos da invocation boundary
 
 Decisões:

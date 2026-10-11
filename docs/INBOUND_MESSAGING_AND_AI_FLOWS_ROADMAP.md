@@ -1,0 +1,203 @@
+# Inbound Messaging and AI Flows Roadmap
+
+## Objetivo
+
+Organizar a expansão em fases pequenas, testáveis e independentes, sem misturar
+a nova plataforma de atendimento com a trilha de segurança do dispatcher.
+
+## Trilhas paralelas
+
+```text
+Trilha outbound existente
+14L concurrency/safety da provider invocation boundary
+-> outcome recorder
+-> integration safety
+-> somente depois provider adapter design
+
+Trilha inbound nova
+A inbound foundation
+-> B conversations/inbox
+-> C notifications/SLA
+-> D departments/router
+-> E configurable AI policies
+-> F human handoff
+-> G AI orchestrator
+-> H workflow engine
+-> I financial/fiscal contracts
+```
+
+As trilhas compartilham `Workspace`, `Contact` e o pipeline outbound, mas não
+devem compartilhar claims, leases ou estados operacionais por conveniência.
+
+## Recomendação de sequência
+
+1. Retomar **Domain 14L** na trilha outbound; a Domain 14K.1 não encontrou gap
+   inbound que a bloqueie.
+2. Aprovar separadamente **Inbound A1 — Inbound event and message schema
+   foundation** como primeira sprint de implementação da expansão.
+3. Se houver capacidade paralela, executar A1 em branch/sprint separada, sem
+   misturar migration ou commit com 14L.
+4. Não iniciar IA, financeiro ou fiscal antes das fundações A–F.
+
+## Fase A — Inbound foundation
+
+Objetivo: persistir eventos e mensagens de forma tenant-scoped e idempotente.
+
+Sprints sugeridas:
+
+- A1: schema de `InboundEvent` e `InboundMessage`;
+- A2: repositories/services database-only;
+- A3: deduplicação, processing claim e PostgreSQL concurrency safety;
+- A4: endpoint authenticity/account-resolution design;
+- A5: endpoint mock/local integration safety, ainda sem tráfego real.
+
+Critérios: persistência antes do processamento, unique key confiável, retry
+at-least-once, crash recovery, nenhuma dependência de IA.
+
+## Fase B — Conversations e Inbox
+
+Objetivo: agregar mensagens e expor projeções rastreáveis.
+
+Sprints sugeridas:
+
+- B1: Conversation/Participant design e schema;
+- B2: materialização idempotente e ordering;
+- B3: read cursor e Inbox query foundation;
+- B4: assignment/history e concorrência PostgreSQL;
+- B5: API/UI contracts, sem acoplar provider.
+
+Dependência: Fase A estável.
+
+## Fase C — Notifications e SLA
+
+Objetivo: tornar pendências observáveis sem depender de abrir a Inbox.
+
+Sprints sugeridas:
+
+- C1: notification intent/target/delivery design;
+- C2: schema e idempotency foundation;
+- C3: in-app delivery/read/ack;
+- C4: SLA policy/calendar/deadline design e schema;
+- C5: scheduler/escalation safety e reconciliação.
+
+Dependência: Conversation e assignment mínimos. Pode avançar em paralelo ao
+enriquecimento da Inbox depois de B2.
+
+## Fase D — Departments e Flow Router
+
+Objetivo: rotear deterministicamente por organização e serviço.
+
+Sprints sugeridas:
+
+- D1: Department, membership, queue e BusinessService design;
+- D2: schema/RBAC foundation;
+- D3: deterministic FlowRouter foundation;
+- D4: transfer/accept/reject concurrency safety;
+- D5: business hours/fallback integration.
+
+Dependências: B4 e contrato inicial de SLA.
+
+## Fase E — Configurable AI Policies
+
+Objetivo: versionar autonomia por serviço com default humano.
+
+Sprints sugeridas:
+
+- E1: FlowDefinition/FlowPolicy/FlowVersion design;
+- E2: schema e publicação imutável;
+- E3: permission/capability evaluator;
+- E4: policy freshness, revoke e kill-switch safety.
+
+Dependências: D2 e RBAC por capability.
+
+## Fase F — Human Handoff
+
+Objetivo: impedir respostas simultâneas e ações automáticas stale.
+
+Sprints sugeridas:
+
+- F1: ConversationControl/ownership design;
+- F2: generation fence e schema;
+- F3: acquire/handoff/release service;
+- F4: PostgreSQL concurrency and stale-action safety;
+- F5: suppression de ações pendentes.
+
+Dependências: B4 e E2.
+
+## Fase G — AI Orchestrator
+
+Objetivo: interpretar e propor sem executar efeitos livremente.
+
+Sprints sugeridas:
+
+- G1: structured proposal/evidence contracts;
+- G2: provider-neutral orchestration boundary;
+- G3: failure/fallback/human-review integration;
+- G4: evaluation, audit e PII safety.
+
+Dependências: E3 e F4. Nenhuma tool externa antes dos gates do Workflow Engine.
+
+## Fase H — Workflow Engine
+
+Objetivo: autorizar e executar comandos determinísticos e idempotentes.
+
+Sprints sugeridas:
+
+- H1: command/approval/execution design;
+- H2: schema e audit foundation;
+- H3: permission/freshness/idempotency guard;
+- H4: worker claim e concurrency safety;
+- H5: adapter boundary e unknown outcome reconciliation.
+
+Dependências: E4, F4 e G1.
+
+## Fase I — Financial/Fiscal Integration Contracts
+
+Objetivo: preparar contratos sem integração real prematura.
+
+Sprints sugeridas:
+
+- I1: financial authoritative evidence and reconciliation design;
+- I2: fiscal operation taxonomy and approval design;
+- I3: segregation-of-duties and sensitive-data safety;
+- I4: sandbox adapter contract, após revisão jurídica/operacional;
+- I5: integração controlada somente com autorização específica.
+
+Dependências: Workflow Engine completo, RBAC forte, audit e reconciliation.
+
+## Dependências críticas
+
+| Capacidade | Depende de | Não deve esperar por |
+|---|---|---|
+| 14L outbound | checkpoint 14K | schema inbound |
+| Inbound A1 | design 14K.1 | provider adapter outbound |
+| Inbox | eventos/mensagens duráveis | IA |
+| Notification/SLA | conversation mínima | financeiro/fiscal |
+| Router | departments/services | modelo de IA real |
+| AI policy | RBAC/versioning | provider externo |
+| Handoff | ownership/generation | Workflow Engine completo |
+| AI Orchestrator | policies + handoff | integrações financeiras |
+| Workflow Engine | permissions + audit | UI completa |
+| Financeiro/fiscal | workflow + approval + reconciliation | nenhum atalho |
+
+## Gates permanentes
+
+- nenhuma entidade sem `workspace_id` e queries tenant-scoped;
+- nenhum efeito sem idempotency key e audit trail;
+- nenhuma IA autorizando a si própria;
+- nenhuma mensagem outbound fora do pipeline oficial;
+- nenhuma transação de banco aberta durante rede externa;
+- nenhum retry cego após outcome desconhecido;
+- nenhum secret, PII ou payload bruto em logs;
+- produção e tráfego real sempre exigem autorização separada.
+
+## Estado após Domain 14K.1
+
+- design: concluído;
+- implementação inbound: não iniciada;
+- Domain 14L: em espera até esta revisão, recomendada para retomada;
+- primeira implementação inbound: `Inbound A1`;
+- migrations novas: nenhuma;
+- validação: `2534 passed, 133 skipped`; PostgreSQL `2667 passed, 0 skipped`;
+- Alembic: `0018_send_time_dispatch_claim_decision_schema_foundation (head)`;
+- produção: não autorizada.

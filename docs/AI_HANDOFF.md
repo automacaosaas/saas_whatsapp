@@ -1,5 +1,28 @@
 ﻿# AI_HANDOFF
 
+## Checkpoint Domain 14K.1
+
+- criados `docs/INBOUND_MESSAGING_AND_CONFIGURABLE_AI_FLOWS_DESIGN.md` e
+  `docs/INBOUND_MESSAGING_AND_AI_FLOWS_ROADMAP.md`;
+- inbound futuro separa `InboundEvent`, `InboundMessage`, `Conversation` e
+  processing state;
+- `MessageLog` permanece legado e não é source of truth da futura Inbox;
+- notification intent interna permanece separada de `NotificationRecipient`;
+- serviço sem policy válida usa modo humano;
+- AI Orchestrator propõe; Workflow Engine autoriza e executa;
+- conversation control generation bloqueia ações automáticas stale após handoff;
+- toda resposta futura entra no pipeline outbound oficial;
+- schema gap inbound: bloqueador para Inbound A1, mas não para Domain 14L;
+- Domain 14L permanece em espera, não cancelada, e deve ser retomada em sprint
+  separada;
+- primeira sprint da nova trilha: Inbound A1 — inbound event and message schema
+  foundation;
+- nenhuma migration, model, service, test, API, IA, provider, HTTP ou produção;
+- validação: suíte normal `2534 passed, 133 skipped`; PostgreSQL
+  `2667 passed, 0 skipped`;
+- Alembic permanece em `0018_send_time_dispatch_claim_decision_schema_foundation`;
+- `docs/PROJECT_MAP.md` permanece intocado.
+
 ## Checkpoint Domain 14K
 
 - criado `app/services/provider_invocation_boundary_service.py`;
