@@ -8,9 +8,10 @@ bidirecional. Cada workspace poderá receber mensagens, organizar conversas,
 notificar responsáveis, controlar SLA e escolher o grau de automação permitido
 por serviço.
 
-O desenho não implementa essas capacidades. Ele fecha contratos conceituais,
-limites de responsabilidade, estados, riscos e gaps necessários para sprints
-futuras.
+O desenho original não implementava essas capacidades. A Inbound A1 passou a
+implementar somente a fundação persistente de `InboundEvent` e
+`InboundMessage`; conversas, Inbox, notificações, IA e integrações continuam
+como contratos futuros.
 
 Princípio central:
 
@@ -24,6 +25,19 @@ mensagem recebida e persistida
 
 Falha de IA, roteamento ou notificação nunca pode apagar, ocultar ou marcar como
 atendida uma mensagem inbound já persistida.
+
+### Checkpoint Inbound A1
+
+- `InboundEvent` persiste o envelope minimizado antes do processamento;
+- `InboundMessage` materializa a identidade confiável da mensagem sem criar
+  `Conversation` prematura;
+- deduplicação usa workspace, environment, provider, account e ID externo;
+- FK composta impede associação entre mensagem e evento de escopos distintos;
+- `MessageLog` permanece legado e independente;
+- não existem campos de leitura ou atendimento nas novas tabelas;
+- migration atual: `0019_inbound_event_message_schema_foundation`;
+- validação: `2559 passed, 139 skipped`; PostgreSQL `2698 passed, 0 skipped`;
+- nenhum webhook, service, provider, HTTP, IA ou produção foi habilitado.
 
 ## 2. Escopo
 

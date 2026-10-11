@@ -1,5 +1,19 @@
 # Inbound Messaging and AI Flows Roadmap
 
+## Checkpoint Inbound A1
+
+- Fase A1 concluída com `InboundEvent` e `InboundMessage` tenant-scoped;
+- migration `0019_inbound_event_message_schema_foundation` aplicada;
+- identidade externa e deduplicação são reforçadas por constraints do banco;
+- mensagem recebida continua diferente de mensagem lida ou atendida;
+- `Conversation`, Inbox, notification/SLA, IA e endpoint inbound permanecem
+  pendentes;
+- próxima sprint inbound: **Inbound A2 — Inbound persistence services
+  foundation**;
+- Domain 14L continua independente e não foi iniciada;
+- validação: `2559 passed, 139 skipped`; PostgreSQL `2698 passed, 0 skipped`;
+- produção não autorizada.
+
 ## Objetivo
 
 Organizar a expansão em fases pequenas, testáveis e independentes, sem misturar

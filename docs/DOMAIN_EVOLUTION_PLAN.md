@@ -1,5 +1,17 @@
 ﻿# DOMAIN_EVOLUTION_PLAN
 
+## Checkpoint Inbound A1
+
+- Fase A1 concluída com persistência estrutural de eventos e mensagens;
+- `0019` fecha identidade externa, deduplicação e isolamento de escopo no banco;
+- `Conversation` foi deliberadamente adiada para a Fase B;
+- leitura e atendimento continuam fatos futuros separados do recebimento;
+- A2 deve criar persistence services database-only e tenant-scoped;
+- A3 permanece responsável por claim, retry e concorrência de processamento;
+- Domain 14L continua independente e não foi iniciada;
+- validação: `2559 passed, 139 skipped`; PostgreSQL `2698 passed, 0 skipped`;
+- Alembic `0019`; produção não autorizada.
+
 ## Checkpoint Domain 14K.1
 
 - novo domínio inbound foi desenhado sem alterar a arquitetura funcional atual;

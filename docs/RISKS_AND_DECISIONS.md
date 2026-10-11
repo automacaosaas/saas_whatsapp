@@ -1,5 +1,32 @@
 ﻿# RISKS_AND_DECISIONS
 
+## Inbound A1 — decisões e riscos da fundação persistente
+
+Decisões:
+
+- `InboundEvent` é o envelope durável e `InboundMessage` é a materialização de
+  domínio; nenhum dos dois substitui o outro;
+- deduplicação usa IDs externos confiáveis, nunca texto ou hash frágil;
+- mensagem repete workspace/environment/provider/account e usa FK composta para
+  impedir referência cruzada;
+- `Conversation` não foi antecipada sem seu agregado e contrato próprios;
+- `MessageLog` permanece legado e não recebeu backfill;
+- payload e conteúdo brutos ficam fora das novas tabelas; somente referências e
+  fingerprints minimizados são permitidos;
+- recebimento não cria estado de leitura ou atendimento;
+- falhas de constraint permanecem fail-closed;
+- Domain 14L não depende desta migration e segue independente;
+- produção permanece não autorizada.
+
+Riscos pendentes:
+
+- contrato oficial de authenticity, ack, retry e ordering do provider;
+- proteção, normalização e futura modelagem multicanal da identidade do sender;
+- política de retenção/LGPD para referências de payload e conteúdo;
+- services A2 ainda precisam garantir queries tenant-scoped e `no_autoflush`;
+- claim, lease, retry e concorrência de processamento pertencem à A3;
+- `Conversation`, read cursor e atendimento só entram na Fase B.
+
 ## Domain 14K.1 — decisões e riscos da expansão inbound/AI
 
 Decisões:

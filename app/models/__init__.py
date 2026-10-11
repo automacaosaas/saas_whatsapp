@@ -3,6 +3,8 @@ from app.models.channel_policy_rule import ChannelPolicyRule
 from app.models.contact import Contact
 from app.models.consent_log import ConsentLog
 from app.models.event import Event
+from app.models.inbound_event import InboundEvent
+from app.models.inbound_message import InboundMessage
 from app.models.message_log import MessageLog
 from app.models.message_template import MessageTemplate
 from app.models.notification_recipient import NotificationRecipient
@@ -35,4 +37,6 @@ __all__ = [
     "Contact",
     "ConsentLog",
     "Event",
+    "InboundEvent",
+    "InboundMessage",
 ]

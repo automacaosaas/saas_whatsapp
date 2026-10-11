@@ -1,5 +1,32 @@
 ﻿# TECHNICAL_BACKLOG
 
+## Inbound A1 — Inbound event and message schema foundation
+
+Concluído:
+
+1. model e tabela `InboundEvent`;
+2. model e tabela `InboundMessage`;
+3. migration reversível `0019_inbound_event_message_schema_foundation`;
+4. deduplicação por identidade externa confiável;
+5. FK composta tenant/environment/provider-account scoped;
+6. processing states e bundles fail-closed;
+7. ausência explícita de read/attended state;
+8. compatibilidade legada sem backfill;
+9. testes SQLite e PostgreSQL, inclusive concorrência de deduplicação;
+10. zero webhook, service, Inbox, IA, provider ou tráfego real.
+
+Validação: `2559 passed, 139 skipped`; PostgreSQL
+`2698 passed, 0 skipped`; Alembic `0019`.
+
+Próximos passos inbound:
+
+1. Inbound A2 — persistence services database-only;
+2. Inbound A3 — processing claim, retry e PostgreSQL concurrency safety;
+3. Inbound A4 — endpoint authenticity/account-resolution design;
+4. Inbound A5 — endpoint mock/local integration safety.
+
+Domain 14L permanece uma sprint outbound independente e não iniciada.
+
 ## Domain 14K.1 — Inbound Messaging, Notifications & Configurable AI Flows Design
 
 Concluído no design:

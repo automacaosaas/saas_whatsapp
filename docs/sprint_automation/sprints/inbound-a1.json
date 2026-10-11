@@ -39,13 +39,13 @@
     },
     "normal_tests": {
       "command": ["{python}", "-m", "pytest", "-q"],
-      "min_passed": 2534,
-      "max_skipped": 135
+      "min_passed": 2559,
+      "max_skipped": 139
     },
     "postgresql_tests": {
       "command": ["{python}", "-m", "pytest", "-q"],
       "required": true,
-      "min_passed": 2667,
+      "min_passed": 2698,
       "max_skipped": 0,
       "url_environment_variable": "DELIVERY_PREPARATION_POSTGRESQL_URL",
       "required_environment_variable": "REQUIRE_DELIVERY_PREPARATION_POSTGRESQL"
@@ -88,6 +88,11 @@
       "alembic/versions/0019_inbound_event_message_schema_foundation.py",
       "app/tests/test_inbound_event_message_schema_foundation.py",
       "app/tests/test_inbound_event_message_schema_postgresql.py",
+      "app/tests/test_delivery_preparation_schema_migration.py",
+      "app/tests/test_delivery_preparation_snapshot_schema_postgresql.py",
+      "app/tests/test_send_time_dispatch_schema_migration.py",
+      "app/tests/test_send_time_dispatch_schema_postgresql.py",
+      "app/tests/test_template_rendering_provider_component_schema_migration.py",
       "docs/INBOUND_MESSAGING_AND_CONFIGURABLE_AI_FLOWS_DESIGN.md",
       "docs/INBOUND_MESSAGING_AND_AI_FLOWS_ROADMAP.md",
       "docs/AI_HANDOFF.md",

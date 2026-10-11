@@ -1,5 +1,21 @@
 # SPRINT_LOG
 
+## 2026-10-11 — Inbound A1 — inbound event and message schema foundation
+
+- criados os models `InboundEvent` e `InboundMessage`;
+- criada migration reversível `0019_inbound_event_message_schema_foundation`;
+- deduplicação usa identidade externa confiável por workspace/environment;
+- FK composta protege workspace, provider account e evento de origem;
+- estados de processamento são explícitos e fail-closed;
+- recebimento não implica leitura nem atendimento;
+- legado preservado sem backfill e `MessageLog` permanece independente;
+- testes direcionados: `25 passed` SQLite e `6 passed` PostgreSQL;
+- suíte normal: `2559 passed, 139 skipped`;
+- suíte PostgreSQL: `2698 passed, 0 skipped`;
+- nenhum endpoint, service, Conversation, Inbox, IA, provider ou produção;
+- próxima inbound: `Inbound A2 — Inbound persistence services foundation`;
+- Domain 14L permanece como trilha outbound independente.
+
 ## 2026-10-11 — Domain 14K.1 — inbound messaging and configurable AI flows design
 
 - documentada a expansão para messaging inbound, Inbox, notifications e SLA;

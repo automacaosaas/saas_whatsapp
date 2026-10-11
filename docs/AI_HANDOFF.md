@@ -1,5 +1,24 @@
 ﻿# AI_HANDOFF
 
+## Checkpoint Inbound A1
+
+- criados `InboundEvent` e `InboundMessage` como models tenant-scoped;
+- criada migration reversível `0019_inbound_event_message_schema_foundation`;
+- evento deduplica por `(workspace, environment, provider, account, event_id)`;
+- mensagem deduplica por `(workspace, environment, provider, account,
+  message_id)`;
+- FK composta impede mensagem de apontar para evento de outro escopo;
+- payload/conteúdo bruto, secrets, leitura e atendimento não fazem parte do
+  schema;
+- `MessageLog` permanece legado e sem backfill;
+- nenhum service, webhook, Conversation, Inbox, IA, provider, HTTP ou envio;
+- suíte normal: `2559 passed, 139 skipped`;
+- PostgreSQL: `2698 passed, 0 skipped`;
+- Alembic: `0019_inbound_event_message_schema_foundation (head)`;
+- próxima inbound: Inbound A2 — persistence services foundation;
+- Domain 14L permanece independente; produção não autorizada;
+- `docs/PROJECT_MAP.md` permanece intocado.
+
 ## Checkpoint Domain 14K.1
 
 - criados `docs/INBOUND_MESSAGING_AND_CONFIGURABLE_AI_FLOWS_DESIGN.md` e
