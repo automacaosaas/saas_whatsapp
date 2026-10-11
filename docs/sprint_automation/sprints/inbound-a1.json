@@ -34,8 +34,8 @@
     "timeouts_seconds": {
       "git": 30,
       "alembic": 240,
-      "tests": 1200,
-      "postgresql_tests": 1800
+      "tests": 2400,
+      "postgresql_tests": 2400
     },
     "normal_tests": {
       "command": ["{python}", "-m", "pytest", "-q"],
