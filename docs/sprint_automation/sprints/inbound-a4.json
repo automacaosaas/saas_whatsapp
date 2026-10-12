@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "project": {
+    "name": "saas_whatsapp",
+    "branch": "main",
+    "remote": "origin",
+    "production_send_flag": "WHATSAPP_REAL_SEND_ENABLED"
+  },
+  "sprint": {
+    "id": "inbound-a4",
+    "title": "Inbound A4 — Inbound processing claim schema foundation",
+    "model": "GPT-5.6 Sol",
+    "reasoning": "Extra High",
+    "prompt_template": "docs/sprint_automation/prompts/INBOUND_A4_INBOUND_PROCESSING_CLAIM_SCHEMA_FOUNDATION.md"
+  },
+  "checkpoint": {
+    "starting_commit": "72a21fb32d7c86f0cd0ade8f83fd0a4211658911",
+    "starting_alembic_head": "0019_inbound_event_message_schema_foundation",
+    "normal_test_baseline": "2575 passed, 144 skipped",
+    "postgresql_test_baseline": "2719 passed, 0 skipped"
+  },
+  "canonical_documents": [
+    "docs/INBOUND_PROCESSING_CLAIM_DESIGN.md",
+    "docs/INBOUND_MESSAGING_AND_CONFIGURABLE_AI_FLOWS_DESIGN.md",
+    "docs/INBOUND_MESSAGING_AND_AI_FLOWS_ROADMAP.md",
+    "docs/AI_HANDOFF.md",
+    "docs/SPRINT_LOG.md",
+    "docs/DOMAIN_EVOLUTION_PLAN.md",
+    "docs/TECHNICAL_BACKLOG.md",
+    "docs/RISKS_AND_DECISIONS.md",
+    "docs/CODEX_PLAYBOOK.md"
+  ],
+  "validation": {
+    "expected_final_alembic_head": "0020_inbound_processing_claim_schema_foundation",
+    "timeouts_seconds": {
+      "git": 30,
+      "alembic": 240,
+      "tests": 2400,
+      "postgresql_tests": 2400
+    },
+    "normal_tests": {
+      "command": ["{python}", "-m", "pytest", "-q"],
+      "min_passed": 2575,
+      "max_skipped": 144
+    },
+    "postgresql_tests": {
+      "command": ["{python}", "-m", "pytest", "-q"],
+      "required": true,
+      "min_passed": 2719,
+      "max_skipped": 0,
+      "url_environment_variable": "DELIVERY_PREPARATION_POSTGRESQL_URL",
+      "required_environment_variable": "REQUIRE_DELIVERY_PREPARATION_POSTGRESQL"
+    },
+    "alembic_upgrade_command": ["{python}", "-m", "alembic", "upgrade", "head"],
+    "alembic_current_command": ["{python}", "-m", "alembic", "current"],
+    "alembic_heads_command": ["{python}", "-m", "alembic", "heads"],
+    "alembic_check_command": ["{python}", "-m", "alembic", "check"],
+    "allowed_alembic_check_indexes": [
+      "ix_message_logs_id",
+      "ix_pending_reminders_id",
+      "ix_reminders_id",
+      "ix_users_id"
+    ]
+  },
+  "safety": {
+    "banned_tracked_path_patterns": [
+      ".env",
+      ".env.*",
+      ".venv/**",
+      "*.db",
+      "*.db-*",
+      "*.sqlite",
+      "*.sqlite3",
+      "*.log"
+    ],
+    "allowed_tracked_paths": [".env.example"],
+    "allowed_bootstrap_paths": [
+      ".gitignore",
+      ".vscode/tasks.json",
+      "scripts/sprint_cycle.py",
+      "app/tests/test_sprint_cycle_automation.py",
+      "docs/SPRINT_CYCLE_AUTOMATION.md",
+      "docs/sprint_automation/**"
+    ],
+    "allowed_sprint_paths": [
+      "app/models/inbound_event.py",
+      "app/models/__init__.py",
+      "alembic/versions/0020_inbound_processing_claim_schema_foundation.py",
+      "app/tests/test_inbound_processing_claim_schema_foundation.py",
+      "app/tests/test_inbound_processing_claim_schema_postgresql.py",
+      "app/tests/test_inbound_event_message_schema_foundation.py",
+      "app/tests/test_inbound_event_message_schema_postgresql.py",
+      "docs/INBOUND_PROCESSING_CLAIM_DESIGN.md",
+      "docs/INBOUND_MESSAGING_AND_CONFIGURABLE_AI_FLOWS_DESIGN.md",
+      "docs/INBOUND_MESSAGING_AND_AI_FLOWS_ROADMAP.md",
+      "docs/AI_HANDOFF.md",
+      "docs/SPRINT_LOG.md",
+      "docs/DOMAIN_EVOLUTION_PLAN.md",
+      "docs/TECHNICAL_BACKLOG.md",
+      "docs/RISKS_AND_DECISIONS.md",
+      "docs/sprint_automation/sprints/inbound-a4.json",
+      "docs/sprint_automation/prompts/INBOUND_A4_INBOUND_PROCESSING_CLAIM_SCHEMA_FOUNDATION.md"
+    ]
+  }
+}
