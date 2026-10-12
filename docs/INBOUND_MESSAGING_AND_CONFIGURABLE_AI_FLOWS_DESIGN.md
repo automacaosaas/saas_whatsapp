@@ -1,5 +1,20 @@
 # Inbound Messaging, Notifications & Configurable AI Flows Design
 
+### Checkpoint Inbound A3
+
+- `InboundEvent` foi definido como unidade canônica do claim de processamento;
+- claim inbound permanece separado dos claims de preparation e dispatch;
+- contrato exige owner, token, lease, database time e fence monotônico;
+- processamento é at-least-once; efeitos futuros exigem idempotency key própria;
+- PostgreSQL deverá usar `FOR UPDATE SKIP LOCKED`; SQLite é single-worker;
+- crash, reclaim, retries, poison event e ordering foram fechados no design;
+- recebida/persistida continua diferente de processada, lida ou atendida;
+- o schema `0019` não possui ownership/fencing suficiente;
+- **schema gap bloqueador: sim**;
+- próxima sprint: **Inbound A4 — inbound processing claim schema foundation**;
+- nenhum código, migration, teste, endpoint, provider ou produção nesta sprint;
+- documento canônico: `docs/INBOUND_PROCESSING_CLAIM_DESIGN.md`.
+
 ## 1. Visão do produto
 
 Este documento define a expansão futura do `saas_whatsapp` de um sistema de

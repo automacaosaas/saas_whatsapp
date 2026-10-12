@@ -1,5 +1,36 @@
 ﻿# RISKS_AND_DECISIONS
 
+## Inbound A3 — decisões e riscos do processing claim
+
+Decisões:
+
+- `InboundEvent` é a unidade canônica de claim;
+- `InboundMessage.processing_state` não é usado como ownership do worker do
+  envelope;
+- claim inbound não reutiliza owner/token/lease de preparation ou dispatch;
+- owner sem token e fence nunca autoriza mutação;
+- database time é autoridade para lease e expiry;
+- reclaim sempre gera token/fence novos e invalida stale worker;
+- processamento é at-least-once, não exactly-once;
+- efeitos futuros exigem idempotency key persistente e reconciliação;
+- caller controla commit/rollback e nenhuma rede ocorre dentro da transação;
+- bundle legado parcial falha fechado e não recebe ownership inferido;
+- **schema gap bloqueador: sim**;
+- próxima sprint é Inbound A4 — processing claim schema foundation;
+- produção permanece não autorizada.
+
+Riscos pendentes:
+
+- `0019` não persiste owner, token, lease, fence, last attempt, max attempts ou
+  processing version no evento;
+- fairness e starvation precisam ser provadas com PostgreSQL real;
+- efeito externo unknown nunca poderá ser repetido cegamente;
+- ordering causal depende de provider sequence e projeção futura de conversa;
+- policies de backoff/max attempts precisam ser versionadas na implementação;
+- endpoint authenticity/account resolution ainda não existe;
+- Conversation, Inbox, read cursor, notifications e SLA permanecem ausentes;
+- Domain 14L continua independente e não foi iniciada.
+
 ## Inbound A2 — decisões e riscos dos services de persistência
 
 Decisões:

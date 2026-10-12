@@ -1,5 +1,20 @@
 # SPRINT_LOG
 
+## 2026-10-12 — Inbound A3 — inbound processing claim design
+
+- definido `InboundEvent` como unidade canônica do claim;
+- separado claim inbound dos claims outbound de preparation e dispatch;
+- fechados owner, token, lease, database time e fence monotônico;
+- APIs conceituais cobrem acquire, batch, renew, validate, release e finalização;
+- definidos retries, max attempts, backoff, crash recovery e dead-letter;
+- eventos duplicados/fora de ordem não criam promessa de exactly-once;
+- efeitos futuros exigem chave idempotente persistente e reconciliação;
+- PostgreSQL é autoridade concorrente; SQLite permanece single-worker;
+- schema gap bloqueador: sim, por ausência de ownership/fencing em `0019`;
+- próxima sprint: `Inbound A4 — inbound processing claim schema foundation`;
+- nenhum código, migration, teste, endpoint, provider, HTTP ou produção;
+- Domain 14L permanece independente e não iniciada.
+
 ## 2026-10-11 — Inbound A2 — inbound persistence services foundation
 
 - criados services separados para persistência de `InboundEvent` e

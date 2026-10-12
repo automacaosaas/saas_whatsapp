@@ -1,5 +1,25 @@
 ﻿# AI_HANDOFF
 
+## Checkpoint Inbound A3
+
+- documento canônico criado: `docs/INBOUND_PROCESSING_CLAIM_DESIGN.md`;
+- `InboundEvent` é a unidade canônica de claim; `InboundMessage` não fornece
+  ownership ao worker inicial;
+- claim inbound é independente de preparation e dispatch;
+- owner isolado nunca basta: toda mutação exige token, fence e lease válida;
+- PostgreSQL database time é autoritativo e batches futuros usam `SKIP LOCKED`;
+- processamento será at-least-once com efeitos persistentes idempotentes;
+- crash, reclaim, retry, poison event, eventos fora de ordem e stale worker
+  possuem contrato fail-closed;
+- caller permanece responsável por commit/rollback; nenhum efeito externo fica
+  dentro da transação;
+- **schema gap bloqueador: sim**: `0019` não possui owner/token/lease/fence;
+- próxima inbound: Inbound A4 — processing claim schema foundation;
+- depois: A5 service foundation e A6 PostgreSQL concurrency/safety;
+- nenhum model, migration, service, teste, endpoint, provider ou produção;
+- Domain 14L permanece preservada e não iniciada;
+- `docs/PROJECT_MAP.md` permanece intocado.
+
 ## Checkpoint Inbound A2
 
 - criados `InboundEventPersistenceService` e

@@ -1,5 +1,20 @@
 # Inbound Messaging and AI Flows Roadmap
 
+## Checkpoint Inbound A3
+
+- claim canônico definido sobre `InboundEvent`, nunca sobre `MessageLog`;
+- identity completa combina workspace, environment, event, owner, token e fence;
+- lease usa database time e reclaim sempre gera token/fence novos;
+- claim não promete exactly-once; efeitos futuros são idempotentes e
+  reconciliáveis;
+- falhas transitórias usam backoff; poison events terminam em revisão ou
+  dead-letter;
+- schema gap bloqueador: sim, porque `0019` não possui ownership/fencing;
+- próxima sprint inbound: **Inbound A4 — processing claim schema foundation**;
+- depois: A5 service foundation e A6 PostgreSQL concurrency/safety;
+- Domain 14L permanece independente e não iniciada;
+- produção não autorizada.
+
 ## Checkpoint Inbound A2
 
 - Fase A2 concluída com services database-only para evento e mensagem;
@@ -60,13 +75,11 @@ devem compartilhar claims, leases ou estados operacionais por conveniência.
 
 ## Recomendação de sequência
 
-1. Retomar **Domain 14L** na trilha outbound; a Domain 14K.1 não encontrou gap
-   inbound que a bloqueie.
-2. Aprovar separadamente **Inbound A1 — Inbound event and message schema
-   foundation** como primeira sprint de implementação da expansão.
-3. Se houver capacidade paralela, executar A1 em branch/sprint separada, sem
-   misturar migration ou commit com 14L.
-4. Não iniciar IA, financeiro ou fiscal antes das fundações A–F.
+1. Executar **Inbound A4 — Inbound processing claim schema foundation**.
+2. Implementar depois A5 service foundation e A6 concurrency/safety.
+3. Manter **Domain 14L** preservada como trilha outbound independente.
+4. Não iniciar endpoint, IA, Inbox, financeiro ou fiscal antes dos respectivos
+   contratos e gates.
 
 ## Fase A — Inbound foundation
 
@@ -76,9 +89,12 @@ Sprints sugeridas:
 
 - A1: schema de `InboundEvent` e `InboundMessage`;
 - A2: repositories/services database-only;
-- A3: deduplicação, processing claim e PostgreSQL concurrency safety;
-- A4: endpoint authenticity/account-resolution design;
-- A5: endpoint mock/local integration safety, ainda sem tráfego real.
+- A3: processing claim design;
+- A4: processing claim schema foundation;
+- A5: processing claim service foundation;
+- A6: processing claim PostgreSQL concurrency/safety;
+- A7: endpoint authenticity/account-resolution design;
+- A8: endpoint mock/local integration safety, ainda sem tráfego real.
 
 Critérios: persistência antes do processamento, unique key confiável, retry
 at-least-once, crash recovery, nenhuma dependência de IA.

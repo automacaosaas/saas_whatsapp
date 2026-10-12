@@ -1,5 +1,19 @@
 ﻿# DOMAIN_EVOLUTION_PLAN
 
+## Checkpoint Inbound A3
+
+- processing claim futuro pertence ao `InboundEvent` persistido;
+- ownership exige owner, token, fence, lease e escopo tenant/environment;
+- database time governa acquire, renew, expiry, reclaim e finalize;
+- stale workers não podem renovar, liberar ou finalizar claims novos;
+- processing at-least-once combina fencing com efeitos idempotentes;
+- eventos fora de ordem permanecem duráveis e exigem projeções versionadas;
+- `0019` possui lifecycle básico, mas não ownership/fencing;
+- **schema gap bloqueador: sim**;
+- próxima inbound: A4 schema foundation, A5 service e A6 PostgreSQL safety;
+- Domain 14L continua independente e não foi iniciada;
+- produção não autorizada.
+
 ## Checkpoint Inbound A2
 
 - Fase A2 concluiu a persistência database-only de eventos e mensagens;

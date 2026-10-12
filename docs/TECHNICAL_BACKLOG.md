@@ -1,5 +1,32 @@
 ﻿# TECHNICAL_BACKLOG
 
+## Inbound A3 — Inbound processing claim design
+
+Concluído no design:
+
+1. `InboundEvent` como unidade canônica de claim;
+2. identity scoped com owner, token, lease e fence monotônico;
+3. database time e `FOR UPDATE SKIP LOCKED` como contratos PostgreSQL;
+4. acquire, batch, renew, validate, release e finalizações fenced;
+5. retries versionados, max attempts, backoff, poison event e dead-letter;
+6. crash recovery, reclaim, stale worker e ordering fora de ordem;
+7. idempotency keys persistentes para efeitos futuros;
+8. caller como único responsável por commit/rollback;
+9. observabilidade sem payload, sender, telefone, token ou PII;
+10. schema gap bloqueador classificado explicitamente.
+
+Decisão: `0019` não possui owner/token/locked-at/expires-at/fence e não suporta
+um service seguro. Nenhuma migration foi criada nesta sprint.
+
+Próximos passos inbound:
+
+1. Inbound A4 — processing claim schema foundation;
+2. Inbound A5 — InboundProcessingClaimService foundation;
+3. Inbound A6 — PostgreSQL concurrency and safety;
+4. Inbound A7 — endpoint authenticity/account-resolution design.
+
+Domain 14L permanece uma sprint outbound independente e não iniciada.
+
 ## Inbound A2 — Inbound persistence services foundation
 
 Concluído:
@@ -22,9 +49,10 @@ Alembic `0019`.
 Próximos passos inbound:
 
 1. Inbound A3 — processing claim design;
-2. Inbound A4 — processing claim/service e concurrency safety;
-3. Inbound A5 — endpoint authenticity/account-resolution design;
-4. endpoint mock/local somente após persistência e processing lifecycle.
+2. Inbound A4 — processing claim schema foundation;
+3. Inbound A5 — processing claim service foundation;
+4. Inbound A6 — PostgreSQL concurrency/safety;
+5. endpoint somente após persistência e processing lifecycle.
 
 Domain 14L permanece uma sprint outbound independente e não iniciada.
 
@@ -49,9 +77,10 @@ Validação: `2559 passed, 139 skipped`; PostgreSQL
 Próximos passos inbound:
 
 1. Inbound A2 — persistence services database-only;
-2. Inbound A3 — processing claim, retry e PostgreSQL concurrency safety;
-3. Inbound A4 — endpoint authenticity/account-resolution design;
-4. Inbound A5 — endpoint mock/local integration safety.
+2. Inbound A3 — processing claim design;
+3. Inbound A4 — processing claim schema foundation;
+4. Inbound A5/A6 — service e PostgreSQL concurrency/safety;
+5. Inbound A7 — endpoint authenticity/account-resolution design.
 
 Domain 14L permanece uma sprint outbound independente e não iniciada.
 
