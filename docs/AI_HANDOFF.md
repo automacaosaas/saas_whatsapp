@@ -1,5 +1,26 @@
 ﻿# AI_HANDOFF
 
+## Checkpoint Inbound A2
+
+- criados `InboundEventPersistenceService` e
+  `InboundMessagePersistenceService`;
+- requests/results são DTOs imutáveis e não expõem PII em `repr`;
+- evento deduplica por workspace/environment/provider/account/event ID;
+- mensagem deduplica por workspace/environment/provider/account/message ID;
+- reentrega idêntica retorna `existing`; identidade divergente falha fechado;
+- a associação mensagem/evento é validada pelo escopo composto antes da escrita;
+- `ON CONFLICT DO NOTHING` e reconciliação canônica fecham corridas sem rollback
+  global;
+- caller é o único responsável por commit/rollback;
+- testes direcionados: `16 passed` SQLite e `5 passed` PostgreSQL;
+- suíte normal: `2575 passed, 144 skipped`;
+- PostgreSQL: `2719 passed, 0 skipped`;
+- Alembic: `0019_inbound_event_message_schema_foundation (head)`;
+- nenhuma migration, webhook, Inbox, IA, provider, HTTP ou envio;
+- próxima inbound: Inbound A3 — inbound processing claim design;
+- Domain 14L permanece independente; produção não autorizada;
+- `docs/PROJECT_MAP.md` permanece intocado.
+
 ## Checkpoint Inbound A1
 
 - criados `InboundEvent` e `InboundMessage` como models tenant-scoped;

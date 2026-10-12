@@ -1,5 +1,33 @@
 ﻿# TECHNICAL_BACKLOG
 
+## Inbound A2 — Inbound persistence services foundation
+
+Concluído:
+
+1. `InboundEventPersistenceService` tenant/environment-scoped;
+2. `InboundMessagePersistenceService` com associação composta ao evento;
+3. requests/results imutáveis e sanitizados;
+4. resultado determinístico `created` ou `existing`;
+5. conflitos de identidade e visibilidade com reason codes estáveis;
+6. deduplicação apoiada por unique constraints e reconciliação canônica;
+7. `no_autoflush`, savepoint local e zero commit/rollback pelo service;
+8. rollback integral de evento e mensagem;
+9. concorrência real PostgreSQL para evento, mensagem e payload divergente;
+10. zero migration, webhook, Inbox, notificação, IA, provider ou envio.
+
+Validação: testes direcionados `16 passed` SQLite e `5 passed` PostgreSQL;
+suíte normal `2575 passed, 144 skipped`; PostgreSQL `2719 passed, 0 skipped`;
+Alembic `0019`.
+
+Próximos passos inbound:
+
+1. Inbound A3 — processing claim design;
+2. Inbound A4 — processing claim/service e concurrency safety;
+3. Inbound A5 — endpoint authenticity/account-resolution design;
+4. endpoint mock/local somente após persistência e processing lifecycle.
+
+Domain 14L permanece uma sprint outbound independente e não iniciada.
+
 ## Inbound A1 — Inbound event and message schema foundation
 
 Concluído:

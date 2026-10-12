@@ -1,5 +1,23 @@
 # SPRINT_LOG
 
+## 2026-10-11 — Inbound A2 — inbound persistence services foundation
+
+- criados services separados para persistência de `InboundEvent` e
+  `InboundMessage`;
+- DTOs imutáveis escondem IDs externos, sender, referências e fingerprints;
+- idempotência retorna o registro canônico sem alterar a primeira recepção;
+- conflitos de identidade e escopo usam reason codes sanitizados e fail-closed;
+- unique constraints e `ON CONFLICT DO NOTHING` fecham corridas PostgreSQL;
+- savepoint local preserva a transação e caller controla commit/rollback;
+- rollback integral e ausência de registros parciais foram comprovados;
+- testes direcionados: `16 passed` SQLite e `5 passed` PostgreSQL;
+- suíte normal: `2575 passed, 144 skipped`;
+- suíte PostgreSQL: `2719 passed, 0 skipped`;
+- nenhuma migration, endpoint, provider, HTTP, Inbox, notificação, IA ou envio;
+- Alembic permanece em `0019`;
+- próxima inbound: `Inbound A3 — Inbound processing claim design`;
+- Domain 14L permanece como trilha outbound independente.
+
 ## 2026-10-11 — Inbound A1 — inbound event and message schema foundation
 
 - criados os models `InboundEvent` e `InboundMessage`;

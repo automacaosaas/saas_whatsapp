@@ -1,5 +1,20 @@
 # Inbound Messaging and AI Flows Roadmap
 
+## Checkpoint Inbound A2
+
+- Fase A2 concluída com services database-only para evento e mensagem;
+- persistência é tenant/environment-scoped, idempotente e fail-closed;
+- o mesmo ID externo com dados equivalentes reutiliza o registro canônico;
+- divergência de payload ou associação falha com reason code sanitizado;
+- caller permanece responsável por commit/rollback e rollback não deixa linha
+  parcial;
+- concorrência PostgreSQL prova um único registro por identidade;
+- nenhuma migration, API, Inbox, notificação, IA, provider ou envio;
+- próxima sprint inbound: **Inbound A3 — Inbound processing claim design**;
+- Domain 14L continua independente e não foi iniciada;
+- validação: `2575 passed, 144 skipped`; PostgreSQL `2719 passed, 0 skipped`;
+- Alembic `0019`; produção não autorizada.
+
 ## Checkpoint Inbound A1
 
 - Fase A1 concluída com `InboundEvent` e `InboundMessage` tenant-scoped;

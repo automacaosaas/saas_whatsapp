@@ -39,6 +39,29 @@ atendida uma mensagem inbound já persistida.
 - validação: `2559 passed, 139 skipped`; PostgreSQL `2698 passed, 0 skipped`;
 - nenhum webhook, service, provider, HTTP, IA ou produção foi habilitado.
 
+### Checkpoint Inbound A2
+
+- `InboundEventPersistenceService` persiste eventos validados por identidade
+  externa confiável e retorna `created` ou `existing`;
+- `InboundMessagePersistenceService` exige o evento no mesmo
+  workspace/environment/provider/account antes de materializar a mensagem;
+- reentrega idêntica preserva o primeiro `received_at`; reutilização da mesma
+  identidade com conteúdo imutável divergente falha fechado;
+- escritas concorrentes usam unique constraint e `ON CONFLICT DO NOTHING`, com
+  reconciliação do registro canônico;
+- DTOs e resultados são imutáveis; identificadores externos, sender,
+  referências e fingerprints ficam fora de `repr` e erros;
+- os services nunca executam `commit` ou `rollback`; savepoints locais isolam
+  falhas de persistência e o caller mantém a transação;
+- reason codes: `invalid_request`, `workspace_not_found_or_not_visible`,
+  `event_not_found_or_not_visible`, `event_identity_conflict`,
+  `message_identity_conflict`, `persistence_rejected` e
+  `unsupported_database`;
+- recebida e persistida continua diferente de lida ou atendida;
+- nenhuma migration, webhook, provider, HTTP, Inbox, notificação ou IA entrou;
+- validação: `2575 passed, 144 skipped`; PostgreSQL `2719 passed, 0 skipped`;
+- Alembic permanece em `0019_inbound_event_message_schema_foundation (head)`.
+
 ## 2. Escopo
 
 Incluído no design:

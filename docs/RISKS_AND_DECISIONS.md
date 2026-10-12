@@ -1,5 +1,36 @@
 ﻿# RISKS_AND_DECISIONS
 
+## Inbound A2 — decisões e riscos dos services de persistência
+
+Decisões:
+
+- services recebem somente DTOs já validados e nunca payload bruto;
+- identidade externa confiável continua sendo a única chave de deduplicação;
+- precheck melhora o caminho comum, mas a unique constraint é a autoridade sob
+  concorrência;
+- `ON CONFLICT DO NOTHING` seguido de reconciliação distingue reentrega de
+  conflito sem rollback global;
+- o primeiro `received_at` é preservado e uma reentrega posterior não o altera;
+- associação de mensagem exige o evento no mesmo escopo composto;
+- erros públicos contêm apenas reason code e não encadeiam parâmetros SQL;
+- `no_autoflush` evita persistir estado pendente não relacionado do caller;
+- savepoint SQLite exige transação externa materializada para rollback correto;
+- caller continua sendo o único responsável por commit/rollback;
+- recebida/persistida não significa lida ou atendida;
+- produção permanece não autorizada.
+
+Riscos pendentes:
+
+- authenticity e account resolution ainda não alimentam esses DTOs;
+- claim, lease, retry, ordering e dead-letter de processamento pertencem às
+  próximas sprints inbound;
+- referências de payload/conteúdo ainda dependem de política de storage e
+  retenção LGPD;
+- endpoint futuro precisa confirmar o provider somente após commit durável;
+- `Conversation`, read cursor, Inbox, notificações e atendimento permanecem
+  ausentes;
+- Domain 14L continua independente e não foi iniciada.
+
 ## Inbound A1 — decisões e riscos da fundação persistente
 
 Decisões:

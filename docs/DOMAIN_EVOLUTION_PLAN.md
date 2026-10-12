@@ -1,5 +1,19 @@
 ﻿# DOMAIN_EVOLUTION_PLAN
 
+## Checkpoint Inbound A2
+
+- Fase A2 concluiu a persistência database-only de eventos e mensagens;
+- services validam identidade, workspace, environment e associação composta;
+- reentrega equivalente é idempotente e divergência imutável falha fechado;
+- concorrência depende da constraint autoritativa, não apenas de pré-consulta;
+- savepoints locais não assumem commit/rollback do caller;
+- mensagens persistidas continuam sem semântica de leitura ou atendimento;
+- A3 deve desenhar claim/lease/retry do processamento inbound sem reutilizar o
+  claim outbound;
+- Domain 14L continua independente e não foi iniciada;
+- validação: `2575 passed, 144 skipped`; PostgreSQL `2719 passed, 0 skipped`;
+- Alembic `0019`; produção não autorizada.
+
 ## Checkpoint Inbound A1
 
 - Fase A1 concluída com persistência estrutural de eventos e mensagens;
