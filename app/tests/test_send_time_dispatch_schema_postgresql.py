@@ -11,6 +11,7 @@ from app.tests.test_delivery_preparation_snapshot_schema_postgresql import inser
 REVISION_0017 = "0017_template_rendering_provider_component_schema_foundation"
 REVISION_0018 = "0018_send_time_dispatch_claim_decision_schema_foundation"
 REVISION_0019 = "0019_inbound_event_message_schema_foundation"
+REVISION_0020 = "0020_inbound_processing_claim_schema_foundation"
 POSTGRESQL_URL = os.getenv("DELIVERY_PREPARATION_POSTGRESQL_URL")
 POSTGRESQL_REQUIRED = os.getenv("REQUIRE_DELIVERY_PREPARATION_POSTGRESQL") == "1"
 KNOWN_HISTORICAL_INDEXES = {
@@ -238,8 +239,9 @@ def test_postgresql_downgrade_reupgrade_and_alembic_check(isolated_postgresql):
         _run_alembic(isolated_postgresql.url, "upgrade", REVISION_0018)
         assert inspect(engine).has_table("outbound_dispatch_attempts")
         _run_alembic(isolated_postgresql.url, "upgrade", REVISION_0019)
+        _run_alembic(isolated_postgresql.url, "upgrade", REVISION_0020)
         current = _run_alembic(isolated_postgresql.url, "current")
-        assert f"{REVISION_0019} (head)" in current.stdout
+        assert f"{REVISION_0020} (head)" in current.stdout
         check = _run_alembic(isolated_postgresql.url, "check", check=False)
         combined = f"{check.stdout}\n{check.stderr}"
         assert "('add_table'" not in combined

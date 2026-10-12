@@ -40,13 +40,13 @@
     },
     "normal_tests": {
       "command": ["{python}", "-m", "pytest", "-q"],
-      "min_passed": 2575,
-      "max_skipped": 144
+      "min_passed": 2599,
+      "max_skipped": 153
     },
     "postgresql_tests": {
       "command": ["{python}", "-m", "pytest", "-q"],
       "required": true,
-      "min_passed": 2719,
+      "min_passed": 2752,
       "max_skipped": 0,
       "url_environment_variable": "DELIVERY_PREPARATION_POSTGRESQL_URL",
       "required_environment_variable": "REQUIRE_DELIVERY_PREPARATION_POSTGRESQL"
@@ -90,6 +90,11 @@
       "app/tests/test_inbound_processing_claim_schema_postgresql.py",
       "app/tests/test_inbound_event_message_schema_foundation.py",
       "app/tests/test_inbound_event_message_schema_postgresql.py",
+      "app/tests/test_delivery_preparation_schema_migration.py",
+      "app/tests/test_delivery_preparation_snapshot_schema_postgresql.py",
+      "app/tests/test_send_time_dispatch_schema_migration.py",
+      "app/tests/test_send_time_dispatch_schema_postgresql.py",
+      "app/tests/test_template_rendering_provider_component_schema_migration.py",
       "docs/INBOUND_PROCESSING_CLAIM_DESIGN.md",
       "docs/INBOUND_MESSAGING_AND_CONFIGURABLE_AI_FLOWS_DESIGN.md",
       "docs/INBOUND_MESSAGING_AND_AI_FLOWS_ROADMAP.md",

@@ -1,5 +1,21 @@
 # Inbound Messaging, Notifications & Configurable AI Flows Design
 
+### Checkpoint Inbound A4
+
+- migration `0020_inbound_processing_claim_schema_foundation` criada;
+- `InboundEvent` recebeu campos nullable para owner, token, lease, fence,
+  histórico/limite de tentativa e versão;
+- linhas `0019` permanecem all-null, sem inferência ou backfill;
+- bundles novos parciais falham fechado e índices são workspace/environment-scoped;
+- `InboundMessage`, persistence services A2 e distinção recebida/lida/atendida
+  permanecem inalterados;
+- nenhum claim service, worker, endpoint, provider, HTTP, IA ou notificação foi
+  implementado;
+- validação: `2599 passed, 153 skipped`; PostgreSQL `2752 passed, 0 skipped`;
+- Alembic: `0020_inbound_processing_claim_schema_foundation (head)`;
+- próxima sprint: **Inbound A5 — InboundProcessingClaimService foundation**;
+- Domain 14L permanece preservada; produção não autorizada.
+
 ### Checkpoint Inbound A3
 
 - `InboundEvent` foi definido como unidade canônica do claim de processamento;

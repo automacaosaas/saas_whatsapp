@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, String, UniqueConstraint
+from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Index, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -57,6 +57,54 @@ class InboundEvent(Base):
             name="ck_inbound_events_attempt_count_nonnegative",
         ),
         CheckConstraint(
+            "processing_locked_by IS NULL OR length(trim(processing_locked_by)) > 0",
+            name="ck_inbound_events_claim_owner_not_blank",
+        ),
+        CheckConstraint(
+            "processing_lock_token IS NULL OR length(trim(processing_lock_token)) = 36",
+            name="ck_inbound_events_claim_token_length",
+        ),
+        CheckConstraint(
+            "processing_version IS NULL OR length(trim(processing_version)) > 0",
+            name="ck_inbound_events_claim_version_not_blank",
+        ),
+        CheckConstraint(
+            "processing_fence IS NULL OR processing_fence >= 0",
+            name="ck_inbound_events_claim_fence_nonnegative",
+        ),
+        CheckConstraint(
+            "max_attempts IS NULL OR max_attempts > 0",
+            name="ck_inbound_events_claim_max_attempts_positive",
+        ),
+        CheckConstraint(
+            "max_attempts IS NULL OR attempt_count <= max_attempts",
+            name="ck_inbound_events_claim_attempt_limit",
+        ),
+        CheckConstraint(
+            "(processing_locked_at IS NULL AND processing_lock_expires_at IS NULL) OR "
+            "(processing_locked_at IS NOT NULL AND processing_lock_expires_at IS NOT NULL AND "
+            "processing_lock_expires_at > processing_locked_at)",
+            name="ck_inbound_events_claim_lease_window",
+        ),
+        CheckConstraint(
+            "(processing_locked_by IS NULL AND processing_lock_token IS NULL AND "
+            "processing_locked_at IS NULL AND processing_lock_expires_at IS NULL AND "
+            "processing_fence IS NULL AND last_attempt_at IS NULL AND "
+            "max_attempts IS NULL AND processing_version IS NULL) OR "
+            "(processing_fence IS NOT NULL AND max_attempts IS NOT NULL AND "
+            "processing_version IS NOT NULL AND length(trim(processing_version)) > 0 AND "
+            "attempt_count <= max_attempts AND "
+            "((attempt_count = 0 AND processing_fence = 0 AND last_attempt_at IS NULL) OR "
+            "(attempt_count > 0 AND processing_fence > 0 AND last_attempt_at IS NOT NULL)) AND "
+            "((processing_state = 'processing' AND processing_locked_by IS NOT NULL AND "
+            "processing_lock_token IS NOT NULL AND processing_locked_at IS NOT NULL AND "
+            "processing_lock_expires_at IS NOT NULL) OR "
+            "(processing_state != 'processing' AND processing_locked_by IS NULL AND "
+            "processing_lock_token IS NULL AND processing_locked_at IS NULL AND "
+            "processing_lock_expires_at IS NULL)))",
+            name="ck_inbound_events_claim_bundle",
+        ),
+        CheckConstraint(
             "(processing_state = 'processed' AND processed_at IS NOT NULL AND "
             "next_attempt_at IS NULL AND last_failure_code IS NULL) OR "
             "(processing_state = 'retryable_failed' AND processed_at IS NULL AND "
@@ -93,6 +141,22 @@ class InboundEvent(Base):
             "next_attempt_at",
         ),
         Index(
+            "ix_inbound_events_workspace_claim_selection",
+            "workspace_id",
+            "environment",
+            "processing_state",
+            "next_attempt_at",
+            "received_at",
+            "id",
+        ),
+        Index(
+            "ix_inbound_events_workspace_claim_lease",
+            "workspace_id",
+            "environment",
+            "processing_state",
+            "processing_lock_expires_at",
+        ),
+        Index(
             "ix_inbound_events_workspace_received_at",
             "workspace_id",
             "environment",
@@ -121,6 +185,17 @@ class InboundEvent(Base):
     next_attempt_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     processed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     last_failure_code: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    processing_locked_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    processing_lock_token: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    processing_locked_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    processing_lock_expires_at: Mapped[datetime | None] = mapped_column(
+        UTCDateTime(),
+        nullable=True,
+    )
+    processing_fence: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    last_attempt_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    max_attempts: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    processing_version: Mapped[str | None] = mapped_column(String(50), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=now_utc, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         UTCDateTime(),

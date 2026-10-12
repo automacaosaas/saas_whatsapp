@@ -2109,3 +2109,28 @@ Riscos restantes: integration safety e AlreadyPrepared completo, recipient
 role, normalization version, provider template ID, rendering de variables,
 DestinationGuard, ProviderCapabilityGuard, TOCTOU/send-time revalidation,
 heartbeat, fencing monotonico e dispatcher.
+
+## Inbound A4 - Decisões e riscos do schema de processing claim
+
+Decisões:
+
+- `InboundEvent` é a unidade canônica de claim, nunca `InboundMessage` ou
+  `MessageLog`;
+- owner, token, lease e fence pertencem ao processamento inbound e não reutilizam
+  claims outbound;
+- database time será autoridade do futuro service; a A4 apenas persiste a base;
+- novos campos são nullable, sem defaults e sem backfill semântico;
+- all-null preserva linhas `0019`, mas não constitui claim válido para a A5;
+- bundle inicializado parcialmente falha fechado;
+- attempt zero exige fence zero/sem histórico; attempt positivo exige fence
+  positivo e `last_attempt_at`;
+- índices de seleção e lease são tenant/environment-scoped;
+- caller futuro continuará responsável por commit/rollback;
+- a garantia permanece at-least-once; efeitos exatamente uma vez não são
+  prometidos e dependerão de idempotência/reconciliação.
+
+Riscos restantes: acquire/renew/release/reclaim ainda não existem; bundles
+all-null legados exigem inicialização atômica no service; database time e
+`SKIP LOCKED` ainda precisam implementação e safety PostgreSQL concorrente;
+fairness, poison events, efeitos idempotentes e reconciliação permanecem futuros.
+Domain 14L segue preservada e produção não autorizada.

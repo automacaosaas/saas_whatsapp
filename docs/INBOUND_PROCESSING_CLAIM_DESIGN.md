@@ -4,8 +4,9 @@
 
 Documento canônico da **Inbound A3 — Inbound Processing Claim Design**.
 
-Esta sprint é exclusivamente documental. Ela não cria model, migration,
-repository, service, worker, endpoint, teste ou integração externa.
+O contrato foi definido documentalmente na A3 e recebeu sua fundação de schema
+na **Inbound A4 — Inbound processing claim schema foundation**. A A4 não cria
+repository, service, worker, endpoint ou integração externa.
 
 Base validada:
 
@@ -16,6 +17,26 @@ suíte normal: 2575 passed, 144 skipped
 PostgreSQL: 2719 passed, 0 skipped
 produção: não autorizada
 ```
+
+### Checkpoint Inbound A4
+
+- `InboundEvent` continua sendo a unidade canônica de claim;
+- a migration `0020_inbound_processing_claim_schema_foundation` adiciona owner,
+  token, timestamps de lease, fence, histórico da tentativa, limite de tentativas
+  e versão de processamento;
+- todos os campos são nullable, sem default e sem backfill semântico;
+- o bundle all-null de linhas `0019` permanece compatível, inclusive para linhas
+  legadas em `processing`;
+- qualquer bundle novo parcialmente inicializado falha fechado por constraints
+  nomeadas;
+- os índices de seleção e lease começam por workspace e environment;
+- `InboundMessage` não recebe ownership, token, lease ou fence;
+- ainda não existem acquire, renew, release, reclaim, service ou worker;
+- suíte normal: `2599 passed, 153 skipped`;
+- suíte PostgreSQL: `2752 passed, 0 skipped`;
+- Alembic: `0020_inbound_processing_claim_schema_foundation (head)`;
+- próxima sprint: **Inbound A5 — InboundProcessingClaimService foundation**;
+- Domain 14L permanece preservada e não iniciada; produção não autorizada.
 
 ## Princípios obrigatórios
 
@@ -446,7 +467,7 @@ Ele não comprova `SKIP LOCKED`, fairness, reclaim concorrente ou exclusividade 
 produção. O serviço futuro deve falhar fechado se um modo concorrente obrigatório
 for solicitado em backend sem suporte.
 
-## Análise do schema `0019`
+## Análise do schema `0019` (decisão da A3)
 
 | Contrato | Schema atual | Gap |
 |---|---|---|
@@ -476,6 +497,18 @@ schema gap bloqueador: sim
 O schema `0019` representa lifecycle básico, mas não consegue provar ownership,
 lease ou fencing. Implementar service antes do schema permitiria ABA, stale
 worker e finalização por identidade incompleta.
+
+## Resolução do gap na A4
+
+O gap bloqueador identificado pela A3 foi resolvido pela migration `0020`. O
+schema agora consegue representar uma identidade de claim composta por escopo,
+owner, token, fence e lease. A compatibilidade all-null é deliberada e não deve
+ser interpretada pelo futuro service como claim válido: a A5 deverá inicializar
+ou adquirir o bundle atomicamente e rejeitar estado parcial.
+
+A migration não promete exatamente uma vez e não implementa efeitos. O contrato
+continua sendo processamento at-least-once com efeitos futuros idempotentes e
+reconciliação explícita.
 
 ## Fundação de schema recomendada para A4
 
@@ -522,8 +555,8 @@ A implementação posterior deve provar:
 
 ## Sequência recomendada
 
-1. **Inbound A4 — Inbound processing claim schema foundation**;
-2. **Inbound A5 — InboundProcessingClaimService foundation**;
+1. **Inbound A4 — Inbound processing claim schema foundation** — concluída;
+2. **Inbound A5 — InboundProcessingClaimService foundation** — próxima;
 3. **Inbound A6 — Inbound processing PostgreSQL concurrency and safety**;
 4. **Inbound A7 — Inbound endpoint authenticity/account-resolution design**.
 

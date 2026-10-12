@@ -1,5 +1,18 @@
 # Inbound Messaging and AI Flows Roadmap
 
+## Checkpoint Inbound A4
+
+- fundação persistente de ownership/fencing concluída em `InboundEvent`;
+- migration `0020_inbound_processing_claim_schema_foundation` reversível, sem
+  defaults ou backfill semântico;
+- compatibilidade all-null preservada e bundles inicializados parciais rejeitados;
+- índices de seleção e lease são tenant/environment-scoped;
+- suíte normal `2599 passed, 153 skipped`; PostgreSQL `2752 passed, 0 skipped`;
+- próxima sprint inbound: **Inbound A5 — InboundProcessingClaimService foundation**;
+- depois: A6 PostgreSQL concurrency/safety;
+- Domain 14L permanece independente e não iniciada;
+- produção não autorizada.
+
 ## Checkpoint Inbound A3
 
 - claim canônico definido sobre `InboundEvent`, nunca sobre `MessageLog`;
@@ -75,10 +88,11 @@ devem compartilhar claims, leases ou estados operacionais por conveniência.
 
 ## Recomendação de sequência
 
-1. Executar **Inbound A4 — Inbound processing claim schema foundation**.
-2. Implementar depois A5 service foundation e A6 concurrency/safety.
-3. Manter **Domain 14L** preservada como trilha outbound independente.
-4. Não iniciar endpoint, IA, Inbox, financeiro ou fiscal antes dos respectivos
+1. **Inbound A4 — Inbound processing claim schema foundation** — concluída.
+2. Executar **Inbound A5 — InboundProcessingClaimService foundation**.
+3. Implementar depois A6 concurrency/safety.
+4. Manter **Domain 14L** preservada como trilha outbound independente.
+5. Não iniciar endpoint, IA, Inbox, financeiro ou fiscal antes dos respectivos
    contratos e gates.
 
 ## Fase A — Inbound foundation

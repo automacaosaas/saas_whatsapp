@@ -3357,6 +3357,28 @@ Pendente, em ordem:
 6. send-time revalidation, heartbeat e fencing;
 7. dispatcher e producao.
 
+## Inbound A4 - Inbound processing claim schema foundation concluída
+
+Concluído:
+
+1. `InboundEvent` definido no banco como unidade canônica de claim;
+2. owner/token/lease/fence e metadados de tentativa adicionados sem defaults;
+3. constraints nomeadas para bundle all-null legado ou bundle inicializado válido;
+4. índices de seleção e lease iniciados por workspace/environment;
+5. migration `0020` reversível em SQLite e PostgreSQL;
+6. upgrade `0019 -> 0020` sem inferência ou backfill;
+7. testes de model, migration, compatibilidade, rollback e PostgreSQL aprovados;
+8. zero service, worker, endpoint, provider, HTTP ou efeito externo.
+
+Pendente, em ordem:
+
+1. Inbound A5: `InboundProcessingClaimService foundation`;
+2. Inbound A6: concorrência PostgreSQL e stale-worker safety;
+3. Inbound A7: design de authenticity/account resolution do endpoint;
+4. Conversation, Inbox, notification/SLA, read/attended state e IA;
+5. Domain 14L permanece preservada e não iniciada;
+6. produção não autorizada.
+
 ## Domain 13Q - Template rendering and provider components design concluida
 
 Concluido:

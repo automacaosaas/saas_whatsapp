@@ -1923,3 +1923,23 @@ Domain 13S - DeliveryTemplateVariableResolver foundation
 - suíte PostgreSQL completa: `2210 passed`, zero skips;
 - produção não autorizada;
 - próxima sprint recomendada: Domain 13W, exclusivamente documental.
+
+## Handoff Inbound A4 - Inbound processing claim schema foundation
+
+- base aprovada: A3 em `72a21fb32d7c86f0cd0ade8f83fd0a4211658911`;
+- automação A4 versionada em commit separado `424a1a6b6b8be9456ea74664aeb80aec29fc837d`;
+- migration reversível `0020_inbound_processing_claim_schema_foundation`;
+- `InboundEvent` é a única unidade canônica do claim inbound;
+- owner, token, lease, fence, last attempt, max attempts e processing version são
+  nullable e sem default/backfill;
+- linhas `0019` all-null permanecem compatíveis; bundles novos parciais falham
+  fechado;
+- índices de seleção/reclaim são workspace/environment-scoped;
+- `InboundMessage` e os persistence services A2 não ganharam claim;
+- nenhum service, worker, endpoint, provider, HTTP, IA ou efeito externo;
+- suíte normal `2599 passed, 153 skipped`;
+- suíte PostgreSQL `2752 passed`, zero skips;
+- Alembic `0020_inbound_processing_claim_schema_foundation (head)`;
+- commit funcional planejado: `Add inbound processing claim schema foundation`;
+- próxima sprint recomendada: `Inbound A5 - InboundProcessingClaimService foundation`;
+- Domain 14L preservada e não iniciada; produção não autorizada.

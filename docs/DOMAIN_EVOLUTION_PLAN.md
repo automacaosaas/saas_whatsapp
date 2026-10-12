@@ -1380,6 +1380,17 @@ provider route e snapshot minimo antes de qualquer componente operacional.
 - Domain 13V - depois: rendering integration safety;
 - DestinationGuard, ProviderCapabilityGuard, dispatcher e producao continuam pendentes.
 
+## Checkpoint Inbound A4
+
+- Inbound A1: schema de eventos e mensagens concluído em `0019`;
+- Inbound A2: persistence services database-only concluídos;
+- Inbound A3: design de claim e gap de ownership/fencing concluídos;
+- Inbound A4: migration `0020`, model, constraints e índices concluídos;
+- Inbound A5: próxima, implementação do `InboundProcessingClaimService`;
+- Inbound A6: depois, concorrência e safety PostgreSQL;
+- endpoint, worker, Inbox, notification, IA, provider e produção permanecem fora;
+- Domain 14L continua preservada como trilha outbound independente.
+
 ## Checkpoint Domain 13V
 
 Concluída a integração do resolver de variáveis, renderer e component builder no

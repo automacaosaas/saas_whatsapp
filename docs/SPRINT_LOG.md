@@ -1752,3 +1752,22 @@ exclusivamente documental e não iniciada.
 - Alembic: `0018_send_time_dispatch_claim_decision_schema_foundation (head)`;
 - nenhum service, dispatcher, provider, HTTP, callback ou produção foi criado;
 - próxima etapa: `Domain 14E — Send-time evidence loaders foundation`.
+
+## 2026-10-12 - Inbound A4 - Inbound processing claim schema foundation
+
+- criada migration reversível `0020_inbound_processing_claim_schema_foundation`;
+- adicionados a `InboundEvent` owner, token, lease, fence, last attempt, max
+  attempts e processing version;
+- todos os campos são nullable, sem defaults e sem backfill semântico;
+- all-null `0019` permanece válido; bundles inicializados parciais falham fechado;
+- índices de seleção e lease são workspace/environment-scoped;
+- referências legadas de testes ao antigo `head` foram alinhadas a `0020`;
+- testes focados SQLite/model/migration: `65 passed`;
+- testes focados PostgreSQL inbound: `20 passed`;
+- suíte normal: `2599 passed, 153 skipped`;
+- suíte PostgreSQL: `2752 passed`, zero skips;
+- nenhum service, worker, endpoint, provider, HTTP, IA ou produção.
+
+Commit planejado: `Add inbound processing claim schema foundation`.
+Próxima etapa: `Inbound A5 - InboundProcessingClaimService foundation`.
+Domain 14L permanece preservada e não iniciada.

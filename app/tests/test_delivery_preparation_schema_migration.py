@@ -14,6 +14,7 @@ REVISION_0016 = "0016_delivery_preparation_snapshot_schema_foundation"
 REVISION_0017 = "0017_template_rendering_provider_component_schema_foundation"
 REVISION_0018 = "0018_send_time_dispatch_claim_decision_schema_foundation"
 REVISION_0019 = "0019_inbound_event_message_schema_foundation"
+REVISION_0020 = "0020_inbound_processing_claim_schema_foundation"
 NOW = "2026-07-14 12:00:00"
 
 
@@ -122,7 +123,7 @@ def test_clean_database_migrates_from_base_to_single_current_head(tmp_path):
     run_alembic(database_path, "upgrade", "head")
 
     with connect(database_path) as connection:
-        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == REVISION_0019
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == REVISION_0020
         assert {"environment", "lock_expires_at", "lock_token"}.issubset(
             table_columns(connection, "reminder_jobs")
         )
@@ -139,7 +140,7 @@ def test_clean_database_migrates_from_base_to_single_current_head(tmp_path):
         }.issubset(table_columns(connection, "outbound_messages"))
 
     heads = run_alembic(database_path, "heads")
-    assert f"{REVISION_0019} (head)" in heads.stdout
+    assert f"{REVISION_0020} (head)" in heads.stdout
 
 
 def test_upgrade_from_0014_backfills_only_deterministic_legacy_values(tmp_path):
