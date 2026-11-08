@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/AppLayout'
+import { Logo } from './components/ui'
 import { StoreProvider, useStore } from './lib/store'
 import { Auth } from './pages/Auth'
 import { Automations } from './pages/Automations'
@@ -11,9 +12,19 @@ import { Home } from './pages/Home'
 import { Plans } from './pages/Plans'
 
 function AppRoutes() {
-  const { state } = useStore()
+  const { me, booting } = useStore()
 
-  if (!state.user) {
+  if (booting) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <span className="animate-pulse">
+          <Logo size={32} withName={false} />
+        </span>
+      </div>
+    )
+  }
+
+  if (!me) {
     return (
       <Routes>
         <Route path="*" element={<Auth />} />

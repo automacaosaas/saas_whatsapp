@@ -5,7 +5,7 @@ import { PageHeader, Toggle } from '../components/ui'
 import { useStore } from '../lib/store'
 
 export function Automations() {
-  const { state, toggleAutomation, createThread } = useStore()
+  const { automations, toggleAutomation } = useStore()
   const navigate = useNavigate()
 
   return (
@@ -16,10 +16,10 @@ export function Automations() {
           subtitle="Rotinas que o agente cumpre sozinho. Para criar uma, é só descrever o que você quer."
         />
 
-        <PromptBox compact onSubmit={(text) => navigate(`/chat/${createThread(text)}`)} />
+        <PromptBox compact onSubmit={(text) => navigate('/chat/novo', { state: { text } })} />
 
         <div className="mt-6 space-y-3">
-          {state.automations.length === 0 ? (
+          {automations.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-neutral-300 p-8 text-center">
               <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-400">
                 <Zap size={22} />
@@ -30,7 +30,7 @@ export function Automations() {
               </p>
             </div>
           ) : (
-            state.automations.map((a) => (
+            automations.map((a) => (
               <div key={a.id} className="flex items-start gap-4 rounded-2xl p-4 ring-1 ring-black/10">
                 <span
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
@@ -50,7 +50,7 @@ export function Automations() {
                     <span className={a.active ? 'text-emerald-600' : ''}>{a.active ? 'Ativa' : 'Pausada'}</span>
                   </p>
                 </div>
-                <Toggle on={a.active} onChange={() => toggleAutomation(a.id)} label={`Ativar ${a.title}`} />
+                <Toggle on={a.active} onChange={() => void toggleAutomation(a.id, !a.active)} label={`Ativar ${a.title}`} />
               </div>
             ))
           )}

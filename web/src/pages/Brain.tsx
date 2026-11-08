@@ -15,34 +15,32 @@ const layerStyle: Record<LayerId, { icon: typeof Users; color: string; bar: stri
 const TARGET = 5
 
 export function Brain() {
-  const { state, learn, setSite } = useStore()
-  const [url, setUrl] = useState(state.company?.site ?? '')
+  const { me, brain, readSite } = useStore()
+  const [url, setUrl] = useState(me?.company.site ?? '')
   const [reading, setReading] = useState(false)
-  const total = state.brain.reduce((n, l) => n + Math.min(l.facts.length, TARGET), 0)
-  const pct = Math.round((total / (TARGET * state.brain.length)) * 100)
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  const total = brain.reduce((n, l) => n + Math.min(l.facts.length, TARGET), 0)
+  const pct = brain.length ? Math.round((total / (TARGET * brain.length)) * 100) : 0
 
-  const read = () => {
+  const read = async () => {
     const value = url.trim()
-    if (!value) return
+    if (!value || reading) return
     setReading(true)
-    setTimeout(() => {
-      setSite(value)
-      learn('identity', [
-        `Site: ${value}`,
-        'Serviços e preços lidos do site',
-        'Horário de atendimento: seg a sex, 8h às 18h',
-        'Tom de voz: próximo e direto, com emojis leves',
-      ])
-      learn('channels', ['Formulário de contato do site'])
+    setMessage(null)
+    try {
+      setMessage({ ok: true, text: await readSite(value) })
+    } catch (err) {
+      setMessage({ ok: false, text: err instanceof Error ? err.message : 'Algo deu errado.' })
+    } finally {
       setReading(false)
-    }, 1400)
+    }
   }
 
   return (
     <div className="scrollbar-thin h-full overflow-y-auto">
       <div className="mx-auto max-w-4xl px-5 py-8">
         <PageHeader
-          title={`Cérebro da ${state.company?.name ?? 'empresa'}`}
+          title={`Cérebro da ${me?.company.name ?? 'empresa'}`}
           subtitle="Tudo o que o agente sabe, organizado em camadas. Quanto mais completo, melhor ele trabalha."
           action={
             <div className="text-right">
@@ -75,8 +73,17 @@ export function Brain() {
           </button>
         </div>
 
+        {message && (
+          <p
+            role="status"
+            className={`-mt-3 mb-6 rounded-xl px-4 py-3 text-sm ${message.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-700'}`}
+          >
+            {message.text}
+          </p>
+        )}
+
         <div className="relative space-y-3">
-          {state.brain.map((layer, i) => {
+          {brain.map((layer, i) => {
             const style = layerStyle[layer.id]
             const Icon = style.icon
             const fill = Math.min(layer.facts.length / TARGET, 1)

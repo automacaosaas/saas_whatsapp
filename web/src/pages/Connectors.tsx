@@ -6,9 +6,19 @@ import { useStore } from '../lib/store'
 import type { Connector, PermissionLevel } from '../lib/types'
 
 export function Connectors() {
-  const { state, disconnect } = useStore()
+  const { me, connectors, setConnection } = useStore()
   const [open, setOpen] = useState<Connector | null>(null)
-  const isPro = state.plan === 'pro'
+  const [error, setError] = useState('')
+  const isPro = me?.plan === 'pro'
+
+  const disconnect = async (c: Connector) => {
+    setError('')
+    try {
+      await setConnection(c.id, false, c.permission)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Algo deu errado.')
+    }
+  }
 
   return (
     <div className="scrollbar-thin h-full overflow-y-auto">
@@ -18,8 +28,14 @@ export function Connectors() {
           subtitle="Cada ferramenta conectada alimenta uma camada do cérebro da sua empresa. Você decide o que o agente pode fazer em cada uma."
         />
 
+        {error && (
+          <p role="alert" className="mb-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            {error}
+          </p>
+        )}
+
         <div className="grid gap-3 sm:grid-cols-2">
-          {state.connectors.map((c) => {
+          {connectors.map((c) => {
             const locked = c.proOnly && !isPro
             return (
               <div key={c.id} className="flex flex-col rounded-2xl p-4 ring-1 ring-black/10">
@@ -54,7 +70,7 @@ export function Connectors() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => disconnect(c.id)}
+                        onClick={() => disconnect(c)}
                         className="rounded-full px-3 py-1.5 text-sm font-medium text-rose-600 hover:bg-rose-50"
                       >
                         Desconectar
@@ -95,9 +111,23 @@ export function Connectors() {
 }
 
 function ConnectDialog({ connector, onClose }: { connector: Connector; onClose: () => void }) {
-  const { connect } = useStore()
+  const { setConnection } = useStore()
   const [level, setLevel] = useState<PermissionLevel>(connector.permission)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
   const levels = Object.keys(permissionLabels) as PermissionLevel[]
+
+  const save = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      await setConnection(connector.id, true, level)
+      onClose()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Algo deu errado.')
+      setBusy(false)
+    }
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-0 sm:items-center sm:p-4" onClick={onClose}>
@@ -140,17 +170,23 @@ function ConnectDialog({ connector, onClose }: { connector: Connector; onClose: 
           ))}
         </div>
 
+        {error && (
+          <p role="alert" className="mt-4 rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
+            {error}
+          </p>
+        )}
+
         <button
           type="button"
-          onClick={() => {
-            connect(connector.id, level)
-            onClose()
-          }}
-          className="mt-5 w-full rounded-full bg-neutral-900 py-3 text-sm font-medium text-white"
+          onClick={save}
+          disabled={busy}
+          className="mt-5 w-full rounded-full bg-neutral-900 py-3 text-sm font-medium text-white disabled:bg-neutral-400"
         >
           {connector.connected ? 'Salvar permissões' : `Autorizar ${connector.name}`}
         </button>
-        <p className="mt-3 text-center text-xs text-neutral-400">Protótipo: a autorização real vem na próxima etapa.</p>
+        <p className="mt-3 text-center text-xs text-neutral-400">
+          Por enquanto isso registra a permissão. A autorização real com {connector.name} vem na próxima etapa.
+        </p>
       </div>
     </div>
   )

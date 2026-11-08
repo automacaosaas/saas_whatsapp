@@ -15,13 +15,13 @@ const suggestions = [
 type Tab = 'conversas' | 'automacoes' | 'conectores'
 
 export function Home() {
-  const { state, createThread } = useStore()
+  const { me, connectors, automations, conversations } = useStore()
   const navigate = useNavigate()
   const [tab, setTab] = useState<Tab>('conversas')
-  const firstName = state.user?.name.split(' ')[0] ?? ''
-  const connected = state.connectors.filter((c) => c.connected).length
+  const firstName = me?.user.name.split(' ')[0] ?? ''
+  const connected = connectors.filter((c) => c.connected).length
 
-  const start = (text: string) => navigate(`/chat/${createThread(text)}`)
+  const start = (text: string) => navigate('/chat/novo', { state: { text } })
 
   const tabs: { id: Tab; label: string; to: string }[] = [
     { id: 'conversas', label: 'Conversas', to: '/conversas' },
@@ -93,7 +93,7 @@ export function Home() {
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {tab === 'conversas' &&
-              state.conversations.map((c) => (
+              conversations.map((c) => (
                 <Link
                   key={c.id}
                   to={`/conversas?c=${c.id}`}
@@ -113,10 +113,10 @@ export function Home() {
               ))}
 
             {tab === 'automacoes' &&
-              (state.automations.length === 0 ? (
+              (automations.length === 0 ? (
                 <EmptyCard text="Nenhuma automação ainda. Descreva uma no campo acima." />
               ) : (
-                state.automations.map((a) => (
+                automations.map((a) => (
                   <Link key={a.id} to="/automacoes" className="rounded-2xl bg-white p-3.5 ring-1 ring-black/5 hover:shadow-soft">
                     <span className="flex items-center gap-2 text-sm font-medium">
                       <Zap size={15} className={a.active ? 'text-emerald-600' : 'text-neutral-400'} />
@@ -128,7 +128,7 @@ export function Home() {
               ))}
 
             {tab === 'conectores' &&
-              state.connectors
+              connectors
                 .filter((c) => !c.comingSoon)
                 .map((c) => (
                   <Link

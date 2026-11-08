@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.business import router as business_router
 from app.api.health import router as health_router
 from app.api.webhook import router as webhook_router
 from app.core.config import settings
@@ -25,3 +26,4 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
 app.include_router(health_router)
 app.include_router(webhook_router)
+app.include_router(business_router)

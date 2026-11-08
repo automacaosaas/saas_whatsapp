@@ -15,6 +15,7 @@ from app.tests.test_template_rendering_provider_component_schema_migration impor
 REVISION_0018 = "0018_send_time_dispatch_claim_decision_schema_foundation"
 REVISION_0019 = "0019_inbound_event_message_schema_foundation"
 REVISION_0020 = "0020_inbound_processing_claim_schema_foundation"
+CURRENT_HEAD = "0021_business_agent_foundation"
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ATTEMPT_TABLE = "outbound_dispatch_attempts"
 
@@ -65,7 +66,7 @@ def test_clean_database_migrates_to_single_current_head(tmp_path):
     run_alembic(database_path, "upgrade", "head")
 
     with connect(database_path) as connection:
-        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == REVISION_0020
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == CURRENT_HEAD
         assert ATTEMPT_TABLE in {
             row[0]
             for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
@@ -79,7 +80,7 @@ def test_clean_database_migrates_to_single_current_head(tmp_path):
 
     heads = run_alembic(database_path, "heads")
     assert heads.stdout.count("(head)") == 1
-    assert f"{REVISION_0020} (head)" in heads.stdout
+    assert f"{CURRENT_HEAD} (head)" in heads.stdout
 
 
 def test_upgrade_from_0017_preserves_legacy_outbox_without_semantic_backfill(tmp_path):

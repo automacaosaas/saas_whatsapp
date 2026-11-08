@@ -1,198 +1,208 @@
-// Estado local do protótipo. Cada ação aqui vira uma chamada à API do backend
-// (FastAPI) quando cadastro, conectores e agente estiverem ligados de verdade.
+// Estado do app. Conta, cérebro, conectores, automações e chat com o agente vêm da API.
+// As conversas com clientes no WhatsApp ainda são de demonstração e ficam só no navegador.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { emptyState, seedBrain } from './seed'
+import { api } from './api'
 import { now, replyToCustomer, uid } from './agent'
+import { seedConversations } from './seed'
 import type {
   AgentMode,
-  AppState,
   Automation,
-  ChatMessage,
+  BrainLayer,
+  Connector,
   ConnectorId,
   Control,
-  LayerId,
+  Conversation,
+  Me,
   PermissionLevel,
   Plan,
+  Thread,
 } from './types'
 
-const KEY = 'nexo-state-v1'
+const DEMO_KEY = 'nexo-demo-conversations-v1'
+const MODE_KEY = 'nexo-agent-mode'
 
-function load(): AppState {
+function loadLocal<T>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(KEY)
-    if (raw) return { ...emptyState, ...(JSON.parse(raw) as AppState) }
+    const raw = localStorage.getItem(key)
+    if (raw) return JSON.parse(raw) as T
   } catch {
-    /* sem armazenamento: começa limpo */
+    /* sem armazenamento local: usa o padrão */
   }
-  return emptyState
+  return fallback
+}
+
+function saveLocal(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    /* ignora */
+  }
 }
 
 interface Store {
-  state: AppState
-  signUp: (name: string, email: string, company: string) => void
-  signOut: () => void
-  setPlan: (plan: Plan) => void
+  booting: boolean
+  me: Me | null
+  brain: BrainLayer[]
+  connectors: Connector[]
+  automations: Automation[]
+  threadList: { id: string; title: string }[]
+  threads: Record<string, Thread>
+  conversations: Conversation[]
+  mode: AgentMode
+  signUp: (b: { name: string; email: string; password: string; company: string }) => Promise<void>
+  logIn: (b: { email: string; password: string }) => Promise<void>
+  signOut: () => Promise<void>
+  setPlan: (plan: Plan) => Promise<void>
   setMode: (mode: AgentMode) => void
-  connect: (id: ConnectorId, permission: PermissionLevel) => void
-  disconnect: (id: ConnectorId) => void
+  setConnection: (id: ConnectorId, connected: boolean, permission: PermissionLevel) => Promise<void>
+  toggleAutomation: (id: string, active: boolean) => Promise<void>
+  loadThread: (id: string) => Promise<Thread>
+  createThread: (text: string) => Promise<Thread>
+  sendMessage: (threadId: string, text: string) => Promise<Thread>
+  decide: (threadId: string, messageId: string, decision: 'accept' | 'dismiss') => Promise<string | null>
+  readSite: (url: string) => Promise<string>
   setControl: (conversationId: string, control: Control) => void
   markRead: (conversationId: string) => void
   sendAsHuman: (conversationId: string, text: string) => void
   receiveFromCustomer: (conversationId: string, text: string) => void
-  addAutomation: (a: Omit<Automation, 'id' | 'active'>) => void
-  toggleAutomation: (id: string) => void
-  createThread: (text: string) => string
-  addToThread: (threadId: string, msg: ChatMessage) => void
-  updateProposal: (threadId: string, messageId: string, status: 'accepted' | 'dismissed') => void
-  learn: (layer: LayerId, facts: string[]) => void
-  setSite: (site: string) => void
 }
 
 const Ctx = createContext<Store | null>(null)
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AppState>(load)
+  const [booting, setBooting] = useState(true)
+  const [me, setMe] = useState<Me | null>(null)
+  const [brain, setBrain] = useState<BrainLayer[]>([])
+  const [connectors, setConnectors] = useState<Connector[]>([])
+  const [automations, setAutomations] = useState<Automation[]>([])
+  const [threadList, setThreadList] = useState<{ id: string; title: string }[]>([])
+  const [threads, setThreads] = useState<Record<string, Thread>>({})
+  const [conversations, setConversations] = useState<Conversation[]>(() => loadLocal(DEMO_KEY, seedConversations))
+  const [mode, setModeState] = useState<AgentMode>(() => loadLocal<AgentMode>(MODE_KEY, 'auto'))
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(state))
-    } catch {
-      /* ignora: o app funciona sem persistir */
-    }
-  }, [state])
+  useEffect(() => saveLocal(DEMO_KEY, conversations), [conversations])
 
-  const patchConversation = useCallback(
-    (id: string, fn: (c: AppState['conversations'][number]) => AppState['conversations'][number]) =>
-      setState((s) => ({ ...s, conversations: s.conversations.map((c) => (c.id === id ? fn(c) : c)) })),
-    [],
-  )
-
-  const learn = useCallback((layer: LayerId, facts: string[]) => {
-    setState((s) => ({
-      ...s,
-      brain: s.brain.map((l) =>
-        l.id === layer ? { ...l, facts: [...l.facts, ...facts.filter((f) => !l.facts.includes(f))] } : l,
-      ),
-    }))
+  const loadWorkspace = useCallback(async (who: Me) => {
+    setMe(who)
+    const [b, c, a, t] = await Promise.all([api.brain(), api.connections(), api.automations(), api.threads()])
+    setBrain(b.layers)
+    setConnectors(c.connectors)
+    setAutomations(a.automations)
+    setThreadList(t.threads)
   }, [])
 
-  const receiveFromCustomer = useCallback(
-    (id: string, text: string) => {
-      patchConversation(id, (c) => ({
-        ...c,
-        unread: c.unread + 1,
-        messages: [...c.messages, { id: uid(), from: 'customer', text, time: now() }],
-      }))
-      // Se o agente está no controle, ele responde. Se o dono assumiu, o agente fica quieto.
-      setTimeout(() => {
-        setState((s) => {
-          const conv = s.conversations.find((c) => c.id === id)
-          if (!conv || conv.control !== 'agent') return s
-          return {
-            ...s,
-            conversations: s.conversations.map((c) =>
-              c.id === id
+  useEffect(() => {
+    api
+      .me()
+      .then(loadWorkspace)
+      .catch(() => setMe(null))
+      .finally(() => setBooting(false))
+  }, [loadWorkspace])
+
+  const rememberThread = useCallback((thread: Thread) => {
+    setThreads((all) => ({ ...all, [thread.id]: thread }))
+    setThreadList((list) => [{ id: thread.id, title: thread.title }, ...list.filter((t) => t.id !== thread.id)])
+  }, [])
+
+  const patchConversation = useCallback((id: string, fn: (c: Conversation) => Conversation) => {
+    setConversations((all) => all.map((c) => (c.id === id ? fn(c) : c)))
+  }, [])
+
+  const store = useMemo<Store>(
+    () => ({
+      booting,
+      me,
+      brain,
+      connectors,
+      automations,
+      threadList,
+      threads,
+      conversations,
+      mode,
+      signUp: async (b) => loadWorkspace(await api.signup(b)),
+      logIn: async (b) => loadWorkspace(await api.login(b)),
+      signOut: async () => {
+        await api.logout().catch(() => undefined)
+        setMe(null)
+        setThreads({})
+        setThreadList([])
+      },
+      setPlan: async (plan) => setMe(await api.setPlan(plan)),
+      setMode: (m) => {
+        setModeState(m)
+        saveLocal(MODE_KEY, m)
+      },
+      setConnection: async (id, connected, permission) => {
+        setConnectors((await api.setConnection(id, connected, permission)).connectors)
+        setBrain((await api.brain()).layers)
+      },
+      toggleAutomation: async (id, active) => setAutomations((await api.setAutomation(id, active)).automations),
+      loadThread: async (id) => {
+        const thread = await api.thread(id)
+        setThreads((all) => ({ ...all, [id]: thread }))
+        return thread
+      },
+      createThread: async (text) => {
+        const thread = await api.createThread(text)
+        rememberThread(thread)
+        return thread
+      },
+      sendMessage: async (threadId, text) => {
+        const thread = await api.sendMessage(threadId, text)
+        rememberThread(thread)
+        return thread
+      },
+      decide: async (threadId, messageId, decision) => {
+        const { message, note } = await api.decide(threadId, messageId, decision)
+        setThreads((all) => {
+          const t = all[threadId]
+          if (!t) return all
+          return { ...all, [threadId]: { ...t, messages: t.messages.map((m) => (m.id === message.id ? message : m)) } }
+        })
+        if (decision === 'accept') {
+          const [b, a, who] = await Promise.all([api.brain(), api.automations(), api.me()])
+          setBrain(b.layers)
+          setAutomations(a.automations)
+          setMe(who)
+        }
+        return note
+      },
+      readSite: async (url) => {
+        const res = await api.readSite(url)
+        setBrain(res.layers)
+        setMe(await api.me())
+        return res.note
+      },
+      setControl: (id, control) => patchConversation(id, (c) => ({ ...c, control })),
+      markRead: (id) => patchConversation(id, (c) => ({ ...c, unread: 0 })),
+      sendAsHuman: (id, text) =>
+        patchConversation(id, (c) => ({ ...c, messages: [...c.messages, { id: uid(), from: 'human', text, time: now() }] })),
+      receiveFromCustomer: (id, text) => {
+        patchConversation(id, (c) => ({
+          ...c,
+          unread: c.unread + 1,
+          messages: [...c.messages, { id: uid(), from: 'customer', text, time: now() }],
+        }))
+        // Agente no controle responde; se o dono assumiu, o agente fica quieto.
+        setTimeout(() => {
+          setConversations((all) =>
+            all.map((c) =>
+              c.id === id && c.control === 'agent'
                 ? {
                     ...c,
                     messages: [
                       ...c.messages,
-                      { id: uid(), from: 'agent', text: replyToCustomer(text, s), time: now() },
+                      { id: uid(), from: 'agent', text: replyToCustomer(text, me?.company.name ?? 'a gente'), time: now() },
                     ],
                   }
                 : c,
             ),
-          }
-        })
-      }, 1200)
-    },
-    [patchConversation],
-  )
-
-  const store = useMemo<Store>(
-    () => ({
-      state,
-      signUp: (name, email, company) =>
-        setState((s) => ({
-          ...s,
-          user: { name, email },
-          company: { name: company, site: '' },
-          brain: seedBrain(company),
-        })),
-      signOut: () => setState(emptyState),
-      setPlan: (plan) => setState((s) => ({ ...s, plan })),
-      setMode: (mode) => setState((s) => ({ ...s, mode })),
-      connect: (id, permission) => {
-        setState((s) => ({
-          ...s,
-          connectors: s.connectors.map((c) => (c.id === id ? { ...c, connected: true, permission } : c)),
-        }))
-        const facts: Partial<Record<ConnectorId, [LayerId, string[]]>> = {
-          whatsapp: ['channels', ['WhatsApp Business conectado']],
-          google_maps: ['identity', ['Perfil no Google Maps com endereço e horários', 'Nota média 4,8 (126 avaliações)']],
-          payments: ['finance', ['Gateway de pagamento conectado', '38 assinaturas ativas, 4 em atraso']],
-          gmail: ['channels', ['Gmail conectado']],
-          site: ['identity', ['Site oficial conectado']],
-        }
-        const f = facts[id]
-        if (f) learn(f[0], f[1])
-        if (id === 'whatsapp') learn('customers', ['3 conversas ativas', '1 cliente pediu para pagar depois'])
+          )
+        }, 1200)
       },
-      disconnect: (id) =>
-        setState((s) => ({
-          ...s,
-          connectors: s.connectors.map((c) => (c.id === id ? { ...c, connected: false } : c)),
-        })),
-      setControl: (id, control) => patchConversation(id, (c) => ({ ...c, control })),
-      markRead: (id) => patchConversation(id, (c) => ({ ...c, unread: 0 })),
-      sendAsHuman: (id, text) =>
-        patchConversation(id, (c) => ({
-          ...c,
-          messages: [...c.messages, { id: uid(), from: 'human', text, time: now() }],
-        })),
-      receiveFromCustomer,
-      addAutomation: (a) => {
-        setState((s) => ({ ...s, automations: [{ ...a, id: uid(), active: true }, ...s.automations] }))
-        learn('routines', [`${a.title} — ${a.schedule}`])
-      },
-      toggleAutomation: (id) =>
-        setState((s) => ({
-          ...s,
-          automations: s.automations.map((a) => (a.id === id ? { ...a, active: !a.active } : a)),
-        })),
-      createThread: (text) => {
-        const id = uid()
-        const title = text.length > 42 ? `${text.slice(0, 42)}…` : text
-        setState((s) => ({
-          ...s,
-          threads: [{ id, title, messages: [{ id: uid(), role: 'user', text }] }, ...s.threads],
-        }))
-        return id
-      },
-      addToThread: (threadId, msg) =>
-        setState((s) => ({
-          ...s,
-          threads: s.threads.map((t) => (t.id === threadId ? { ...t, messages: [...t.messages, msg] } : t)),
-        })),
-      updateProposal: (threadId, messageId, status) =>
-        setState((s) => ({
-          ...s,
-          threads: s.threads.map((t) =>
-            t.id === threadId
-              ? {
-                  ...t,
-                  messages: t.messages.map((m) =>
-                    m.id === messageId && m.proposal ? { ...m, proposal: { ...m.proposal, status } } : m,
-                  ),
-                }
-              : t,
-          ),
-        })),
-      learn,
-      setSite: (site) =>
-        setState((s) => ({ ...s, company: s.company ? { ...s.company, site } : s.company })),
     }),
-    [state, learn, patchConversation, receiveFromCustomer],
+    [booting, me, brain, connectors, automations, threadList, threads, conversations, mode, loadWorkspace, rememberThread, patchConversation],
   )
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>

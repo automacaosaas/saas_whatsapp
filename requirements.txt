@@ -8,3 +8,4 @@ apscheduler==3.10.4
 python-dotenv==1.0.1
 psycopg[binary]==3.2.1
 pytest==8.3.3
+anthropic==2.6.0

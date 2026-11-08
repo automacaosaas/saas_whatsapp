@@ -7,11 +7,11 @@ import { useStore } from '../lib/store'
 import type { Conversation } from '../lib/types'
 
 export function Conversations() {
-  const { state, markRead } = useStore()
+  const { conversations, connectors, markRead } = useStore()
   const [params, setParams] = useSearchParams()
   const selectedId = params.get('c')
-  const selected = state.conversations.find((c) => c.id === selectedId)
-  const whatsappOn = state.connectors.find((c) => c.id === 'whatsapp')?.connected
+  const selected = conversations.find((c) => c.id === selectedId)
+  const whatsappOn = connectors.find((c) => c.id === 'whatsapp')?.connected
 
   useEffect(() => {
     if (selected && selected.unread > 0) markRead(selected.id)
@@ -37,7 +37,7 @@ export function Conversations() {
           </Link>
         )}
         <div className="scrollbar-thin flex-1 overflow-y-auto px-2 pb-4">
-          {state.conversations.map((c) => (
+          {conversations.map((c) => (
             <button
               key={c.id}
               type="button"
@@ -99,12 +99,12 @@ function ControlBadge({ control }: { control: Conversation['control'] }) {
 }
 
 function PhoneView({ conversation: c, onBack }: { conversation: Conversation; onBack: () => void }) {
-  const { state, setControl, sendAsHuman, receiveFromCustomer } = useStore()
+  const { me, setControl, sendAsHuman, receiveFromCustomer } = useStore()
   const [text, setText] = useState('')
   const bottom = useRef<HTMLDivElement>(null)
   const isAgent = c.control === 'agent'
   const lastCustomer = [...c.messages].reverse().find((m) => m.from === 'customer')
-  const suggestion = !isAgent && lastCustomer ? replyToCustomer(lastCustomer.text, state) : null
+  const suggestion = !isAgent && lastCustomer ? replyToCustomer(lastCustomer.text, me?.company.name ?? 'a gente') : null
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: 'smooth' })

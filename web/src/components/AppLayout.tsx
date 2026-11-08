@@ -13,9 +13,9 @@ const nav = [
 ]
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
-  const { state, signOut } = useStore()
-  const unread = state.conversations.reduce((n, c) => n + c.unread, 0)
-  const initial = state.user?.name.trim()[0]?.toUpperCase() ?? '?'
+  const { me, conversations, threadList, signOut } = useStore()
+  const unread = conversations.reduce((n, c) => n + c.unread, 0)
+  const initial = me?.user.name.trim()[0]?.toUpperCase() ?? '?'
 
   return (
     <div className="flex h-full flex-col gap-1 px-3 py-4">
@@ -28,9 +28,9 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         className="mb-2 flex w-full items-center gap-2.5 rounded-xl bg-white px-2.5 py-2 text-left shadow-soft ring-1 ring-black/5"
       >
         <span className="brand-gradient flex h-7 w-7 items-center justify-center rounded-lg text-xs font-bold text-white">
-          {state.company?.name[0]?.toUpperCase() ?? 'E'}
+          {me?.company.name[0]?.toUpperCase() ?? 'E'}
         </span>
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">{state.company?.name ?? 'Sua empresa'}</span>
+        <span className="min-w-0 flex-1 truncate text-sm font-medium">{me?.company.name ?? 'Sua empresa'}</span>
         <ChevronDown size={16} className="text-neutral-400" />
       </button>
 
@@ -58,10 +58,10 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
       <p className="mt-5 px-2.5 text-xs font-medium text-neutral-400">Chats recentes</p>
       <div className="scrollbar-thin -mx-1 flex-1 overflow-y-auto px-1">
-        {state.threads.length === 0 ? (
+        {threadList.length === 0 ? (
           <p className="px-2.5 py-1.5 text-sm text-neutral-400">Nenhum chat ainda</p>
         ) : (
-          state.threads.slice(0, 12).map((t) => (
+          threadList.slice(0, 12).map((t) => (
             <NavLink
               key={t.id}
               to={`/chat/${t.id}`}
@@ -78,7 +78,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         )}
       </div>
 
-      {state.plan === 'free' && (
+      {me?.plan === 'free' && (
         <Link
           to="/planos"
           onClick={onNavigate}
@@ -95,8 +95,8 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           {initial}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">{state.user?.name}</span>
-          <span className="block text-xs text-neutral-500">{state.plan === 'pro' ? 'Plano Pro' : 'Plano grátis'}</span>
+          <span className="block truncate text-sm font-medium">{me?.user.name}</span>
+          <span className="block text-xs text-neutral-500">{me?.plan === 'pro' ? 'Plano Pro' : 'Plano grátis'}</span>
         </span>
         <button
           type="button"

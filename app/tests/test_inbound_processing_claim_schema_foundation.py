@@ -335,7 +335,7 @@ def test_0020_migration_has_no_backfill_or_runtime_activation():
 
 def test_0020_alembic_check_has_no_inbound_claim_drift(tmp_path):
     database_path = tmp_path / "inbound-claim-check.db"
-    run_alembic(database_path, "upgrade", REVISION_0020)
+    run_alembic(database_path, "upgrade", "head")
     result = run_alembic(database_path, "check", check=False)
     combined = f"{result.stdout}\n{result.stderr}"
 

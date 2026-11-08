@@ -22,6 +22,7 @@ REVISION_0017 = "0017_template_rendering_provider_component_schema_foundation"
 REVISION_0018 = "0018_send_time_dispatch_claim_decision_schema_foundation"
 REVISION_0019 = "0019_inbound_event_message_schema_foundation"
 REVISION_0020 = "0020_inbound_processing_claim_schema_foundation"
+CURRENT_HEAD = "0021_business_agent_foundation"
 POSTGRESQL_URL = os.getenv("DELIVERY_PREPARATION_POSTGRESQL_URL")
 POSTGRESQL_REQUIRED = os.getenv("REQUIRE_DELIVERY_PREPARATION_POSTGRESQL") == "1"
 
@@ -282,7 +283,7 @@ def test_postgresql_0015_0016_downgrade_reupgrade_preserves_legacy(isolated_post
 def test_postgresql_base_to_head_and_no_new_snapshot_drift(isolated_postgresql):
     _run_alembic(isolated_postgresql.url, "upgrade", "head")
     current = _run_alembic(isolated_postgresql.url, "current")
-    assert f"{REVISION_0020} (head)" in current.stdout
+    assert f"{CURRENT_HEAD} (head)" in current.stdout
     check = _run_alembic(isolated_postgresql.url, "check", check=False)
     combined = f"{check.stdout}\n{check.stderr}"
     assert "reminder_jobs.purpose" not in combined

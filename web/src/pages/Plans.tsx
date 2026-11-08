@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react'
+import { useState } from 'react'
 import { PageHeader } from '../components/ui'
 import { PRO_INCLUDED_CONVERSATIONS, PRO_PRICE } from '../config'
 import { useStore } from '../lib/store'
@@ -20,13 +21,30 @@ const pro = [
 ]
 
 export function Plans() {
-  const { state, setPlan } = useStore()
-  const isPro = state.plan === 'pro'
+  const { me, setPlan } = useStore()
+  const [error, setError] = useState('')
+  const isPro = me?.plan === 'pro'
+  const canSwitch = me?.canSwitchPlan ?? false
+
+  const choose = async (plan: 'free' | 'pro') => {
+    setError('')
+    try {
+      await setPlan(plan)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Algo deu errado.')
+    }
+  }
 
   return (
     <div className="scrollbar-thin h-full overflow-y-auto">
       <div className="mx-auto max-w-4xl px-5 py-8">
         <PageHeader title="Planos" subtitle="Comece grátis. Quando quiser que o agente cuide de verdade, ative o Pro." />
+
+        {error && (
+          <p role="alert" className="mb-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            {error}
+          </p>
+        )}
 
         <div className="grid gap-4 md:grid-cols-2">
           <div className="rounded-3xl p-6 ring-1 ring-black/10">
@@ -40,8 +58,8 @@ export function Plans() {
             </ul>
             <button
               type="button"
-              disabled={!isPro}
-              onClick={() => setPlan('free')}
+              disabled={!isPro || !canSwitch}
+              onClick={() => choose('free')}
               className="mt-8 w-full rounded-full py-3 text-sm font-medium ring-1 ring-black/15 disabled:text-neutral-400"
             >
               {isPro ? 'Voltar para o grátis' : 'Seu plano atual'}
@@ -63,14 +81,16 @@ export function Plans() {
             </ul>
             <button
               type="button"
-              disabled={isPro}
-              onClick={() => setPlan('pro')}
+              disabled={isPro || !canSwitch}
+              onClick={() => choose('pro')}
               className="relative mt-8 w-full rounded-full bg-white py-3 text-sm font-medium text-neutral-900 disabled:bg-white/20 disabled:text-white"
             >
               {isPro ? 'Seu plano atual' : 'Assinar o Pro'}
             </button>
             {!isPro && (
-              <p className="relative mt-3 text-center text-xs text-white/50">Protótipo: o pagamento real entra na próxima etapa.</p>
+              <p className="relative mt-3 text-center text-xs text-white/50">
+                {canSwitch ? 'Ambiente de teste: o plano muda sem cobrança.' : 'Checkout em breve.'}
+              </p>
             )}
           </div>
         </div>

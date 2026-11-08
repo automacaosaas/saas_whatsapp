@@ -1,4 +1,6 @@
 
+from app.models.account import Account, AccountSession
+from app.models.business_brain import AgentAutomation, AgentMessage, AgentThread, BrainFact, Connection
 from app.models.channel_policy_rule import ChannelPolicyRule
 from app.models.contact import Contact
 from app.models.consent_log import ConsentLog
@@ -20,6 +22,13 @@ from app.models.workspace import Workspace
 from app.models.workspace_member import WorkspaceMember
 
 __all__ = [
+    "Account",
+    "AccountSession",
+    "AgentAutomation",
+    "AgentMessage",
+    "AgentThread",
+    "BrainFact",
+    "Connection",
     "User",
     "ChannelPolicyRule",
     "Reminder",

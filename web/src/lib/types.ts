@@ -5,6 +5,14 @@ export type PermissionLevel = 'read' | 'suggest' | 'approve' | 'auto'
 
 export type ConnectorId = 'whatsapp' | 'google_maps' | 'gmail' | 'site' | 'payments' | 'instagram'
 
+export interface Me {
+  user: { name: string; email: string }
+  company: { name: string; site: string }
+  plan: Plan
+  agentMode: 'ai' | 'demo'
+  canSwitchPlan: boolean
+}
+
 export interface Connector {
   id: ConnectorId
   name: string
@@ -13,7 +21,7 @@ export interface Connector {
   connected: boolean
   permission: PermissionLevel
   proOnly: boolean
-  comingSoon?: boolean
+  comingSoon: boolean
 }
 
 export type Control = 'agent' | 'human'
@@ -49,9 +57,11 @@ export interface Proposal {
   kind: 'automation' | 'connect' | 'brain'
   title: string
   steps: string[]
-  automation?: Omit<Automation, 'id' | 'active'>
-  connectorId?: ConnectorId
-  url?: string
+  description: string | null
+  schedule: string | null
+  channel: string | null
+  connectorId: ConnectorId | null
+  url: string | null
   status: 'pending' | 'accepted' | 'dismissed'
 }
 
@@ -59,7 +69,7 @@ export interface ChatMessage {
   id: string
   role: 'user' | 'assistant'
   text: string
-  proposal?: Proposal
+  proposal: Proposal | null
 }
 
 export interface Thread {
@@ -78,15 +88,3 @@ export interface BrainLayer {
 }
 
 export type AgentMode = 'auto' | 'suggest'
-
-export interface AppState {
-  user: { name: string; email: string } | null
-  company: { name: string; site: string } | null
-  plan: Plan
-  mode: AgentMode
-  connectors: Connector[]
-  conversations: Conversation[]
-  automations: Automation[]
-  threads: Thread[]
-  brain: BrainLayer[]
-}

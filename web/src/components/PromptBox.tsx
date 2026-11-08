@@ -25,7 +25,7 @@ interface Props {
 }
 
 export function PromptBox({ onSubmit, autoFocus, compact, initial = '' }: Props) {
-  const { state, setMode } = useStore()
+  const { mode, setMode } = useStore()
   const navigate = useNavigate()
   const [text, setText] = useState(initial)
   const [ph, setPh] = useState(0)
@@ -106,7 +106,7 @@ export function PromptBox({ onSubmit, autoFocus, compact, initial = '' }: Props)
               onClick={() => setMenu(menu === 'mode' ? null : 'mode')}
               className="flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-100"
             >
-              {modes[state.mode].label}
+              {modes[mode].label}
               <ChevronDown size={15} />
             </button>
             {menu === 'mode' && (
@@ -121,7 +121,7 @@ export function PromptBox({ onSubmit, autoFocus, compact, initial = '' }: Props)
                     }}
                     className="flex w-full items-start gap-2 rounded-xl px-3 py-2 text-left hover:bg-neutral-100"
                   >
-                    <span className="mt-0.5 w-4">{state.mode === m && <Check size={16} />}</span>
+                    <span className="mt-0.5 w-4">{mode === m && <Check size={16} />}</span>
                     <span>
                       <span className="block text-sm font-medium">{modes[m].label}</span>
                       <span className="block text-xs text-neutral-500">{modes[m].hint}</span>

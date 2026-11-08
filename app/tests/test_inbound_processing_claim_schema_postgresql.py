@@ -216,7 +216,7 @@ def test_postgresql_0020_downgrade_reupgrade_and_alembic_check(isolated_postgres
             item["name"] for item in inspect(engine).get_columns("inbound_events")
         }
         current = _run_alembic(isolated_postgresql.url, "current")
-        assert f"{REVISION_0020} (head)" in current.stdout
+        assert REVISION_0020 in current.stdout
 
         check = _run_alembic(isolated_postgresql.url, "check", check=False)
         combined = f"{check.stdout}\n{check.stderr}"

@@ -23,6 +23,22 @@ class Settings(BaseSettings):
     whatsapp_allow_freeform_outside_window: bool = False
     outbox_sending_stale_after_minutes: int = 15
     scheduler_enabled: bool = True
+    # Agente da empresa (painel web)
+    anthropic_api_key: str = ""
+    agent_model: str = "claude-opus-5-5"
+    agent_effort: str = "medium"
+    session_ttl_days: int = 30
+    session_cookie_name: str = "nexo_session"
+    # Troca de plano sem pagamento só existe fora de produção, até o checkout real entrar.
+    allow_plan_switch_without_payment: bool = True
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env.lower() == "production"
+
+    @property
+    def agent_ai_enabled(self) -> bool:
+        return bool(self.anthropic_api_key)
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 

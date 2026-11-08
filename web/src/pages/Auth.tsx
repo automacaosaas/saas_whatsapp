@@ -6,21 +6,34 @@ import { APP_NAME } from '../config'
 import { useStore } from '../lib/store'
 
 export function Auth() {
-  const { signUp } = useStore()
+  const { signUp, logIn } = useStore()
   const [mode, setMode] = useState<'signup' | 'login'>('signup')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [company, setCompany] = useState('')
   const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [sending, setSending] = useState(false)
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
-    // Protótipo: a senha não é guardada. Cadastro real entra com o backend.
-    const fallbackName = email.split('@')[0] || 'Você'
-    signUp(name.trim() || fallbackName, email.trim(), company.trim() || 'Minha empresa')
+    setError('')
+    setSending(true)
+    try {
+      if (mode === 'signup') {
+        await signUp({ name: name.trim(), email: email.trim(), password, company: company.trim() })
+      } else {
+        await logIn({ email: email.trim(), password })
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Algo deu errado. Tente de novo.')
+      setSending(false)
+    }
   }
 
-  const valid = email.includes('@') && password.length >= 6 && (mode === 'login' || (name.trim() && company.trim()))
+  const minPassword = mode === 'signup' ? 8 : 1
+  const valid =
+    email.includes('@') && password.length >= minPassword && (mode === 'login' || (name.trim() && company.trim()))
 
   return (
     <div className="hero-gradient flex min-h-full flex-col items-center px-4 py-8">
@@ -43,7 +56,10 @@ export function Auth() {
             <button
               key={m}
               type="button"
-              onClick={() => setMode(m)}
+              onClick={() => {
+                setMode(m)
+                setError('')
+              }}
               className={`flex-1 rounded-full py-2 text-sm font-medium transition ${
                 mode === m ? 'bg-white shadow-sm' : 'text-neutral-500'
               }`}
@@ -67,16 +83,22 @@ export function Auth() {
             value={password}
             onChange={setPassword}
             autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-            hint={mode === 'signup' ? 'Mínimo de 6 caracteres' : undefined}
+            hint={mode === 'signup' ? 'Mínimo de 8 caracteres' : undefined}
           />
         </div>
 
+        {error && (
+          <p role="alert" className="mt-4 rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
+            {error}
+          </p>
+        )}
+
         <button
           type="submit"
-          disabled={!valid}
+          disabled={!valid || sending}
           className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-neutral-900 py-3 text-sm font-medium text-white transition disabled:bg-neutral-200 disabled:text-neutral-400"
         >
-          {mode === 'signup' ? 'Criar conta grátis' : 'Entrar'}
+          {sending ? 'Um instante…' : mode === 'signup' ? 'Criar conta grátis' : 'Entrar'}
           <ArrowRight size={16} />
         </button>
         <p className="mt-3 text-center text-xs text-neutral-400">Sem cartão de crédito no plano grátis.</p>
