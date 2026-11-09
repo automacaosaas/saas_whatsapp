@@ -1,0 +1,154 @@
+# Lugares do cérebro, primeiros passos, trabalhos e rotinas do roteiro "restaurante-delivery".
+# O formato está explicado em app/playbooks/generico/places.yaml. A versão precisa ser a mesma do SKILL.md.
+version: "0.1.0"
+segment: restaurante_delivery
+
+places:
+  - key: menu.items
+    layer: identity
+    many: true
+    label: o seu cardápio
+    question: O que vocês vendem? Pode me mandar o link do cardápio ou os pratos com os preços.
+    importance: high
+    match_layers: [identity, finance]
+    signals: [cardapio, menu, prato, pratos, lanche, lanches, pizza, pizzas, sabores, hamburguer, hamburgueres, marmita, marmitas, porcao, porcoes, combo, combos, sobremesa, sobremesas, bebidas, salgados, doces, self-service, rodizio, espetinho, espetinhos, sushi, acai, pastel, pasteis]
+  - key: delivery.area
+    layer: identity
+    many: true
+    label: onde vocês entregam e a taxa
+    question: Em quais bairros vocês entregam e quanto é a taxa de entrega?
+    importance: high
+    signals: ["taxa de entrega", entregamos, "entrega gratis", frete, bairro, bairros, "raio de", "area de entrega", "so retirada", "retirada no local", "nao entregamos", "nao fazemos entrega"]
+  - key: hours.week
+    layer: identity
+    label: seus horários
+    question: Em que dias e horários vocês atendem, inclusive no fim de semana?
+    importance: high
+    signals: [horario, horarios, abrimos, fechamos, fechado, fechada, funcionamento, "segunda a", "seg a", "todos os dias", "24 horas", 're:\b\d{1,2}h(\d{2})?\b', 're:\b\d{1,2}:\d{2}\b']
+  - key: payment.methods
+    layer: finance
+    many: true
+    label: as formas de pagamento
+    question: Quais formas de pagamento vocês aceitam? Pix, cartão, dinheiro, vale-refeição?
+    importance: high
+    signals: [pix, cartao, cartoes, credito, debito, dinheiro, boleto, vale-refeicao, "vale refeicao", "vale alimentacao", "forma de pagamento", "formas de pagamento", "pagamento na entrega", maquininha]
+  - key: contact.whatsapp
+    layer: channels
+    label: o WhatsApp dos pedidos
+    question: Qual é o número de WhatsApp que os clientes usam para pedir?
+    importance: high
+    signals: [whatsapp, zap, wpp, 're:\(?\b\d{2}\)?\s?9?\d{4}[-\s]?\d{4}\b']
+  - key: delivery.time
+    layer: identity
+    label: o tempo médio de entrega
+    question: Quanto tempo, em média, o pedido leva para chegar?
+    importance: medium
+    signals: ["tempo de entrega", "tempo medio", 're:\b\d{1,3}\s?(a|-)?\s?\d{0,3}\s?min(utos)?\b']
+  - key: order.minimum
+    layer: finance
+    label: o pedido mínimo
+    question: Tem pedido mínimo para entrega? De quanto?
+    importance: medium
+    signals: ["pedido minimo", "valor minimo", "minimo de", "sem pedido minimo"]
+  - key: address
+    layer: identity
+    label: o endereço para retirada
+    question: Qual é o endereço da loja, para quem quiser retirar o pedido?
+    importance: medium
+    signals: [rua, avenida, av, alameda, travessa, estrada, rodovia, praca, endereco, cep, 're:\b\d{5}-?\d{3}\b']
+  - key: orders.channels
+    layer: channels
+    many: true
+    label: por onde chegam os pedidos
+    question: Os pedidos chegam por onde? WhatsApp, iFood, telefone ou balcão?
+    importance: low
+    signals: [ifood, aiqfome, rappi, 99food, telefone, balcao, "app proprio", "site proprio", "pedidos pelo", "pedidos por"]
+
+first_steps:
+  - id: menu
+    title: Me mostrar seu cardápio
+    detail: Cole o link do site ou do cardápio digital. Eu leio e aprendo o que vocês vendem.
+    done_when: [site, "place:menu.items"]
+    action: {type: site}
+  - id: whatsapp
+    title: Me dizer o WhatsApp dos pedidos
+    detail: É por ele que seus clientes pedem. Eu anoto no Cérebro.
+    done_when: ["place:contact.whatsapp"]
+    action: {type: teach, place: contact.whatsapp}
+  - id: orders
+    title: Me contar como funcionam os pedidos
+    detail: Onde vocês entregam, a taxa e o pedido mínimo, se tiver.
+    done_when: ["place:delivery.area"]
+    action: {type: teach, place: delivery.area}
+
+jobs:
+  - id: owner_reminders
+    title: Lembrar você de um compromisso ou de uma conta
+    features: [owner_reminders]
+    asks: [lembre, lembrar, lembrete, lembretes, "me avisa", "me avise", "me lembra", pagar]
+  - id: invoices
+    title: Ler suas notas fiscais e guardar para o contador
+    plan: pro
+    features: [documents]
+    asks: ["nota fiscal", "notas fiscais", notas, nfe, "nf-e", contador, xml, fornecedor]
+  - id: charge_customers
+    title: Cobrar seus clientes no dia certo
+    plan: pro
+    connectors: [payments, whatsapp]
+    asks: [cobrar, cobranca, cobrancas, boleto, boletos, pix, mensalidade, mensalidades, inadimplente, inadimplentes, atrasado, atrasados, "dia 5", "dia 10", fiado]
+  - id: whatsapp_service
+    title: Responder seus clientes no WhatsApp
+    plan: pro
+    connectors: [whatsapp]
+    places: [menu.items, hours.week, delivery.area, payment.methods]
+    asks: [responder, responda, atender, atenda, atendimento, "falar com os clientes", duvidas]
+  - id: customer_reminders
+    title: Lembrar seus clientes do horário marcado
+    plan: pro
+    connectors: [whatsapp]
+    features: [scheduling]
+    asks: ["lembrar os clientes", "lembre os clientes", "lembrar meus clientes", "lembrar o cliente", "1 dia antes", "um dia antes", "confirmar horario", "confirmar os horarios", agendamento, agendamentos, reserva, reservas]
+  - id: google_reviews
+    title: Responder as avaliações do Google
+    connectors: [google_maps]
+    asks: [avaliacao, avaliacoes, review, reviews, estrelas, "google meu negocio", "perfil da empresa"]
+  - id: instagram_posts
+    title: Publicar no Instagram
+    plan: studio
+    connectors: [instagram]
+    asks: [instagram, publicar, postar, "no feed"]
+  - id: carousels
+    title: Criar carrosséis com a sua marca
+    plan: studio
+    features: [carousels]
+    asks: [carrossel, carrosseis, post, posts, postagem, postagens, arte, artes]
+  - id: site_brain
+    title: Ler seu site e montar o cérebro da empresa
+    features: [site_read]
+    needs: [site]
+    asks: [site, "meu site", cardapio, catalogo, link]
+  - id: connect_tools
+    title: Ligar suas ferramentas de verdade
+    connectors: [whatsapp, payments, google_maps]
+    asks: [conectar, conecte, conexao, conexoes, integrar, integracao, "ligar as ferramentas"]
+  - id: confirm_orders
+    title: Confirmar os pedidos e avisar quando saem para entrega
+    plan: pro
+    connectors: [whatsapp]
+    features: [orders]
+    places: [menu.items, delivery.area]
+    asks: ["confirmar pedido", "confirmar os pedidos", "confirme os pedidos", pedido, pedidos, "saiu para entrega", "saiu pra entrega", "registrar pedido"]
+
+routines:
+  - title: Confirmar o pedido assim que chegar
+    schedule: A cada pedido novo
+    channel: WhatsApp
+    ask: Confirme cada pedido novo no WhatsApp assim que ele chegar
+  - title: Avisar que o pedido saiu para entrega
+    schedule: Quando o pedido sair
+    channel: WhatsApp
+    ask: Avise o cliente no WhatsApp quando o pedido sair para entrega
+  - title: Pedir avaliação no Google
+    schedule: No dia seguinte ao pedido
+    channel: WhatsApp
+    ask: No dia seguinte ao pedido, peça para o cliente avaliar a gente no Google

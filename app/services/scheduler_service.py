@@ -1,14 +1,17 @@
 import logging
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from sqlalchemy.orm import Session
 
+from app.core import access_log
 from app.core.config import settings
 from app.core.database import SessionLocal
+from app.core.logging import mask_phone
 from app.repositories.reminder_repository import ReminderRepository
+from app.services.business import ai_router, watch
 from app.services.outbound_message_service import OutboundMessageService
 from app.services.reminder_service import ReminderService
 from app.services.whatsapp_service import whatsapp_service
@@ -16,13 +19,21 @@ from app.utils.datetime_utils import now_utc
 
 logger = logging.getLogger(__name__)
 
+# Registros de acesso com mais de 6 meses saem uma vez por dia. A primeira limpeza roda logo depois de subir, porque
+# um servidor que reinicia ou dorme pode nunca chegar às 24 h seguidas.
+ACCESS_LOG_PURGE_EVERY_HOURS = 24
+ACCESS_LOG_PURGE_FIRST_DELAY = timedelta(minutes=2)
+# O uso da IA (ai_usage, sem conteúdo) fica 90 dias: a mesma limpeza diária, logo depois da dos acessos.
+AI_USAGE_PURGE_EVERY_HOURS = 24
+AI_USAGE_PURGE_FIRST_DELAY = timedelta(minutes=3)
+
 
 def _scheduler_context(*, reminder_id: int | None = None, wa_id: str | None = None) -> str:
     parts = ["source=scheduler", "kind=reminder"]
     if reminder_id is not None:
         parts.append(f"reminder_id={reminder_id}")
     if wa_id:
-        parts.append(f"whatsapp_id={wa_id}")
+        parts.append(f"whatsapp_id={mask_phone(wa_id)}")  # o id do WhatsApp é o telefone: só os 4 últimos dígitos
     return " ".join(parts)
 
 
@@ -41,6 +52,25 @@ class SchedulerService:
         if self.started:
             return
         self.scheduler.add_job(self.process_due_reminders, "interval", seconds=60, id="due-reminders", replace_existing=True)
+        self.scheduler.add_job(
+            watch.scan_all, "interval", minutes=30, args=[self.session_factory], id="mira-watch", replace_existing=True
+        )
+        self.scheduler.add_job(
+            self.purge_access_logs,
+            "interval",
+            hours=ACCESS_LOG_PURGE_EVERY_HOURS,
+            next_run_time=datetime.now(ZoneInfo(settings.app_timezone)) + ACCESS_LOG_PURGE_FIRST_DELAY,
+            id="access-logs-purge",
+            replace_existing=True,
+        )
+        self.scheduler.add_job(
+            self.purge_ai_usage,
+            "interval",
+            hours=AI_USAGE_PURGE_EVERY_HOURS,
+            next_run_time=datetime.now(ZoneInfo(settings.app_timezone)) + AI_USAGE_PURGE_FIRST_DELAY,
+            id="ai-usage-purge",
+            replace_existing=True,
+        )
         self.scheduler.start()
         self.started = True
 
@@ -48,6 +78,38 @@ class SchedulerService:
         if self.started:
             self.scheduler.shutdown(wait=False)
             self.started = False
+
+    def purge_access_logs(self, now: datetime | None = None) -> int:
+        """Apaga os registros de acesso com mais de 6 meses (Marco Civil, art. 15). Devolve quantos saíram."""
+        db = self.session_factory()
+        try:
+            removed = access_log.purge_expired(db, now=now)
+            db.commit()
+        except Exception:
+            db.rollback()
+            logger.exception("Access log purge failed source=scheduler")
+            return 0
+        finally:
+            db.close()
+        if removed:
+            logger.info("Access logs purged source=scheduler count=%s", removed)
+        return removed
+
+    def purge_ai_usage(self, now: datetime | None = None) -> int:
+        """Apaga os registros de uso da IA com mais de 90 dias (ai_router.USAGE_RETENTION). Devolve quantos saíram."""
+        db = self.session_factory()
+        try:
+            removed = ai_router.purge_old_usage(db, now=now)
+            db.commit()
+        except Exception:
+            db.rollback()
+            logger.exception("AI usage purge failed source=scheduler")
+            return 0
+        finally:
+            db.close()
+        if removed:
+            logger.info("AI usage purged source=scheduler count=%s", removed)
+        return removed
 
     def process_due_reminders(self) -> int:
         db = self.session_factory()

@@ -1,6 +1,64 @@
-__pycache__/
-.pytest_cache/
-.venv/
-.env
-app.db
-*.pyc
+# O que NÃO vai para o build da imagem (docker build / docker compose). As regras são as do Docker, não as do git:
+# "*.db" só pega na raiz, "**/*.db" pega em qualquer pasta, e uma pasta ignorada leva tudo o que tem dentro.
+# A etapa de testes do Dockerfile copia a pasta inteira, então nada de segredo, banco ou arquivo de dono pode passar.
+# (app/tests/test_fix_security_docker.py confere estas regras sobre os arquivos do repositório.)
+
+# Segredos e configuração local (só o exemplo da raiz entra)
+**/.env
+**/.env.*
+!.env.example
+**/*.local
+**/*.pem
+**/*.key
+
+# Bancos locais e cópias (app.db, app.legacy.backup.db e os -wal/-shm/-journal)
+**/*.db
+**/*.db-*
+**/*.sqlite
+**/*.sqlite3
+
+# Notas e comprovantes que os donos guardam (FILES_DIR padrão) e outros dados locais
+data
+logs
+tmp
+.tmp
+**/*.log
+**/*.tmp
+
+# Git, ambientes e ferramentas locais
+.git
+.git.broken.backup
+.venv
+venv
+.sprint-cycle
+.claude
+.agents
+.vscode
+.idea
+**/.DS_Store
+
+# Caches e builds (o painel é construído dentro da imagem)
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+htmlcov
+.coverage
+**/node_modules
+web/dist
+web/dist-ssr
+web/e2e/reports
+web/test-results
+web/playwright-report
+web/blob-report
+web/playwright/.cache
+
+# Saídas das avaliações, refeitas a partir dos resultados (as mesmas do .gitignore)
+evals/*/*/traces
+evals/*/report.html
+evals/*/state.json
+evals/*/trajectory
+evals/*/demo
+evals/*/selftest
+evals/*/*/progress.txt

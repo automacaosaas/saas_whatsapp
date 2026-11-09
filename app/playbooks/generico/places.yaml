@@ -1,0 +1,141 @@
+# Lugares do cérebro, primeiros passos, trabalhos e rotinas do roteiro "generico".
+# Lido e conferido por app/services/business/playbooks.py. A versão precisa ser a mesma do SKILL.md.
+#
+# places: o que a Mira precisa saber. `key` é o lugar no cérebro (um valor vigente por lugar), `layer` é onde a
+#   resposta do dono fica guardada, `label` completa a frase "Ainda não sei ...", `importance` ordena o que falta
+#   (high, medium, low) e `signals` são palavras (sem acento, minúsculas) que, numa informação já guardada, mostram
+#   que a Mira já sabe isso; "re:" no começo é uma expressão regular. `match_layers` diz em que camadas procurar
+#   (o padrão é só a `layer`). `many: true` marca um lugar que é lista (serviços e preços, formas de pagamento...):
+#   cada item novo soma aos que já estão lá, numa chave numerada ("services.prices.2"), em vez de trocar o valor. A
+#   mesma chave é lista em todos os roteiros ou em nenhum.
+# first_steps: os 3 primeiros passos do cartão "Primeiros passos". `done_when` vale se qualquer condição valer:
+#   site (o link do site está guardado), reminder (já existe um lembrete do dono), routine (já existe uma rotina),
+#   place:<chave> (a Mira já sabe) ou connector:<id> (a conexão está ligada).
+# jobs: o que a Mira faz e o que cada trabalho precisa (plano, conexões, recursos e lugares). O que já existe de
+#   verdade é decidido pelo código (app/services/business/catalog.py), nunca por este arquivo.
+# routines: rotinas para propor ao dono (ficam guardadas e só rodam quando a ligação de verdade existir).
+version: "0.1.0"
+segment: generico
+
+places:
+  - key: business.what
+    layer: identity
+    label: o que vocês fazem
+    question: Em poucas palavras, o que a empresa vende ou faz?
+    importance: high
+    signals: [vendemos, fazemos, oferecemos, "trabalhamos com", "somos uma", "somos um", especializada, especializado, loja, servicos, produtos]
+  - key: hours.week
+    layer: identity
+    label: seus horários
+    question: Em que dias e horários vocês atendem, inclusive no fim de semana?
+    importance: high
+    signals: [horario, horarios, abrimos, fechamos, fechado, fechada, funcionamento, "segunda a", "seg a", "todos os dias", "24 horas", 're:\b\d{1,2}h(\d{2})?\b', 're:\b\d{1,2}:\d{2}\b']
+  - key: payment.methods
+    layer: finance
+    many: true
+    label: as formas de pagamento
+    question: Quais formas de pagamento vocês aceitam? Pix, cartão, dinheiro, boleto?
+    importance: high
+    signals: [pix, cartao, cartoes, credito, debito, dinheiro, boleto, "forma de pagamento", "formas de pagamento", parcelamos, parcelado, maquininha]
+  - key: contact.whatsapp
+    layer: channels
+    label: o WhatsApp da empresa
+    question: Qual é o número de WhatsApp que os clientes usam para falar com vocês?
+    importance: medium
+    signals: [whatsapp, zap, wpp, 're:\(?\b\d{2}\)?\s?9?\d{4}[-\s]?\d{4}\b']
+  - key: prices.main
+    layer: finance
+    many: true
+    label: seus principais preços
+    question: Quais são os produtos ou serviços mais procurados e quanto custa cada um?
+    importance: medium
+    match_layers: [identity, finance]
+    signals: ['re:r\$\s?\d', preco, precos, "a partir de", valor, valores]
+  - key: address
+    layer: identity
+    label: o endereço
+    question: Onde fica a empresa? Se o atendimento for só online, me conte também.
+    importance: medium
+    signals: [rua, avenida, av, alameda, travessa, estrada, rodovia, praca, endereco, cep, "so online", "atendimento online", "loja virtual", 're:\b\d{5}-?\d{3}\b']
+
+first_steps:
+  - id: site
+    title: Me mostrar seu site
+    detail: Cole o link do site ou de uma página da empresa. Eu leio e já aprendo o que vocês fazem.
+    done_when: [site, "place:business.what"]
+    action: {type: site}
+  - id: hours
+    title: Me contar seus horários
+    detail: Os dias e horários de atendimento, inclusive no fim de semana.
+    done_when: ["place:hours.week"]
+    action: {type: teach, place: hours.week}
+  - id: reminder
+    title: Me pedir um lembrete
+    detail: "Por exemplo: me lembre de pagar o freelancer na sexta. Esse eu já faço de verdade: no dia, eu te aviso aqui no app."
+    done_when: [reminder]
+    action: {type: ask, text: "Me lembre de pagar o freelancer na sexta às 9h"}
+
+jobs:
+  - id: owner_reminders
+    title: Lembrar você de um compromisso ou de uma conta
+    features: [owner_reminders]
+    asks: [lembre, lembrar, lembrete, lembretes, "me avisa", "me avise", "me lembra", pagar]
+  - id: invoices
+    title: Ler suas notas fiscais e guardar para o contador
+    plan: pro
+    features: [documents]
+    asks: ["nota fiscal", "notas fiscais", notas, nfe, "nf-e", contador, xml]
+  - id: charge_customers
+    title: Cobrar seus clientes no dia certo
+    plan: pro
+    connectors: [payments, whatsapp]
+    asks: [cobrar, cobranca, cobrancas, boleto, boletos, pix, mensalidade, mensalidades, inadimplente, inadimplentes, atrasado, atrasados, "dia 5", "dia 10"]
+  - id: whatsapp_service
+    title: Responder seus clientes no WhatsApp
+    plan: pro
+    connectors: [whatsapp]
+    places: [hours.week, prices.main]
+    asks: [responder, responda, atender, atenda, atendimento, "falar com os clientes", duvidas]
+  - id: customer_reminders
+    title: Lembrar seus clientes do horário marcado
+    plan: pro
+    connectors: [whatsapp]
+    features: [scheduling]
+    asks: ["lembrar os clientes", "lembre os clientes", "lembrar meus clientes", "lembrar o cliente", "1 dia antes", "um dia antes", "confirmar horario", "confirmar os horarios", agendamento, agendamentos]
+  - id: google_reviews
+    title: Responder as avaliações do Google
+    connectors: [google_maps]
+    asks: [avaliacao, avaliacoes, review, reviews, estrelas, "google meu negocio", "perfil da empresa"]
+  - id: instagram_posts
+    title: Publicar no Instagram
+    plan: studio
+    connectors: [instagram]
+    asks: [instagram, publicar, postar, "no feed"]
+  - id: carousels
+    title: Criar carrosséis com a sua marca
+    plan: studio
+    features: [carousels]
+    asks: [carrossel, carrosseis, post, posts, postagem, postagens, arte, artes]
+  - id: site_brain
+    title: Ler seu site e montar o cérebro da empresa
+    features: [site_read]
+    needs: [site]
+    asks: [site, "meu site", cardapio, catalogo, link]
+  - id: connect_tools
+    title: Ligar suas ferramentas de verdade
+    connectors: [whatsapp, payments, google_maps]
+    asks: [conectar, conecte, conexao, conexoes, integrar, integracao, "ligar as ferramentas"]
+
+routines:
+  - title: Lembrar o cliente do horário
+    schedule: 1 dia antes
+    channel: WhatsApp
+    ask: Lembre os clientes 1 dia antes do horário
+  - title: Cobrar quem atrasou
+    schedule: Todo dia 5
+    channel: WhatsApp
+    ask: Cobre quem está atrasado todo dia 5
+  - title: Chamar quem sumiu
+    schedule: Toda segunda
+    channel: WhatsApp
+    ask: Toda segunda, mande um oi para os clientes que não aparecem há 2 meses

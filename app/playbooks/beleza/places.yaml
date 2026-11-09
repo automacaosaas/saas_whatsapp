@@ -1,0 +1,147 @@
+# Lugares do cérebro, primeiros passos, trabalhos e rotinas do roteiro "beleza".
+# O formato está explicado em app/playbooks/generico/places.yaml. A versão precisa ser a mesma do SKILL.md.
+version: "0.1.0"
+segment: beleza
+
+places:
+  - key: services.prices
+    layer: finance
+    many: true
+    label: seus serviços e preços
+    question: Quais serviços vocês fazem, quanto custa cada um e quanto tempo leva?
+    importance: high
+    match_layers: [identity, finance]
+    signals: ['re:r\$\s?\d', corte, cortes, escova, progressiva, coloracao, luzes, mechas, manicure, pedicure, unhas, esmaltacao, sobrancelha, sobrancelhas, cilios, barba, depilacao, "limpeza de pele", massagem, maquiagem, penteado, hidratacao]
+  - key: booking.how
+    layer: channels
+    label: como o cliente marca horário
+    question: Como o cliente marca um horário? Pelo WhatsApp, por um app de agenda ou por telefone?
+    importance: high
+    signals: [agendamento, agendamentos, agendar, agende, agenda, "marcar horario", marque, "horario marcado", "hora marcada", trinks, booksy, "link de agendamento", "ordem de chegada", "sem agendamento"]
+  - key: hours.week
+    layer: identity
+    label: seus horários
+    question: Em que dias e horários vocês atendem, inclusive no fim de semana?
+    importance: high
+    signals: [horario, horarios, abrimos, fechamos, fechado, fechada, funcionamento, "segunda a", "seg a", "terca a", "ter a", "todos os dias", 're:\b\d{1,2}h(\d{2})?\b', 're:\b\d{1,2}:\d{2}\b']
+  - key: policy.cancellation
+    layer: identity
+    label: sua regra de atraso e cancelamento
+    question: Qual é a regra para atraso, falta ou cancelamento? Vocês cobram sinal para reservar?
+    importance: high
+    signals: [cancelamento, cancelar, cancela, atraso, atrasos, tolerancia, falta, faltas, remarcar, remarcacao, sinal, no-show]
+  - key: payment.methods
+    layer: finance
+    many: true
+    label: as formas de pagamento
+    question: Quais formas de pagamento vocês aceitam? Pix, cartão, dinheiro?
+    importance: high
+    signals: [pix, cartao, cartoes, credito, debito, dinheiro, boleto, "forma de pagamento", "formas de pagamento", parcelamos, parcelado, maquininha]
+  - key: team.professionals
+    layer: identity
+    many: true
+    label: quem atende
+    question: Quem atende aí? Cada profissional faz quais serviços?
+    importance: medium
+    signals: [profissional, profissionais, cabeleireira, cabeleireiro, cabeleireiras, cabeleireiros, barbeiro, barbeiros, manicures, esteticista, esteticistas, equipe, "atendido por", "atendida por"]
+  - key: contact.whatsapp
+    layer: channels
+    label: o WhatsApp do salão
+    question: Qual é o número de WhatsApp que os clientes usam para falar com vocês?
+    importance: medium
+    signals: [whatsapp, zap, wpp, 're:\(?\b\d{2}\)?\s?9?\d{4}[-\s]?\d{4}\b']
+  - key: address
+    layer: identity
+    label: o endereço
+    question: Qual é o endereço do salão? Tem estacionamento por perto?
+    importance: medium
+    signals: [rua, avenida, av, alameda, travessa, estrada, rodovia, praca, endereco, cep, estacionamento, 're:\b\d{5}-?\d{3}\b']
+
+first_steps:
+  - id: services
+    title: Me contar seus serviços e preços
+    detail: Com o tempo que cada um leva. Se tiver site com os preços, pode me mandar o link no Cérebro.
+    done_when: ["place:services.prices"]
+    action: {type: teach, place: services.prices}
+  - id: booking
+    title: Me contar como o cliente marca horário
+    detail: Pelo WhatsApp, por um app de agenda ou por telefone.
+    done_when: ["place:booking.how"]
+    action: {type: teach, place: booking.how}
+  - id: policy
+    title: Me contar sua regra de atraso e cancelamento
+    detail: E se vocês cobram sinal para reservar. Assim eu nunca prometo o que não vale.
+    done_when: ["place:policy.cancellation"]
+    action: {type: teach, place: policy.cancellation}
+
+jobs:
+  - id: owner_reminders
+    title: Lembrar você de um compromisso ou de uma conta
+    features: [owner_reminders]
+    asks: [lembre, lembrar, lembrete, lembretes, "me avisa", "me avise", "me lembra", pagar]
+  - id: invoices
+    title: Ler suas notas fiscais e guardar para o contador
+    plan: pro
+    features: [documents]
+    asks: ["nota fiscal", "notas fiscais", notas, nfe, "nf-e", contador, xml, fornecedor]
+  - id: charge_customers
+    title: Cobrar seus clientes no dia certo
+    plan: pro
+    connectors: [payments, whatsapp]
+    asks: [cobrar, cobranca, cobrancas, boleto, boletos, pix, mensalidade, mensalidades, inadimplente, inadimplentes, atrasado, atrasados, "dia 5", "dia 10", pacote, pacotes]
+  - id: whatsapp_service
+    title: Responder seus clientes no WhatsApp
+    plan: pro
+    connectors: [whatsapp]
+    places: [services.prices, hours.week, booking.how]
+    asks: [responder, responda, atender, atenda, atendimento, "falar com os clientes", duvidas]
+  - id: customer_reminders
+    title: Lembrar seus clientes do horário marcado
+    plan: pro
+    connectors: [whatsapp]
+    features: [scheduling]
+    places: [booking.how]
+    asks: ["lembrar os clientes", "lembre os clientes", "lembrar meus clientes", "lembrar o cliente", "1 dia antes", "um dia antes", "confirmar horario", "confirmar os horarios", agendamento, agendamentos]
+  - id: google_reviews
+    title: Responder as avaliações do Google
+    connectors: [google_maps]
+    asks: [avaliacao, avaliacoes, review, reviews, estrelas, "google meu negocio", "perfil da empresa"]
+  - id: instagram_posts
+    title: Publicar no Instagram
+    plan: studio
+    connectors: [instagram]
+    asks: [instagram, publicar, postar, "no feed"]
+  - id: carousels
+    title: Criar carrosséis com a sua marca
+    plan: studio
+    features: [carousels]
+    asks: [carrossel, carrosseis, post, posts, postagem, postagens, arte, artes]
+  - id: site_brain
+    title: Ler seu site e montar o cérebro da empresa
+    features: [site_read]
+    needs: [site]
+    asks: [site, "meu site", cardapio, catalogo, link]
+  - id: connect_tools
+    title: Ligar suas ferramentas de verdade
+    connectors: [whatsapp, payments, google_maps]
+    asks: [conectar, conecte, conexao, conexoes, integrar, integracao, "ligar as ferramentas"]
+  - id: win_back
+    title: Chamar de volta quem sumiu
+    plan: pro
+    connectors: [whatsapp]
+    features: [routines_run]
+    asks: [sumiu, sumiram, "nao aparece", "nao aparecem", reativar, "hora de voltar", "voltar a marcar"]
+
+routines:
+  - title: Lembrar o cliente do horário
+    schedule: 1 dia antes
+    channel: WhatsApp
+    ask: Lembre os clientes 1 dia antes do horário
+  - title: Está na hora de voltar
+    schedule: 30 dias depois do último atendimento
+    channel: WhatsApp
+    ask: Avise quem não volta há 30 dias que está na hora de marcar de novo
+  - title: Pedir avaliação no Google
+    schedule: No dia seguinte ao atendimento
+    channel: WhatsApp
+    ask: No dia seguinte ao atendimento, peça para o cliente avaliar a gente no Google

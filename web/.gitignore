@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Suíte e2e (Playwright, axe e Lighthouse): relatórios e resultados gerados
+/e2e/reports/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

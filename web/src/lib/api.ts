@@ -1,5 +1,40 @@
 // Cliente da API do backend. A sessão vai no cookie httpOnly; o front nunca toca no token.
-import type { Automation, BrainLayer, Connector, ConnectorId, Me, PermissionLevel, Plan, Thread } from './types'
+import type {
+  ActivityItem,
+  Automation,
+  BrainLayer,
+  Carousel,
+  CarouselPatch,
+  CarouselRequest,
+  CarouselSummary,
+  Connector,
+  ConnectorId,
+  Me,
+  MonthUsage,
+  Notice,
+  NoticesOverview,
+  PermissionLevel,
+  PhoneMessage,
+  Plan,
+  PlansCatalog,
+  TeachableLayerId,
+  Thread,
+  CompanyProfile,
+  GapReport,
+  JobStatus,
+  SegmentId,
+} from './types'
+import type { MessageVia, Transcription } from './types'
+import type { Reminder } from './types'
+import type { DismissReason, MessageFeedback, MiraAction } from './types'
+import type { MiraContext } from './screens'
+
+/** O que vai junto de uma mensagem para a Mira além do texto: a tela de onde o dono a chamou (o painel manda). */
+export interface MessageOptions {
+  context?: MiraContext
+  /** "voice": o texto veio de um áudio do dono (a mensagem fica marcada "por voz"). Sem o campo: digitado. */
+  via?: MessageVia
+}
 
 export class ApiError extends Error {
   status: number
@@ -9,18 +44,46 @@ export class ApiError extends Error {
   }
 }
 
+export const OFFLINE_MESSAGE = 'Não consegui me conectar agora. Confira sua internet e tente de novo.'
+
+/** Pediu demais em pouco tempo (429)? A mensagem do servidor já diz, em pt-BR, quando dá para tentar de novo. */
+export const isRateLimited = (error: unknown) => error instanceof ApiError && error.status === 429
+
+// Nessas rotas o 401 não quer dizer "a sessão acabou": no login e no cadastro é senha errada, e quem sai já está saindo.
+const NO_SESSION_PATHS = new Set(['/auth/login', '/auth/signup', '/auth/logout'])
+let onUnauthorized: (() => void) | null = null
+
+/**
+ * Quem cuida da sessão (a loja) fica sabendo quando o servidor diz que ela acabou: senha trocada em outro aparelho,
+ * "Sair de todos os aparelhos" ou o fim do prazo. Aí o app volta para a tela de entrar.
+ */
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  onUnauthorized = handler
+}
+
+/**
+ * Para quem fala com o servidor por fora de `request` (enviar uma nota com o nome do arquivo, baixar o pacote do
+ * contador): o mesmo aviso de que a sessão acabou.
+ */
+export function notifyUnauthorized() {
+  onUnauthorized?.()
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  // Um arquivo (o áudio do dono, por exemplo) vai como veio, com o tipo dele; o resto vai em JSON.
+  const file = body instanceof Blob ? body : null
   let res: Response
   try {
     res = await fetch(`/api${path}`, {
       method,
       credentials: 'same-origin',
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: body === undefined ? undefined : { 'Content-Type': file ? file.type : 'application/json' },
+      body: body === undefined ? undefined : (file ?? JSON.stringify(body)),
     })
   } catch {
-    throw new ApiError(0, 'Sem conexão com o servidor.')
+    throw new ApiError(0, OFFLINE_MESSAGE)
   }
+  if (res.status === 401 && !NO_SESSION_PATHS.has(path)) onUnauthorized?.()
   if (res.status === 204) return undefined as T
   const data = await res.json().catch(() => null)
   if (!res.ok) {
@@ -38,6 +101,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 export const api = {
   me: () => request<Me>('GET', '/me'),
+  /** Quem está usando o app, para abrir: sem sessão vem `{ me: null }` (200), e o navegador não registra um erro 401. */
+  session: () => request<{ me: Me | null }>('GET', '/session'),
   signup: (b: { name: string; email: string; password: string; company: string }) => request<Me>('POST', '/auth/signup', b),
   login: (b: { email: string; password: string }) => request<Me>('POST', '/auth/login', b),
   logout: () => request<void>('POST', '/auth/logout'),
@@ -45,6 +110,12 @@ export const api = {
 
   brain: () => request<{ layers: BrainLayer[] }>('GET', '/brain'),
   readSite: (url: string) => request<{ layers: BrainLayer[]; note: string }>('POST', '/brain/site', { url }),
+  /** Você me ensina, corrige ou apaga uma informação; o servidor devolve o Cérebro já atualizado. */
+  /** Com `key`, é a resposta a um lugar que eu perguntei ("Ainda não sei seus horários"). */
+  teachFact: (layer: TeachableLayerId, text: string, options: { key?: string } = {}) =>
+    request<{ layers: BrainLayer[] }>('POST', '/brain/facts', options.key ? { layer, text, key: options.key } : { layer, text }),
+  correctFact: (id: string, text: string) => request<{ layers: BrainLayer[] }>('PATCH', `/brain/facts/${id}`, { text }),
+  forgetFact: (id: string) => request<{ layers: BrainLayer[] }>('DELETE', `/brain/facts/${id}`),
 
   connections: () => request<{ connectors: Connector[] }>('GET', '/connections'),
   setConnection: (id: ConnectorId, connected: boolean, permission: PermissionLevel) =>
@@ -56,12 +127,83 @@ export const api = {
 
   threads: () => request<{ threads: { id: string; title: string }[] }>('GET', '/threads'),
   thread: (id: string) => request<Thread>('GET', `/threads/${id}`),
-  createThread: (text: string) => request<Thread>('POST', '/threads', { text }),
-  sendMessage: (id: string, text: string) => request<Thread>('POST', `/threads/${id}/messages`, { text }),
-  decide: (threadId: string, messageId: string, decision: 'accept' | 'dismiss') =>
+  /** "Apagar conversa": as mensagens saem de vez; o que a Mira anotou no Cérebro e os lembretes continuam. */
+  deleteThread: (id: string) => request<void>('DELETE', `/threads/${id}`),
+  createThread: (text: string, options: MessageOptions = {}) => request<Thread>('POST', '/threads', { text, ...options }),
+  sendMessage: (id: string, text: string, options: MessageOptions = {}) =>
+    request<Thread>('POST', `/threads/${id}/messages`, { text, ...options }),
+  decide: (threadId: string, messageId: string, decision: 'accept' | 'dismiss', reason?: DismissReason) =>
     request<{ message: Thread['messages'][number]; note: string | null }>(
       'POST',
       `/threads/${threadId}/messages/${messageId}/decision`,
-      { decision },
+      reason ? { decision, reason } : { decision },
     ),
+
+  // ---------- ações tipadas da Mira (F1.3) ----------
+  /** Aprovar (o servidor executa e devolve o recibo) ou "Agora não"; descartar de novo só acrescenta o motivo. */
+  decideAction: (id: string, decision: 'accept' | 'dismiss', reason?: DismissReason) =>
+    request<{ action: MiraAction }>('POST', `/mira/actions/${id}/decision`, reason ? { decision, reason } : { decision }),
+  undoAction: (id: string) => request<{ action: MiraAction }>('POST', `/mira/actions/${id}/undo`),
+  /** O "Corrigir" do recibo de uma anotação: o Cérebro passa a dizer o texto certo. */
+  correctAction: (id: string, text: string) =>
+    request<{ action: MiraAction }>('POST', `/mira/actions/${id}/correct`, { text }),
+  /** "Quero quando ficar pronto" no cartão do que falta (vira um pedido para a equipe). */
+  actionInterest: (id: string) => request<{ action: MiraAction }>('POST', `/mira/actions/${id}/interest`),
+  /** "Útil / não ajudou" numa resposta da Mira (o último toque vale). */
+  messageFeedback: (threadId: string, messageId: string, value: MessageFeedback) =>
+    request<{ feedback: MessageFeedback }>('POST', `/threads/${threadId}/messages/${messageId}/feedback`, { value }),
+  /** O áudio do dono vira texto (o servidor não guarda o áudio). `seconds`: quanto durou a gravação. */
+  transcribe: (audio: Blob, seconds: number) =>
+    request<Transcription>('POST', `/voice/transcriptions?seconds=${seconds.toFixed(1)}`, audio),
+
+  /** Próxima mensagem para um cliente no WhatsApp. A última mensagem precisa ser do cliente. */
+  assistReply: (customerName: string, messages: Pick<PhoneMessage, 'from' | 'text'>[]) =>
+    request<{ reply: string }>('POST', '/assist/reply', { customerName, messages }),
+
+  notices: () => request<NoticesOverview>('GET', '/notices'),
+  dismissNotice: (id: string) => request<{ notices: Notice[] }>('POST', `/notices/${id}/dismiss`),
+  activity: (limit: number) => request<{ items: ActivityItem[] }>('GET', `/activity?limit=${limit}`),
+
+  // ---------- lembretes e contas a pagar do dono (F1.4) ----------
+  /** Os abertos, na ordem em que eu vou avisar. */
+  reminders: () => request<{ reminders: Reminder[] }>('GET', '/reminders'),
+  /** "Feito". `dueAt`: a vez que a tela mostrava; repetir o mesmo toque não pula uma vez de um lembrete repetido. */
+  completeReminder: (id: string, dueAt?: string) =>
+    request<{ reminder: Reminder }>('POST', `/reminders/${id}/done`, dueAt ? { dueAt } : {}),
+  /** "Adiar" até `until` (ISO; sem fuso, hora de Brasília). O servidor confere que é no futuro. */
+  snoozeReminder: (id: string, until: string) =>
+    request<{ reminder: Reminder }>('POST', `/reminders/${id}/snooze`, { until }),
+  deleteReminder: (id: string) => request<void>('DELETE', `/reminders/${id}`),
+
+  carousels: () => request<{ carousels: CarouselSummary[] }>('GET', '/carousels'),
+  carousel: (id: string) => request<Carousel>('GET', `/carousels/${id}`),
+  createCarousel: (body: CarouselRequest) => request<Carousel>('POST', '/carousels', body),
+  updateCarousel: (id: string, patch: CarouselPatch) => request<Carousel>('PATCH', `/carousels/${id}`, patch),
+  deleteCarousel: (id: string) => request<void>('DELETE', `/carousels/${id}`),
+
+  /** Planos, preços e franquias (fonte única: o servidor). Não depende de login. */
+  plans: () => request<PlansCatalog>('GET', '/plans'),
+  /** O uso do mês da empresa em cada franquia ("Seu uso este mês"). */
+  usage: () => request<MonthUsage>('GET', '/usage'),
+
+  // ---------- empresa e roteiro do ramo (F1.2) ----------
+  /** O ramo (ou meu palpite), a lista de ramos e os primeiros passos do roteiro. */
+  company: () => request<CompanyProfile>('GET', '/company'),
+  /** `source` "mira": você confirmou o meu palpite ("Acertei?"); "owner": você escolheu na lista. */
+  setSegment: (segment: SegmentId, source: 'owner' | 'mira' = 'owner') =>
+    request<CompanyProfile>('PUT', '/company/segment', { segment, source }),
+  /** O que eu ainda não sei, na ordem em que vale perguntar, e quanto do essencial eu já sei. */
+  brainGaps: () => request<GapReport>('GET', '/brain/gaps'),
+  /** O que falta para cada trabalho, calculado pelo servidor (plano, conexões e o que já existe de verdade). */
+  jobs: () => request<{ jobs: JobStatus[] }>('GET', '/company/jobs'),
+  /** Você confirma ou recusa uma informação que eu propus; o servidor devolve o Cérebro atualizado. */
+  confirmFact: (id: string) => request<{ layers: BrainLayer[] }>('POST', `/brain/facts/${id}/confirm`),
+  rejectFact: (id: string) => request<{ layers: BrainLayer[] }>('POST', `/brain/facts/${id}/reject`),
+
+  /** Tudo o que é da conta, em JSON (sem a senha). */
+  exportData: () => request<unknown>('GET', '/account/export'),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<void>('POST', '/account/password', { currentPassword, newPassword }),
+  logoutAll: () => request<void>('POST', '/auth/logout-all'),
+  deleteAccount: (password: string) => request<void>('DELETE', '/account', { password }),
 }

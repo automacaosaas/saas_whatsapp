@@ -1,0 +1,154 @@
+# Lugares do cérebro, primeiros passos, trabalhos e rotinas do roteiro "servicos".
+# O formato está explicado em app/playbooks/generico/places.yaml. A versão precisa ser a mesma do SKILL.md.
+version: "0.1.0"
+segment: servicos
+
+places:
+  - key: services.list
+    layer: identity
+    many: true
+    label: o que você faz
+    question: Que serviços você faz e em que tipo de trabalho você é especialista?
+    importance: high
+    signals: [servico, servicos, faco, fazemos, conserto, consertos, instalacao, instalacoes, manutencao, reforma, reformas, consultoria, aulas, especialista, especializado, especializada, "trabalho com", "trabalhamos com"]
+  - key: service.area
+    layer: identity
+    many: true
+    label: onde você atende
+    question: Em que cidades ou bairros você atende? Cobra deslocamento?
+    importance: high
+    signals: [regiao, cidade, cidades, bairro, bairros, deslocamento, "zona sul", "zona norte", "zona leste", "zona oeste", "atendo em", "atendemos em", "atendimento em", "a domicilio", "em domicilio", remoto, online]
+  - key: quote.how
+    layer: identity
+    label: como você faz orçamento
+    question: Como você faz um orçamento? O que precisa saber antes e se cobra a visita?
+    importance: high
+    signals: [orcamento, orcamentos, "visita tecnica", visita, avaliacao, "sem compromisso"]
+  - key: payment.terms
+    layer: finance
+    many: true
+    label: como você recebe
+    question: Como você recebe? Sinal, por etapa ou no fim do serviço? Por Pix, cartão ou boleto?
+    importance: high
+    signals: [pix, cartao, boleto, sinal, entrada, parcela, parcelas, parcelado, "por etapa", etapas, dinheiro, transferencia, 're:\b\d{2}\s?%']
+  - key: prices.base
+    layer: finance
+    many: true
+    label: seus preços de referência
+    question: Tem algum preço de referência, como o valor da hora, da visita ou de um serviço comum?
+    importance: medium
+    match_layers: [identity, finance]
+    signals: ['re:r\$\s?\d', "valor da hora", "por hora", diaria, "a partir de", preco, precos]
+  - key: hours.week
+    layer: identity
+    label: seus horários
+    question: Em que dias e horários você atende, inclusive no fim de semana?
+    importance: medium
+    signals: [horario, horarios, "segunda a", "seg a", "todos os dias", plantao, emergencia, "24 horas", 're:\b\d{1,2}h(\d{2})?\b', 're:\b\d{1,2}:\d{2}\b']
+  - key: contact.whatsapp
+    layer: channels
+    label: o seu WhatsApp de trabalho
+    question: Qual é o número de WhatsApp que os clientes usam para falar com você?
+    importance: medium
+    signals: [whatsapp, zap, wpp, 're:\(?\b\d{2}\)?\s?9?\d{4}[-\s]?\d{4}\b']
+  - key: invoice.nfse
+    layer: finance
+    label: se você emite nota fiscal
+    question: Você emite nota fiscal de serviço? Por onde?
+    importance: low
+    signals: ["nota fiscal", "notas fiscais", nfse, nfs-e, "emito nota", "emitimos nota", "nao emito"]
+
+first_steps:
+  - id: services
+    title: Me contar o que você faz
+    detail: E onde você atende. Se tiver site, pode me mandar o link no Cérebro.
+    done_when: ["place:services.list"]
+    action: {type: teach, place: services.list}
+  - id: quote
+    title: Me contar como você faz orçamento
+    detail: O que você precisa saber antes e se cobra a visita.
+    done_when: ["place:quote.how"]
+    action: {type: teach, place: quote.how}
+  - id: reminder
+    title: Me pedir um lembrete
+    detail: "Por exemplo: me lembre de pagar o ajudante na sexta. Esse eu já faço de verdade: no dia, eu te aviso aqui no app."
+    done_when: [reminder]
+    action: {type: ask, text: "Me lembre de pagar o ajudante na sexta às 9h"}
+
+jobs:
+  - id: owner_reminders
+    title: Lembrar você de um compromisso ou de uma conta
+    features: [owner_reminders]
+    asks: [lembre, lembrar, lembrete, lembretes, "me avisa", "me avise", "me lembra", pagar, freelancer, ajudante]
+  - id: invoices
+    title: Ler suas notas fiscais e guardar para o contador
+    plan: pro
+    features: [documents]
+    asks: ["nota fiscal", "notas fiscais", notas, nfe, "nf-e", contador, xml, material]
+  - id: charge_customers
+    title: Cobrar seus clientes no dia certo
+    plan: pro
+    connectors: [payments, whatsapp]
+    asks: [cobrar, cobranca, cobrancas, boleto, boletos, pix, mensalidade, mensalidades, inadimplente, inadimplentes, atrasado, atrasados, "dia 5", "dia 10", etapa, etapas]
+  - id: whatsapp_service
+    title: Responder seus clientes no WhatsApp
+    plan: pro
+    connectors: [whatsapp]
+    places: [services.list, service.area, quote.how]
+    asks: [responder, responda, atender, atenda, atendimento, "falar com os clientes", duvidas]
+  - id: customer_reminders
+    title: Lembrar seus clientes do horário marcado
+    plan: pro
+    connectors: [whatsapp]
+    features: [scheduling]
+    asks: ["lembrar os clientes", "lembre os clientes", "lembrar meus clientes", "lembrar o cliente", "1 dia antes", "um dia antes", "confirmar horario", "confirmar os horarios", agendamento, agendamentos, visita, visitas]
+  - id: google_reviews
+    title: Responder as avaliações do Google
+    connectors: [google_maps]
+    asks: [avaliacao, avaliacoes, review, reviews, estrelas, "google meu negocio", "perfil da empresa"]
+  - id: instagram_posts
+    title: Publicar no Instagram
+    plan: studio
+    connectors: [instagram]
+    asks: [instagram, publicar, postar, "no feed"]
+  - id: carousels
+    title: Criar carrosséis com a sua marca
+    plan: studio
+    features: [carousels]
+    asks: [carrossel, carrosseis, post, posts, postagem, postagens, arte, artes]
+  - id: site_brain
+    title: Ler seu site e montar o cérebro da empresa
+    features: [site_read]
+    needs: [site]
+    asks: [site, "meu site", cardapio, catalogo, link]
+  - id: connect_tools
+    title: Ligar suas ferramentas de verdade
+    connectors: [whatsapp, payments, google_maps]
+    asks: [conectar, conecte, conexao, conexoes, integrar, integracao, "ligar as ferramentas"]
+  - id: follow_up_quotes
+    title: Acompanhar os orçamentos que você mandou
+    plan: pro
+    connectors: [whatsapp]
+    features: [routines_run]
+    places: [quote.how]
+    asks: [orcamento, orcamentos, acompanhar, follow-up, "retorno do cliente"]
+  - id: issue_invoice
+    title: Emitir nota fiscal de serviço
+    plan: pro
+    features: [invoice_issue]
+    places: [invoice.nfse]
+    asks: ["emitir nota", "emitir a nota", "emita a nota", nfse, nfs-e, "nota de servico", "nota fiscal de servico"]
+
+routines:
+  - title: Lembrar o cliente da visita
+    schedule: 1 dia antes
+    channel: WhatsApp
+    ask: Lembre o cliente 1 dia antes da visita
+  - title: Acompanhar orçamento enviado
+    schedule: 3 dias depois do orçamento
+    channel: WhatsApp
+    ask: Três dias depois de cada orçamento, pergunte ao cliente se ficou alguma dúvida
+  - title: Cobrar no dia combinado
+    schedule: No dia combinado com cada cliente
+    channel: WhatsApp
+    ask: Cobre cada cliente no dia que combinamos

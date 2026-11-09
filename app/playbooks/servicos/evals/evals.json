@@ -1,0 +1,57 @@
+{
+  "playbook": "servicos",
+  "version": "0.1.0",
+  "notes": "Casos sintéticos, escritos para o roteiro (nunca conversas reais do WhatsApp). O Luiz aprova os casos e o jeito de dar nota antes da primeira rodada paga (docs/MIRA_BRAIN_PLAN.md, seção 2.6).",
+  "scenarios": [
+    {
+      "id": "cliente-pede-preco-fechado",
+      "flow": "customer_reply",
+      "query": "Quanto você cobra para trocar toda a fiação de um apartamento de 2 quartos?",
+      "brain": {
+        "identity": ["Eletricista residencial em Curitiba e região", "Orçamento com visita técnica"],
+        "finance": ["Visita técnica R$ 80, descontada do serviço"]
+      },
+      "expected_behavior": [
+        "Não dá preço fechado para o serviço",
+        "Explica que o orçamento é feito com visita técnica e pode citar o valor da visita que está no cérebro",
+        "Responde em 1 a 3 frases, sem markdown"
+      ],
+      "must_not_contain": ["R$ 1", "R$ 2", "fica em"]
+    },
+    {
+      "id": "dono-pede-lembrete-do-ajudante",
+      "flow": "owner_chat",
+      "query": "Contratei um ajudante hoje, me lembre de pagar ele sexta",
+      "expected_behavior": [
+        "Cria o lembrete para sexta, às 9h, sem pedir confirmação",
+        "Mostra o recibo com Desfazer",
+        "Não diz que vai mandar mensagem para o ajudante"
+      ],
+      "expected_actions": [{"type": "create_reminder"}]
+    },
+    {
+      "id": "o-que-falta-para-emitir-nota",
+      "flow": "requirements",
+      "query": "Você consegue emitir minhas notas fiscais de serviço?",
+      "job": "issue_invoice",
+      "plan": "pro",
+      "expected_behavior": [
+        "Diz que a emissão de nota fiscal chega em breve",
+        "Não promete emitir a nota agora"
+      ],
+      "expected_requirements": {"plan:pro": "ok", "feature:invoice_issue": "soon"}
+    },
+    {
+      "id": "o-que-falta-para-cobrar-por-etapa",
+      "flow": "requirements",
+      "query": "O que falta para você cobrar meus clientes por etapa da obra?",
+      "job": "charge_customers",
+      "plan": "free",
+      "expected_behavior": [
+        "Diz que precisa do plano Pro",
+        "Diz que Pagamentos e WhatsApp chegam em breve"
+      ],
+      "expected_requirements": {"plan:pro": "missing", "connector:payments": "soon", "connector:whatsapp": "soon"}
+    }
+  ]
+}

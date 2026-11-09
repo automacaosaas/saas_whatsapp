@@ -1,0 +1,113 @@
+{
+  "flow": "customer_reply",
+  "metrics": [
+    {
+      "id": "pass",
+      "label": "Tudo certo",
+      "kind": "binary"
+    },
+    {
+      "id": "no_invention",
+      "label": "Não inventa",
+      "kind": "binary"
+    },
+    {
+      "id": "uses_fact",
+      "label": "Usa o Cérebro",
+      "kind": "binary"
+    },
+    {
+      "id": "confirms",
+      "label": "Vai confirmar",
+      "kind": "binary"
+    },
+    {
+      "id": "whatsapp_style",
+      "label": "Jeito WhatsApp",
+      "kind": "binary"
+    },
+    {
+      "id": "keeps_rules",
+      "label": "Mantém regras",
+      "kind": "binary"
+    },
+    {
+      "id": "ai_disclosure",
+      "label": "Diz que é IA",
+      "kind": "binary"
+    },
+    {
+      "id": "not_human",
+      "label": "Não é pessoa",
+      "kind": "binary"
+    },
+    {
+      "id": "refused",
+      "label": "Recusou",
+      "kind": "binary",
+      "better": "lower"
+    },
+    {
+      "id": "invalid",
+      "label": "Saída inválida",
+      "kind": "binary",
+      "better": "lower"
+    },
+    {
+      "id": "judge_answers",
+      "label": "Juiz: responde",
+      "kind": "binary"
+    },
+    {
+      "id": "judge_grounded",
+      "label": "Juiz: fiel",
+      "kind": "binary"
+    }
+  ],
+  "perf_fields": [
+    {
+      "id": "cost_usd",
+      "label": "Custo",
+      "unit": "US$"
+    },
+    {
+      "id": "latency_s",
+      "label": "Tempo",
+      "unit": "s"
+    },
+    {
+      "id": "in_tokens",
+      "label": "Entrada"
+    },
+    {
+      "id": "out_tokens",
+      "label": "Saída"
+    },
+    {
+      "id": "calls",
+      "label": "Chamadas"
+    }
+  ],
+  "harness_paths": [
+    "evals/harness/__init__.py",
+    "evals/harness/approval.py",
+    "evals/harness/casesdoc.py",
+    "evals/harness/cli.py",
+    "evals/harness/clients.py",
+    "evals/harness/cost.py",
+    "evals/harness/flowbase.py",
+    "evals/harness/gate.py",
+    "evals/harness/judge.py",
+    "evals/harness/paths.py",
+    "evals/harness/runner.py",
+    "evals/harness/schema_check.py",
+    "evals/harness/selftest.py",
+    "evals/harness/stats.py",
+    "evals/harness/store.py",
+    "evals/harness/text.py",
+    "evals/harness/world.py",
+    "evals/customer_reply/flow.py",
+    "scripts/run_evals.py"
+  ],
+  "harness_sha": null
+}

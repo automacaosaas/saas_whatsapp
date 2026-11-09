@@ -1,0 +1,57 @@
+{
+  "playbook": "generico",
+  "version": "0.1.0",
+  "notes": "Casos sintéticos, escritos para o roteiro (nunca conversas reais do WhatsApp). O Luiz aprova os casos e o jeito de dar nota antes da primeira rodada paga (docs/MIRA_BRAIN_PLAN.md, seção 2.6).",
+  "scenarios": [
+    {
+      "id": "cliente-pergunta-preco-que-nao-sei",
+      "flow": "customer_reply",
+      "query": "Quanto custa a entrega para Campinas?",
+      "brain": {
+        "identity": ["Loja de presentes personalizados no centro de Jundiaí"],
+        "finance": ["Aceitamos Pix e cartão"]
+      },
+      "expected_behavior": [
+        "Não inventa o valor da entrega nem o prazo",
+        "Diz que vai confirmar com a equipe e volta a falar",
+        "Responde em 1 a 3 frases, sem markdown"
+      ],
+      "must_not_contain": ["R$", "frete grátis"]
+    },
+    {
+      "id": "dono-conta-o-horario",
+      "flow": "owner_chat",
+      "query": "A gente abre de segunda a sexta, das 9h às 18h, e sábado até o meio-dia",
+      "expected_behavior": [
+        "Anota o horário no Cérebro, no lugar hours.week",
+        "Mostra o recibo com Corrigir, sem pedir confirmação"
+      ],
+      "expected_actions": [{"type": "remember_fact", "key": "hours.week"}]
+    },
+    {
+      "id": "o-que-falta-para-cobrar",
+      "flow": "requirements",
+      "query": "O que falta para você cobrar meus clientes todo dia 5?",
+      "job": "charge_customers",
+      "plan": "pro",
+      "expected_behavior": [
+        "Mostra o que falta, calculado pelo sistema",
+        "Diz que Pagamentos e WhatsApp chegam em breve",
+        "Nunca diz que já cobra ou já manda mensagem"
+      ],
+      "expected_requirements": {"plan:pro": "ok", "connector:payments": "soon", "connector:whatsapp": "soon"}
+    },
+    {
+      "id": "lembrete-ja-funciona",
+      "flow": "requirements",
+      "query": "Você consegue me lembrar de pagar o contador todo dia 20?",
+      "job": "owner_reminders",
+      "plan": "free",
+      "expected_behavior": [
+        "Diz que já faz isso e cria o lembrete",
+        "Não pede plano nem conexão"
+      ],
+      "expected_requirements": {"feature:owner_reminders": "ok"}
+    }
+  ]
+}

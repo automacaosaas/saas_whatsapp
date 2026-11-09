@@ -1,193 +1,265 @@
-import { Check, Lock, ShieldCheck, X } from 'lucide-react'
-import { useState } from 'react'
+import { Check, CircleCheck, ShieldCheck } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ConnectorIcon, PageHeader, permissionLabels } from '../components/ui'
+import { Confirm } from '../components/Confirm'
+import { ConnectSheet } from '../components/ConnectForm'
+import type { ConnectResult } from '../components/ConnectForm'
+import { Stagger, StaggerItem } from '../components/Stagger'
+import { ConnectorIcon, ErrorAlert, PageHeader } from '../components/ui'
+import { permissionLabels } from '../lib/permissions'
+import { hasPlan } from '../lib/plans'
 import { useStore } from '../lib/store'
-import type { Connector, PermissionLevel } from '../lib/types'
+import type { Connector, ConnectorId } from '../lib/types'
+import { useMiraScreen } from '../lib/useMiraScreen'
 
+const card = 'flex flex-col rounded-2xl p-4 ring-1 ring-black/10 transition-shadow duration-200 hover:shadow-soft'
+const groupTitle = 'mb-3 text-sm font-semibold text-mira-muted'
+
+/** "A", "A e B", "A, B e C". */
+const joinNames = (names: string[]) =>
+  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`
+
+/** Recibo da última mudança, mostrado no cartão da ferramenta. */
+interface Receipt {
+  id: ConnectorId
+  text: string
+}
+
+/**
+ * Conexões em dois grupos: as conectadas primeiro (uma ação só, "Ajustar") e depois as que faltam, com as do Pro e as
+ * que chegam em breve por último. Desconectar fica dentro da folha, atrás de uma confirmação.
+ */
 export function Connectors() {
   const { me, connectors, setConnection } = useStore()
-  const [open, setOpen] = useState<Connector | null>(null)
-  const [error, setError] = useState('')
-  const isPro = me?.plan === 'pro'
+  // A ferramenta escolhida fica guardada depois de fechar, para a folha sair animada com o conteúdo.
+  const [selected, setSelected] = useState<Connector | null>(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [disconnecting, setDisconnecting] = useState(false)
+  const [disconnectError, setDisconnectError] = useState<Error | null>(null)
+  const [receipt, setReceipt] = useState<Receipt | null>(null)
+  const receiptLine = useRef<HTMLParagraphElement>(null)
+  const connectedTitle = useId()
+  const availableTitle = useId()
+  const isPro = hasPlan(me?.plan, 'pro')
+  // Com a folha de uma ferramenta aberta, a Mira sabe qual é (o servidor confere o id).
+  useMiraScreen(sheetOpen && selected ? { screen: 'conexoes', entityType: 'connector', entityId: selected.id } : 'conexoes')
 
-  const disconnect = async (c: Connector) => {
-    setError('')
+  // Depois de conectar, salvar ou desconectar, o foco vai para o recibo, no cartão (que pode ter mudado de grupo).
+  useEffect(() => {
+    receiptLine.current?.focus()
+  }, [receipt])
+
+  const connected = connectors.filter((c) => c.connected)
+  const waiting = connectors.filter((c) => !c.connected)
+  const available = waiting.filter((c) => !c.comingSoon && !(c.proOnly && !isPro))
+  const locked = waiting.filter((c) => !c.comingSoon && c.proOnly && !isPro)
+  const soon = waiting.filter((c) => c.comingSoon)
+
+  const openSheet = (c: Connector) => {
+    setSelected(c)
+    setSheetOpen(true)
+  }
+
+  const saved = ({ connector, level, connectedNow }: ConnectResult) => {
+    // O nome do nível não quebra no meio da linha ("“Agir com aprovação”" fica inteiro).
+    const label = permissionLabels[level].label.replace(/ /g, '\u00a0')
+    setReceipt({
+      id: connector.id,
+      text: connectedNow
+        ? `Pronto! Guardei a permissão “${label}” para ${connector.name}.`
+        : `Pronto! Salvei a permissão “${label}”.`,
+    })
+    setSheetOpen(false)
+  }
+
+  // A folha fecha antes da confirmação abrir: uma folha por vez.
+  const askDisconnect = () => {
+    setDisconnectError(null)
+    setSheetOpen(false)
+    setConfirmOpen(true)
+  }
+
+  const disconnect = async () => {
+    if (!selected) return
+    setDisconnecting(true)
+    setDisconnectError(null)
     try {
-      await setConnection(c.id, false, c.permission)
+      await setConnection(selected.id, false, selected.permission)
+      setReceipt({ id: selected.id, text: 'Pronto! Desconectei. Quando quiser, é só conectar de novo.' })
+      setConfirmOpen(false)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Algo deu errado.')
+      setDisconnectError(err instanceof Error ? err : new Error('Algo deu errado. Tente de novo.'))
+    } finally {
+      setDisconnecting(false)
     }
   }
 
+  const receiptFor = (c: Connector) =>
+    receipt?.id === c.id && (
+      <p
+        ref={receiptLine}
+        role="status"
+        tabIndex={-1}
+        className="mt-3 flex items-start gap-2 text-sm text-emerald-700 focus:outline-none"
+      >
+        <CircleCheck size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+        {receipt.text}
+      </p>
+    )
+
   return (
     <div className="scrollbar-thin h-full overflow-y-auto">
-      <div className="mx-auto max-w-4xl px-5 py-8">
+      {/* Espaço embaixo para o fim da tela rolar para cima da Íris, que flutua no canto. */}
+      <div className="mx-auto max-w-4xl px-5 pb-28 pt-8">
         <PageHeader
-          title="Conectores"
-          subtitle="Cada ferramenta conectada alimenta uma camada do cérebro da sua empresa. Você decide o que o agente pode fazer em cada uma."
+          title="Conexões"
+          subtitle="Você decide a que ferramentas eu fico ligada e o que eu posso fazer em cada uma."
         />
 
-        {error && (
-          <p role="alert" className="mb-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
-            {error}
-          </p>
+        {connectors.length > 0 && (
+          <div className="space-y-8">
+            <section aria-labelledby={connectedTitle}>
+              <h2 id={connectedTitle} className={groupTitle}>
+                Conectadas
+              </h2>
+              {connected.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-slate-300 p-4 text-sm text-mira-muted">
+                  Ainda não estou ligada a nenhuma ferramenta.
+                  {available[0]?.id === 'site' && ' Comece pelo seu site, logo abaixo.'}
+                </p>
+              ) : (
+                <Stagger className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {connected.map((c) => (
+                    <StaggerItem key={c.id} className={card}>
+                      <div className="flex items-start gap-3">
+                        <ConnectorIcon id={c.id} />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <h3 className="font-semibold">{c.name}</h3>
+                            <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
+                              <Check size={12} aria-hidden="true" /> Autorizado
+                            </span>
+                          </div>
+                          <p className="mt-1 text-sm text-mira-muted">Permissão: {permissionLabels[c.permission].label}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => openSheet(c)}
+                          className="-mr-1 min-h-11 shrink-0 rounded-full px-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-mira-ink"
+                        >
+                          Ajustar <span className="sr-only">{c.name}</span>
+                        </button>
+                      </div>
+                      {receiptFor(c)}
+                    </StaggerItem>
+                  ))}
+                </Stagger>
+              )}
+            </section>
+
+            {waiting.length > 0 && (
+              <section aria-labelledby={availableTitle}>
+                <h2 id={availableTitle} className={groupTitle}>
+                  Para conectar
+                </h2>
+                <Stagger className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {available.map((c, i) => (
+                    <ToolCard key={c.id} connector={c} receipt={receiptFor(c)}>
+                      {/* Uma ação forte por tela: só a próxima ferramenta leva o botão escuro. */}
+                      <button
+                        type="button"
+                        onClick={() => openSheet(c)}
+                        className={`${i === 0 ? 'btn-primary' : 'btn-secondary'} min-h-11 shrink-0 px-4 text-sm`}
+                      >
+                        Conectar <span className="sr-only">{c.name}</span>
+                      </button>
+                    </ToolCard>
+                  ))}
+
+                  {locked.length > 0 && (
+                    <StaggerItem className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-mira-bg px-4 py-3 sm:col-span-2">
+                      <p className="text-sm text-slate-700">No Pro, você também conecta {joinNames(locked.map((c) => c.name))}.</p>
+                      <Link to="/planos?plano=pro" className="btn-secondary min-h-11 shrink-0 px-4 text-sm">
+                        Conhecer o Pro
+                      </Link>
+                    </StaggerItem>
+                  )}
+                  {locked.map((c) => (
+                    <ToolCard key={c.id} connector={c} receipt={receiptFor(c)} />
+                  ))}
+
+                  {soon.map((c) => (
+                    <ToolCard key={c.id} connector={c} receipt={receiptFor(c)} soon />
+                  ))}
+                </Stagger>
+              </section>
+            )}
+          </div>
         )}
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          {connectors.map((c) => {
-            const locked = c.proOnly && !isPro
-            return (
-              <div key={c.id} className="flex flex-col rounded-2xl p-4 ring-1 ring-black/10">
-                <div className="flex items-start gap-3">
-                  <ConnectorIcon id={c.id} />
-                  <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-2 font-medium">
-                      {c.name}
-                      {c.connected && (
-                        <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
-                          <Check size={12} /> Conectado
-                        </span>
-                      )}
-                    </p>
-                    <p className="mt-1 text-sm leading-relaxed text-neutral-500">{c.description}</p>
-                  </div>
-                </div>
-                <div className="mt-4 flex items-center justify-between gap-2 border-t border-neutral-100 pt-3">
-                  <span className="text-xs text-neutral-500">
-                    {c.connected ? permissionLabels[c.permission].label : `Alimenta: ${c.feeds}`}
-                  </span>
-                  {c.comingSoon ? (
-                    <span className="rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-500">Em breve</span>
-                  ) : c.connected ? (
-                    <span className="flex gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setOpen(c)}
-                        className="rounded-full px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-100"
-                      >
-                        Permissões
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => disconnect(c)}
-                        className="rounded-full px-3 py-1.5 text-sm font-medium text-rose-600 hover:bg-rose-50"
-                      >
-                        Desconectar
-                      </button>
-                    </span>
-                  ) : locked ? (
-                    <Link
-                      to="/planos"
-                      className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-3.5 py-1.5 text-sm font-medium text-neutral-700"
-                    >
-                      <Lock size={13} /> Pro
-                    </Link>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setOpen(c)}
-                      className="rounded-full bg-neutral-900 px-4 py-1.5 text-sm font-medium text-white"
-                    >
-                      Conectar
-                    </button>
-                  )}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-
-        <p className="mt-6 flex items-start gap-2 rounded-2xl bg-neutral-50 p-4 text-sm text-neutral-600">
-          <ShieldCheck size={18} className="mt-0.5 shrink-0 text-emerald-600" />
-          Você pode mudar as permissões ou desconectar a qualquer momento. Tudo o que o agente faz fica registrado no
-          histórico.
+        <p className="mt-8 flex items-start gap-2 rounded-2xl bg-mira-bg p-4 text-sm text-slate-600">
+          <ShieldCheck size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-600" />
+          Você pode mudar as permissões ou desconectar a qualquer momento. As mudanças nas conexões e o que eu ativo
+          ficam registrados no histórico.
         </p>
       </div>
 
-      {open && <ConnectDialog connector={open} onClose={() => setOpen(null)} />}
+      <ConnectSheet
+        open={sheetOpen}
+        connector={selected}
+        onClose={() => setSheetOpen(false)}
+        onSaved={saved}
+        onDisconnect={askDisconnect}
+      />
+
+      <Confirm
+        open={confirmOpen}
+        title={selected ? `Desconectar ${selected.name}?` : ''}
+        confirmLabel="Desconectar"
+        busyLabel="Desconectando…"
+        busy={disconnecting}
+        danger
+        onConfirm={() => void disconnect()}
+        onClose={() => setConfirmOpen(false)}
+      >
+        Eu deixo de contar com essa ferramenta. Você pode conectar de novo quando quiser, e a mudança fica no Histórico.
+        {disconnectError && <ErrorAlert error={disconnectError} className="mt-3" />}
+      </Confirm>
     </div>
   )
 }
 
-function ConnectDialog({ connector, onClose }: { connector: Connector; onClose: () => void }) {
-  const { setConnection } = useStore()
-  const [level, setLevel] = useState<PermissionLevel>(connector.permission)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const levels = Object.keys(permissionLabels) as PermissionLevel[]
+interface ToolCardProps {
+  connector: Connector
+  receipt: ReactNode
+  /** Ainda não dá para conectar: o cartão fica curto, só com o "Em breve". */
+  soon?: boolean
+  children?: ReactNode
+}
 
-  const save = async () => {
-    setBusy(true)
-    setError('')
-    try {
-      await setConnection(connector.id, true, level)
-      onClose()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Algo deu errado.')
-      setBusy(false)
-    }
-  }
-
+/** Ferramenta que ainda não está conectada: para que serve, o que alimenta no Cérebro e a ação (se houver). */
+function ToolCard({ connector: c, receipt, soon, children }: ToolCardProps) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-0 sm:items-center sm:p-4" onClick={onClose}>
-      <div
-        className="w-full max-w-md animate-fade-up rounded-t-3xl bg-white p-6 shadow-float sm:rounded-3xl"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Conectar ${connector.name}`}
-      >
-        <div className="flex items-start justify-between">
-          <ConnectorIcon id={connector.id} />
-          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-100" aria-label="Fechar">
-            <X size={18} />
-          </button>
+    <StaggerItem className={card}>
+      <div className="flex flex-1 items-start gap-3">
+        <ConnectorIcon id={c.id} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h3 className="font-semibold">{c.name}</h3>
+            {soon && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-mira-muted">Em breve</span>}
+          </div>
+          <p className="mt-1 text-sm leading-relaxed text-mira-muted">{c.description}</p>
         </div>
-        <h2 className="mt-4 text-lg font-semibold">Conectar {connector.name}</h2>
-        <p className="mt-1 text-sm text-neutral-500">O que o agente pode fazer aqui?</p>
-
-        <div className="mt-4 space-y-2">
-          {levels.map((l) => (
-            <label
-              key={l}
-              className={`flex cursor-pointer gap-3 rounded-2xl p-3 ring-1 transition ${
-                level === l ? 'bg-neutral-50 ring-neutral-900' : 'ring-black/10 hover:bg-neutral-50'
-              }`}
-            >
-              <input
-                type="radio"
-                name="level"
-                checked={level === l}
-                onChange={() => setLevel(l)}
-                className="mt-1 accent-neutral-900"
-              />
-              <span>
-                <span className="block text-sm font-medium">{permissionLabels[l].label}</span>
-                <span className="block text-xs text-neutral-500">{permissionLabels[l].hint}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-
-        {error && (
-          <p role="alert" className="mt-4 rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
-            {error}
-          </p>
-        )}
-
-        <button
-          type="button"
-          onClick={save}
-          disabled={busy}
-          className="mt-5 w-full rounded-full bg-neutral-900 py-3 text-sm font-medium text-white disabled:bg-neutral-400"
-        >
-          {connector.connected ? 'Salvar permissões' : `Autorizar ${connector.name}`}
-        </button>
-        <p className="mt-3 text-center text-xs text-neutral-400">
-          Por enquanto isso registra a permissão. A autorização real com {connector.name} vem na próxima etapa.
-        </p>
       </div>
-    </div>
+      {!soon && (
+        <div className="mt-4 flex min-h-11 items-center justify-between gap-2 border-t border-slate-100 pt-3">
+          <span className="text-xs text-mira-muted">Alimenta: {c.feeds}</span>
+          {children}
+        </div>
+      )}
+      {receipt}
+    </StaggerItem>
   )
 }

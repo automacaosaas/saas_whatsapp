@@ -2,35 +2,215 @@
 @tailwind components;
 @tailwind utilities;
 
-html,
-body,
-#root {
-  height: 100%;
+@layer base {
+  :root {
+    /* Altura da barra de abas do celular, sem a área segura do aparelho. */
+    --tabbar-h: 4rem;
+    --ease-mira: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  /* No celular, 100dvh acompanha as barras do navegador; quem não entende fica com 100%. */
+  @supports (height: 100dvh) {
+    #root {
+      height: 100dvh;
+    }
+  }
+
+  body {
+    @apply bg-mira-bg font-sans text-mira-ink antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--mira-blue);
+    outline-offset: 2px;
+  }
+
+  /* O título que recebe o foco na troca de tela (não é um controle: o leitor de tela começa a ler dali). */
+  [data-page] h1[tabindex='-1']:focus {
+    outline: none;
+  }
+
+  ::selection {
+    background: rgb(37 99 235 / 0.18);
+  }
+
+  /*
+   * Quem pede menos movimento no aparelho: nenhuma transição ou animação de CSS anda (cor, sombra, deslocamento), e a
+   * rolagem pula direto. O que muda continua mudando, só que na hora. As animações do motion seguem o MotionConfig.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
-body {
-  @apply bg-neutral-50 text-neutral-900 antialiased;
+@layer components {
+  .brand-gradient {
+    background: linear-gradient(135deg, var(--mira-blue), var(--mira-teal), var(--mira-green));
+  }
+
+  /* Texto em degradê: os tons fundos da marca, para ler bem no branco (o pior ponto fica acima de 5:1). */
+  .brand-text {
+    background: linear-gradient(135deg, #1d4ed8, #0f766e 55%, #047857);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Botão principal: pílula escura que acende em azul ao passar o mouse. */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-mira-ink font-medium text-white transition duration-200 ease-mira hover:bg-mira-blue active:scale-[.98] disabled:pointer-events-none disabled:bg-slate-200 disabled:text-slate-400;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-white font-medium text-mira-ink ring-1 ring-slate-200 transition duration-200 ease-mira hover:ring-mira-blue/40 hover:text-mira-blue active:scale-[.98] disabled:pointer-events-none disabled:text-slate-400;
+  }
+
+  /* Ação sem volta (apagar): vermelho, no mesmo formato de pílula. */
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-red-600 font-medium text-white transition duration-200 ease-mira hover:bg-red-700 active:scale-[.98] disabled:pointer-events-none disabled:bg-slate-200 disabled:text-slate-400;
+  }
+
+  .phone-wallpaper {
+    background-color: #efeae2;
+    background-image: radial-gradient(rgba(0, 0, 0, 0.035) 1px, transparent 1px);
+    background-size: 14px 14px;
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(11, 21, 48, 0.15) transparent;
+  }
+
+  /* Rolagem lateral sem barra (carrossel: quem navega são o dedo, as setas e os pontinhos). */
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  /*
+   * Aurora: degradê azul → verde com manchas que derivam devagar e seguem o ponteiro (--aurora-x/y de -1 a 1).
+   * Nunca menor que 860 px de altura: numa tela baixa (celular), o azul forte não sobe para trás do texto do topo.
+   * O pai corta o que sobra (overflow-hidden).
+   */
+  .aurora {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: max(100%, 860px);
+    overflow: hidden;
+    pointer-events: none;
+    background: linear-gradient(180deg, #f8fcff 0%, #bae6fd 24%, #3b82f6 50%, #14b8a6 72%, #34d399 88%, #059669 100%);
+  }
+
+  .aurora-blob {
+    position: absolute;
+    aspect-ratio: 1;
+    border-radius: 9999px;
+    translate: calc(var(--aurora-x, 0) * var(--depth)) calc(var(--aurora-y, 0) * var(--depth));
+    transition: translate 1.4s var(--ease-mira);
+    animation: var(--drift) ease-in-out infinite alternate;
+    will-change: transform, translate;
+  }
+
+  .aurora-sky {
+    --depth: 18px;
+    --drift: aurora-drift-a 26s;
+    left: -18%;
+    top: 4%;
+    width: 70%;
+    background: radial-gradient(closest-side, rgb(56 189 248 / 0.7), rgb(56 189 248 / 0));
+  }
+
+  .aurora-blue {
+    --depth: -26px;
+    --drift: aurora-drift-b 34s;
+    left: 22%;
+    top: 26%;
+    width: 72%;
+    background: radial-gradient(closest-side, rgb(37 99 235 / 0.55), rgb(37 99 235 / 0));
+  }
+
+  .aurora-teal {
+    --depth: 30px;
+    --drift: aurora-drift-c 30s;
+    right: -22%;
+    top: 46%;
+    width: 64%;
+    background: radial-gradient(closest-side, rgb(20 184 166 / 0.6), rgb(20 184 166 / 0));
+  }
+
+  .aurora-green {
+    --depth: -16px;
+    --drift: aurora-drift-a 38s;
+    left: -12%;
+    bottom: -24%;
+    width: 78%;
+    background: radial-gradient(closest-side, rgb(52 211 153 / 0.7), rgb(163 230 53 / 0.12) 70%, rgb(163 230 53 / 0));
+  }
+
+  .aurora-haze {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(120% 55% at 50% 0%, rgb(255 255 255 / 0.96) 0%, rgb(255 255 255 / 0.7) 30%, rgb(255 255 255 / 0) 62%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .aurora-blob {
+      animation: none;
+      transition: none;
+      translate: none;
+    }
+  }
 }
 
-/* Fundo em degradê inspirado na referência: névoa branca no topo, azul, rosa e coral embaixo. */
-.hero-gradient {
-  background:
-    radial-gradient(120% 60% at 50% 0%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 55%),
-    radial-gradient(80% 55% at 50% 58%, rgba(129, 140, 248, 0.85) 0%, rgba(129, 140, 248, 0) 70%),
-    linear-gradient(180deg, #a5f3fc 0%, #60a5fa 22%, #a78bfa 42%, #f0abfc 60%, #fb7185 82%, #f43f5e 100%);
+@keyframes aurora-drift-a {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(8%, 5%, 0) scale(1.08);
+  }
+  100% {
+    transform: translate3d(-5%, 10%, 0) scale(0.96);
+  }
 }
 
-.brand-gradient {
-  background: linear-gradient(135deg, #14b8a6 0%, #6366f1 50%, #f43f5e 100%);
+@keyframes aurora-drift-b {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1.04);
+  }
+  50% {
+    transform: translate3d(-9%, 6%, 0) scale(0.95);
+  }
+  100% {
+    transform: translate3d(6%, -6%, 0) scale(1.1);
+  }
 }
 
-.phone-wallpaper {
-  background-color: #efeae2;
-  background-image: radial-gradient(rgba(0, 0, 0, 0.035) 1px, transparent 1px);
-  background-size: 14px 14px;
-}
-
-.scrollbar-thin {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+@keyframes aurora-drift-c {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.96);
+  }
+  50% {
+    transform: translate3d(-7%, -8%, 0) scale(1.06);
+  }
+  100% {
+    transform: translate3d(5%, 4%, 0) scale(1);
+  }
 }

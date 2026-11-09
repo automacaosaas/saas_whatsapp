@@ -593,10 +593,24 @@ def test_real_indeterminate_never_becomes_eligible_and_result_stays_immutable(db
         first.reason_codes[0] = DeliveryEligibilityReason.GUARD_RESULT_INVALID
 
 
+def _route_paths() -> list[str]:
+    # A partir do FastAPI 0.141, cada roteador incluído fica num _IncludedRouter (sem .path), com as rotas dentro.
+    paths = []
+    for route in app.routes:
+        if isinstance(getattr(route, "path", None), str):
+            paths.append(route.path)
+        candidates = getattr(route, "effective_candidates", None)
+        if callable(candidates):
+            paths.extend(candidate.path for candidate in candidates())
+    return paths
+
+
 def test_legacy_scheduler_webhook_and_routes_remain_disconnected_from_eligibility():
     for component in (ReminderService, SchedulerService, ParserService, webhook_module):
         assert "DeliveryEligibilityService" not in inspect.getsource(component)
-    assert not any("eligibility" in route.path for route in app.routes)
+    paths = _route_paths()
+    assert "/webhook" in paths and "/api/me" in paths  # a lista é a de verdade, com as rotas incluídas
+    assert not any("eligibility" in path for path in paths)
     source = inspect.getsource(DeliveryEligibilityService)
     assert not any(
         forbidden in source

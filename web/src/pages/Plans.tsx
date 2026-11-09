@@ -1,109 +1,219 @@
-import { Check } from 'lucide-react'
+import { Check, Sparkles } from 'lucide-react'
+import { motion } from 'motion/react'
 import { useState } from 'react'
-import { PageHeader } from '../components/ui'
-import { PRO_INCLUDED_CONVERSATIONS, PRO_PRICE } from '../config'
+import { useSearchParams } from 'react-router-dom'
+import { Stagger } from '../components/Stagger'
+import { Alert, PageHeader } from '../components/ui'
+import { listItem } from '../lib/motion'
+import { hasPlan, isPlan, planNames } from '../lib/plans'
 import { useStore } from '../lib/store'
+import type { Plan, PlanInfo, PlansCatalog } from '../lib/types'
+import { formatCount, formatPrice, usePlansCatalog } from '../lib/usage'
+import { useMiraScreen } from '../lib/useMiraScreen'
 
-const free = [
-  'Agente que conhece sua empresa',
-  'Cérebro montado a partir do site e do Google Maps',
-  'Chat com o agente para testar ideias',
-  'Conversas de demonstração',
-]
+const taglines: Record<Plan, string> = {
+  free: 'Para me conhecer',
+  pro: 'Eu cuidando da sua empresa',
+  studio: 'Para aparecer mais nas redes',
+}
 
-const pro = [
-  'Tudo do grátis',
-  'WhatsApp Business conectado',
-  'Agente atendendo clientes, com você assumindo quando quiser',
-  'Cobranças, lembretes e confirmações automáticas',
-  'Pagamentos: boletos, Pix e assinaturas',
-  `${PRO_INCLUDED_CONVERSATIONS.toLocaleString('pt-BR')} conversas por mês incluídas`,
-]
+/**
+ * O que cada plano libera, com as franquias do servidor (GET /api/plans). Só 3 medidas aparecem com número
+ * (atendimentos, pedidos e carrosséis); o resto é uso justo. O que ainda não funciona de verdade leva "Em breve:".
+ */
+function featuresOf(info: PlanInfo, catalog: PlansCatalog): string[] {
+  const { limits } = info
+  const live = (metric: keyof PlanInfo['limits']) => catalog.liveMetrics.includes(metric)
+  const requests = `${formatCount(limits.owner_requests ?? 0)} pedidos à Mira por mês`
+  const replies = limits.customer_replies ?? 0
+  const whatsapp = live('customer_replies')
+    ? `WhatsApp Business, com ${formatCount(replies)} atendimentos por mês`
+    : `Em breve: WhatsApp Business, com ${formatCount(replies)} atendimentos por mês`
+
+  if (info.id === 'free') {
+    return [
+      requests,
+      'Cérebro montado a partir do seu site',
+      'Avisos: eu fico de olho e te conto o que importa',
+      'Conversas de demonstração',
+    ]
+  }
+  if (info.id === 'pro') {
+    return [
+      'Tudo do Grátis',
+      requests,
+      whatsapp,
+      'Em breve: pagamentos com boletos, Pix e assinaturas',
+      'Em breve: rotinas automáticas de cobranças, lembretes e confirmações',
+    ]
+  }
+  const premium = limits.carousels_premium ?? 0
+  return [
+    'Tudo do Pro',
+    requests,
+    whatsapp,
+    `Criar: ${formatCount(limits.carousels ?? 0)} carrosséis por mês, com legenda e hashtags prontas para postar`,
+    ...(premium > 0 ? [`Capricho máximo: a IA mais capaz em até ${formatCount(premium)} deles`] : []),
+  ]
+}
 
 export function Plans() {
   const { me, setPlan } = useStore()
+  const [params] = useSearchParams()
+  // "/planos?plano=pro" (de um aviso ou de um limite): a Mira sabe de qual plano o dono veio saber.
+  const asked = params.get('plano')
+  useMiraScreen(isPlan(asked) ? { screen: 'planos', entityType: 'plan', entityId: asked } : 'planos')
+  const { data: catalog, failed, refresh } = usePlansCatalog()
   const [error, setError] = useState('')
-  const isPro = me?.plan === 'pro'
+  const [switching, setSwitching] = useState<Plan | null>(null)
+  const current = me?.plan ?? 'free'
   const canSwitch = me?.canSwitchPlan ?? false
 
-  const choose = async (plan: 'free' | 'pro') => {
+  const choose = async (plan: Plan) => {
     setError('')
+    setSwitching(plan)
     try {
       await setPlan(plan)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Algo deu errado.')
+    } finally {
+      setSwitching(null)
     }
+  }
+
+  const label = (plan: Plan) => {
+    if (plan === current) return 'Seu plano atual'
+    if (switching === plan) return 'Mudando…'
+    if (hasPlan(plan, current)) return `Assinar o ${planNames[plan]}`
+    return plan === 'free' ? 'Voltar para o Grátis' : `Mudar para o ${planNames[plan]}`
   }
 
   return (
     <div className="scrollbar-thin h-full overflow-y-auto">
-      <div className="mx-auto max-w-4xl px-5 py-8">
-        <PageHeader title="Planos" subtitle="Comece grátis. Quando quiser que o agente cuide de verdade, ative o Pro." />
+      {/* Espaço embaixo para o fim da tela rolar para cima da Íris, que flutua no canto. */}
+      <div className="mx-auto max-w-5xl px-4 pb-28 pt-8 sm:px-5">
+        <PageHeader
+          title="Planos"
+          subtitle="Comece grátis. Para criar carrosséis, o Studio. O WhatsApp e as rotinas do Pro estão chegando."
+        />
 
-        {error && (
-          <p role="alert" className="mb-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
-            {error}
-          </p>
+        {error && <Alert className="mb-4">{error}</Alert>}
+
+        {catalog ? (
+          <>
+            <Stagger className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+              {catalog.plans.map((info) => {
+                const plan = info.id
+                const highlight = plan === 'studio'
+                const isCurrent = plan === current
+                const paid = info.monthlyCents > 0
+                return (
+                  <motion.section
+                    key={plan}
+                    variants={listItem}
+                    aria-label={`Plano ${planNames[plan]}`}
+                    className={`relative flex flex-col overflow-hidden rounded-3xl p-6 ${
+                      highlight
+                        ? 'bg-mira-ink text-white shadow-float'
+                        : `bg-white ${isCurrent ? 'ring-2 ring-mira-blue' : 'ring-1 ring-black/10'}`
+                    }`}
+                  >
+                    {highlight && <div className="brand-gradient absolute -right-16 -top-16 h-48 w-48 rounded-full opacity-60 blur-3xl" />}
+                    <p className="relative flex flex-wrap items-center gap-2 font-semibold">
+                      {planNames[plan]}
+                      {highlight && (
+                        <span className="flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold">
+                          <Sparkles size={11} aria-hidden="true" /> Mais completo
+                        </span>
+                      )}
+                      {isCurrent && (
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                            highlight ? 'bg-emerald-700 text-white' : 'bg-mira-blue/10 text-blue-700'
+                          }`}
+                        >
+                          Seu plano
+                        </span>
+                      )}
+                    </p>
+                    <p className="relative mt-3 text-4xl font-bold tracking-tight">
+                      {formatPrice(info.monthlyCents)}
+                      {paid && <span className={`text-base font-normal ${highlight ? 'text-white/70' : 'text-mira-muted'}`}>/mês</span>}
+                    </p>
+                    {paid && catalog.annualMonthsFree > 0 && (
+                      <p className={`relative mt-1 text-sm ${highlight ? 'text-white/80' : 'text-slate-700'}`}>
+                        ou {formatPrice(info.annualCents)} por ano ({catalog.annualMonthsFree} meses grátis)
+                      </p>
+                    )}
+                    <p className={`relative mt-1 text-sm ${highlight ? 'text-white/70' : 'text-mira-muted'}`}>{taglines[plan]}</p>
+
+                    <ul className="relative mt-6 flex-1 space-y-2.5">
+                      {featuresOf(info, catalog).map((f) => (
+                        <li key={f} className="flex gap-2.5 text-sm">
+                          <Check size={17} aria-hidden="true" className={`mt-0.5 shrink-0 ${highlight ? 'text-emerald-400' : 'text-mira-green'}`} />
+                          <span className={highlight ? 'text-white/85' : 'text-slate-700'}>{f}</span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <button
+                      type="button"
+                      disabled={isCurrent || !canSwitch || switching !== null}
+                      onClick={() => void choose(plan)}
+                      className={
+                        highlight
+                          ? 'relative mt-8 min-h-12 w-full rounded-full bg-white text-sm font-semibold text-mira-ink transition duration-200 ease-mira hover:bg-mira-sky active:scale-[.98] disabled:pointer-events-none disabled:bg-white/20 disabled:text-white'
+                          : 'btn-secondary relative mt-8 min-h-12 w-full text-sm'
+                      }
+                    >
+                      {label(plan)}
+                    </button>
+                    {!isCurrent && (
+                      <p className={`relative mt-3 text-center text-xs ${highlight ? 'text-white/70' : 'text-slate-600'}`}>
+                        {canSwitch
+                          ? 'Ambiente de teste: o plano muda sem cobrança.'
+                          : catalog.subscriptionOpen
+                            ? 'A assinatura é feita pelo app.'
+                            : 'Assinatura pelo app em breve.'}
+                      </p>
+                    )}
+                  </motion.section>
+                )
+              })}
+            </Stagger>
+            <PlanNotes catalog={catalog} />
+          </>
+        ) : failed ? (
+          <Alert>
+            Não consegui carregar os planos agora.{' '}
+            <button type="button" onClick={refresh} className="inline-flex min-h-11 items-center font-semibold underline">
+              Tentar de novo
+            </button>
+          </Alert>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3" aria-busy="true">
+            <span className="sr-only">Carregando os planos…</span>
+            {[0, 1, 2].map((n) => (
+              <div key={n} aria-hidden="true" className="h-96 rounded-3xl bg-white ring-1 ring-black/5 motion-safe:animate-pulse" />
+            ))}
+          </div>
         )}
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-3xl p-6 ring-1 ring-black/10">
-            <p className="font-medium">Grátis</p>
-            <p className="mt-3 text-4xl font-semibold tracking-tight">R$ 0</p>
-            <p className="mt-1 text-sm text-neutral-500">Para conhecer o agente</p>
-            <ul className="mt-6 space-y-2.5">
-              {free.map((f) => (
-                <Item key={f} text={f} />
-              ))}
-            </ul>
-            <button
-              type="button"
-              disabled={!isPro || !canSwitch}
-              onClick={() => choose('free')}
-              className="mt-8 w-full rounded-full py-3 text-sm font-medium ring-1 ring-black/15 disabled:text-neutral-400"
-            >
-              {isPro ? 'Voltar para o grátis' : 'Seu plano atual'}
-            </button>
-          </div>
-
-          <div className="relative overflow-hidden rounded-3xl bg-neutral-900 p-6 text-white">
-            <div className="brand-gradient absolute -right-16 -top-16 h-48 w-48 rounded-full opacity-60 blur-3xl" />
-            <p className="relative font-medium">Pro</p>
-            <p className="relative mt-3 text-4xl font-semibold tracking-tight">
-              {PRO_PRICE}
-              <span className="text-base font-normal text-white/60">/mês</span>
-            </p>
-            <p className="relative mt-1 text-sm text-white/60">O agente cuidando da sua empresa</p>
-            <ul className="relative mt-6 space-y-2.5">
-              {pro.map((f) => (
-                <Item key={f} text={f} dark />
-              ))}
-            </ul>
-            <button
-              type="button"
-              disabled={isPro || !canSwitch}
-              onClick={() => choose('pro')}
-              className="relative mt-8 w-full rounded-full bg-white py-3 text-sm font-medium text-neutral-900 disabled:bg-white/20 disabled:text-white"
-            >
-              {isPro ? 'Seu plano atual' : 'Assinar o Pro'}
-            </button>
-            {!isPro && (
-              <p className="relative mt-3 text-center text-xs text-white/50">
-                {canSwitch ? 'Ambiente de teste: o plano muda sem cobrança.' : 'Checkout em breve.'}
-              </p>
-            )}
-          </div>
-        </div>
       </div>
     </div>
   )
 }
 
-function Item({ text, dark }: { text: string; dark?: boolean }) {
+/** O que vale para todos os planos, dito uma vez só, embaixo dos cartões. */
+function PlanNotes({ catalog }: { catalog: PlansCatalog }) {
   return (
-    <li className="flex gap-2.5 text-sm">
-      <Check size={17} className={`mt-0.5 shrink-0 ${dark ? 'text-emerald-400' : 'text-emerald-600'}`} />
-      <span className={dark ? 'text-white/85' : 'text-neutral-700'}>{text}</span>
-    </li>
+    <ul className="mt-6 space-y-1.5 text-sm text-mira-muted">
+      <li>
+        Preço de fundador: quando a assinatura abrir, quem assinar primeiro fica com esse preço por {catalog.founderMonths}{' '}
+        meses.
+      </li>
+      <li>Pedido é cada mensagem que você me manda e cada sugestão de resposta que eu escrevo nas Conversas.</li>
+      <li>Atendimento é uma conversa com um cliente no WhatsApp em até 24 horas, com até 30 respostas minhas.</li>
+      <li>Notas fiscais, áudio e leituras do site também têm limite por mês em cada plano; se um acabar, eu explico na hora.</li>
+    </ul>
   )
 }

@@ -24,6 +24,9 @@ app.db
 *.sqlite
 *.sqlite3
 
+# Files the owners upload (notes and receipts; FILES_DIR)
+/data/files/
+
 # Environment variables
 .env
 .env.*
@@ -40,6 +43,16 @@ tmp/
 
 # Sprint cycle runtime reports, evidence, locks and packages
 .sprint-cycle/
+
+# Evals (F1.9): traces and reports are rebuilt from results; demo and self-test runs are free and rebuilt too.
+# Each variant's results.jsonl, errors.jsonl and recordings/ stay in git (CI replays the recordings).
+/evals/*/*/traces/
+/evals/*/report.html
+/evals/*/state.json
+/evals/*/trajectory/
+/evals/*/demo/
+/evals/*/selftest/
+/evals/*/*/progress.txt
 
 # OS/editor
 .DS_Store

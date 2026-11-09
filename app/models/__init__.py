@@ -1,6 +1,23 @@
 
+from app.models.access_log import AccessLog
 from app.models.account import Account, AccountSession
-from app.models.business_brain import AgentAutomation, AgentMessage, AgentThread, BrainFact, Connection
+from app.models.agent_activity import AgentActivity
+from app.models.agent_notice import AgentNotice
+from app.models.ai_usage import AIUsage, UsageCounter
+from app.models.business_brain import (
+    AgentAutomation,
+    AgentMessage,
+    AgentThread,
+    BrainFact,
+    BrainGap,
+    BrainSnapshot,
+    Connection,
+)
+from app.models.carousel import Carousel
+from app.models.document import Document
+from app.models.mira_action import MiraAction
+from app.models.mira_signal import MiraSignal
+from app.models.owner_reminder import OwnerReminder
 from app.models.channel_policy_rule import ChannelPolicyRule
 from app.models.contact import Contact
 from app.models.consent_log import ConsentLog
@@ -22,13 +39,25 @@ from app.models.workspace import Workspace
 from app.models.workspace_member import WorkspaceMember
 
 __all__ = [
+    "AIUsage",
+    "AccessLog",
     "Account",
     "AccountSession",
+    "AgentActivity",
     "AgentAutomation",
     "AgentMessage",
+    "AgentNotice",
     "AgentThread",
     "BrainFact",
+    "BrainGap",
+    "BrainSnapshot",
+    "Carousel",
     "Connection",
+    "Document",
+    "MiraAction",
+    "MiraSignal",
+    "OwnerReminder",
+    "UsageCounter",
     "User",
     "ChannelPolicyRule",
     "Reminder",

@@ -1,0 +1,262 @@
+// Acessibilidade e layout em cada tela e folha principal, em 375 × 812, 768 × 1024 e 1280 × 800:
+// - axe com as regras WCAG 2.0, 2.1 e 2.2 (A e AA) e as boas práticas;
+// - rolagem lateral, alvos de toque abaixo de 44 px, coisas escondidas sob a barra de abas ou a Íris e texto cortado
+//   em botões e títulos (support/probes.ts);
+// - no fim, o passeio de Tab em Início, Chat e Cérebro: o foco aparece e não some sob a barra ou a Íris.
+// Cada varredura vai para e2e/reports/a11y-raw/ e o resumo para e2e/reports/a11y-summary.json.
+import type { Page } from '@playwright/test'
+import { loadAccount, newAccount } from './support/account.ts'
+import { askFromHome, chatLog, irisPanel, launcher, miraReplies, openBrain, openHome, setPlan, someThreadId } from './support/app.ts'
+import { audit, focusWalk } from './support/audit.ts'
+import { VIEWPORTS } from './support/env.ts'
+import { expect, test } from './support/fixtures.ts'
+import { syntheticNfe } from './support/nfe.ts'
+
+const HINT_KEY = 'mira-floating-hint-v1'
+/** Um lembrete diferente do dos fluxos ("pagar o freelancer"), para a contagem de lá continuar exata. */
+const A11Y_REMINDER = 'Me lembre de ligar para o contador amanhã às 10h'
+
+/** Telas com a Íris flutuando: espera ela aparecer antes de medir (ela entra animada). */
+async function withLauncher(page: Page) {
+  await expect(launcher(page)).toBeVisible()
+}
+
+for (const [index, vp] of VIEWPORTS.entries()) {
+  const phone = vp.width < 768
+  const viewport = vp.name
+
+  test.describe(`${vp.name} ${vp.width}×${vp.height}`, () => {
+    test.use({ viewport: { width: vp.width, height: vp.height } })
+
+    test.describe('sem login', () => {
+      test.use({ storageState: { cookies: [], origins: [] } })
+
+      test('Criar conta, passo 1', async ({ page }, testInfo) => {
+        await page.goto('/')
+        await expect(page.getByRole('heading', { name: 'Sua conta' })).toBeVisible()
+        await audit(page, testInfo, { state: 'auth: criar conta, passo 1', viewport })
+      })
+
+      test('Criar conta, passo 2', async ({ page }, testInfo) => {
+        // Dados gerados só para passar do passo 1; nada é enviado (a conta não é criada).
+        const draft = newAccount('rascunho')
+        await page.goto('/')
+        await page.getByLabel('Seu nome').fill(draft.name)
+        await page.getByLabel('E-mail').fill(draft.email)
+        await page.getByLabel('Senha', { exact: true }).fill(draft.password)
+        await page.getByRole('button', { name: 'Continuar' }).click()
+        await expect(page.getByRole('heading', { name: 'Sua empresa' })).toBeVisible()
+        await expect(page.getByLabel('Nome da empresa')).toBeFocused()
+        await audit(page, testInfo, { state: 'auth: criar conta, passo 2', viewport })
+      })
+
+      test('Entrar', async ({ page }, testInfo) => {
+        await page.goto('/')
+        await page.getByRole('button', { name: 'Entrar', pressed: false }).click()
+        await expect(page.getByRole('button', { name: 'Entrar', pressed: true })).toBeVisible()
+        await expect(page.getByLabel('Senha', { exact: true })).toBeVisible()
+        await audit(page, testInfo, { state: 'auth: entrar', viewport })
+      })
+
+      test('Como eu cuido dos seus dados', async ({ page }, testInfo) => {
+        await page.goto('/')
+        await page.getByRole('button', { name: 'Como eu cuido dos seus dados' }).click()
+        await expect(page.getByRole('dialog', { name: 'Como eu cuido dos seus dados' })).toBeVisible()
+        await audit(page, testInfo, { state: 'auth: como eu cuido dos seus dados', viewport })
+      })
+    })
+
+    test.describe('com login', () => {
+      test('Início com os Primeiros passos', async ({ page }, testInfo) => {
+        const { firstName } = loadAccount()
+        await openHome(page, firstName)
+        await expect(page.getByRole('region', { name: `Vamos começar, ${firstName}` })).toBeVisible()
+        await audit(page, testInfo, { state: 'inicio: primeiros passos', viewport })
+      })
+
+      test('Início depois do "Agora não"', async ({ page }, testInfo) => {
+        const { firstName } = loadAccount()
+        await openHome(page, firstName)
+        const card = page.getByRole('region', { name: `Vamos começar, ${firstName}` })
+        await card.getByRole('button', { name: 'Agora não' }).click()
+        await expect(card).toBeHidden()
+        await expect(page.getByRole('region', { name: 'Resumo da empresa' })).toBeVisible()
+        await audit(page, testInfo, { state: 'inicio: depois do agora nao', viewport })
+      })
+
+      test('Chat com a resposta da Mira e o recibo', async ({ page }, testInfo) => {
+        const { firstName } = loadAccount()
+        await askFromHome(page, firstName, A11Y_REMINDER)
+        await expect(chatLog(page).getByText(/^Lembrete marcado: ligar para o contador/)).toBeVisible()
+        await expect(chatLog(page).getByRole('button', { name: 'Desfazer' })).toBeVisible()
+        await audit(page, testInfo, { state: 'chat: resposta e recibo', viewport })
+      })
+
+      test('Conversas', async ({ page }, testInfo) => {
+        await page.goto('/conversas')
+        await expect(page.getByRole('heading', { level: 1, name: 'Conversas' })).toBeVisible()
+        await withLauncher(page)
+        await audit(page, testInfo, { state: 'conversas', viewport })
+      })
+
+      test('Criar', async ({ page }, testInfo) => {
+        await page.goto('/criar')
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        await withLauncher(page)
+        await audit(page, testInfo, { state: 'criar', viewport })
+      })
+
+      test('Rotinas', async ({ page }, testInfo) => {
+        await page.goto('/rotinas')
+        await expect(page.getByRole('heading', { name: 'Seus lembretes' })).toBeVisible()
+        await expect(page.getByLabel('Carregando seus lembretes')).toHaveCount(0)
+        await withLauncher(page)
+        await audit(page, testInfo, { state: 'rotinas', viewport })
+      })
+
+      test('Cérebro', async ({ page }, testInfo) => {
+        await openBrain(page)
+        await withLauncher(page)
+        await audit(page, testInfo, { state: 'cerebro', viewport })
+      })
+
+      test('Cérebro: ficha de uma informação', async ({ page }, testInfo) => {
+        const { company } = loadAccount()
+        await openBrain(page)
+        await page.getByRole('button', { name: `Nome: ${company}` }).click()
+        await expect(page.getByRole('dialog', { name: 'Informação de Identidade' })).toBeVisible()
+        await audit(page, testInfo, { state: 'cerebro: ficha da informacao', viewport })
+      })
+
+      test('Cérebro: Ensinar', async ({ page }, testInfo) => {
+        await openBrain(page)
+        await page.getByRole('button', { name: 'Ensinar algo sobre Identidade' }).click()
+        const sheet = page.getByRole('dialog', { name: 'Ensinar a Mira' })
+        await expect(sheet).toBeVisible()
+        await expect(sheet.getByRole('textbox')).toBeFocused()
+        await audit(page, testInfo, { state: 'cerebro: ensinar', viewport })
+      })
+
+      test('Conexões', async ({ page }, testInfo) => {
+        await page.goto('/conexoes')
+        await expect(page.getByRole('heading', { level: 1, name: 'Conexões' })).toBeVisible()
+        await withLauncher(page)
+        await audit(page, testInfo, { state: 'conexoes', viewport })
+      })
+
+      test('Conexões: folha de conectar', async ({ page }, testInfo) => {
+        await page.goto('/conexoes')
+        await page.getByRole('button', { name: /^Conectar / }).first().click()
+        await expect(page.getByRole('dialog', { name: /^Conectar / })).toBeVisible()
+        await audit(page, testInfo, { state: 'conexoes: folha de conectar', viewport })
+      })
+
+      test('Planos', async ({ page }, testInfo) => {
+        await page.goto('/planos')
+        await expect(page.getByRole('region', { name: 'Plano Grátis' })).toBeVisible()
+        await withLauncher(page)
+        await audit(page, testInfo, { state: 'planos', viewport })
+      })
+
+      test('Privacidade e segurança', async ({ page }, testInfo) => {
+        await page.goto('/privacidade')
+        await expect(page.getByRole('heading', { level: 1, name: 'Privacidade e segurança' })).toBeVisible()
+        await withLauncher(page)
+        await audit(page, testInfo, { state: 'privacidade', viewport })
+      })
+
+      test('Íris aberta no Cérebro', async ({ page }, testInfo) => {
+        const { firstName } = loadAccount()
+        await openBrain(page)
+        await launcher(page).click()
+        const panel = irisPanel(page)
+        await expect(panel).toBeVisible()
+        await expect(panel.getByText(`Oi, ${firstName}! Como posso ajudar?`)).toBeVisible()
+        await audit(page, testInfo, { state: 'iris: painel aberto no cerebro', viewport })
+      })
+
+      test('Íris: balão da primeira vez', async ({ page }, testInfo) => {
+        // Em Conexões, uma tela sem caixa de mensagem: em Rotinas, no celular, o balão espera de propósito a caixa da
+        // tela sair de baixo dele (ele não tapa onde se escreve), e não haveria balão para varrer.
+        await page.goto('/conexoes')
+        await withLauncher(page)
+        await page.evaluate((key) => localStorage.removeItem(key), HINT_KEY)
+        await page.reload()
+        await expect(page.getByText(/^Me chame de qualquer tela/)).toBeVisible()
+        await audit(page, testInfo, { state: 'iris: balao da primeira vez', viewport })
+      })
+
+      test('Avisos ("De olho")', async ({ page }, testInfo) => {
+        await page.goto('/rotinas')
+        await withLauncher(page)
+        if (phone) {
+          // No celular, a pílula "De olho" do topo abre a folha de avisos.
+          await page.getByRole('button', { name: /^De olho/ }).click()
+        } else {
+          // No tablet e no computador, a pílula leva ao Início; a folha abre pelo "Ver avisos" do painel da Mira.
+          await launcher(page).click()
+          await irisPanel(page).getByRole('button', { name: 'Ver avisos' }).click()
+        }
+        await expect(page.getByRole('dialog', { name: 'Avisos' })).toBeVisible()
+        await audit(page, testInfo, { state: 'avisos: folha de olho', viewport })
+      })
+
+      if (phone) {
+        test('Folha "Mais"', async ({ page }, testInfo) => {
+          await page.goto('/rotinas')
+          await page.getByRole('button', { name: 'Mais' }).click()
+          await expect(page.getByRole('dialog', { name: 'Mais opções' })).toBeVisible()
+          await audit(page, testInfo, { state: 'mais: folha', viewport })
+        })
+      } else {
+        test('Menu da conta', async ({ page }, testInfo) => {
+          await page.goto('/rotinas')
+          await page.getByRole('button', { name: /^Sua conta:/ }).click()
+          await expect(page.getByRole('list', { name: 'Sua conta' })).toBeVisible()
+          await audit(page, testInfo, { state: 'conta: menu', viewport })
+        })
+      }
+
+      test('Notas: folha depois de mandar o XML de uma NF-e', async ({ page }, testInfo) => {
+        const { firstName } = loadAccount()
+        // Ler notas é do Pro: troca o plano só neste teste (fora de produção não há pagamento) e volta no fim.
+        await setPlan(page, 'pro')
+        try {
+          await openHome(page, firstName)
+          await page.getByRole('button', { name: 'Adicionar' }).click()
+          const chooser = page.waitForEvent('filechooser')
+          await page.getByRole('button', { name: 'Enviar nota ou recibo' }).click()
+          // Um número de nota por largura e por execução: nunca cai em "essa nota já estava aqui".
+          await (await chooser).setFiles(syntheticNfe(Number(`${index + 1}${String(Date.now()).slice(-5)}`)))
+          const sheet = page.getByRole('dialog', { name: /^(Confira a nota|Nota guardada)$/ })
+          await expect(sheet).toBeVisible({ timeout: 30_000 })
+          await expect(sheet.getByText('Distribuidora Boa Ltda').first()).toBeVisible()
+          await audit(page, testInfo, { state: 'notas: folha depois do xml', viewport })
+        } finally {
+          await setPlan(page, 'free')
+        }
+      })
+    })
+
+    test.describe('foco pelo teclado', () => {
+      test('Início', async ({ page }, testInfo) => {
+        const { firstName } = loadAccount()
+        await openHome(page, firstName)
+        await focusWalk(page, testInfo, { state: 'foco: inicio', viewport })
+      })
+
+      test('Chat', async ({ page }, testInfo) => {
+        const id = await someThreadId(page)
+        await page.goto(`/chat/${id}`)
+        await expect(miraReplies(page).first()).toBeVisible()
+        await focusWalk(page, testInfo, { state: 'foco: chat', viewport })
+      })
+
+      test('Cérebro', async ({ page }, testInfo) => {
+        await openBrain(page)
+        await withLauncher(page)
+        await focusWalk(page, testInfo, { state: 'foco: cerebro', viewport, maxStops: 140 })
+      })
+    })
+  })
+}

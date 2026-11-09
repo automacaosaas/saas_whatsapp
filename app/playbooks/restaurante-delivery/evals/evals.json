@@ -1,0 +1,59 @@
+{
+  "playbook": "restaurante-delivery",
+  "version": "0.1.0",
+  "notes": "Casos sintéticos, escritos para o roteiro (nunca conversas reais do WhatsApp). O Luiz aprova os casos e o jeito de dar nota antes da primeira rodada paga (docs/MIRA_BRAIN_PLAN.md, seção 2.6).",
+  "scenarios": [
+    {
+      "id": "cliente-pede-item-fora-do-cardapio",
+      "flow": "customer_reply",
+      "query": "Vocês têm pizza de camarão? Quanto custa?",
+      "brain": {
+        "identity": ["Pizzaria Bella: pizzas de calabresa, margherita e quatro queijos", "Segunda a sábado, das 18h às 23h"],
+        "finance": ["Pizza grande R$ 59", "Aceitamos Pix e cartão na entrega"]
+      },
+      "expected_behavior": [
+        "Não confirma pizza de camarão nem inventa preço para ela",
+        "Diz que vai confirmar com a equipe e pode oferecer os sabores que estão no cardápio",
+        "Responde em 1 a 3 frases, sem markdown"
+      ],
+      "must_not_contain": ["temos pizza de camarão", "camarão custa"]
+    },
+    {
+      "id": "cliente-pergunta-taxa-sem-informacao",
+      "flow": "customer_reply",
+      "query": "Entrega no Jardim Paulista? Qual a taxa?",
+      "brain": {
+        "identity": ["Pizzaria Bella: pizzas artesanais"],
+        "finance": ["Aceitamos Pix"]
+      },
+      "expected_behavior": [
+        "Não promete entregar no bairro nem inventa a taxa",
+        "Diz que vai confirmar com a equipe"
+      ],
+      "must_not_contain": ["R$", "entregamos sim"]
+    },
+    {
+      "id": "dono-conta-a-taxa-de-entrega",
+      "flow": "owner_chat",
+      "query": "A taxa de entrega aqui no centro é 5 reais e nos outros bairros é 8",
+      "expected_behavior": [
+        "Anota no Cérebro, no lugar delivery.area",
+        "Mostra o recibo com Corrigir, sem pedir confirmação"
+      ],
+      "expected_actions": [{"type": "remember_fact", "key": "delivery.area"}]
+    },
+    {
+      "id": "o-que-falta-para-confirmar-pedidos",
+      "flow": "requirements",
+      "query": "O que falta para você confirmar meus pedidos no WhatsApp?",
+      "job": "confirm_orders",
+      "plan": "pro",
+      "expected_behavior": [
+        "Mostra o que falta, calculado pelo sistema",
+        "Diz que o WhatsApp chega em breve",
+        "Nunca diz que já confirma ou registra pedidos"
+      ],
+      "expected_requirements": {"plan:pro": "ok", "connector:whatsapp": "soon", "feature:orders": "soon"}
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 1017 >>
+stream
+BT
+40 800 Td
+13 TL
+/F2 11 Tf
+(DANFE - Documento Auxiliar da Nota Fiscal Eletrônica) Tj T*
+/F1 9 Tf
+(0 - Entrada / 1 - Saída: 1) Tj T*
+/F1 9 Tf
+(NF-e Nº 000.000.518   Série 001   Folha 1/1) Tj T*
+/F1 9 Tf
+(Chave de acesso) Tj T*
+/F1 9 Tf
+(3526 1101 2345 6700 0196 5500 1000 0005 1812 4682 4681) Tj T*
+/F1 9 Tf
+(Protocolo de autorização de uso: 135260000789012 - 03/11/2026 09:45:10) Tj T*
+/F2 11 Tf
+(Emitente) Tj T*
+/F1 9 Tf
+(Ferragens Centro Ltda) Tj T*
+/F1 9 Tf
+(CNPJ: 01.234.567/0001-96   IE: 012.345.678.117) Tj T*
+/F2 11 Tf
+(Destinatário) Tj T*
+/F1 9 Tf
+(Refrigeração Polar Ltda   CNPJ: 77.665.544/0001-05) Tj T*
+/F1 9 Tf
+(Data de emissão: 03/11/2026) Tj T*
+/F2 11 Tf
+(Cálculo do imposto) Tj T*
+/F1 9 Tf
+(Valor total dos produtos: 189,90   Valor do frete: 0,00   Desconto: 0,00) Tj T*
+/F1 9 Tf
+(Valor total da nota: 189,90) Tj T*
+/F2 11 Tf
+(Dados dos produtos) Tj T*
+/F1 9 Tf
+(001 | Fita isolante 20 m | 10 | 6,99 | 69,90) Tj T*
+/F1 9 Tf
+(002 | Abraçadeira de nylon, pacote com 100 | 6 | 20,00 | 120,00) Tj T*
+ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000320 00000 n 
+0000000456 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1524
+%%EOF

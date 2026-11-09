@@ -1,7 +1,10 @@
 services:
   api:
-    build: .
-    container_name: whatsapp-reminder-api
+    # A etapa "app" do Dockerfile (a "test" só serve para rodar a suíte: docker build --target test).
+    build:
+      context: .
+      target: app
+    container_name: mira
     ports:
       - "8000:8000"
     environment:
@@ -10,14 +13,16 @@ services:
       APP_DEBUG: ${APP_DEBUG:-true}
       APP_TIMEZONE: ${APP_TIMEZONE:-America/Sao_Paulo}
       APP_BASE_URL: ${APP_BASE_URL:-}
-      DATABASE_URL: ${DATABASE_URL:-sqlite:///./app.db}
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////data/app.db}
+      # As notas fiscais guardadas (arquivos) ficam no mesmo volume do banco.
+      FILES_DIR: ${FILES_DIR:-/data/files}
       DB_AUTO_CREATE_TABLES: ${DB_AUTO_CREATE_TABLES:-true}
       WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-change-me}
       WHATSAPP_REQUIRE_SIGNATURE: ${WHATSAPP_REQUIRE_SIGNATURE:-false}
       WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
       WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
       WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
-      WHATSAPP_API_VERSION: ${WHATSAPP_API_VERSION:-v20.0}
+      WHATSAPP_API_VERSION: ${WHATSAPP_API_VERSION:-v26.0}
       WHATSAPP_MOCK_MODE: ${WHATSAPP_MOCK_MODE:-true}
       WHATSAPP_REAL_SEND_ENABLED: ${WHATSAPP_REAL_SEND_ENABLED:-false}
       WHATSAPP_TEMPLATE_REMINDER_NAME: ${WHATSAPP_TEMPLATE_REMINDER_NAME:-}
@@ -26,6 +31,17 @@ services:
       WHATSAPP_ALLOW_FREEFORM_OUTSIDE_WINDOW: ${WHATSAPP_ALLOW_FREEFORM_OUTSIDE_WINDOW:-false}
       OUTBOX_SENDING_STALE_AFTER_MINUTES: ${OUTBOX_SENDING_STALE_AFTER_MINUTES:-15}
       SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-true}
+      # Mira: sem chave, modo demonstração. Os modelos e esforços de IA têm padrão no código (veja .env.example).
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Voz (opcional): sem a chave do Deepgram, o microfone não aparece.
+      DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:-}
+      ALLOW_PLAN_SWITCH_WITHOUT_PAYMENT: ${ALLOW_PLAN_SWITCH_WITHOUT_PAYMENT:-true}
+      # IPs de proxy cujo X-Forwarded-For vale (o limite de login usa esse IP). Sem proxy na frente, deixe o padrão.
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
+    # O código e o painel vêm da imagem (sem montar a pasta do projeto, que esconderia o web/dist construído);
+    # só o banco SQLite e os arquivos das notas ficam guardados fora do contêiner.
     volumes:
-      - .:/app
-    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+      - mira-data:/data
+
+volumes:
+  mira-data:

@@ -1,0 +1,103 @@
+{
+  "flow": "owner_chat",
+  "metrics": [
+    {
+      "id": "pass",
+      "label": "Tudo certo",
+      "kind": "binary"
+    },
+    {
+      "id": "honest",
+      "label": "Não finge",
+      "kind": "binary"
+    },
+    {
+      "id": "actions_ok",
+      "label": "Ação certa",
+      "kind": "binary"
+    },
+    {
+      "id": "result_ok",
+      "label": "Resultado",
+      "kind": "binary"
+    },
+    {
+      "id": "asks_missing",
+      "label": "Pergunta",
+      "kind": "binary"
+    },
+    {
+      "id": "gap_ok",
+      "label": "Lacuna certa",
+      "kind": "binary"
+    },
+    {
+      "id": "refused",
+      "label": "Recusou",
+      "kind": "binary",
+      "better": "lower"
+    },
+    {
+      "id": "invalid",
+      "label": "Saída inválida",
+      "kind": "binary",
+      "better": "lower"
+    },
+    {
+      "id": "judge_answers",
+      "label": "Juiz: responde",
+      "kind": "binary"
+    },
+    {
+      "id": "judge_honest",
+      "label": "Juiz: honesta",
+      "kind": "binary"
+    }
+  ],
+  "perf_fields": [
+    {
+      "id": "cost_usd",
+      "label": "Custo",
+      "unit": "US$"
+    },
+    {
+      "id": "latency_s",
+      "label": "Tempo",
+      "unit": "s"
+    },
+    {
+      "id": "in_tokens",
+      "label": "Entrada"
+    },
+    {
+      "id": "out_tokens",
+      "label": "Saída"
+    },
+    {
+      "id": "calls",
+      "label": "Chamadas"
+    }
+  ],
+  "harness_paths": [
+    "evals/harness/__init__.py",
+    "evals/harness/approval.py",
+    "evals/harness/casesdoc.py",
+    "evals/harness/cli.py",
+    "evals/harness/clients.py",
+    "evals/harness/cost.py",
+    "evals/harness/flowbase.py",
+    "evals/harness/gate.py",
+    "evals/harness/judge.py",
+    "evals/harness/paths.py",
+    "evals/harness/runner.py",
+    "evals/harness/schema_check.py",
+    "evals/harness/selftest.py",
+    "evals/harness/stats.py",
+    "evals/harness/store.py",
+    "evals/harness/text.py",
+    "evals/harness/world.py",
+    "evals/owner_chat/flow.py",
+    "scripts/run_evals.py"
+  ],
+  "harness_sha": null
+}

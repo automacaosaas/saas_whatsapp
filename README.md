@@ -13,6 +13,45 @@ MVP de um assistente de lembretes pelo WhatsApp. O foco atual é o fluxo de text
 - roda um scheduler com APScheduler para lembretes vencidos;
 - permite modo mock para desenvolvimento local sem token real.
 
+## Mira (painel)
+
+O painel da Mira fica em `web/` (React + Vite) e conversa com esta API em `/api`, com a sessão num cookie httpOnly.
+A especificação do produto está em `docs/MIRA_PRODUCT.md`. Sem `ANTHROPIC_API_KEY`, a Mira roda em modo demonstração.
+
+Localmente, em dois terminais:
+
+```powershell
+# API em http://127.0.0.1:8000
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+
+# Painel em http://localhost:5173 (o Vite repassa /api para a porta 8000)
+npm --prefix web install
+npm --prefix web run dev
+```
+
+Para ver como fica publicado, rode `npm --prefix web run build` e abra `http://127.0.0.1:8000`: a própria API serve
+o `web/dist` (variável `WEB_DIST_DIR`), com volta para o `index.html` nas rotas do app.
+
+Com Docker, uma única imagem: o Node constrói o painel e o Python serve API e painel em `http://localhost:8000`.
+
+```powershell
+docker compose up --build
+```
+
+O contêiner roda `alembic upgrade head` ao subir e guarda o SQLite no volume `mira-data` (`/data/app.db`); para
+PostgreSQL, defina `DATABASE_URL`. A porta vem de `PORT` (padrão 8000). O limite de tentativas de login usa o IP do
+cliente; o `X-Forwarded-For` só vale quando a conexão vem de um IP listado em `FORWARDED_ALLOW_IPS` (padrão
+`127.0.0.1`). Atrás de um proxy, defina essa variável com o IP do proxy (vários, separados por vírgula; a versão do
+uvicorn usada aqui não aceita faixas CIDR). Nunca use `*`: qualquer cliente poderia inventar o próprio IP.
+
+Em produção (`APP_ENV=production`), toda resposta leva `Strict-Transport-Security`: publique só atrás de HTTPS.
+
+Testes: `.\.venv\Scripts\python.exe -m pytest -q` (API) e `npm --prefix web test` (painel). De ponta a ponta, com
+acessibilidade e Lighthouse: `npm --prefix web run e2e` e `npm --prefix web run lighthouse` (veja `web/README.md`).
+Avaliações de graça, sem rede: `.\.venv\Scripts\python.exe scripts/run_evals.py selftest all` e `demo all`
+(veja `evals/README.md`).
+
 ## Documentação da auditoria
 
 - `docs/PROJECT_MAP.md`
@@ -206,10 +245,13 @@ docker compose up --build
 
 Observações:
 
-- o `docker-compose.yml` atual sobe apenas a API;
-- por padrão o container usa SQLite local;
+- o `docker-compose.yml` sobe um contêiner com a API e o painel da Mira já construído;
+- por padrão o container usa SQLite no volume `mira-data`;
 - para PostgreSQL, ajuste `DATABASE_URL` e a infraestrutura correspondente.
-- para ambiente mais próximo de produção, rode antes `.\.venv\Scripts\python.exe -m alembic upgrade head` e use `DB_AUTO_CREATE_TABLES=false`.
+- o contêiner já roda `alembic upgrade head` ao subir; para ambiente mais próximo de produção, use `DB_AUTO_CREATE_TABLES=false`.
+- o compose constrói o estágio `app` do `Dockerfile`; para rodar os testes no Python da imagem, use o estágio `test`:
+  `docker build --target test -t mira-test .` e `docker run --rm mira-test` (o que vem depois do nome da imagem vai
+  para o pytest, por exemplo `docker run --rm mira-test -q app/tests/test_storage.py`).
 
 ## Como testar `GET /health`
 

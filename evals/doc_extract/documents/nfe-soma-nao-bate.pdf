@@ -1,0 +1,76 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 1037 >>
+stream
+BT
+40 800 Td
+13 TL
+/F2 11 Tf
+(DANFE - Documento Auxiliar da Nota Fiscal Eletrônica) Tj T*
+/F1 9 Tf
+(0 - Entrada / 1 - Saída: 1) Tj T*
+/F1 9 Tf
+(NF-e Nº 000.044.021   Série 003   Folha 1/1) Tj T*
+/F1 9 Tf
+(Chave de acesso) Tj T*
+/F1 9 Tf
+(3526 1190 1234 5600 0131 5500 3000 0440 2113 1313 1310) Tj T*
+/F1 9 Tf
+(Protocolo de autorização de uso: 135260000678901 - 06/11/2026 17:55:20) Tj T*
+/F2 11 Tf
+(Emitente) Tj T*
+/F1 9 Tf
+(Bebidas Rio Claro Ltda) Tj T*
+/F1 9 Tf
+(CNPJ: 90.123.456/0001-31   IE: 901.234.567.110) Tj T*
+/F2 11 Tf
+(Destinatário) Tj T*
+/F1 9 Tf
+(Cantina da Nonna Ltda   CNPJ: 99.887.766/0001-05) Tj T*
+/F1 9 Tf
+(Data de emissão: 06/11/2026) Tj T*
+/F2 11 Tf
+(Cálculo do imposto) Tj T*
+/F1 9 Tf
+(Valor total dos produtos: 500,00   Valor do frete: 30,00   Desconto: 0,00) Tj T*
+/F1 9 Tf
+(Valor total da nota: 560,00) Tj T*
+/F2 11 Tf
+(Dados dos produtos) Tj T*
+/F1 9 Tf
+(001 | Refrigerante lata 350 ml, fardo com 12 | 10 | 38,00 | 380,00) Tj T*
+/F1 9 Tf
+(002 | Água mineral 500 ml, fardo com 12 | 10 | 12,00 | 120,00) Tj T*
+ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000320 00000 n 
+0000000456 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1544
+%%EOF

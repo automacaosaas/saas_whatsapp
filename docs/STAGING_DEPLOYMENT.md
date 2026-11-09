@@ -88,7 +88,7 @@ WHATSAPP_REQUIRE_SIGNATURE=true
 WHATSAPP_APP_SECRET=
 WHATSAPP_ACCESS_TOKEN=
 WHATSAPP_PHONE_NUMBER_ID=
-WHATSAPP_API_VERSION=v20.0
+WHATSAPP_API_VERSION=v26.0
 WHATSAPP_TEMPLATE_REMINDER_NAME=
 WHATSAPP_TEMPLATE_LANGUAGE=pt_BR
 WHATSAPP_CUSTOMER_SERVICE_WINDOW_HOURS=24
@@ -101,6 +101,11 @@ Observacao:
 - o exemplo acima mostra formato e nao valores reais;
 - segredos devem vir de secret manager ou variaveis do provedor, nunca do Git.
 - o repositorio usado pelo provider deve conter apenas arquivos seguros para versionamento.
+- proxy HTTPS na frente da app: defina `FORWARDED_ALLOW_IPS` com o IP (ou os IPs) do proxy, nunca `*`. O padrao
+  (`127.0.0.1`) so serve quando o proxy roda na mesma maquina; com o proxy em outro conteiner ou servico, sem esse
+  ajuste todo mundo aparece com o IP do proxy e divide os mesmos limites de login (um ataque trava todos). Com `*`,
+  qualquer cliente inventa o proprio IP no `X-Forwarded-For` e escapa dos limites. Depois de publicar, confira nos
+  registros de acesso (`access_logs`) que o IP gravado e o do cliente, nao o do proxy.
 
 ## Sequencia segura de staging
 

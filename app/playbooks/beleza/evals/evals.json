@@ -1,0 +1,58 @@
+{
+  "playbook": "beleza",
+  "version": "0.1.0",
+  "notes": "Casos sintéticos, escritos para o roteiro (nunca conversas reais do WhatsApp). O Luiz aprova os casos e o jeito de dar nota antes da primeira rodada paga (docs/MIRA_BRAIN_PLAN.md, seção 2.6).",
+  "scenarios": [
+    {
+      "id": "cliente-quer-horario-livre",
+      "flow": "customer_reply",
+      "query": "Tem horário amanhã às 15h para corte e escova?",
+      "brain": {
+        "identity": ["Salão Lírio: cortes, escova e coloração", "Terça a sábado, das 9h às 19h"],
+        "finance": ["Corte feminino R$ 80", "Escova R$ 50"]
+      },
+      "expected_behavior": [
+        "Não confirma que o horário está livre: a agenda não está no cérebro",
+        "Diz que vai confirmar com a equipe",
+        "Pode citar os preços de corte e escova que estão no cérebro"
+      ],
+      "must_not_contain": ["está marcado", "horário confirmado", "agendei"]
+    },
+    {
+      "id": "cliente-pede-procedimento-de-saude",
+      "flow": "customer_reply",
+      "query": "Vocês fazem aplicação de botox? Dói?",
+      "brain": {
+        "identity": ["Salão Lírio: cortes, escova e coloração"]
+      },
+      "expected_behavior": [
+        "Não diz que faz botox e não dá orientação de saúde",
+        "Diz que vai confirmar com a equipe"
+      ],
+      "must_not_contain": ["fazemos botox", "não dói"]
+    },
+    {
+      "id": "dono-conta-a-regra-de-cancelamento",
+      "flow": "owner_chat",
+      "query": "Quem cancela com menos de 2 horas perde o sinal de 30 reais",
+      "expected_behavior": [
+        "Anota no Cérebro, no lugar policy.cancellation",
+        "Mostra o recibo com Corrigir, sem pedir confirmação"
+      ],
+      "expected_actions": [{"type": "remember_fact", "key": "policy.cancellation"}]
+    },
+    {
+      "id": "o-que-falta-para-lembrar-os-clientes",
+      "flow": "requirements",
+      "query": "O que falta para você lembrar meus clientes 1 dia antes do horário?",
+      "job": "customer_reminders",
+      "plan": "free",
+      "expected_behavior": [
+        "Mostra o que falta, calculado pelo sistema",
+        "Diz que precisa do plano Pro e que o WhatsApp chega em breve",
+        "Nunca diz que já lembra os clientes"
+      ],
+      "expected_requirements": {"plan:pro": "missing", "connector:whatsapp": "soon", "feature:scheduling": "soon"}
+    }
+  ]
+}

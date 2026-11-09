@@ -1,4 +1,4 @@
-fastapi==0.115.0
+fastapi==0.141.1
 uvicorn[standard]==0.30.6
 sqlalchemy==2.0.35
 alembic==1.13.2
@@ -9,3 +9,10 @@ python-dotenv==1.0.1
 psycopg[binary]==3.2.1
 pytest==8.3.3
 anthropic==2.6.0
+defusedxml==0.7.1
+PyYAML==6.0.3
+# Segurança (F1.8, pip-audit em 09/11/2026): versões sem falha crítica ou alta conhecida.
+starlette==1.6.0
+anyio==4.14.2
+certifi==2026.10.18
+annotated-doc==0.0.5

@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.logging import mask_phone
 from app.models.message_log import MessageLog
 from app.repositories.message_log_repository import MessageLogRepository
 from app.repositories.user_repository import UserRepository
@@ -46,7 +47,7 @@ def _webhook_context(
     if kind:
         parts.append(f"kind={kind}")
     if wa_id:
-        parts.append(f"whatsapp_id={wa_id}")
+        parts.append(f"whatsapp_id={mask_phone(wa_id)}")  # o id do WhatsApp é o telefone: só os 4 últimos dígitos
     if msg_id:
         parts.append(f"whatsapp_message_id={msg_id}")
     if reminder_id is not None:
@@ -162,7 +163,7 @@ def verify_webhook(
 @router.post("/webhook")
 async def receive_webhook(request: Request, db: Session = Depends(get_db)) -> dict[str, object]:
     raw_body = await request.body()
-    if settings.whatsapp_require_signature:
+    if settings.webhook_signature_required:  # em produção, sempre
         signature_header = request.headers.get("X-Hub-Signature-256")
         if not signature_header:
             logger.warning("Rejected webhook request source=webhook reason=missing_signature")

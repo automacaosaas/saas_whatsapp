@@ -1,0 +1,90 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 1537 >>
+stream
+BT
+40 800 Td
+13 TL
+/F2 11 Tf
+(DANFE - Documento Auxiliar da Nota Fiscal Eletrônica) Tj T*
+/F1 9 Tf
+(0 - Entrada / 1 - Saída: 1) Tj T*
+/F1 9 Tf
+(NF-e Nº 000.004.821   Série 001   Folha 1/1) Tj T*
+/F1 9 Tf
+(Chave de acesso) Tj T*
+/F1 9 Tf
+(3526 1111 2223 3300 0181 5500 1000 0048 2114 0281 7311) Tj T*
+/F1 9 Tf
+(Protocolo de autorização de uso: 135260000123456 - 05/11/2026 10:21:13) Tj T*
+/F1 9 Tf
+(Natureza da operação: Venda de mercadoria) Tj T*
+/F2 11 Tf
+(Emitente) Tj T*
+/F1 9 Tf
+(Distribuidora Boa Ltda) Tj T*
+/F1 9 Tf
+(CNPJ: 11.222.333/0001-81   IE: 123.456.789.110) Tj T*
+/F1 9 Tf
+(Rua do Comércio, 500 - Centro - Campinas/SP) Tj T*
+/F2 11 Tf
+(Destinatário) Tj T*
+/F1 9 Tf
+(Cantina da Nonna Ltda   CNPJ: 99.887.766/0001-05) Tj T*
+/F1 9 Tf
+(Data de emissão: 05/11/2026   Data de saída: 05/11/2026) Tj T*
+/F2 11 Tf
+(Cálculo do imposto) Tj T*
+/F1 9 Tf
+(Base de cálculo do ICMS: 0,00   Valor do ICMS: 0,00   Valor do ICMS ST: 0,00) Tj T*
+/F1 9 Tf
+(Valor total dos produtos: 1.250,00   Valor do frete: 0,00   Valor do seguro: 0,00) Tj T*
+/F1 9 Tf
+(Desconto: 0,00   Outras despesas: 0,00   Valor do IPI: 0,00) Tj T*
+/F1 9 Tf
+(Valor total da nota: 1.250,00) Tj T*
+/F2 11 Tf
+(Dados dos produtos) Tj T*
+/F1 9 Tf
+(Cód. | Descrição | Qtd. | Valor unit. | Valor total) Tj T*
+/F1 9 Tf
+(001 | Farinha de trigo tipo 1, 25 kg | 10 | 95,00 | 950,00) Tj T*
+/F1 9 Tf
+(002 | Queijo muçarela, peça de 4 kg | 5 | 60,00 | 300,00) Tj T*
+/F2 11 Tf
+(Dados adicionais) Tj T*
+/F1 9 Tf
+(Documento emitido por ME ou EPP optante pelo Simples Nacional.) Tj T*
+ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000320 00000 n 
+0000000456 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+2044
+%%EOF

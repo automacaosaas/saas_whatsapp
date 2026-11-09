@@ -1,11 +1,13 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, ForeignKey, String, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 from app.core.types import UTCDateTime
 from app.utils.datetime_utils import now_utc
+
+PLANS = ("free", "pro", "studio")  # em ordem: cada plano inclui tudo do anterior
 
 
 class Account(Base):
@@ -13,9 +15,11 @@ class Account(Base):
 
     __tablename__ = "accounts"
     __table_args__ = (
-        CheckConstraint("plan IN ('free', 'pro')", name="ck_accounts_plan"),
+        CheckConstraint("plan IN ('free', 'pro', 'studio')", name="ck_accounts_plan"),
         UniqueConstraint("workspace_id", name="uq_accounts_workspace_id"),
         UniqueConstraint("email", name="uq_accounts_email"),
+        # No SQLite, o id de uma conta apagada nunca volta para outro cadastro (migração 0023).
+        {"sqlite_autoincrement": True},
     )
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
@@ -25,6 +29,9 @@ class Account(Base):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     plan: Mapped[str] = mapped_column(String(20), nullable=False, default="free")
     site_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Resumo de uma frase dos avisos ("vigia"), reescrito no máximo a cada poucas horas.
+    watch_brief: Mapped[str | None] = mapped_column(Text, nullable=True)
+    watch_brief_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=now_utc)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=now_utc, onupdate=now_utc)
 
