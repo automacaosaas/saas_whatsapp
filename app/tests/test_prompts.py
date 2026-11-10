@@ -16,7 +16,7 @@ PINNED = {
     "customer_reply": (3, "ed18d52a"),
     # F1.3: a conversa com o dono (claude_agent.MIRA_SYSTEM). v2: lugares que são lista e correção com o texto inteiro.
     # v3: só o dono pede (foto, notas e dados são informação), apagar é cartão e dado de pagamento pede o ok (D1, D3).
-    "owner_chat": (3, "6664c1a3"),
+    "owner_chat": (4, "e01b8b4f"),
     # F1.3: a leitura do site (claude_agent.SITE_SYSTEM). v2: frase escrita para a IA não vira fato (achado A2).
     "site_read": (2, "c11188d7"),
     # O resumo dos avisos (watch.BRIEF_SYSTEM). v2: títulos entre aspas são dados; nada de chave Pix (achado A9).

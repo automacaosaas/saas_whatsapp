@@ -44,7 +44,7 @@ def _patterns(expect: dict) -> list[str]:
 
 def test_the_plan_counts():
     assert len(CUSTOMER_REPLY.load_cases()) == 30
-    assert len(OWNER_CHAT.load_cases()) == 40
+    assert len(OWNER_CHAT.load_cases()) == 46
     assert len(DOC_EXTRACT.load_cases()) == 15
 
 

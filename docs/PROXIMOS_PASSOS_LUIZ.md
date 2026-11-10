@@ -104,12 +104,24 @@
   - **A logo** vira um segundo pedido (marca figurativa: só o símbolo da lua com a luz), depois da sua aprovação, do
     teste de 5 segundos e de uma busca por figura no INPI que eu faço antes. O arquivo para o pedido já está pronto:
     `brand/inpi/simbolo-inpi.jpg`.
-- [ ] **2c. Aprovar a identidade visual da Luvela** (pronta em 09/11): abra `brand/board.html` (dois cliques) ou leia o
-  resumo em `docs/LUVELA_MARCA.md`. A ideia: **a lua deitada que segura uma luz acesa**, a Luvela cuidando da luz da
-  sua empresa. Antes de bater o martelo, vale o **teste de 5 segundos** (uns 15 minutos): mostre o ícone a 5 a 8
-  donos de negócio e pergunte "o que você vê?" (bom: "uma lua"; atenção se disserem "tigela", "sorriso" ou
-  "bonequinho"); depois mostre o robô piscando e pergunte "o que essa carinha está dizendo?" (bom: "pode deixar").
-- [ ] **3. Registrar o domínio** `.com.br` no Registro.br (pode ser no seu CPF e passar para o CNPJ depois).
+- [x] **2c. Identidade visual da Luvela** — **aprovada em 09/11/2026**. Estou aplicando no app e no site. A ideia: **a
+  lua deitada que segura uma luz acesa**, a Luvela cuidando da luz da sua empresa. Ainda vale o **teste de 5
+  segundos** (uns 15 minutos) antes do pedido da logo no INPI: mostre o ícone a 5 a 8 donos de negócio e pergunte "o
+  que você vê?" (bom: "uma lua"; atenção se disserem "tigela", "sorriso" ou "bonequinho").
+- [ ] **2d. Site no ar como vitrine** (decidido em 09/11/2026): o site novo vai para **luvela.com.br** sem cadastro e
+  sem coletar dados ("Criar conta" vira "em breve" até o app ir para um servidor).
+  - **Hospedagem:** no servidor que você já tem (você está confirmando com o dono do servidor). Em 09/11, à noite, o
+    domínio ainda não apontava para nenhum servidor (usa o DNS próprio do Registro.br, sem endereço).
+  - **O que perguntar ao dono do servidor:** (1) é hospedagem compartilhada, com painel (cPanel, hPanel...), ou um
+    servidor próprio (VPS)? (2) dá para ter HTTPS de graça (certificado Let's Encrypt/AutoSSL) no luvela.com.br? (3)
+    para apontar o domínio, ele passa os **servidores DNS** dele (ns1..., ns2...) ou um **IP** para um registro "A"?
+    (4) em que pasta os arquivos do site ficam (por exemplo `public_html`) e como sobem (pelo painel ou por FTP)?
+  - **Como vai ser:** eu entrego uma pasta pronta do site (um .zip); você ou o dono do servidor sobe pelo painel. Assim
+    ninguém precisa me passar senha. Depois você troca o DNS no **registro.br** (eu te guio tela a tela).
+  - **Mais para frente (o app, não a vitrine):** o app guarda dados dos seus clientes; se ele for para um servidor de
+    outra pessoa, precisa de um contrato simples sobre esses dados (LGPD). Entra na lista do advogado (item 13).
+  - **A marca:** com o site no ar, o pedido da LUVELA no INPI (2b) deve sair assim que o CNPJ existir.
+- [x] **3. Registrar o domínio** `.com.br` — feito (veja o 2a).
 
 ## Agora: a fase 1 terminou (09/11), hora de ligar a IA de verdade
 

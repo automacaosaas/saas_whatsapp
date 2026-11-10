@@ -1,4 +1,5 @@
 import logging
+import os
 import re
 from pathlib import Path
 from typing import Literal
@@ -213,7 +214,11 @@ class Settings(BaseSettings):
         WHATSAPP_REQUIRE_SIGNATURE=false: sem ela, qualquer um inventaria mensagens de clientes."""
         return self.whatsapp_require_signature or self.is_production
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    # MIRA_ENV_FILE troca o arquivo de configuração; vazio, não lê arquivo nenhum (os testes fazem isso no conftest,
+    # para nunca herdar as chaves reais e os interruptores ligados no .env do computador).
+    model_config = SettingsConfigDict(
+        env_file=os.environ.get("MIRA_ENV_FILE", ".env") or None, env_file_encoding="utf-8", extra="ignore"
+    )
 
 
 def usd_to_micro(value: float) -> int:
