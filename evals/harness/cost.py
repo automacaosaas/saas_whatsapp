@@ -8,7 +8,12 @@ Como a conta é feita:
   casos que podem subir. "Teto": a entrada como se fosse gravada no cache (1,25×), a saída no teto de tokens de cada
   chamada e o segundo degrau em todos os casos que podem subir.
 - Quando já houve uma rodada paga deste fluxo, vale o custo medido nela (mediana e máximo por caso), que é mais certo.
-- Os preços são os da tabela do app (app/services/business/pricing.py, de 08/11/2026) e o câmbio, R$ 5,49 por US$.
+- Os preços são os da tabela do app (app/services/business/pricing.py) e o câmbio, R$ 5,49 por US$.
+- Com o conselheiro no pedido (as variantes do estudo, evals/ESTUDO_CONSELHEIRO.md): cada consulta é uma rodada do
+  conselheiro, no preço dele, que lê o pedido inteiro mais o prompt dele (~1.600 tokens, pela sonda de 09/11/2026) e
+  escreve até o teto da ferramenta, e mais uma rodada do executor, que relê o pedido com a orientação. "Provável":
+  metade dos casos com o conselheiro consulta uma vez, ~800 tokens de saída. "Teto": todo caso usa todas as consultas,
+  com a saída no teto.
 """
 
 import json
@@ -18,7 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from app.services.business import pricing
+from app.services.business import ai_router, pricing
 from app.services.fiscal import pdf as fiscal_pdf
 from evals.harness.clients import CallLog
 from evals.harness.flowbase import Case, FlowSpec
@@ -32,6 +37,19 @@ ESCALATION_SHARE = 1 / 3
 TYPICAL_OUTPUT = {"customer_reply": 350, "owner_chat": 1_200, "doc_extract": 900}
 JUDGE_TYPICAL_OUTPUT = 500
 _MICRO = 1_000_000
+# O conselheiro (a sonda de 09/11/2026: 3.063 tokens de entrada para um pedido de 1.327; 1.819 de saída sem teto).
+ADVISOR_PROMPT_OVERHEAD = 1_600  # o que ele lê além do pedido do executor (o prompt dele e a definição da ferramenta)
+ADVISOR_TYPICAL_OUTPUT = 800  # pensamento + orientação, com o teto de 1.024 tokens
+ADVISOR_ADVICE_TOKENS = 500  # a orientação que o executor relê na rodada seguinte
+ADVISOR_CONSULT_SHARE = 0.5  # "provável": metade dos casos com o conselheiro no pedido consulta
+
+
+def advisor_in(kwargs: dict[str, Any]) -> tuple[str, int, int] | None:
+    """O conselheiro de um pedido (modelo, teto de tokens por consulta, consultas no máximo), ou None."""
+    for tool in kwargs.get("tools") or []:
+        if isinstance(tool, dict) and tool.get("type") == ai_router.ADVISOR_TOOL_TYPE:
+            return str(tool.get("model")), int(tool.get("max_tokens") or 0), int(tool.get("max_uses") or 1)
+    return None
 
 
 def _text_chars(value: Any) -> int:
@@ -98,6 +116,7 @@ class Estimate:
     models: dict[str, int] = field(default_factory=dict)
     judge_model: str | None = None
     notes: list[str] = field(default_factory=list)
+    advisor_cases: int = 0  # casos com o conselheiro no pedido (as variantes do estudo)
 
     @property
     def runs(self) -> int:
@@ -186,6 +205,20 @@ def estimate(
             ceiling += _price(second_model, cache_write=tokens, output=second_max)
             result.models[second_model] = result.models.get(second_model, 0) + reps
             calls += 1
+        advisor = advisor_in(first.kwargs)
+        if advisor is not None:
+            advisor_model, advisor_max, advisor_uses = advisor
+            consult = _price(
+                advisor_model, fresh=tokens + ADVISOR_PROMPT_OVERHEAD, output=min(ADVISOR_TYPICAL_OUTPUT, advisor_max)
+            ) + _price(model, fresh=tokens + ADVISOR_ADVICE_TOKENS)
+            consult_ceiling = _price(
+                advisor_model, cache_write=tokens + ADVISOR_PROMPT_OVERHEAD, output=advisor_max
+            ) + _price(model, cache_write=tokens + advisor_max)
+            probable += round(consult * ADVISOR_CONSULT_SHARE)
+            ceiling += consult_ceiling * advisor_uses
+            result.models[advisor_model] = result.models.get(advisor_model, 0) + advisor_uses * reps
+            result.advisor_cases += 1
+            calls += advisor_uses
         result.probable_micro += probable * reps
         result.ceiling_micro += ceiling * reps
         result.calls_ceiling += calls * reps
@@ -203,7 +236,13 @@ def estimate(
         result.judge_calls += 3
         result.judge_ceiling_micro += 3 * per_call
         result.judge_probable_micro += 3 * per_call_probable
-    if measured:
+    if result.advisor_cases:
+        result.notes.append(
+            f"conselheiro no pedido em {result.advisor_cases} caso(s): cada consulta soma uma rodada no preço dele; "
+            f"provável com {ADVISOR_CONSULT_SHARE:.0%} de consulta, teto com todas"
+        )
+    # As rodadas medidas são das versões sem conselheiro: com ele, vale a conta acima (que não fica por baixo).
+    if measured and not result.advisor_cases:
         median = statistics.median(measured)
         highest = max(measured)
         runs = len(cases) * reps

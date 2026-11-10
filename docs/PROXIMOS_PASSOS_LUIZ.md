@@ -9,8 +9,15 @@
 
 ## Em paralelo, desde já
 
-- [ ] **1. Abrir o CNPJ** (leva de dias a algumas semanas) — **em andamento:** a **viabilidade foi enviada em
-  09/11/2026**, número **MGP2601094665**. Agora é esperar a resposta da prefeitura de Ouro Preto e da JUCEMG (chega por
+- [ ] **1. Abrir o CNPJ** (leva de dias a algumas semanas) — **em andamento:** **viabilidade nova enviada em
+  09/11/2026 como LUVELA TECNOLOGIA LTDA, número MGP2601096923** (é este número que vale para o DBE). Agora é esperar
+  a aprovação por e-mail (alguns dias úteis) e me chamar para o DBE. A antiga (MGP2601094665, ainda com o nome
+  "MIRA TECNOLOGIA LTDA"), se não tiver sido cancelada, pode ser cancelada em "Cancelar Viabilidade".
+  - Histórico: a primeira viabilidade foi enviada no mesmo dia, ainda com o nome antigo. **A JUCEMG não deixa editar uma
+  viabilidade enviada**: o caminho é cancelar a antiga (se o portal mostrar "Cancelar" no protocolo; se não mostrar,
+  é só não usar, ela vence sozinha) e **fazer uma nova como `LUVELA TECNOLOGIA LTDA`** (opção 2:
+  `LUVELA TECNOLOGIA DA INFORMACAO LTDA`), com as mesmas respostas anotadas abaixo (é grátis). Depois, siga para o
+  DBE com o número novo. Assim o CNPJ, as notas fiscais e a verificação da Meta ficam com o mesmo nome da marca. Agora é esperar a resposta da prefeitura de Ouro Preto e da JUCEMG (chega por
   e-mail; costuma levar alguns dias úteis). Aprovada, o próximo passo é o **DBE na Receita**, usando esse número: me
   chame que eu te guio tela a tela.
   - Enquanto espera: pense no **capital social** (não tem mínimo; de R$ 1.000 a R$ 5.000 é comum para começar) e
@@ -64,6 +71,44 @@
     trocar, vale refazer a viabilidade com o nome novo antes do DBE (é o momento mais barato).
   - Custo do registro quando tivermos um nome livre: **R$ 440 por classe** com o desconto de pequena empresa
     (especificação pré-aprovada), pago uma vez só e válido por 10 anos.
+  - **Pesquisa de nomes novos (09/11): 60 nomes checados** no INPI (classes 9, 35 e 42, busca exata e por sons
+    parecidos), nos domínios e na web. Finalistas, todos com o `.com.br` livre e sem produto com o mesmo nome:
+    **Jacina** (a libélula: olhos enormes, azul e verde; o mais forte no INPI, mas rima com "chacina"),
+    **Luvela** (lua + vela + velar; o mais equilibrado), **Olani** (de "olá"; existe o concorrente Olano AI),
+    **Zelami** (zelar + amiga; risco com a marca ZELLA, de software) e **Tinela** (tino + sentinela; risco com
+    SENTINELA). A assistente flutuante deixa de se chamar "Íris" (IRIS já é marca registrada de software) e passa a
+    ser a própria persona.
+  - **Decidido em 09/11/2026: o nome é LUVELA.** Reconferido no mesmo dia: nenhuma marca Luvela ou de som parecido
+    nas classes 9, 42, 36 e 38; na 35, o mais perto é LIVELA (Livela Joias, joalheria), de outro ramo. Domínios
+    livres: **luvela.com.br**, luvela.app.br, useluvela.com.br (o luvela.com tem dono).
+  - **Liro (checado em 09/11): não recomendado.** O "Lyro", da Tidio, é um agente de IA de atendimento para pequenas
+    e médias empresas, conhecido no mundo todo: mesmo som e mesmo tipo de produto (risco de confusão e de oposição
+    por marca notória, mesmo sem registro no Brasil). Além disso, liro.com.br e liro.com têm dono, e "ÓTICA LIRO'S"
+    está em vigor na classe 35.
+  - **Mero e Mera (checados em 09/11): não servem.** MERO está registrada na classe 42 (software) e na 35 pela Mero
+    Comunicação, e mero.com.br, mero.com e mero.app.br têm dono. MERA está registrada na classe 35 (Isicare), mera.com.br
+    e mera.com têm dono, e fica a 1 letra de MIRA, justamente a marca que estamos deixando por conflito. Os dois ainda
+    significam "simples, sem importância" ("mera coincidência"). **Fica Luvela.**
+- [x] **2a. Domínio luvela.com.br** — **pedido feito em 09/11/2026** no Registro.br (pedido nº 32593969), pago por 5
+  anos. Falta só o e-mail de confirmação do Registro.br. Ative a verificação em duas etapas na sua conta do
+  Registro.br. Quando o CNPJ sair, dá para passar o domínio para a empresa; eu configuro o resto quando formos
+  publicar. Opcional: luvela.app.br.
+- [ ] **2b. Marca no INPI** (o nome primeiro; a logo depois, quando estiver aprovada):
+  - **Melhor caminho:** esperar o CNPJ (alguns dias) e pedir no nome da **LUVELA TECNOLOGIA LTDA**: sai mais barato
+    que pedir no seu CPF e transferir depois, e o risco de alguém pedir "Luvela" nessas semanas é muito baixo.
+  - **Como pedir** (você mesmo, ou um agente de propriedade industrial por você): cadastro no **e-INPI** (gov.br) →
+    gerar a **GRU** do pedido com especificação pré-aprovada (cerca de **R$ 440 por classe** com o desconto de pequena
+    empresa; confira o valor na hora) → pagar → no **e-Marcas**, "Depósito de pedido de registro de marca":
+    apresentação **nominativa**, marca **LUVELA**, classe **42** (escolha na lista pronta itens como "software como
+    serviço [SaaS]") e classe **9** (itens de software e aplicativos baixáveis). A classe 35 pode vir depois.
+  - **A logo** vira um segundo pedido (marca figurativa: só o símbolo da lua com a luz), depois da sua aprovação, do
+    teste de 5 segundos e de uma busca por figura no INPI que eu faço antes. O arquivo para o pedido já está pronto:
+    `brand/inpi/simbolo-inpi.jpg`.
+- [ ] **2c. Aprovar a identidade visual da Luvela** (pronta em 09/11): abra `brand/board.html` (dois cliques) ou leia o
+  resumo em `docs/LUVELA_MARCA.md`. A ideia: **a lua deitada que segura uma luz acesa**, a Luvela cuidando da luz da
+  sua empresa. Antes de bater o martelo, vale o **teste de 5 segundos** (uns 15 minutos): mostre o ícone a 5 a 8
+  donos de negócio e pergunte "o que você vê?" (bom: "uma lua"; atenção se disserem "tigela", "sorriso" ou
+  "bonequinho"); depois mostre o robô piscando e pergunte "o que essa carinha está dizendo?" (bom: "pode deixar").
 - [ ] **3. Registrar o domínio** `.com.br` no Registro.br (pode ser no seu CPF e passar para o CNPJ depois).
 
 ## Agora: a fase 1 terminou (09/11), hora de ligar a IA de verdade
@@ -132,6 +177,18 @@
   - Apagar uma informação também apaga os nomes que estavam nela, em conversas, recibos, lembretes e avisos. Uma frase
     que você escreveu de outro jeito só sai com **"Apagar conversa"** (botão novo).
   - O caso de avaliação de "apagar" foi atualizado para a regra nova (cartão antes de apagar).
+
+## Site de apresentação (pronto em 09/11, ainda com o nome provisório)
+
+- Para ver: abra **http://localhost:8000/site.html** (ou http://localhost:5173/site.html), com o app rodando no
+  computador. Desde 09/11 o endereço principal (http://localhost:8000/) já mostra o site para quem não está logado; quem
+  tem conta cai direto no app. Na internet vai funcionar igual.
+- **Aprovar os textos:** o título "A IA que aprende a sua empresa.", as frases do robô, as 9 perguntas e a linha do
+  rodapé. Estão em `docs/MIRA_SITE.md`, seções 4 e 9.
+- **Símbolos de terceiros:** na seção de conexões, WhatsApp, Pix e Google Maps aparecem em cinza com "em breve".
+  Manter os símbolos ou deixar só o nome?
+- **Antes de publicar:** a LGPD pede a **Política de Privacidade** e os **Termos de Uso** no ar (o rodapé mostra os
+  links sozinho quando existirem). Eu preparo os rascunhos; o advogado (item 13) revisa.
 
 ## Decisões pequenas que esperam por você (sem pressa)
 

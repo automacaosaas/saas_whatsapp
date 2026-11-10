@@ -112,6 +112,19 @@ describe('o painel abre onde o dono está', () => {
     expect(within(panel()).queryByRole('button', { name: 'Abrir no Chat' })).not.toBeInTheDocument()
   })
 
+  it('no cabeçalho, o robô vivo da tela (o do botão some com o painel aberto): decoração, 32 px', async () => {
+    mockApi(routes())
+    renderPanel()
+    await screen.findByText('Oi, Luiz! Como posso ajudar?')
+
+    const robot = panel().querySelector('[data-iris]')!
+    expect(robot).toHaveAttribute('aria-hidden', 'true')
+    expect(robot).toHaveAttribute('data-iris-alive', 'true')
+    expect(robot).toHaveStyle({ width: '32px', height: '32px' })
+    // O nome do painel vem do título, não do desenho.
+    expect(within(panel()).getByRole('heading', { level: 2, name: 'Mira' })).toBeInTheDocument()
+  })
+
   it('o foco entra no painel (sem mouse, sem abrir o teclado sozinho)', async () => {
     mockApi(routes())
     renderPanel()

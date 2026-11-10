@@ -1,4 +1,4 @@
-import { BellRing, CircleCheck, Eye, Info, Lightbulb, PartyPopper, TriangleAlert, Wallet, X } from 'lucide-react'
+import { BellRing, CircleCheck, Eye, Info, Lightbulb, Moon, PartyPopper, Sparkles, TriangleAlert, Wallet, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useId, useRef, useState } from 'react'
@@ -9,7 +9,7 @@ import { EASE } from '../lib/motion'
 import { asApiError, completeReminder, doneReceipt, isGone, snoozeReceipt, snoozeReminder } from '../lib/reminders'
 import { useStore } from '../lib/store'
 import { timeAgo } from '../lib/time'
-import type { Notice, NoticeSeverity, Reminder } from '../lib/types'
+import type { LearningNoticeKind, Notice, NoticeSeverity, Reminder } from '../lib/types'
 import { useNow } from '../lib/useNow'
 import { SnoozeOptions } from './SnoozeOptions'
 
@@ -22,6 +22,11 @@ const tones: Record<NoticeSeverity, { icon: LucideIcon; label: string }> = {
   info: { icon: Info, label: 'Para você saber' },
   success: { icon: PartyPopper, label: 'Boa notícia' },
 }
+
+// Os avisos do aprendizado têm ícone próprio (a lua da conferência da manhã, o brilho do resumo da semana); a cor e o
+// rótulo para o leitor de tela continuam os da severidade.
+const learningIcons: Record<LearningNoticeKind, LucideIcon> = { sleep_review: Moon, weekly_summary: Sparkles }
+const iconOf = (kind: string): LucideIcon | undefined => learningIcons[kind as LearningNoticeKind]
 
 const itemMotion = {
   initial: { opacity: 0, y: 8 },
@@ -220,7 +225,7 @@ interface RowProps {
 function NoticeRow({ notice: n, strong, onDismiss, onSettled }: RowProps) {
   const reminder = n.kind === 'reminder' ? (n.reminder ?? null) : null
   const tone = tones[n.severity] ?? tones.info
-  const Icon = reminder ? (reminder.kind === 'payable' ? Wallet : BellRing) : tone.icon
+  const Icon = reminder ? (reminder.kind === 'payable' ? Wallet : BellRing) : (iconOf(n.kind) ?? tone.icon)
   const label = reminder ? (reminder.kind === 'payable' ? 'Conta a pagar' : 'Lembrete') : tone.label
   return (
     <>

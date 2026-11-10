@@ -112,7 +112,8 @@ test.describe('fluxos no computador', () => {
     }
     expect(manifest.name).toBe('Mira')
     expect(manifest.short_name).toBe('Mira')
-    expect(manifest.start_url).toBe('/')
+    // O app instalado abre em /inicio (vem do cache na hora); "/" sem sessão é o site.
+    expect(manifest.start_url).toBe('/inicio')
     expect(manifest.display).toBe('standalone')
     expect(manifest.lang).toBe('pt-BR')
     const icons = manifest.icons ?? []
@@ -146,9 +147,9 @@ test.describe('sem sessão', () => {
 
   // O que a pessoa vê antes de entrar; o diagnóstico do teste (strictConsole) reprova erro no console ou 5xx.
   test('tela de entrar abre sem erro no console', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/entrar')
     await expect(page.getByRole('heading', { level: 1, name: 'Oi! Eu sou a Mira.' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Sua conta' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Entrar', pressed: true })).toBeVisible()
   })
 })
 

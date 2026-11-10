@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../lib/api'
-import type { ActivityItem } from '../lib/types'
+import type { ActivityItem, LearningSettings } from '../lib/types'
 import { mockApi } from '../test/api'
 import { makeMe } from '../test/fixtures'
 import { renderAt } from '../test/utils'
@@ -12,10 +12,12 @@ const store = vi.hoisted(() => ({
   logOutEverywhere: vi.fn(() => Promise.resolve()),
   deleteAccount: vi.fn<(password: string) => Promise<void>>(() => Promise.resolve()),
 }))
+// O plano de quem está usando (a noite do Grátis é uma vez por semana).
+const account = vi.hoisted(() => ({ plan: 'free' as 'free' | 'pro' | 'studio' }))
 
 vi.mock('../lib/store', () => ({
   useStore: () => ({
-    me: makeMe(),
+    me: makeMe({ plan: account.plan }),
     brain: [
       { id: 'identity', title: 'Identidade', description: '', facts: ['Nome: Clínica Sorriso', 'Abre às 8h'] },
       { id: 'channels', title: 'Canais', description: '', facts: ['WhatsApp Business conectado'] },
@@ -63,9 +65,13 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  account.plan = 'free'
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
+
+/** Só os pedidos do Histórico (a tela também pergunta as chaves do aprendizado ao abrir). */
+const activityCalls = (calls: { path: string }[]) => calls.map((c) => c.path).filter((path) => path.startsWith('/api/activity'))
 
 describe('Privacidade e segurança', () => {
   it('mostra o que a Mira sabe, as permissões e o histórico', async () => {
@@ -135,7 +141,7 @@ describe('Privacidade e segurança', () => {
     failNext = false
     await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
     expect(await screen.findByText('Ação 29')).toBeInTheDocument()
-    expect(api.calls.map((c) => c.path)).toEqual(['/api/activity?limit=10', '/api/activity?limit=30', '/api/activity?limit=30'])
+    expect(activityCalls(api.calls)).toEqual(['/api/activity?limit=10', '/api/activity?limit=30', '/api/activity?limit=30'])
   })
 
   it('"Ver mais" busca um pedaço maior do histórico', async () => {
@@ -150,7 +156,7 @@ describe('Privacidade e segurança', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Ver mais' }))
 
     expect(await screen.findByText('Ação 29')).toBeInTheDocument()
-    expect(api.calls.map((c) => c.path)).toEqual(['/api/activity?limit=10', '/api/activity?limit=30'])
+    expect(activityCalls(api.calls)).toEqual(['/api/activity?limit=10', '/api/activity?limit=30'])
   })
 
   it('"Baixar meus dados" salva o arquivo JSON e o registro aparece no histórico', async () => {
@@ -252,5 +258,110 @@ describe('Privacidade e segurança', () => {
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Sim, apagar tudo' }))
 
     expect((await within(zone).findByRole('alert')).textContent).toBe('Essa não é a sua senha atual. Confira e tente de novo.')
+  })
+})
+
+const learning = (overrides: Partial<LearningSettings> = {}): LearningSettings => ({
+  sleep: true,
+  network: true,
+  sleepAvailable: true,
+  sleepAi: true,
+  networkAvailable: false,
+  changedAt: null,
+  ...overrides,
+})
+
+describe('Privacidade e segurança: como eu fico melhor', () => {
+  it('não aparece quando o aprendizado está desligado no servidor, nem quando a pergunta falha', async () => {
+    const api = server({ 'GET /api/learning/settings': { body: learning({ sleepAvailable: false }) } })
+    renderAt(<Privacy />, '/privacidade')
+
+    await waitFor(() => expect(api.called('GET', '/api/learning/settings')).toHaveLength(1))
+    await within(screen.getByRole('region', { name: 'Histórico' })).findByText('Criei o carrossel “Dicas”.')
+    expect(screen.queryByRole('region', { name: 'Como eu fico melhor' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+  })
+
+  it('a chave da noite diz o que acontece com os dados e, desligada, entra no Histórico', async () => {
+    account.plan = 'pro'
+    let current = learning()
+    const api = server({
+      'GET /api/learning/settings': () => ({ body: current }),
+      'PUT /api/learning/settings': (body: unknown) => {
+        current = { ...current, ...(body as Partial<LearningSettings>), changedAt: '2026-11-10T10:00:00+00:00' }
+        return { body: current }
+      },
+    })
+    renderAt(<Privacy />, '/privacidade')
+
+    const region = await screen.findByRole('region', { name: 'Como eu fico melhor' })
+    const sleep = within(region).getByRole('switch', { name: 'Organizar meu Cérebro à noite' })
+    expect(sleep).toHaveAttribute('aria-checked', 'true')
+    expect(within(region).getByText(/^De madrugada, eu releio o que você me contou/)).toHaveTextContent(
+      /De manhã, você confere cada uma: nada muda sem o seu ok\.$/,
+    )
+    expect(within(region).getByText(/vão para o serviço de IA, sem a camada Clientes/)).toHaveTextContent(
+      /telefone, e-mail ou CPF de outra pessoa\), com CNPJ e números de cartão escondidos\.$/,
+    )
+    expect(within(region).queryByRole('switch', { name: 'Ajudar a melhorar a Mira' })).not.toBeInTheDocument()
+
+    await userEvent.click(sleep)
+
+    await waitFor(() => expect(sleep).toHaveAttribute('aria-checked', 'false'))
+    expect(api.called('PUT', '/api/learning/settings')[0].body).toEqual({ sleep: false })
+    expect(
+      within(region).getByText(
+        'Desligado: à noite eu não releio nada. O que você me conta no chat continua sendo anotado na hora.',
+      ),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(api.called('GET', '/api/activity?limit=10')).toHaveLength(2))
+  })
+
+  it('sem o serviço de IA, a noite só olha os lembretes e diz que nada vai para a IA; no Grátis, uma vez por semana', async () => {
+    server({ 'GET /api/learning/settings': { body: learning({ sleepAi: false }) } })
+    renderAt(<Privacy />, '/privacidade')
+
+    const region = await screen.findByRole('region', { name: 'Como eu fico melhor' })
+    expect(within(region).getByText(/^Uma vez por semana, na noite de domingo, eu confiro os lembretes/)).toBeInTheDocument()
+    expect(within(region).getByText('Por enquanto, isso é feito só com regras: nada vai para o serviço de IA.')).toBeInTheDocument()
+    expect(within(region).queryByText(/sem a camada Clientes/)).not.toBeInTheDocument()
+  })
+
+  it('se não der para salvar, a chave fica como estava e o motivo aparece', async () => {
+    server({
+      'GET /api/learning/settings': { body: learning() },
+      'PUT /api/learning/settings': { status: 503, body: { detail: 'Não consegui salvar agora. Tente de novo.' } },
+    })
+    renderAt(<Privacy />, '/privacidade')
+
+    const region = await screen.findByRole('region', { name: 'Como eu fico melhor' })
+    const sleep = within(region).getByRole('switch', { name: 'Organizar meu Cérebro à noite' })
+    await userEvent.click(sleep)
+
+    expect((await within(region).findByRole('alert')).textContent).toBe('Não consegui salvar agora. Tente de novo.')
+    expect(sleep).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('"Ajudar a melhorar a Mira" só aparece ligada no servidor, dizendo o que entra e o que não entra', async () => {
+    const api = server({
+      'GET /api/learning/settings': { body: learning({ sleepAvailable: false, networkAvailable: true }) },
+      'PUT /api/learning/settings': (body: unknown) => ({
+        body: learning({ sleepAvailable: false, networkAvailable: true, ...(body as Partial<LearningSettings>) }),
+      }),
+    })
+    renderAt(<Privacy />, '/privacidade')
+
+    const region = await screen.findByRole('region', { name: 'Como eu fico melhor' })
+    expect(within(region).queryByRole('switch', { name: 'Organizar meu Cérebro à noite' })).not.toBeInTheDocument()
+    const network = within(region).getByRole('switch', { name: 'Ajudar a melhorar a Mira' })
+    expect(within(region).getByText(/sempre de pelo menos 5 empresas juntas/)).toHaveTextContent(/e nada do WhatsApp\./)
+
+    await userEvent.click(network)
+
+    await waitFor(() => expect(network).toHaveAttribute('aria-checked', 'false'))
+    expect(api.called('PUT', '/api/learning/settings')[0].body).toEqual({ network: false })
+    expect(
+      within(region).getByText('Desligado: a sua empresa fica fora dessas contagens a partir da próxima semana.'),
+    ).toBeInTheDocument()
   })
 })

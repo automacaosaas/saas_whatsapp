@@ -1,0 +1,323 @@
+/*
+ * Estilos do site de apresentação (docs/MIRA_SITE.md, seção 2 e anexo A.1.1). Frente PLAT.
+ *
+ * Usa a própria configuração do Tailwind (tailwind.site.config.js: só as classes do site, o tema do app e os tokens de
+ * brand.ts) e NÃO importa o index.css do app (as regras de #root do app quebrariam a página). O build embute este CSS
+ * num <style> do site.html (vite-plugin-site.ts).
+ *
+ * Ganchos que as seções podem usar (o estado final é sempre o padrão: é o que o servidor desenha, o que fica sem
+ * JavaScript e o que vale com menos movimento):
+ * - `.skip-link`: o "Pular para o conteúdo", visível só no foco;
+ * - `[data-reveal]`: revela ao entrar na tela (opacidade + 8 px, 350 ms). O realce `reveal` põe `reveal-pending` só
+ *   no que começa fora da tela e `is-visible` quando entra; `--reveal-delay` faz a cascata. Para animar o que está
+ *   dentro, use o par de classes: `[.reveal-pending:not(.is-visible)_&]:…` (antes) e o estado normal (depois);
+ * - `[data-js-only]`: some sem JavaScript (o <noscript> do site.html);
+ * - `.sr-only` e `font-serif` / `font-sans` / `font-mono` vêm do Tailwind.
+ */
+@config "../../tailwind.site.config.js";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Fontes servidas pelo próprio site (a CSP não deixa CDN), só o subconjunto latin, sem itálico (seção 2.3). As duas
+ * primeiras têm preload no HTML; a mono não troca depois de pintar (`optional`: sem CLS).
+ */
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../node_modules/@fontsource/newsreader/files/newsreader-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans Variable';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('../../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2')
+    format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: optional;
+  src: url('../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * Fallbacks métricos: a fonte do sistema ajustada para ocupar o mesmo espaço enquanto a de verdade chega (a troca não
+ * empurra nada). Medido no Chrome com os títulos e o texto do site: a largura do H1 em Georgia ajustada fica a menos de
+ * 0,1% da Newsreader; Arial ajustada fica igual à Jakarta no texto corrido. Os overrides são as alturas da fonte de
+ * verdade divididas pelo size-adjust.
+ */
+@font-face {
+  font-family: 'Newsreader Fallback';
+  src: local('Georgia');
+  size-adjust: 94.92%;
+  ascent-override: 77.43%;
+  descent-override: 27.92%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Jakarta Fallback';
+  src: local('Arial');
+  size-adjust: 103.68%;
+  ascent-override: 100.11%;
+  descent-override: 21.41%;
+  line-gap-override: 0%;
+}
+
+@layer base {
+  :root {
+    --site-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    /* A navegação é fixa: as âncoras param abaixo dela. */
+    --site-nav-offset: 88px;
+    color-scheme: light;
+  }
+
+  html {
+    @apply bg-site-canvas font-sans text-site-text;
+    /*
+     * As âncoras (#como-funciona, #instalar…) e o foco pelo teclado (também com Shift+Tab, para cima) param abaixo das
+     * pílulas fixas do topo (WCAG 2.4.11). Um lugar só: nada de scroll-margin nos alvos (somaria as duas folgas).
+     */
+    scroll-padding-top: var(--site-nav-offset);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply min-h-full bg-site-canvas text-[16px] leading-[1.6] antialiased;
+    /* Decoração que vaza (o fio, os pontos do rodapé) nunca cria rolagem lateral; `clip` não cria um contêiner de
+       rolagem (o `position: sticky` continua funcionando). */
+    overflow-x: clip;
+  }
+
+  :focus-visible {
+    outline: 2px solid theme('colors.site.blue-text');
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgb(37 99 235 / 0.18);
+  }
+
+  /* O <main> recebe o foco do "Pular para o conteúdo" (tabindex -1): ele não é um controle, não ganha contorno. */
+  main[tabindex='-1']:focus {
+    outline: none;
+  }
+
+  summary {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /*
+   * Menos movimento: nenhuma transição ou animação de CSS anda; o que muda, muda na hora (como o app). As versões
+   * paradas (herói, fio, gráficos) saem do próprio HTML do servidor.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* "Pular para o conteúdo": fora da tela até receber o foco (o primeiro Tab da página). */
+  .skip-link {
+    @apply fixed left-4 top-3 z-[100] inline-flex min-h-11 items-center rounded-full bg-site-ink px-5 text-[15px] font-semibold text-white;
+    transform: translateY(calc(-100% - 24px));
+  }
+
+  .skip-link:focus,
+  .skip-link:focus-visible {
+    transform: none;
+  }
+
+  /*
+   * Revelar ao entrar na tela (seção 2.5). Só o que o realce marcou como `reveal-pending` (começou fora da tela) fica
+   * escondido até entrar; o H1 e o que já está à vista nunca piscam.
+   */
+  .reveal-pending {
+    transition:
+      opacity 350ms var(--site-ease),
+      transform 350ms var(--site-ease);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  .reveal-pending:not(.is-visible) {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  /*
+   * Abaixo da dobra (seção 13.4): o navegador só calcula e desenha uma seção quando ela chega perto da tela. A primeira
+   * pintura, a troca de fonte e cada quadro do herói ficam baratos (a página tem ~1.400 elementos). O conteúdo
+   * continua no DOM (leitor de tela, busca na página, âncoras); `auto` guarda a altura medida depois da primeira vez.
+   * Nada nas seções vaza para fora delas (a contenção corta o que vazasse).
+   */
+  #conteudo > section:not(:first-child),
+  body > footer {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 1100px;
+  }
+  /* Antes de um pulo de âncora, tudo se desenha (main.ts, `settleAnchors`): o destino fica exato. */
+  html.cv-full #conteudo > section:not(:first-child),
+  html.cv-full body > footer {
+    content-visibility: visible;
+  }
+
+  /*
+   * O fio do nexo (seção 7): pontos de 1,5 px a cada 6 px, apagados em `dashed` e acesos em `blue`. Tudo decoração
+   * (pseudo-elementos e `aria-hidden`), sem eventos de ponteiro. O aceso de cada trecho é a mesma linha em azul por
+   * cima, revelada por `clip-path`.
+   */
+  .fio-y,
+  .fio-x {
+    pointer-events: none;
+    background-image: radial-gradient(circle, theme('colors.site.dashed') 0.9px, transparent 1.25px);
+  }
+  .fio-y {
+    width: 4px;
+    background-size: 4px 6px;
+    background-repeat: repeat-y;
+    background-position: 50% 0;
+  }
+  .fio-x {
+    height: 4px;
+    background-size: 6px 4px;
+    background-repeat: repeat-x;
+    background-position: 100% 50%;
+  }
+  .fio-y.fio-on,
+  .fio-x.fio-on {
+    background-image: radial-gradient(circle, theme('colors.site.blue') 0.9px, transparent 1.25px);
+  }
+
+  /* Cada seção depois do herói: o trecho do fio (os dois pseudo-elementos: o apagado e o aceso por cima). */
+  #conteudo > section:not(:first-child)::before,
+  #conteudo > section:not(:first-child)::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    width: 4px;
+    margin-left: -2px;
+    background-image: radial-gradient(circle, theme('colors.site.dashed') 0.9px, transparent 1.25px);
+    background-size: 4px 6px;
+    background-repeat: repeat-y;
+    background-position: 50% 0;
+    /* Abaixo de 1024 px: só um trecho de 48 px descendo até o porto (o anel no começo do rótulo). */
+    left: 20px;
+    top: 24px;
+    height: 52px;
+  }
+  #conteudo > section:not(:first-child)::after {
+    background-image: radial-gradient(circle, theme('colors.site.blue') 0.9px, transparent 1.25px);
+    clip-path: inset(0 0 100% 0);
+    transition: clip-path 600ms var(--site-ease);
+  }
+  #conteudo > section.fio-lit:not(:first-child)::after {
+    clip-path: inset(0 0 0 0);
+  }
+
+  @media (min-width: 768px) {
+    #conteudo > section:not(:first-child)::before,
+    #conteudo > section:not(:first-child)::after {
+      left: 36px;
+      top: 48px;
+    }
+  }
+
+  /*
+   * 1024 px ou mais: o fio é a linha da margem esquerda, 20 px antes do conteúdo, um trecho por seção (de cima a baixo).
+   * O porto vai para cima da linha, e um tracejado curto o liga ao rótulo: cada seção "pendura" no fio.
+   */
+  @media (min-width: 1024px) {
+    #conteudo > section:not(:first-child) {
+      --fio-x: calc(max(0px, (100% - 1280px) / 2) + 12px);
+    }
+    #conteudo > section:not(:first-child)::before,
+    #conteudo > section:not(:first-child)::after {
+      left: var(--fio-x);
+      top: 0;
+      bottom: 0;
+      height: auto;
+    }
+    #conteudo [data-port] {
+      translate: -24px 0;
+    }
+    #conteudo [data-port]::after {
+      content: '';
+      position: absolute;
+      left: calc(100% + 3px);
+      top: 50%;
+      width: 29px;
+      border-top: 1px dashed theme('colors.site.dashed');
+    }
+  }
+  @media (min-width: 1280px) {
+    #conteudo > section:not(:first-child) {
+      --fio-x: calc(max(0px, (100% - 1280px) / 2) + 20px);
+    }
+  }
+
+  /*
+   * Onde o navegador liga a animação à rolagem, o aceso acompanha o meio da tela, contínuo; sem isso, o realce
+   * `enhance/fio.ts` acende a seção inteira (`fio-lit`) quando o topo dela passa de 70% da altura da tela.
+   */
+  @supports (animation-timeline: view()) {
+    @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+      #conteudo > section:not(:first-child)::after {
+        transition: none;
+        animation: site-fio-fill linear both;
+        animation-timeline: view();
+        animation-range: cover 50vh cover calc(100% - 50vh);
+      }
+    }
+  }
+
+  /* Menos movimento: tudo aceso e parado (também sem JavaScript). */
+  @media (prefers-reduced-motion: reduce) {
+    #conteudo > section:not(:first-child)::after {
+      clip-path: none;
+      animation: none;
+      transition: none;
+    }
+    [data-fio-branch='hero'] {
+      --fio-p: 1;
+    }
+  }
+}
+
+@keyframes site-fio-fill {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}

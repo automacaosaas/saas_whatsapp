@@ -1,6 +1,7 @@
 """Relatório de custo de IA da Mira (F1.1): por empresa, por tarefa e quanto da entrada saiu do cache.
 
-Lê só a tabela ai_usage (que nunca guarda o conteúdo das conversas) com o plano e o nome de cada empresa.
+Lê só as tabelas ai_usage (que nunca guarda o conteúdo das conversas), ai_spend_counters e ai_batch_items (só números),
+com o plano e o nome de cada empresa.
 
     python scripts/cost_report.py                        # mês de agora (São Paulo), no banco do .env (DATABASE_URL)
     python scripts/cost_report.py --month 2026-11
@@ -9,6 +10,11 @@ Lê só a tabela ai_usage (que nunca guarda o conteúdo das conversas) com o pla
 Valores em US$ (preços da tabela de app/services/business/pricing.py) e em R$ no câmbio das contas do plano. O
 alarme marca a empresa cujo custo de IA no mês passou de 50% do preço do plano (docs/MIRA_BRAIN_PLAN.md §5.4). A meta
 de cache é ler 80% ou mais da entrada do cache; abaixo disso, algo está quebrando o prefixo.
+
+A IA que evolui (docs/MIRA_IA_EVOLUCAO.md, anexo A.9) acrescenta: a parte do conselheiro e a taxa de consulta (das
+chamadas que tinham o conselheiro no pedido, quantas consultaram), a taxa da escada na resposta a cliente (quantas
+subiram do Haiku para o Sonnet), quanto foi em lote, o gasto por origem (pedido, segundo plano, avaliação) e o nível do
+orçamento do mês (os mesmos limites de AI_BUDGET_*_PERCENT que o freio usa).
 """
 
 from __future__ import annotations
@@ -26,13 +32,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sqlalchemy import case, func, select  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
+from app.core.config import settings  # noqa: E402
 from app.models.account import Account  # noqa: E402
-from app.models.ai_usage import AIUsage  # noqa: E402
+from app.models.ai_usage import AI_ORIGINS, AISpendCounter, AIUsage  # noqa: E402
 from app.models.workspace import Workspace  # noqa: E402
-from app.services.business import plans, pricing, quota  # noqa: E402
+from app.services.business import ai_budget, ai_router, plans, pricing, quota  # noqa: E402
 
 ALARM_SHARE = Decimal("0.5")  # custo de IA acima de 50% do preço do plano
 CACHE_TARGET = 0.8
+ORIGIN_NAMES = {"request": "pedido", "background": "segundo plano", "eval": "avaliação"}
+LEVEL_NAMES = {
+    "ok": "ok", "warn": "aviso", "soft_stop": "parada parcial", "hard_stop": "parada total", "unset": "sem valor",
+}
 
 
 def month_bounds(period: str) -> tuple[datetime, datetime]:
@@ -66,8 +77,86 @@ def _sums() -> list[Any]:
     ]
 
 
+def _advisor_sums() -> list[Any]:
+    """O conselheiro: as chamadas com ele no pedido (advisor_model preenchido), as que consultaram, as consultas e o
+    custo (o dele e o total dessas chamadas)."""
+    attached = AIUsage.advisor_model.is_not(None)
+    batch = AIUsage.batch.is_(True)
+    return [
+        func.coalesce(func.sum(case((attached, 1), else_=0)), 0).label("attached"),
+        func.coalesce(func.sum(case((AIUsage.advisor_calls > 0, 1), else_=0)), 0).label("consulted"),
+        func.coalesce(func.sum(AIUsage.advisor_calls), 0).label("consultations"),
+        func.coalesce(func.sum(AIUsage.advisor_cost_micro_usd), 0).label("advisor_cost"),
+        func.coalesce(func.sum(case((attached, AIUsage.cost_micro_usd), else_=0)), 0).label("attached_cost"),
+        func.coalesce(func.sum(case((batch, AIUsage.cost_micro_usd), else_=0)), 0).label("batch_cost"),
+        func.coalesce(func.sum(case((batch, 1), else_=0)), 0).label("batch_calls"),
+    ]
+
+
 def _share(value: float | None) -> float | None:
     return None if value is None else round(value, 4)
+
+
+def _ratio(part: int, whole: int) -> float | None:
+    return _share(part / whole) if whole else None
+
+
+def budget_level(spent_micro: int, budget_micro: int) -> str:
+    """O nível do mês pelos mesmos limites do freio (AI_BUDGET_WARN/SOFT_STOP/HARD_STOP_PERCENT). Orçamento zero (o
+    padrão até o Luiz decidir): "unset", sem níveis (como app/services/business/ai_budget.py: quem espera segue; o
+    segundo plano e as avaliações não rodam)."""
+    if budget_micro <= 0:
+        return "unset"
+    percent = spent_micro * 100 / budget_micro
+    if percent >= settings.ai_budget_hard_stop_percent:
+        return "hard_stop"
+    if percent >= settings.ai_budget_soft_stop_percent:
+        return "soft_stop"
+    if percent >= settings.ai_budget_warn_percent:
+        return "warn"
+    return "ok"
+
+
+def _budget(db: Session, period: str, usage_total: int) -> dict[str, Any]:
+    """O gasto do mês contra AI_MONTHLY_BUDGET_USD. A fonte é ai_spend_counters (que continua certo depois que uma
+    empresa apaga a conta); sem contador ainda, a soma de ai_usage. As reservas dos lotes abertos são as de agora."""
+    counter = db.scalar(
+        select(AISpendCounter.micro_usd).where(AISpendCounter.period == period, AISpendCounter.scope == "all")
+    )
+    spent = int(counter) if counter is not None else usage_total
+    reserved = ai_budget.open_reservations_micro(db)  # os itens abertos e recentes (os esquecidos não seguram nada)
+    budget = settings.ai_monthly_budget_micro_usd
+    return {
+        "budgetMicroUsd": budget,
+        "spentMicroUsd": spent,
+        "source": "ai_spend_counters" if counter is not None else "ai_usage",
+        "openReservationsMicroUsd": reserved,
+        "share": _ratio(spent, budget),
+        "level": budget_level(spent, budget),
+    }
+
+
+def _cascade(db: Session, in_month: tuple[Any, ...]) -> dict[str, Any]:
+    """A escada da resposta a cliente: quantas respostas subiram do primeiro degrau para o segundo (pelos modelos que
+    o ambiente usa agora)."""
+    first = ai_router.route("customer_reply").model
+    second = ai_router.route("customer_reply", escalated=True).model
+    counts = dict(
+        db.execute(
+            select(AIUsage.model_requested, func.count(AIUsage.id))
+            .where(*in_month, AIUsage.task == "customer_reply", AIUsage.model_requested.in_([first, second]))
+            .group_by(AIUsage.model_requested)
+        ).all()
+    )
+    firsts = int(counts.get(first, 0))
+    seconds = int(counts.get(second, 0)) if second != first else 0
+    return {
+        "firstModel": first,
+        "secondModel": second,
+        "first": firsts,
+        "second": seconds,
+        "rate": _ratio(seconds, firsts),
+    }
 
 
 def build_report(db: Session, period: str) -> dict:
@@ -119,6 +208,18 @@ def build_report(db: Session, period: str) -> dict:
         )
 
     total_row = db.execute(select(*_sums()).where(*in_month)).one()
+    extra = db.execute(select(*_advisor_sums()).where(*in_month)).one()
+    total_cost = int(total_row.cost)
+    origin_rows = db.execute(
+        select(
+            AIUsage.origin,
+            func.count(AIUsage.id).label("calls"),
+            func.coalesce(func.sum(AIUsage.cost_micro_usd), 0).label("cost"),
+        )
+        .where(*in_month)
+        .group_by(AIUsage.origin)
+    )
+    by_origin = {row.origin: {"calls": int(row.calls), "costMicroUsd": int(row.cost)} for row in origin_rows}
     return {
         "period": period,
         "pricesAsOf": pricing.PRICES_AS_OF.isoformat(),
@@ -126,13 +227,29 @@ def build_report(db: Session, period: str) -> dict:
         "total": {
             "calls": int(total_row.calls),
             "failures": int(total_row.failures),
-            "costMicroUsd": int(total_row.cost),
-            "costBrl": str(pricing.brl(int(total_row.cost))),
+            "costMicroUsd": total_cost,
+            "costBrl": str(pricing.brl(total_cost)),
             "cacheReadShare": _share(pricing.cache_read_share(_tokens(total_row))),
         },
         "companies": companies,
         "tasks": tasks,
         "alarms": [c["workspaceId"] for c in companies if c["alarm"]],
+        "advisor": {
+            "callsWithAdvisor": int(extra.attached),
+            "callsThatConsulted": int(extra.consulted),
+            "consultations": int(extra.consultations),
+            "consultRate": _ratio(int(extra.consulted), int(extra.attached)),
+            "costMicroUsd": int(extra.advisor_cost),
+            "shareOfThoseCalls": _ratio(int(extra.advisor_cost), int(extra.attached_cost)),
+        },
+        "cascade": _cascade(db, in_month),
+        "batch": {
+            "calls": int(extra.batch_calls),
+            "costMicroUsd": int(extra.batch_cost),
+            "share": _ratio(int(extra.batch_cost), total_cost),
+        },
+        "origins": {origin: by_origin.get(origin, {"calls": 0, "costMicroUsd": 0}) for origin in AI_ORIGINS},
+        "budget": _budget(db, period, total_cost),
     }
 
 
@@ -181,7 +298,61 @@ def render(report: dict) -> str:
         lines.append("Atenção: menos de 80% da entrada saiu do cache. Algo pode estar quebrando o prefixo.")
     if report["alarms"]:
         lines.append(f"Alarme: {len(report['alarms'])} empresa(s) com custo de IA acima de 50% do preço do plano.")
+    lines += ["", *_evolution_lines(report)]
     return "\n".join(lines)
+
+
+def _brl(micro: int) -> str:
+    return str(pricing.brl(micro)).replace(".", ",")
+
+
+def _evolution_lines(report: dict) -> list[str]:
+    """As linhas da IA que evolui: conselheiro, escada, lote, origem e orçamento."""
+    lines: list[str] = []
+    advisor = report["advisor"]
+    if advisor["callsWithAdvisor"]:
+        lines.append(
+            f"Conselheiro: {advisor['callsWithAdvisor']} chamada(s) com ele no pedido, {advisor['callsThatConsulted']} "
+            f"consultaram ({_pct(advisor['consultRate'])}); custo dele US$ {_usd(advisor['costMicroUsd'])} "
+            f"({_pct(advisor['shareOfThoseCalls'])} do custo dessas chamadas)."
+        )
+    else:
+        lines.append("Conselheiro: desligado (nenhuma chamada com ele neste mês).")
+    cascade = report["cascade"]
+    if cascade["first"]:
+        lines.append(
+            f"Escada da resposta a cliente: {cascade['second']} de {cascade['first']} subiram para o segundo degrau "
+            f"({_pct(cascade['rate'])})."
+        )
+    batch = report["batch"]
+    lines.append(
+        f"Em lote (metade do preço): {batch['calls']} chamada(s), US$ {_usd(batch['costMicroUsd'])} "
+        f"({_pct(batch['share'])} do total)."
+    )
+    origins = ", ".join(
+        f"{ORIGIN_NAMES[origin]} US$ {_usd(item['costMicroUsd'])} ({item['calls']})"
+        for origin, item in report["origins"].items()
+    )
+    lines.append(f"Por origem: {origins}.")
+    budget = report["budget"]
+    level = LEVEL_NAMES[budget["level"]]
+    source = "" if budget["source"] == "ai_spend_counters" else " (pela soma de ai_usage: ainda sem o contador do mês)"
+    if budget["level"] == "unset":
+        lines.append(
+            f"Orçamento do mês: sem valor (AI_MONTHLY_BUDGET_USD=0); gasto até agora US$ {_usd(budget['spentMicroUsd'])}"
+            f"{source}. A conversa e a resposta a cliente não param pelo orçamento; o segundo plano e as avaliações não "
+            "rodam até ele ter um valor."
+        )
+    else:
+        lines.append(
+            f"Orçamento do mês: US$ {_usd(budget['spentMicroUsd'])} de US$ {_usd(budget['budgetMicroUsd'])} "
+            f"({_pct(budget['share'])}), nível: {level}{source}."
+        )
+    if budget["openReservationsMicroUsd"]:
+        lines.append(f"Reservado agora por lotes abertos: US$ {_usd(budget['openReservationsMicroUsd'])}.")
+    if budget["level"] not in ("ok", "unset"):
+        lines.append(f'Atenção: o orçamento do mês está no nível "{level}" (R$ {_brl(budget["spentMicroUsd"])}).')
+    return lines
 
 
 def main(argv: list[str] | None = None) -> int:

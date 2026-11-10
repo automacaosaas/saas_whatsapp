@@ -70,6 +70,27 @@ python scripts/run_evals.py run owner_chat --variant baseline --reps 2     # a r
 
 Use uma conta (ou um workspace) da Anthropic só para as avaliações, com limite de gasto: o custo fica separado.
 
+### Em lote (metade do preço)
+
+Com `--batch`, a rodada paga vai pela Batch API da Anthropic, pela **metade do preço**, com as mesmas travas (a
+aprovação, `MIRA_EVALS_PAID=1` e a chave):
+
+```text
+python scripts/run_evals.py run owner_chat --variant v1 --batch
+```
+
+- A estimativa impressa antes já sai pela metade (as 3 conferências do juiz, ao vivo, continuam no preço cheio).
+- A resposta chega em até 24 horas (quase sempre em menos de 1 hora). O comando espera, guarda as respostas, apaga o
+  lote na Anthropic e roda de novo até não sobrar nada.
+- O tempo de resposta não é medido em lote. Para o portão (p95 até +25%), rode também um piloto ao vivo com
+  `--limit 10`.
+- Rodada interrompida: rode o mesmo comando de novo; ela continua sem pagar duas vezes (a pasta
+  `evals/<fluxo>/<variante>/batch/`, fora do git, guarda só ids e somas, e some quando a rodada termina).
+- Antes do primeiro lote de verdade, um piloto bem pequeno (`--batch --limit 2 --reps 1`) confere o formato real das
+  respostas.
+
+A conferência paga do cache (`scripts/check_cache.py`, menos de US$ 0,01) pede a mesma trava: `MIRA_EVALS_PAID=1`.
+
 ## O portão (antes de adotar uma troca)
 
 1. Faça a troca (prompt, roteiro ou modelo) e rode a candidata: `run <fluxo> --variant v1 --description "o que mudou"`.
@@ -95,6 +116,12 @@ Depois da primeira rodada paga, o Luiz marca de 20 a 30 casos em `evals/<fluxo>/
 por caso: `{"prompt_id": "...", "rep": 0, "metric": "judge_grounded", "luiz": 1}`) e roda
 `python scripts/run_evals.py agreement <fluxo>`. Com cerca de 90% de concordância nos casos claros, as notas do juiz
 podem passar a decidir; até lá, só informam.
+
+## O estudo do conselheiro
+
+O conselheiro ("advisor", desligado) só entra se ganhar, nestes mesmos casos, do modelo mais forte sozinho e de mais
+esforço no modelo barato. As variantes, o custo estimado, a régua e o que precisa do ok do Luiz estão em
+`evals/ESTUDO_CONSELHEIRO.md`; os comandos, em `python scripts/eval_variants.py --help`.
 
 ## Onde fica cada coisa
 

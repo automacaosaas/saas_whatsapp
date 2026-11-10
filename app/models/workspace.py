@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, String
+from sqlalchemy import BigInteger, Boolean, CheckConstraint, String, false, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -24,6 +24,19 @@ class Workspace(Base):
     type: Mapped[str] = mapped_column(String(50), nullable=False)
     # Ramo da Mira (restaurante_delivery, beleza, servicos, generico), sempre confirmado pelo dono. Nulo: ainda não sei.
     segment: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    # Como a Mira aprende com esta empresa (docs/MIRA_IA_EVOLUCAO.md). As chaves do dono, em Privacidade e segurança:
+    # "Organizar meu Cérebro à noite" e "Ajudar a melhorar a Mira". Nada acontece enquanto o recurso estiver desligado
+    # no servidor (MIRA_SLEEP_ENABLED, MIRA_NETWORK_ENABLED).
+    learning_sleep: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
+    learning_network: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
+    learning_changed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    # Pausa do aprendizado da noite: o código pausa sozinho quando o dono marca "Está errado" demais; a equipe também.
+    learning_paused_until: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    # Teto diário de IA em segundo plano desta empresa, em micro-dólares. Nulo: o do plano (AI_BACKGROUND_DAILY_CAP_*);
+    # 0: nada em segundo plano.
+    ai_background_daily_cap_micro_usd: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # Empresa de teste ou da equipe: fica fora da Rede Mira e das medidas gerais.
+    internal: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=now_utc)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=now_utc, onupdate=now_utc)
 

@@ -208,6 +208,39 @@ describe('NoticeFeed', () => {
     expect(screen.queryByRole('button', { name: /Dispensar/ })).not.toBeInTheDocument()
   })
 
+  it('os avisos do aprendizado têm ícone próprio e a conferência leva para a conversa da noite', async () => {
+    serverWith([
+      makeNotice({
+        id: '7',
+        kind: 'sleep_review',
+        severity: 'tip',
+        title: 'Enquanto você dormia, organizei 2 coisas para você conferir',
+        body: 'São sugestões para o seu Cérebro: nada muda sem o seu ok. Você aprova ou descarta cada uma.',
+        actionLabel: 'Conferir',
+        actionHref: '/chat/conversa-da-noite',
+      }),
+      makeNotice({
+        id: '8',
+        kind: 'weekly_summary',
+        severity: 'success',
+        title: 'Sua semana com a Mira',
+        body: 'Na semana passada eu aprendi 5 coisas novas.',
+        actionLabel: 'Abrir o Cérebro',
+        actionHref: '/cerebro',
+      }),
+    ])
+    renderFeed()
+
+    const review = await screen.findByText('Enquanto você dormia, organizei 2 coisas para você conferir')
+    expect(review.textContent).toBe('Dica: Enquanto você dormia, organizei 2 coisas para você conferir')
+    const row = review.closest('li') as HTMLElement
+    expect(row.querySelector('svg.lucide-moon')).not.toBeNull()
+    expect(within(row).getByRole('link', { name: 'Conferir' })).toHaveAttribute('href', '/chat/conversa-da-noite')
+    const weekly = screen.getByText('Sua semana com a Mira')
+    expect(weekly.textContent).toBe('Boa notícia: Sua semana com a Mira')
+    expect((weekly.closest('li') as HTMLElement).querySelector('svg.lucide-sparkles')).not.toBeNull()
+  })
+
   it('não vira botão quando o endereço da ação não é do app', async () => {
     serverWith([makeNotice({ actionLabel: 'Abrir', actionHref: '//outro-site.com' })])
     renderFeed()

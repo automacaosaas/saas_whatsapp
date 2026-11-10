@@ -80,10 +80,11 @@ interface Store {
   replying: Record<string, boolean>
   signUp: (b: { name: string; email: string; password: string; company: string }) => Promise<void>
   logIn: (b: { email: string; password: string }) => Promise<void>
+  /** Sai deste aparelho e vai para "/" (o site, com `onLeave`). */
   signOut: () => Promise<void>
-  /** Encerra as sessões em todos os aparelhos, inclusive este, e volta para o login. */
+  /** Encerra as sessões em todos os aparelhos, inclusive este, e vai para "/" (o site, com `onLeave`). */
   logOutEverywhere: () => Promise<void>
-  /** Apaga a conta (confere a senha no servidor) e volta para o login. */
+  /** Apaga a conta (confere a senha no servidor) e vai para "/" (o site, com `onLeave`). */
   deleteAccount: (password: string) => Promise<void>
   setPlan: (plan: Plan) => Promise<void>
   setConnection: (id: ConnectorId, connected: boolean, permission: PermissionLevel) => Promise<void>
@@ -125,7 +126,17 @@ interface Store {
 
 const Ctx = createContext<Store | null>(null)
 
-export function StoreProvider({ children }: { children: ReactNode }) {
+interface StoreProviderProps {
+  children: ReactNode
+  /**
+   * Depois de sair (este aparelho, todos ou a conta apagada), com tudo já limpo: o app passa a navegação inteira para
+   * "/", e o servidor, sem o cookie de sessão, entrega o site (lib/siteHandoff.ts). Sem ela (os testes), a tela de
+   * entrar aparece no lugar, como antes.
+   */
+  onLeave?: () => void
+}
+
+export function StoreProvider({ children, onLeave }: StoreProviderProps) {
   const [booting, setBooting] = useState(true)
   const [bootError, setBootError] = useState<ApiError | null>(null)
   const [me, setMe] = useState<Me | null>(null)
@@ -154,6 +165,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     signedInRef.current = signedIn
   }, [signedIn])
+  const leaveRef = useRef(onLeave)
+  useEffect(() => {
+    leaveRef.current = onLeave
+  }, [onLeave])
 
   useEffect(() => saveLocal(DEMO_KEY, conversations), [conversations])
 
@@ -353,14 +368,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       signOut: async () => {
         await api.logout().catch(() => undefined)
         clearSession()
+        leaveRef.current?.()
       },
       logOutEverywhere: async () => {
         await api.logoutAll()
         clearSession()
+        leaveRef.current?.()
       },
       deleteAccount: async (password) => {
         await api.deleteAccount(password)
         clearSession()
+        leaveRef.current?.()
       },
       setPlan: async (plan) => {
         setMe(await api.setPlan(plan))

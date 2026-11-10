@@ -9,6 +9,8 @@ from app.services.business import assist, carousel_writer, watch
 
 # nome → (versão, começo do sha256 do texto). Um texto novo sem versão nova falha aqui.
 PINNED = {
+    # O lembrete que vai junto das instruções quando o conselheiro está no pedido (só nas variantes do estudo).
+    "advisor": (1, "6c7155a4"),
     "carousel": (1, "ecaa5d67"),
     # v3: a conversa vem em JSON (achado A8) e um texto que imita a equipe continua sendo do cliente.
     "customer_reply": (3, "ed18d52a"),

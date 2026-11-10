@@ -74,6 +74,7 @@
   "harness_paths": [
     "evals/harness/__init__.py",
     "evals/harness/approval.py",
+    "evals/harness/batch.py",
     "evals/harness/casesdoc.py",
     "evals/harness/cli.py",
     "evals/harness/clients.py",
@@ -88,6 +89,7 @@
     "evals/harness/stats.py",
     "evals/harness/store.py",
     "evals/harness/text.py",
+    "evals/harness/variants.py",
     "evals/harness/world.py",
     "evals/doc_extract/flow.py",
     "scripts/run_evals.py"

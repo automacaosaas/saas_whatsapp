@@ -1,0 +1,92 @@
+/*
+ * Cores da Luvela (brand/tokens/colors.json é a fonte; este arquivo é a mesma lista em variáveis CSS).
+ * Contrastes conferidos (WCAG 2.2, AA): veja colors.json e a prancha brand/board.html.
+ * Regra de ouro: uma luz por tela. No claro a luz é urucum; no escuro, chama.
+ */
+:root {
+  /* marca */
+  --luvela-noite: #0B1530;
+  --luvela-anil-noite: #14215A;
+  --luvela-anil: #1B2B6E;
+  --luvela-luar: #F6EDD8;
+  /* luz */
+  --luvela-urucum: #D9481C;
+  --luvela-urucum-texto: #A8380F;
+  --luvela-chama: #F5A23A;
+  /* neutros */
+  --luvela-canvas: #E8E7E1;
+  --luvela-canvas-fundo: #DEDDD6;
+  --luvela-papel: #F2F1EC;
+  --luvela-branco: #FFFFFF;
+  --luvela-fundo-app: #F5F8FC;
+  --luvela-linha: #CFCEC6;
+  --luvela-tracejado: #C9C8C0;
+  --luvela-linha-forte: #7A7970;
+  --luvela-apagado: #5E5D56;
+  --luvela-texto: #26282E;
+  /* funcionais */
+  --luvela-azul: #2563EB;
+  --luvela-azul-texto: #1D4ED8;
+  --luvela-verde: #10B981;
+  --luvela-verde-texto: #047857;
+  /* semanticas */
+  --luvela-sucesso-texto: #047857;
+  --luvela-sucesso-grafico: #10B981;
+  --luvela-sucesso-fundo: #E6F5EE;
+  --luvela-atencao-texto: #8A4B00;
+  --luvela-atencao-grafico: #A87A00;
+  --luvela-atencao-fundo: #FBF1D6;
+  --luvela-erro-texto: #B42318;
+  --luvela-erro-grafico: #DC2626;
+  --luvela-erro-fundo: #FDECEA;
+  --luvela-info-texto: #1D4ED8;
+  --luvela-info-grafico: #2563EB;
+  --luvela-info-fundo: #EAF1FE;
+  /* escuro */
+  --luvela-escuro-fundo: #0B1530;
+  --luvela-escuro-superficie: #131D40;
+  --luvela-escuro-superficie-2: #14215A;
+  --luvela-escuro-linha: #2B3768;
+  --luvela-escuro-linha-forte: #7380AE;
+  --luvela-escuro-texto: #F6EDD8;
+  --luvela-escuro-apagado: #AEB3C7;
+  --luvela-escuro-link: #9DB8FF;
+  --luvela-escuro-sucesso: #4ADE9C;
+  --luvela-escuro-atencao: #F2C14E;
+  --luvela-escuro-erro: #FF8A80;
+
+  /* papéis (tema claro, o padrão do site e do app) */
+  --luvela-cor-fundo: var(--luvela-canvas);
+  --luvela-cor-superficie: var(--luvela-papel);
+  --luvela-cor-superficie-app: var(--luvela-branco);
+  --luvela-cor-tinta: var(--luvela-noite);
+  --luvela-cor-texto-corpo: var(--luvela-texto);
+  --luvela-cor-texto-apagado: var(--luvela-apagado);
+  --luvela-cor-lua: var(--luvela-noite);
+  --luvela-cor-luz: var(--luvela-urucum);
+  --luvela-cor-luz-texto: var(--luvela-urucum-texto);
+  --luvela-cor-link: var(--luvela-azul-texto);
+  --luvela-cor-foco: var(--luvela-azul-texto);
+  --luvela-cor-borda: var(--luvela-linha-forte);
+  --luvela-cor-botao-fundo: var(--luvela-noite);
+  --luvela-cor-botao-texto: var(--luvela-branco);
+}
+
+/* Tema escuro, por escolha (o site é só claro hoje): <html data-tema="escuro">. */
+[data-tema="escuro"] {
+  --luvela-cor-fundo: var(--luvela-escuro-fundo);
+  --luvela-cor-superficie: var(--luvela-escuro-superficie);
+  --luvela-cor-superficie-app: var(--luvela-escuro-superficie-2);
+  --luvela-cor-tinta: var(--luvela-escuro-texto);
+  --luvela-cor-texto-corpo: var(--luvela-escuro-texto);
+  --luvela-cor-texto-apagado: var(--luvela-escuro-apagado);
+  --luvela-cor-lua: var(--luvela-luar);
+  --luvela-cor-luz: var(--luvela-chama);
+  --luvela-cor-luz-texto: var(--luvela-chama);
+  --luvela-cor-link: var(--luvela-escuro-link);
+  --luvela-cor-foco: var(--luvela-escuro-link);
+  --luvela-cor-borda: var(--luvela-escuro-linha-forte);
+  --luvela-cor-botao-fundo: var(--luvela-luar);
+  --luvela-cor-botao-texto: var(--luvela-noite);
+  color-scheme: dark;
+}

@@ -119,10 +119,12 @@ def test_ai_reply_starts_on_haiku_with_the_public_snapshot_only(client: TestClie
     assert call["max_tokens"] == 2000
     assert call["output_config"] == {"effort": "low", "format": {"type": "json_schema", "schema": REPLY_SCHEMA}}
     assert "fallbacks" not in call and "betas" not in call  # o Haiku 5.5 não tem fallback no servidor
-    # Cache em camadas: as instruções fixas e a foto pública da empresa, cada uma com a sua marca.
-    assert call["system"][0] == {"type": "text", "text": REPLY_SYSTEM, "cache_control": {"type": "ephemeral"}}
+    # Cache em camadas: as instruções fixas e a foto pública da empresa, cada uma com a sua marca de 1 hora (o mesmo
+    # prefixo volta várias vezes por hora: ai_router.CACHE_TTLS).
+    one_hour = {"type": "ephemeral", "ttl": "1h"}
+    assert call["system"][0] == {"type": "text", "text": REPLY_SYSTEM, "cache_control": one_hour}
     snapshot = call["system"][1]
-    assert snapshot["cache_control"] == {"type": "ephemeral"} and len(call["system"]) == 2
+    assert snapshot["cache_control"] == one_hour and len(call["system"]) == 2
     assert snapshot["text"].startswith(ai_router.CONTEXT_HEADER)
     assert "Limpeza a partir de R$ 150" in snapshot["text"] and "Empresa: Clínica Sorriso" in snapshot["text"]
     assert "versão pública" in snapshot["text"]
@@ -204,6 +206,19 @@ def test_a_failed_escalation_keeps_the_first_draft(client: TestClient, monkeypat
     response = client.post(URL, json=body(("customer", "Quero trocar o pedido e mudar a entrega")))
     assert response.status_code == 200
     assert response.json() == {"reply": "Vou ver com a equipe agora mesmo."}
+
+
+def test_without_the_cascade_the_first_draft_stays(client: TestClient, monkeypatch) -> None:
+    # AI_CUSTOMER_REPLY_CASCADE=false (as variantes do estudo do conselheiro): nunca o segundo degrau.
+    signup(client)
+    pro(client)
+    monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
+    monkeypatch.setattr(settings, "ai_customer_reply_cascade", False)
+    messages = fake_ai(monkeypatch, ai_response({"reply": "Sinto muito, Ana. Vou ver com a equipe.", "confident": False}))
+    response = client.post(URL, json=body(("customer", "Meu pedido atrasou de novo, que absurdo!")))
+    assert response.json() == {"reply": "Sinto muito, Ana. Vou ver com a equipe."}
+    assert [c["model"] for c in messages.calls] == ["claude-haiku-5-5"]
+    assert "tools" not in messages.calls[0]  # o conselheiro também nasce desligado (AI_ADVISOR_TASKS vazio)
 
 
 def test_reply_prompt_sets_the_whatsapp_rules() -> None:

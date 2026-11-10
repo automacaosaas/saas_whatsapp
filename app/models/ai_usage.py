@@ -1,20 +1,54 @@
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import BigInteger, Boolean, CheckConstraint, ForeignKey, Index, Integer, String, UniqueConstraint, false
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    UniqueConstraint,
+    false,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
 from app.core.types import UTCDateTime
 from app.utils.datetime_utils import now_utc
 
+# Quem pediu a chamada: alguém esperando (request), um trabalho em segundo plano (background: lotes, tarefas agendadas)
+# ou uma avaliação (eval). O orçamento e os tetos diários olham para isto.
+AI_ORIGINS = ("request", "background", "eval")
+# O gasto do mês da conta inteira da Anthropic: tudo ("all") e as partes que têm teto próprio.
+SPEND_SCOPES = ("all", "background", "eval")
+
+
+def _in(column: str, values: tuple[str, ...]) -> str:
+    joined = ", ".join(f"'{v}'" for v in values)
+    return f"{column} IN ({joined})"
+
 
 class AIUsage(Base):
     """Uma chamada de IA: tarefa, modelo, tokens por tipo, custo e resultado. Nunca o conteúdo (nem do pedido, nem
-    da resposta). Guardada 90 dias e apagada com a conta."""
+    da resposta). Guardada 90 dias e apagada com a conta.
+
+    Os tokens de cima são os do modelo que executou (o `usage` de cima da resposta). Quando o modelo consulta o
+    conselheiro (ferramenta "advisor"), a parte dele vai nas colunas advisor_*; `cost_micro_usd` é sempre o TOTAL
+    (executor + conselheiro + tentativas recusadas). `iterations` guarda o detalhe por rodada, só números e nomes de
+    modelo (docs/MIRA_IA_EVOLUCAO.md, anexo A.3)."""
 
     __tablename__ = "ai_usage"
     __table_args__ = (
         CheckConstraint("cost_micro_usd >= 0", name="ck_ai_usage_cost_micro_usd"),
+        CheckConstraint(_in("origin", AI_ORIGINS), name="ck_ai_usage_origin"),
+        CheckConstraint("advisor_calls >= 0", name="ck_ai_usage_advisor_calls"),
+        CheckConstraint(
+            "advisor_cost_micro_usd >= 0 AND advisor_cost_micro_usd <= cost_micro_usd",
+            name="ck_ai_usage_advisor_cost_micro_usd",
+        ),
         Index("ix_ai_usage_workspace_created", "workspace_id", "created_at"),
         Index("ix_ai_usage_created_at", "created_at"),
     )
@@ -45,7 +79,40 @@ class AIUsage(Base):
     stop_reason: Mapped[str | None] = mapped_column(String(30), nullable=True)
     outcome: Mapped[str] = mapped_column(String(20), nullable=False)  # ok, refusal, invalid, timeout, error...
     latency_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    origin: Mapped[str] = mapped_column(String(12), nullable=False, default="request", server_default="request")
+    # A parte do conselheiro (ferramenta "advisor"), pelo preço do modelo dele. Zero quando não houve consulta.
+    advisor_model: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    advisor_calls: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    advisor_input_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    advisor_output_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    advisor_cache_read_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    advisor_cache_write_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    advisor_cost_micro_usd: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0, server_default="0")
+    # Detalhe por rodada de `usage.iterations` (tipo, modelo, tokens, custo) e códigos de erro do conselheiro.
+    iterations: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=now_utc)
+
+
+class AISpendCounter(Base):
+    """Quanto a conta inteira da Anthropic gastou no mês (AAAA-MM, em America/Sao_Paulo), em micro-dólares: tudo
+    ("all") e as partes com teto próprio ("background", "eval"). Somado na mesma transação de cada linha de ai_usage.
+
+    Não é de nenhuma empresa e não sai com a conta: o orçamento do mês continua certo depois que alguém apaga a conta
+    (as linhas de ai_usage dela saem junto)."""
+
+    __tablename__ = "ai_spend_counters"
+    __table_args__ = (
+        CheckConstraint("micro_usd >= 0", name="ck_ai_spend_counters_micro_usd"),
+        CheckConstraint("period LIKE '____-__'", name="ck_ai_spend_counters_period"),
+        CheckConstraint(_in("scope", SPEND_SCOPES), name="ck_ai_spend_counters_scope"),
+        UniqueConstraint("period", "scope", name="uq_ai_spend_counters_period_scope"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    period: Mapped[str] = mapped_column(String(7), nullable=False)
+    scope: Mapped[str] = mapped_column(String(20), nullable=False)
+    micro_usd: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0, server_default="0")
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=now_utc, onupdate=now_utc)
 
 
 class UsageCounter(Base):

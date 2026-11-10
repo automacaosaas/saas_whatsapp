@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from app.tests.test_delivery_preparation_postgresql import _run_alembic, isolated_postgresql  # noqa: F401
 
 REVISION_0023 = "0023_ids_never_reused"
-CURRENT_HEAD = "0024_mira_brain_v2"
+CURRENT_HEAD = "0025_mira_ai_evolution"
 POSTGRESQL_URL = os.getenv("DELIVERY_PREPARATION_POSTGRESQL_URL")
 NEW_TABLES = (
     "brain_snapshots",
@@ -121,7 +121,7 @@ def test_postgresql_downgrade_reupgrade_and_alembic_check(isolated_postgresql) -
         _run_alembic(isolated_postgresql.url, "upgrade", "head")
         with engine.begin() as connection:
             insert_fact(connection, "Atende delivery", status="proposed", source="inference")
-        _run_alembic(isolated_postgresql.url, "downgrade", "-1")
+        _run_alembic(isolated_postgresql.url, "downgrade", REVISION_0023)  # passa pela 0025 também
         inspector = inspect(engine)
         assert not any(inspector.has_table(table) for table in NEW_TABLES)
         assert "status" not in {column["name"] for column in inspector.get_columns("brain_facts")}

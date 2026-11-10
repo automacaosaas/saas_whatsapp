@@ -107,6 +107,10 @@ def _dump(response: Any) -> dict[str, Any]:
             block.pop("signature", None)  # opacos e sem uso aqui
             if block.get("type") == "redacted_thinking":
                 block.pop("data", None)
+            content = block.get("content")
+            if block.get("type") == "advisor_tool_result" and isinstance(content, dict) and "encrypted_content" in content:
+                # A orientação cifrada do conselheiro (Sonnet 5.5, Opus 5.5...): ilegível e sem uso na gravação.
+                content["encrypted_content"] = f"[cifrado: {len(str(content['encrypted_content']))} caracteres]"
     return data
 
 
@@ -128,12 +132,16 @@ def to_namespace(value: Any) -> Any:
 
 
 def response_text(response: dict[str, Any] | None) -> str:
+    """O texto da resposta: o último bloco de texto, como o app lê (com o conselheiro, um texto pode vir antes da
+    consulta)."""
     if not response:
         return ""
-    for block in response.get("content") or []:
-        if isinstance(block, dict) and block.get("type") == "text":
-            return str(block.get("text") or "")
-    return ""
+    texts = [
+        str(block.get("text") or "")
+        for block in response.get("content") or []
+        if isinstance(block, dict) and block.get("type") == "text"
+    ]
+    return texts[-1] if texts else ""
 
 
 def thinking_text(response: dict[str, Any] | None) -> str | None:
@@ -150,14 +158,17 @@ def usage_of(response: dict[str, Any] | None) -> pricing.TokenUsage:
 
 
 def call_cost_micro(model: str | None, response: dict[str, Any] | None, requested: str | None = None) -> int | None:
-    """O custo de uma chamada em micro-dólares, pela tabela do app (pricing.py), no modelo que respondeu (uma versão
-    datada que não está na tabela usa o preço do modelo pedido, como o ai_router). None: modelo sem preço."""
+    """O custo de uma chamada em micro-dólares, pela conta única do app (pricing.call_cost): todas as rodadas de
+    `usage.iterations` (executor, conselheiro, tentativa recusada), cada uma no preço do próprio modelo, e o modelo que
+    respondeu (uma versão datada que não está na tabela usa o preço do modelo pedido, como o ai_router). Sem desconto
+    de lote aqui (quem roda em lote divide). None: algum modelo sem preço (a conta ficaria por baixo)."""
     if not response:
         return 0
-    priced = model if model in pricing.PRICES else requested
-    if not priced:
+    if not (pricing.priced_model(model) or pricing.priced_model(requested)):
         return None
-    return pricing.cost_micro_usd(priced, usage_of(response))
+    usage = to_namespace(response.get("usage") or {})
+    cost = pricing.call_cost(usage, requested=requested or str(model), served=model)
+    return None if cost.unpriced_models else cost.total_micro
 
 
 # ---------- erros da API, para gravar e repetir ----------

@@ -14,6 +14,17 @@ from app.core.database import Base, build_engine, get_db
 from app.main import app
 
 
+@pytest.fixture(autouse=True)
+def fresh_ai_budget() -> Generator[None, None, None]:
+    """O orçamento de IA guarda em memória, por processo, a soma do mês e as pausas de um limite da Anthropic (trip):
+    cada teste começa e termina do zero, para uma pausa de um teste não barrar a IA do próximo."""
+    from app.services.business import ai_budget
+
+    ai_budget.reset_cache()
+    yield
+    ai_budget.reset_cache()
+
+
 @pytest.fixture()
 def session_factory(tmp_path) -> Generator[sessionmaker, None, None]:
     # O mesmo motor do app (com as chaves estrangeiras do SQLite ligadas), num arquivo temporário.

@@ -719,6 +719,7 @@ def fact_dict(fact: BrainFact) -> dict[str, Any]:
         "visibility": fact.visibility,
         "createdAt": fact.created_at.isoformat(),
         "confirmedAt": fact.confirmed_at.isoformat() if fact.confirmed_at else None,
+        "verifiedAt": fact.verified_at.isoformat() if fact.verified_at else None,
         "validTo": fact.valid_to.isoformat() if fact.valid_to else None,
         "supersededById": str(fact.superseded_by_id) if fact.superseded_by_id else None,
     }

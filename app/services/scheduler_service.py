@@ -12,6 +12,9 @@ from app.core.database import SessionLocal
 from app.core.logging import mask_phone
 from app.repositories.reminder_repository import ReminderRepository
 from app.services.business import ai_router, watch
+from app.services.business import learning
+from app.services.business import batches
+from app.services.business import rede
 from app.services.outbound_message_service import OutboundMessageService
 from app.services.reminder_service import ReminderService
 from app.services.whatsapp_service import whatsapp_service
@@ -26,6 +29,10 @@ ACCESS_LOG_PURGE_FIRST_DELAY = timedelta(minutes=2)
 # O uso da IA (ai_usage, sem conteúdo) fica 90 dias: a mesma limpeza diária, logo depois da dos acessos.
 AI_USAGE_PURGE_EVERY_HOURS = 24
 AI_USAGE_PURGE_FIRST_DELAY = timedelta(minutes=3)
+# Lotes da Batch API (app/services/business/batches.py): o poll roda sempre, mesmo com a IA de segundo plano desligada
+# (drena e apaga o que já foi pago); a limpeza dos lotes com mais de 90 dias vai junto das limpezas diárias.
+AI_BATCHES_PURGE_EVERY_HOURS = 24
+AI_BATCHES_PURGE_FIRST_DELAY = timedelta(minutes=4)
 
 
 def _scheduler_context(*, reminder_id: int | None = None, wa_id: str | None = None) -> str:
@@ -71,6 +78,10 @@ class SchedulerService:
             id="ai-usage-purge",
             replace_existing=True,
         )
+        # Sono da Mira (02:10), resumo da semana (segunda, 06:30) e a limpeza de 12 meses: learning.register_jobs.
+        learning.register_jobs(self.scheduler, self.session_factory)
+        self._register_batch_jobs()
+        self._register_network_jobs()
         self.scheduler.start()
         self.started = True
 
@@ -109,6 +120,76 @@ class SchedulerService:
             db.close()
         if removed:
             logger.info("AI usage purged source=scheduler count=%s", removed)
+        return removed
+
+    # ---------- Rede Mira (domingo) ----------
+
+    def _register_network_jobs(self) -> None:
+        """A contagem da semana (domingo, 03:00) e a análise com IA (domingo, 03:30) da Rede Mira, só com a Rede ligada
+        (rede.network_enabled(): MIRA_LEARNING_ENABLED e MIRA_NETWORK_ENABLED). A análise ainda pede
+        rede.network_ai_enabled() lá dentro. O agendador já roda no fuso de São Paulo."""
+        if not rede.network_enabled():
+            return
+        for job_id, function, minute in (("rede-rollup", rede.weekly_rollup, 0), ("rede-review", rede.weekly_review, 30)):
+            self.scheduler.add_job(
+                function,
+                "cron",
+                day_of_week="sun",
+                hour=3,
+                minute=minute,
+                args=[self.session_factory],
+                id=job_id,
+                replace_existing=True,
+                max_instances=1,
+                coalesce=True,
+                misfire_grace_time=3600,
+            )
+
+    # ---------- lotes da Batch API ----------
+
+    def _register_batch_jobs(self) -> None:
+        """O poll dos lotes é sempre registrado (drena o que já foi pago, mesmo com a IA de segundo plano desligada);
+        um poll por vez, e os atrasados viram um só. A limpeza de 90 dias roda logo depois de subir e uma vez por dia."""
+        self.scheduler.add_job(
+            self.poll_ai_batches,
+            "interval",
+            minutes=max(1, settings.ai_batch_poll_minutes),
+            id="ai-batches-poll",
+            max_instances=1,
+            coalesce=True,
+            replace_existing=True,
+        )
+        self.scheduler.add_job(
+            self.purge_ai_batches,
+            "interval",
+            hours=AI_BATCHES_PURGE_EVERY_HOURS,
+            next_run_time=datetime.now(ZoneInfo(settings.app_timezone)) + AI_BATCHES_PURGE_FIRST_DELAY,
+            id="ai-batches-purge",
+            replace_existing=True,
+        )
+
+    def poll_ai_batches(self, now: datetime | None = None) -> batches.PollReport:
+        """Uma passada do ciclo dos lotes (batches.poll). Nunca derruba o agendador: a falha vai para o log."""
+        try:
+            return batches.poll(self.session_factory, now=now)
+        except Exception:
+            logger.exception("AI batch poll failed source=scheduler")
+            return batches.PollReport()
+
+    def purge_ai_batches(self, now: datetime | None = None) -> int:
+        """Apaga os lotes e itens com mais de 90 dias (batches.RETENTION). Devolve quantas linhas saíram."""
+        db = self.session_factory()
+        try:
+            removed = batches.purge_old(db, now=now)
+            db.commit()
+        except Exception:
+            db.rollback()
+            logger.exception("AI batch purge failed source=scheduler")
+            return 0
+        finally:
+            db.close()
+        if removed:
+            logger.info("AI batches purged source=scheduler count=%s", removed)
         return removed
 
     def process_due_reminders(self) -> int:

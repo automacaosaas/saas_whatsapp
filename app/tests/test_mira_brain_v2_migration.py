@@ -141,7 +141,6 @@ def fact(connection: sqlite3.Connection, text: str, **columns) -> int:
 def test_upgrade_keeps_old_facts_as_confirmed_with_the_layer_visibility(upgraded) -> None:
     with connect(upgraded) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == CURRENT_HEAD
-        assert CURRENT_HEAD == REVISION_0024
         assert NEW_FACT_COLUMNS <= table_columns(connection, "brain_facts")
         rows = connection.execute(
             "SELECT layer, status, visibility, confirmed_at = created_at, valid_to, superseded_by_id, key "
@@ -289,7 +288,8 @@ def test_downgrade_drops_v2_only_data_and_reupgrade_restores_the_schema(upgraded
         connection.execute("INSERT INTO access_logs (account_id, event, created_at) VALUES (1, 'login', ?)", (NOW,))
         connection.commit()
 
-    run_alembic(upgraded, "downgrade", "-1")
+    # Desce até a 0023 passando pela 0025 (docs/MIRA_IA_EVOLUCAO.md), que também desce com os dados no lugar.
+    run_alembic(upgraded, "downgrade", REVISION_0023)
 
     with connect(upgraded) as connection:
         assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == REVISION_0023
@@ -314,7 +314,7 @@ def test_downgrade_drops_v2_only_data_and_reupgrade_restores_the_schema(upgraded
     run_alembic(upgraded, "upgrade", "head")
 
     with connect(upgraded) as connection:
-        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == REVISION_0024
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == CURRENT_HEAD
         assert NEW_TABLES <= names(connection, "table") and NEW_INDEXES <= names(connection, "index")
         statuses = connection.execute("SELECT DISTINCT status FROM brain_facts").fetchall()
         assert statuses == [("confirmed",)]

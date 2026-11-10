@@ -826,6 +826,7 @@ def decide_payables(
             payload=payload,
             level="N2",
             idempotency_key=key,
+            origin="document",
         )
         action = _approve_payable(db, workspace_id, registered.action.id)
         if action.status == "executed" and (action.result or {}).get("reminderId"):

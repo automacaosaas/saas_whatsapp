@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MotionConfig } from 'motion/react'
 import type { ComponentProps } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -110,19 +111,53 @@ describe('o botão', () => {
     const button = screen.getByRole('button', { name: 'Falar com a Mira · 2 avisos' })
     expect(button).toHaveAttribute('aria-controls', 'painel')
     expect(button).toHaveAttribute('aria-expanded', 'false')
-    // 56 px no computador (o jsdom não tem matchMedia, então vale o computador).
-    expect(button.querySelector('[data-iris]')).toHaveStyle({ width: '56px', height: '56px' })
+    // Um círculo de 52 px (56 no computador) com o robô dentro.
+    expect(button).toHaveClass('h-[52px]', 'w-[52px]', 'md:h-14', 'md:w-14', 'rounded-full')
+    // O robô de 46 px no computador (o jsdom não tem matchMedia, então vale o computador).
+    expect(button.querySelector('[data-iris]')).toHaveStyle({ width: '46px', height: '46px' })
     expect(button.querySelector('[data-iris]')).toHaveAttribute('data-iris', 'attention')
   })
 
-  it('no celular, 52 px', () => {
+  it('no celular, o robô de 42 px no botão de 52', () => {
     vi.stubGlobal(
       'matchMedia',
       vi.fn((query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} })),
     )
     renderAt('/conexoes')
 
-    expect(iris()!.querySelector('[data-iris]')).toHaveStyle({ width: '52px' })
+    expect(iris()!.querySelector('[data-iris]')).toHaveStyle({ width: '42px' })
+  })
+
+  it('o robô do botão é o vivo da tela (pisca e segue o mouse); é decoração, o nome está no botão', () => {
+    renderAt('/conexoes', { label: 'Falar com a Mira' })
+
+    const robot = iris()!.querySelector('[data-iris]')!
+    expect(robot).toHaveAttribute('data-iris-alive', 'true')
+    expect(robot).toHaveAttribute('aria-hidden', 'true')
+    expect(robot.querySelector('svg[data-robot]')).toHaveAttribute('data-variant', 'solid')
+  })
+
+  it('com menos movimento, o robô do botão fica parado', () => {
+    render(
+      <MotionConfig reducedMotion="always">
+        <MemoryRouter initialEntries={['/conexoes']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <AssistantLauncher
+            me={makeMe()}
+            panelOpen={false}
+            state="idle"
+            count={0}
+            label="Falar com a Mira"
+            status=""
+            panelId="painel"
+            onOpen={() => {}}
+          />
+        </MemoryRouter>
+      </MotionConfig>,
+    )
+
+    const robot = iris()!.querySelector('[data-iris]')!
+    expect(robot).not.toHaveAttribute('data-iris-alive')
+    expect(robot).toHaveAttribute('data-iris-motion', 'still')
   })
 
   it('o toque abre a Mira', async () => {

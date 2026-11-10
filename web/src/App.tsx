@@ -1,11 +1,13 @@
 import { WifiOff } from 'lucide-react'
 import { MotionConfig, motion, useReducedMotion } from 'motion/react'
-import { lazy } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { lazy, useEffect, useRef } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { AppLayout } from './components/AppLayout'
 import { Logo } from './components/Logo'
 import { UpdateBanner } from './components/UpdateBanner'
 import { transition } from './lib/motion'
+import { authModeForPath, goToSite, pathForAuthMode, signedInTarget } from './lib/siteHandoff'
+import type { SignedInTarget } from './lib/siteHandoff'
 import { StoreProvider, useStore } from './lib/store'
 import { Auth } from './pages/Auth'
 import { Home } from './pages/Home'
@@ -82,7 +84,7 @@ export function AppRoutes() {
   if (!me) {
     return (
       <Routes>
-        <Route path="*" element={<Auth />} />
+        <Route path="*" element={<SignedOut />} />
       </Routes>
     )
   }
@@ -102,16 +104,57 @@ export function AppRoutes() {
         {/* Endereços antigos continuam funcionando. */}
         <Route path="conectores" element={<Navigate to="/conexoes" replace />} />
         <Route path="automacoes" element={<Navigate to="/rotinas" replace />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* O resto vai para o Início. Os botões do site levam para /entrar e /criar-conta e o app instalado abre em
+            /inicio: com a sessão aberta, esses três vão para o Início ou para a conversa nova com o pedido escrito no
+            site. */}
+        <Route path="*" element={<SignedInLanding />} />
       </Route>
     </Routes>
   )
 }
 
+/**
+ * Sem sessão, toda rota mostra a tela de entrar. /criar-conta abre em "Criar conta", /entrar e /inicio em "Entrar";
+ * trocar de aba nessas duas troca o endereço junto (recarregar mantém a aba). Nas outras rotas o endereço fica: depois
+ * de entrar, a pessoa cai onde queria ir.
+ */
+function SignedOut() {
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const routeMode = authModeForPath(pathname)
+  return (
+    <Auth
+      initialMode={routeMode}
+      onModeChange={routeMode ? (mode) => navigate(pathForAuthMode(mode), { replace: true }) : undefined}
+    />
+  )
+}
+
+/**
+ * Com a sessão, um endereço que não é tela do app. Em /entrar, /criar-conta ou /inicio (logo depois do cadastro ou do
+ * login, ou o app instalado abrindo): o Início ou, se a pessoa escreveu um pedido no site, a conversa nova com ele. Nos
+ * outros (endereço velho ou errado): o Início, sem mexer no pedido.
+ *
+ * Decide uma vez só, com o endereço de quando abriu: o StrictMode roda o efeito duas vezes em desenvolvimento, e na
+ * troca de tela a tela que sai fica alguns instantes animando e já vê o endereço novo (ela não pode decidir de novo).
+ */
+function SignedInLanding() {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const arrivedAt = useRef(pathname)
+  const decided = useRef<SignedInTarget | null>(null)
+  useEffect(() => {
+    if (decided.current) return
+    decided.current = authModeForPath(arrivedAt.current) ? signedInTarget() : { to: '/' }
+    navigate(decided.current.to, { replace: true, state: decided.current.state })
+  }, [navigate])
+  return null
+}
+
 export default function App() {
   return (
     <MotionConfig reducedMotion="user" transition={transition}>
-      <StoreProvider>
+      <StoreProvider onLeave={goToSite}>
         <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <AppRoutes />
         </BrowserRouter>

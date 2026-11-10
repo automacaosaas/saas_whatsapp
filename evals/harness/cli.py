@@ -14,6 +14,9 @@ De graça (sem rede, sem chave):
 
 Pago (só com MIRA_EVALS_PAID=1, a chave da Anthropic, a aprovação do Luiz e a estimativa impressa antes):
   run <fluxo> --variant baseline|vN [--reps 2] [--yes]
+  run <fluxo> --variant baseline|vN --batch      em lote (Batch API): metade do preço; a resposta chega em até 24 h
+                                                 (quase sempre em menos de 1 h) e o tempo de resposta não é medido.
+                                                 Parou no meio? Rode o mesmo comando: ele continua sem pagar de novo.
 """
 
 import argparse
@@ -27,7 +30,7 @@ from typing import Any
 
 from app.core.config import settings
 from app.services.business import pricing
-from evals.harness import approval, casesdoc, gate, stats
+from evals.harness import approval, batch, casesdoc, gate, stats
 from evals.harness.cost import estimate, money
 from evals.harness.flowbase import FlowSpec
 from evals.harness.judge import Judge, JudgeError, check_judge_model, judge_model, preflight
@@ -290,7 +293,11 @@ def cmd_run(args: argparse.Namespace) -> int:
     if variant in ("selftest", "demo"):
         raise SystemExit("a rodada paga grava em baseline ou v<N>")
     use_judge = bool(flow.judge_criteria) and not args.no_judge
+    in_batch = bool(getattr(args, "batch", False))
     result = _estimate(flow, reps=args.reps, limit=args.limit, use_judge=use_judge)
+    if in_batch:
+        result = batch.batch_estimate(result, judge_preflight=use_judge)
+        _say("Modo: em lote (Batch API), pela metade do preço. A resposta chega em até 24 h (quase sempre em menos de 1 h).")
     for line in result.lines():
         _say(line)
     budget = budget_usd(args)
@@ -309,7 +316,8 @@ def cmd_run(args: argparse.Namespace) -> int:
         for item in blockers:
             _say(f"  - {item}")
         return 2
-    if not _confirm(f"\nRodar {result.runs} casos de {flow.name} (provável {money(result.total_probable)})?", args.yes):
+    where = " em lote" if in_batch else ""
+    if not _confirm(f"\nRodar {result.runs} casos de {flow.name}{where} (provável {money(result.total_probable)})?", args.yes):
         _say("Nada rodou.")
         return 0
 
@@ -327,22 +335,35 @@ def cmd_run(args: argparse.Namespace) -> int:
             return 2
         _say("Conferência do juiz: reprovou as três respostas ruins.")
     started = datetime.now(timezone.utc)
-    report = run_flow(
-        flow,
-        RunOptions(
-            variant=variant,
-            mode="live",
-            reps=args.reps,
-            concurrency=args.concurrency,
-            timeout_s=args.timeout_s,
-            limit=args.limit,
-            budget_micro=int(budget * _MICRO) - preflight_micro,
-            judge=judge,
-            max_attempts=3,
-            write_recordings=True,
-            progress=_say,
-        ),
+    options = RunOptions(
+        variant=variant,
+        mode="live",
+        reps=args.reps,
+        concurrency=args.concurrency,
+        timeout_s=args.timeout_s,
+        limit=args.limit,
+        budget_micro=int(budget * _MICRO) - preflight_micro,
+        judge=judge,
+        max_attempts=3,
+        write_recordings=True,
+        progress=_say,
     )
+    batched: batch.BatchReport | None = None
+    if in_batch:
+        try:
+            batched = batch.run_batches(
+                flow,
+                options,
+                client=anthropic.Anthropic(api_key=settings.anthropic_api_key, max_retries=2, timeout=60.0),
+                poll_s=args.batch_poll_s,
+                max_rounds=args.batch_rounds,
+            )
+        except batch.BatchStopped as exc:
+            _say(f"A rodada em lote parou: {exc}")
+            return 1
+        report = batched.run
+    else:
+        report = run_flow(flow, options)
     vdir = report.out_dir
     write_json(
         vdir / "summary.json",
@@ -357,7 +378,17 @@ def cmd_run(args: argparse.Namespace) -> int:
         {
             "flow": flow.name,
             "variant": variant,
-            "mode": "live",
+            "mode": "batch" if in_batch else "live",
+            "batch": (
+                {
+                    "rounds": batched.rounds,
+                    "batches": batched.batch_ids,
+                    "pending": batched.pending,
+                    "latency": "não medido",
+                }
+                if batched is not None
+                else None
+            ),
             "started_at": started.isoformat(timespec="seconds"),
             "finished_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "reps": args.reps,
@@ -385,6 +416,8 @@ def cmd_run(args: argparse.Namespace) -> int:
     _say(f"Gasto medido: {money(report.spent_micro + preflight_micro)} · tentativas sem nota: {len(report.errors)}")
     if report.stopped_for_budget:
         _say("Parei no orçamento: rode de novo o mesmo comando para continuar de onde parou.")
+    if batched is not None and batched.pending:
+        _say(f"{batched.pending} caso(s) ainda esperam um lote: rode o mesmo comando de novo para continuar.")
     _say(f"Linhas em {relative(vdir)}; para o relatório, veja o README (seção 'O relatório').")
     return 0 if not report.errors else 1
 
@@ -447,6 +480,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--yes", action="store_true", help="não perguntar antes de rodar")
     p.add_argument("--description", default=None, help="o que mudou nesta variante (vai para summary.json)")
     p.add_argument("--label", default=None)
+    p.add_argument(
+        "--batch", action="store_true", help="em lote (Batch API): metade do preço, resposta em até 24 h, tempo não medido"
+    )
+    p.add_argument("--batch-poll-s", type=float, default=batch.POLL_SECONDS, help="de quanto em quanto tempo olhar o lote")
+    p.add_argument("--batch-rounds", type=int, default=batch.MAX_ROUNDS, help="no máximo quantos lotes desta vez")
     p.set_defaults(func=cmd_run)
     return parser
 

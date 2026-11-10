@@ -68,6 +68,20 @@ describe('a Íris na conversa', () => {
     }
   })
 
+  it('cada avatar é o robô pequeno, só desenho: não pisca nem segue o mouse (o vivo é o do botão e do painel)', async () => {
+    mockApi({ ...routes(), 'GET /api/threads/abc': { body: thread(mira('m1', 'Oi!'), mira('m2', 'Tudo certo.')) } })
+    renderThread(<ChatThread threadId="abc" />)
+
+    await within(log()).findByText('Tudo certo.')
+    for (const iris of irises(log())) {
+      expect(iris).not.toHaveAttribute('data-iris-alive')
+      const face = iris.querySelector('svg[data-robot]')!
+      expect(face).toHaveAttribute('data-variant', 'solid')
+      expect(face).toHaveAttribute('data-state', 'idle')
+      expect(face.querySelector('[data-part="eye-left"]')).not.toHaveAttribute('transform')
+    }
+  })
+
   it('pensando enquanto ela responde; o texto da espera continua o mesmo', async () => {
     mockApi({
       ...routes(),
@@ -82,6 +96,8 @@ describe('a Íris na conversa', () => {
     const waiting = within(log()).getByRole('status')
     expect(waiting.textContent).toBe('Preparando um exemplo…')
     expect(irises(waiting).map((i) => [i.dataset.iris, i.dataset.irisMotion])).toEqual([['thinking', 'loop']])
+    // O robô pensando (boca reta, luz da antena mais fraca), não o de repouso.
+    expect(irises(waiting)[0].querySelector('svg[data-robot]')).toHaveAttribute('data-state', 'thinking')
   })
 
   it('com menos movimento, a Íris pensando fica parada', async () => {

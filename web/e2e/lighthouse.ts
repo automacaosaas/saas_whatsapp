@@ -1,5 +1,5 @@
-// Lighthouse (modo navegação, predefinições de celular e de computador) na tela de entrar e, com login, no Início, no
-// Chat e no Cérebro. Categorias: performance, acessibilidade, boas práticas e SEO (o Lighthouse 12+ não tem mais a de
+// Lighthouse (modo navegação, predefinições de celular e de computador) no site de apresentação ("/" sem sessão), na
+// tela de entrar e, com login, no Início, no Chat e no Cérebro. Categorias: performance, acessibilidade, boas práticas e SEO (o Lighthouse 12+ não tem mais a de
 // PWA: a instalação é conferida no fluxo "PWA" da suíte Playwright).
 //
 // Rodar: npm --prefix web run lighthouse   (E2E_PORT, E2E_TMP, E2E_SKIP_BUILD e CHROME_PATH como na suíte e2e)
@@ -67,7 +67,20 @@ async function createThread(cookie: string): Promise<string> {
   return ((await res.json()) as { id: string }).id
 }
 
-function runLighthouse(url: string, preset: Preset, outputBase: string, headersFile: string | null): Promise<number> {
+/**
+ * Um perfil do Chrome só para esta rodada. O Lighthouse às vezes perde o começo do carregamento (NO_NAVSTART); conforme
+ * a máquina, ajuda rodar com o perfil temporário padrão ou com um perfil próprio: as tentativas alternam os dois.
+ * Caminho com espaço não cabe em --chrome-flags.
+ */
+function freshProfile(outputBase: string): string | null {
+  const dir = path.join(TMP_DIR, 'lighthouse-profile', `${path.basename(outputBase)}-${Date.now()}`)
+  if (/\s/.test(dir)) return null
+  fs.mkdirSync(dir, { recursive: true })
+  return dir
+}
+
+function runLighthouse(url: string, preset: Preset, outputBase: string, headersFile: string | null, attempt = 0): Promise<number> {
+  const profile = attempt % 2 === 1 ? freshProfile(outputBase) : null
   const args = [
     CLI,
     url,
@@ -75,7 +88,7 @@ function runLighthouse(url: string, preset: Preset, outputBase: string, headersF
     '--output=html',
     `--output-path=${outputBase}`,
     `--only-categories=${CATEGORIES.join(',')}`,
-    '--chrome-flags=--headless=new --no-first-run --no-default-browser-check --disable-extensions',
+    `--chrome-flags=--headless=new --no-first-run --no-default-browser-check --disable-extensions${profile ? ` --user-data-dir=${profile}` : ''}`,
     '--no-enable-error-reporting',
     '--quiet',
   ]
@@ -145,7 +158,8 @@ async function main() {
     const threadId = await createThread(cookie)
     fs.writeFileSync(headersFile, JSON.stringify({ Cookie: cookie }))
     const targets: Target[] = [
-      { name: 'entrar', path: '/', auth: false },
+      { name: 'site', path: '/', auth: false },
+      { name: 'entrar', path: '/entrar', auth: false },
       { name: 'inicio', path: '/', auth: true },
       { name: 'chat', path: `/chat/${threadId}`, auth: true },
       { name: 'cerebro', path: '/cerebro', auth: true },
@@ -156,8 +170,13 @@ async function main() {
         const base = path.join(LIGHTHOUSE_DIR, `${target.name}-${preset}`)
         console.log(`[lighthouse] ${target.name} (${preset}) ${url}`)
         for (const ext of ['report.json', 'report.html']) fs.rmSync(`${base}.${ext}`, { force: true })
-        const code = await runLighthouse(url, preset, base, target.auth ? headersFile : null)
+        let code = await runLighthouse(url, preset, base, target.auth ? headersFile : null)
         const jsonPath = `${base}.report.json`
+        // NO_NAVSTART é do Chrome de teste (o rastro do carregamento se perdeu), não da página: roda de novo.
+        for (let retry = 0; retry < 2 && fs.existsSync(jsonPath) && fs.readFileSync(jsonPath, 'utf8').includes('"NO_NAVSTART"'); retry++) {
+          console.log(`[lighthouse] ${target.name} (${preset}): NO_NAVSTART, de novo`)
+          code = await runLighthouse(url, preset, base, target.auth ? headersFile : null, retry + 1)
+        }
         if (!fs.existsSync(jsonPath)) {
           rows.push({ page: target.name, preset, url, scores: {}, failing: {}, error: `sem relatório (saída ${code})` })
           continue

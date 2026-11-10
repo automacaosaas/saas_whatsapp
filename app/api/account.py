@@ -26,6 +26,7 @@ from app.models.access_log import AccessLog
 from app.models.account import Account, AccountSession
 from app.models.agent_activity import AgentActivity
 from app.models.agent_notice import AgentNotice
+from app.models.ai_batch import AIBatchItem
 from app.models.ai_usage import AIUsage, UsageCounter
 from app.models.business_brain import (
     AgentAutomation,
@@ -38,11 +39,12 @@ from app.models.business_brain import (
 )
 from app.models.carousel import Carousel
 from app.models.document import Document
+from app.models.learning import LearningRun
 from app.models.mira_action import MiraAction
 from app.models.mira_signal import MiraSignal
 from app.models.owner_reminder import OwnerReminder
 from app.models.workspace import Workspace
-from app.services.business import activity, carousels
+from app.services.business import activity, carousels, learning
 from app.services.business import workspace_state as ws
 from app.services.business.actions import action_out
 from app.services.business.agent_service import message_out
@@ -59,11 +61,16 @@ PASSWORD_TRIES = 5  # por conta, dentro da janela
 PASSWORD_WINDOW_SECONDS = 15 * 60
 WRONG_PASSWORD = "Essa não é a sua senha atual. Confira e tente de novo."
 # Tabelas da Mira presas à empresa. Não há ON DELETE CASCADE, então a exclusão da conta passa por cada uma. Quem
-# aponta para outra da lista vem antes dela: lembrete → ação → conversa (e as mensagens) → foto do cérebro.
+# aponta para outra da lista vem antes dela: lembrete → ação → rodada do Sono → item de lote → conversa (e as
+# mensagens) → foto do cérebro.
 # access_logs fica de fora de propósito: o registro de acesso sobrevive à conta por 6 meses (Marco Civil, art. 15).
+# Também ficam de fora as tabelas sem empresa nem dado de empresa: ai_batches (o lote em si), ai_spend_counters (o gasto
+# do mês da conta da Anthropic) e as da Rede Mira (contagens com 5+ empresas, refeitas do zero toda semana).
 WORKSPACE_TABLES = (
     OwnerReminder,
     MiraAction,
+    LearningRun,
+    AIBatchItem,
     AgentThread,
     BrainSnapshot,
     AgentAutomation,
@@ -147,7 +154,10 @@ def _export_phase1(db: Session, account: Account) -> dict:
             }
             for g in _rows(db, BrainGap, wid, BrainGap.id)
         ],
-        "actions": [action_out(a) for a in _rows(db, MiraAction, wid, MiraAction.created_at, MiraAction.id)],
+        "actions": [
+            {**action_out(a), "origin": a.origin, "runId": a.run_id}
+            for a in _rows(db, MiraAction, wid, MiraAction.created_at, MiraAction.id)
+        ],
         "reminders": [
             reminder_out(r) for r in _rows(db, OwnerReminder, wid, OwnerReminder.created_at, OwnerReminder.id)
         ],
@@ -195,6 +205,16 @@ def _export_phase1(db: Session, account: Account) -> dict:
                 "stopReason": u.stop_reason,
                 "outcome": u.outcome,
                 "latencyMs": u.latency_ms,
+                "origin": u.origin,
+                # A parte do conselheiro ("advisor"), quando houve consulta (já somada em costMicroUsd).
+                "advisorModel": u.advisor_model,
+                "advisorCalls": u.advisor_calls,
+                "advisorInputTokens": u.advisor_input_tokens,
+                "advisorOutputTokens": u.advisor_output_tokens,
+                "advisorCacheReadTokens": u.advisor_cache_read_tokens,
+                "advisorCacheWriteTokens": u.advisor_cache_write_tokens,
+                "advisorCostMicroUsd": u.advisor_cost_micro_usd,
+                "iterations": u.iterations,
                 "createdAt": u.created_at.isoformat(),
             }
             for u in _rows(db, AIUsage, wid, AIUsage.created_at, AIUsage.id)
@@ -206,6 +226,7 @@ def _export_phase1(db: Session, account: Account) -> dict:
                 "reason": s.reason,
                 "value": s.value,
                 "channel": s.channel,
+                "topic": s.topic,
                 "createdAt": s.created_at.isoformat(),
             }
             for s in _rows(db, MiraSignal, wid, MiraSignal.created_at, MiraSignal.id)
@@ -233,6 +254,49 @@ def _export_phase1(db: Session, account: Account) -> dict:
         "watchBrief": (
             {"text": account.watch_brief, "writtenAt": _iso(account.watch_brief_at)} if account.watch_brief else None
         ),
+        **_export_learning(db, account),
+    }
+
+
+def _export_learning(db: Session, account: Account) -> dict:
+    """A IA que evolui (migração 0025): as rodadas do Sono da Mira e os pedidos da empresa em lote. Nenhum dos dois
+    guarda texto: só ids, números, estados e custo."""
+    wid = account.workspace_id
+    return {
+        "learningRuns": [
+            {
+                "id": r.id,
+                "kind": r.kind,
+                "runDate": r.run_date.isoformat(),
+                "status": r.status,
+                "skipReason": r.skip_reason,
+                "asOf": r.as_of.isoformat(),
+                "threadId": r.thread_id,
+                "inputRefs": r.input_refs,
+                "counts": r.counts,
+                "proposals": r.proposals,
+                "createdAt": r.created_at.isoformat(),
+                "appliedAt": _iso(r.applied_at),
+            }
+            for r in _rows(db, LearningRun, wid, LearningRun.run_date, LearningRun.id)
+        ],
+        "aiBatchItems": [
+            {
+                "kind": i.kind,
+                "task": i.task,
+                "model": i.model,
+                "status": i.status,
+                "attempt": i.attempt,
+                "stopReason": i.stop_reason,
+                "errorType": i.error_type,
+                "reservedMicroUsd": i.reserved_micro_usd,
+                "costMicroUsd": i.cost_micro_usd,
+                "createdAt": i.created_at.isoformat(),
+                "submittedAt": _iso(i.submitted_at),
+                "finishedAt": _iso(i.finished_at),
+            }
+            for i in _rows(db, AIBatchItem, wid, AIBatchItem.created_at, AIBatchItem.id)
+        ],
     }
 
 
@@ -261,6 +325,14 @@ def _export(db: Session, account: Account) -> dict:
             "name": account.workspace.name,
             "site": account.site_url or "",
             "segment": account.workspace.segment,
+            # Como a Mira aprende com a empresa (as chaves de Privacidade e segurança e o que a equipe ajustou).
+            "learningSleep": account.workspace.learning_sleep,
+            # O que vale de fato: a Rede só conta depois de o dono ver a chave e ligar (learning.network_on).
+            "learningNetwork": learning.network_on(account.workspace),
+            "learningChangedAt": _iso(account.workspace.learning_changed_at),
+            "learningPausedUntil": _iso(account.workspace.learning_paused_until),
+            "aiBackgroundDailyCapMicroUsd": account.workspace.ai_background_daily_cap_micro_usd,
+            "internal": account.workspace.internal,
         },
         # Todos os fatos, inclusive o histórico (substituídos, recusados) e o que espera o ok do dono.
         "brain": [fact_dict(f) for f in facts],

@@ -1,28 +1,32 @@
 """Preço dos modelos Claude e o custo de cada chamada, em micro-dólares (1 US$ = 1.000.000).
 
-Fonte: a referência oficial da API do Claude (skill `claude-api` 2.1.317: `shared/models.md`,
-`shared/prompt-caching.md` e `shared/cost-optimization.md`), lida em 08/11/2026, e o docs/MIRA_BRAIN_PLAN.md §5.1.
+Fonte: a página oficial de preços (platform.claude.com/docs/en/about-claude/pricing), lida em 09/11/2026, a
+referência da API do Claude (skill `claude-api` 2.1.317) e o docs/MIRA_BRAIN_PLAN.md §5.1.
 Regras que valem para todos os modelos daqui:
 - gravar no cache custa 1,25× a entrada (5 minutos) ou 2× (1 hora); ler do cache custa uma fração da entrada, que
-  muda por modelo (0,025× no Fable 5.1, 0,05× no Opus 5.5, 0,1× nos outros);
+  muda por modelo (0,025× no Fable 5.1, 0,05× no Opus 5.5 e no Sonnet 5.5, 0,1× nos outros);
 - o lote (Batch API) dá 50% em todos os tokens, inclusive os do cache;
 - o Haiku 5.5 tem dois degraus: com o pedido inteiro (entrada + cache) acima de 100 mil tokens, tudo custa 5×,
   inclusive a saída;
-- busca na web custa US$ 10 por 1.000 buscas; ler uma página (web_fetch) só custa os tokens.
+- busca na web custa US$ 10 por 1.000 buscas; ler uma página (web_fetch) só custa os tokens;
+- o conselheiro ("advisor") é uma rodada à parte, cobrada pelo preço do modelo dele (veja `call_cost`).
 
-Divergência conhecida: a referência local diz US$ 0,20 para ler o cache do Sonnet 5.5; a página oficial que a pesquisa
-08 leu diz US$ 0,10. Aqui vale a referência (o lado mais caro: o custo medido nunca fica abaixo do real). Conferir no
-Console antes de cobrar (plano §5.1).
+A leitura do cache do Sonnet 5.5 era US$ 0,20 na referência local; a página oficial de 09/11/2026 diz US$ 0,10
+(0,05× a entrada, como no Opus 5.5). Vale a página oficial. Conferir no Console antes de cobrar (plano §5.1).
 
 Nada aqui chama a rede: é só tabela e conta.
 """
 
-from dataclasses import dataclass
+import logging
+import re
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-PRICES_AS_OF = date(2026, 11, 8)
+logger = logging.getLogger(__name__)
+
+PRICES_AS_OF = date(2026, 11, 9)
 BRL_PER_USD = Decimal("5.49")  # R$ 5,30 + IOF de 3,5% (pesquisa 08, §1.2): o câmbio das contas do plano
 HAIKU_LONG_PROMPT_TOKENS = 100_000  # o Haiku 5.5 custa 5× quando o pedido passa disso
 WEB_SEARCH_MICRO_USD = 10_000  # US$ 10 por 1.000 buscas = US$ 0,01 por busca
@@ -58,7 +62,7 @@ def _price(input_usd: str, output_usd: str, cache_read_usd: str) -> ModelPrice:
 PRICES: dict[str, ModelPrice] = {
     "claude-fable-5-1": _price("10", "50", "0.25"),
     "claude-opus-5-5": _price("4", "20", "0.20"),
-    "claude-sonnet-5-5": _price("2", "10", "0.20"),  # leitura do cache: veja a divergência no topo
+    "claude-sonnet-5-5": _price("2", "10", "0.10"),  # leitura do cache 0,05× (página oficial de 09/11/2026)
     "claude-haiku-5-5": _price("0.10", "0.50", "0.01"),
     # Só como alvo do fallback do servidor. Leitura do cache pela regra geral (0,1× a entrada): a referência dá o preço
     # de entrada e saída desses modelos, mas não a leitura do cache de cada um.
@@ -154,6 +158,182 @@ def cost_micro_usd(model: str, usage: TokenUsage, *, batch: bool = False) -> int
         tokens *= BATCH_DISCOUNT
     total = tokens + usage.web_search_requests * WEB_SEARCH_MICRO_USD
     return int(total.quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
+# ---------- o custo de uma chamada com várias rodadas ----------
+#
+# O conselheiro ("advisor") e o fallback do servidor deixam o detalhe em `usage.iterations`: cada item é uma rodada,
+# com o seu modelo e os seus tokens. O `usage` de cima traz só o executor (no caso do conselheiro) ou só a tentativa que
+# respondeu (no caso do fallback). Medido em 09/11/2026: com o conselheiro, somar só o de cima registra US$ 0,0005 de
+# uma chamada que custou US$ 0,0248 (docs/MIRA_IA_EVOLUCAO.md, anexo A.3).
+
+ITERATION_TYPES = ("message", "advisor_message", "fallback_message")
+# Um id datado ("claude-haiku-5-5-20261101") tem o preço do modelo sem a data.
+_DATED = re.compile(r"^(?P<base>.+?)[-@]\d{8}$")
+
+
+@dataclass(frozen=True)
+class IterationCost:
+    """Uma rodada de `usage.iterations`, com o preço do modelo dela."""
+
+    type: str  # message, advisor_message, fallback_message ou outro (que é cobrado no modelo pedido, com aviso no log)
+    model: str | None  # o modelo usado no preço (None: sem preço conhecido)
+    tokens: TokenUsage
+    micro_usd: int
+
+
+@dataclass(frozen=True)
+class CallCost:
+    """O custo de uma chamada inteira, separado por quem gastou. `total_micro` é o que vai em ai_usage.cost_micro_usd."""
+
+    total_micro: int
+    executor_micro: int
+    advisor_micro: int = 0
+    other_micro: int = 0  # tentativas recusadas (fallback) e tipos novos de rodada
+    advisor_calls: int = 0
+    advisor_model: str | None = None
+    advisor_tokens: TokenUsage = TokenUsage()
+    items: tuple[IterationCost, ...] = ()
+    unpriced_models: tuple[str, ...] = ()  # modelos sem preço na tabela: o custo deles ficou de fora (log avisa)
+
+
+def call_cost(
+    usage: Any,
+    *,
+    requested: str,
+    served: str | None,
+    batch: bool = False,
+    advisor_model: str | None = None,
+    advisor_cache_ttl: str | None = None,
+) -> CallCost:
+    """Contrato. A única conta de custo da Mira (ai_router._Meter, o caminho dos lotes e as avaliações usam esta).
+
+    Com `usage.iterations` não vazio, a conta é a soma de TODAS as rodadas, cada uma no preço do próprio modelo:
+    message → item.model ou `requested`; advisor_message → item.model ou `advisor_model` (com aviso no log);
+    fallback_message → item.model ou `served`; outro tipo → `requested`, com aviso. Nunca zero em silêncio. Sem
+    iterations: o `usage` de cima no modelo `served` (ou `requested`), como hoje. A busca na web conta uma vez, pelo
+    `server_tool_use` de cima. `batch` divide por 2 todas as rodadas. O degrau de 100 mil tokens do Haiku 5.5 vale por
+    rodada. A gravação 5m/1h vem de `cache_creation` de cada rodada; sem ela, o executor usa a proporção do `usage` de
+    cima e o conselheiro usa `advisor_cache_ttl`. Quando só há rodadas message e advisor_message, as message precisam
+    somar o `usage` de cima; se não somarem, o log avisa "ai usage iterations mismatch" (nunca levanta).
+
+    Caso de ouro (sonda de 09/11/2026, Haiku 5.5 executor + Sonnet 5.5 conselheiro, sem cache): rodadas message
+    1.327/170 e 2.248/112 tokens (entrada/saída), advisor_message 3.063/1.819 → total 24.815 micro-dólares, conselheiro
+    24.316, executor 499.
+
+    Quem é quem: advisor_message é do conselheiro; message e fallback_message do modelo que respondeu (o `served`, ou
+    sem modelo na rodada) são do executor; uma tentativa recusada de outro modelo e um tipo novo de rodada vão para
+    `other_micro`. Cada rodada é arredondada sozinha (o `micro` de cada item soma o total)."""
+    top = usage_from_api(usage)
+    searches = top.web_search_requests * WEB_SEARCH_MICRO_USD  # a busca na web conta uma vez, pelo `usage` de cima
+    main = priced_model(served) or priced_model(requested)
+    raw_items = list(getattr(usage, "iterations", None) or []) if usage is not None else []
+    if not raw_items:
+        cost = cost_micro_usd(main, top, batch=batch) if main else None
+        if cost is None:
+            unknown = requested or served
+            return CallCost(total_micro=0, executor_micro=0, unpriced_models=(unknown,) if unknown else ())
+        return CallCost(total_micro=cost, executor_micro=cost)
+
+    executor_share = _one_hour_share(usage)
+    advisor_share = Decimal(1) if advisor_cache_ttl == "1h" else None
+    items: list[IterationCost] = []
+    unpriced: set[str] = set()
+    executor = advisor = other = advisor_calls = 0
+    advisor_name: str | None = None
+    advisor_tokens = TokenUsage()
+    message_tokens = TokenUsage()
+    only_executor_and_advisor = True
+    for raw in raw_items:
+        kind = getattr(raw, "type", None)
+        own = getattr(raw, "model", None)
+        own = own if isinstance(own, str) and own else None
+        tokens = replace(usage_from_api(raw), web_search_requests=0, web_fetch_requests=0)
+        if kind == "advisor_message":
+            default = advisor_model
+            tokens = _split_writes(raw, tokens, advisor_share)
+            if own is None:
+                logger.warning("ai usage advisor iteration without model; priced as advisor_model=%s", advisor_model)
+        else:
+            default = served if kind == "fallback_message" else requested
+            tokens = _split_writes(raw, tokens, executor_share)
+            if kind not in ITERATION_TYPES:
+                logger.warning("ai usage iteration of unknown type=%s; priced as the requested model", kind)
+        model = priced_model(own) if own else priced_model(default)
+        cost = cost_micro_usd(model, tokens, batch=batch) if model else None
+        if cost is None:
+            unpriced.add(own or default or "?")
+            cost = 0
+        items.append(IterationCost(type=str(kind or "?")[:30], model=model, tokens=tokens, micro_usd=cost))
+        if kind == "advisor_message":
+            advisor += cost
+            advisor_calls += 1
+            advisor_name = advisor_name or model or own or advisor_model
+            advisor_tokens = advisor_tokens + tokens
+        elif kind in ("message", "fallback_message") and (own is None or model == main):
+            executor += cost
+        else:
+            other += cost
+        if kind == "message":
+            message_tokens = message_tokens + tokens
+        elif kind != "advisor_message":
+            only_executor_and_advisor = False
+    if only_executor_and_advisor and _mismatch(message_tokens, top):
+        # O `usage` de cima deveria ser a soma das rodadas do executor (docs da ferramenta advisor). Só números no log.
+        logger.warning(
+            "ai usage iterations mismatch top_in=%s top_out=%s top_read=%s items_in=%s items_out=%s items_read=%s",
+            top.input, top.output, top.cache_read, message_tokens.input, message_tokens.output,
+            message_tokens.cache_read,
+        )
+    executor += searches
+    return CallCost(
+        total_micro=executor + advisor + other,
+        executor_micro=executor,
+        advisor_micro=advisor,
+        other_micro=other,
+        advisor_calls=advisor_calls,
+        advisor_model=advisor_name,
+        advisor_tokens=advisor_tokens,
+        items=tuple(items),
+        unpriced_models=tuple(sorted(unpriced)),
+    )
+
+
+def priced_model(model: str | None) -> str | None:
+    """O nome do modelo na tabela de preços: o próprio ou, num id datado, o mesmo sem a data. None: sem preço."""
+    if not isinstance(model, str) or not model:
+        return None
+    if model in PRICES:
+        return model
+    match = _DATED.match(model)
+    return match.group("base") if match and match.group("base") in PRICES else None
+
+
+def _one_hour_share(usage: Any) -> Decimal | None:
+    """A parte de 1 hora na gravação do cache do `usage` de cima (None: sem o detalhe por duração ou sem gravação)."""
+    if getattr(usage, "cache_creation", None) is None:
+        return None
+    top = usage_from_api(usage)
+    written = top.cache_write_5m + top.cache_write_1h
+    return Decimal(top.cache_write_1h) / Decimal(written) if written else None
+
+
+def _split_writes(raw: Any, tokens: TokenUsage, one_hour_share: Decimal | None) -> TokenUsage:
+    """A gravação de uma rodada que veio sem o detalhe por duração (usage_from_api pôs tudo em 5 minutos), repartida
+    pela parte de 1 hora dada. Com o detalhe na própria rodada, vale o dela."""
+    if getattr(raw, "cache_creation", None) is not None or not one_hour_share or not tokens.cache_write_5m:
+        return tokens
+    one_hour = int((tokens.cache_write_5m * one_hour_share).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    return replace(tokens, cache_write_5m=tokens.cache_write_5m - one_hour, cache_write_1h=one_hour)
+
+
+def _mismatch(items: TokenUsage, top: TokenUsage) -> bool:
+    return (items.input, items.output, items.cache_read, items.cache_write_5m + items.cache_write_1h) != (
+        top.input,
+        top.output,
+        top.cache_read,
+        top.cache_write_5m + top.cache_write_1h,
+    )
 
 
 def usd(micro_usd: int) -> Decimal:

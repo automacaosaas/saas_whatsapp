@@ -1,0 +1,66 @@
+{
+  "currency": "BRL",
+  "annualMonthsFree": 2,
+  "founderMonths": 12,
+  "subscriptionOpen": false,
+  "meters": [
+    "customer_replies",
+    "owner_requests",
+    "carousels"
+  ],
+  "liveMetrics": [
+    "owner_requests",
+    "carousels",
+    "carousels_premium",
+    "documents",
+    "voice_seconds",
+    "site_reads"
+  ],
+  "plans": [
+    {
+      "id": "free",
+      "name": "Grátis",
+      "monthlyCents": 0,
+      "annualCents": 0,
+      "limits": {
+        "owner_requests": 30,
+        "customer_replies": 0,
+        "carousels": 0,
+        "carousels_premium": 0,
+        "documents": 0,
+        "voice_seconds": 600,
+        "site_reads": 1
+      }
+    },
+    {
+      "id": "pro",
+      "name": "Pro",
+      "monthlyCents": 9700,
+      "annualCents": 97000,
+      "limits": {
+        "owner_requests": 300,
+        "customer_replies": 400,
+        "carousels": 0,
+        "carousels_premium": 0,
+        "documents": 100,
+        "voice_seconds": 3600,
+        "site_reads": 4
+      }
+    },
+    {
+      "id": "studio",
+      "name": "Studio",
+      "monthlyCents": 19700,
+      "annualCents": 197000,
+      "limits": {
+        "owner_requests": 600,
+        "customer_replies": 800,
+        "carousels": 20,
+        "carousels_premium": 5,
+        "documents": 200,
+        "voice_seconds": 7200,
+        "site_reads": 6
+      }
+    }
+  ]
+}

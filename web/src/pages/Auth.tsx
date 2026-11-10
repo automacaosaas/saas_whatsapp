@@ -9,7 +9,9 @@ import { PasswordField } from '../components/privacy/PasswordField'
 import { Sheet } from '../components/Sheet'
 import { Alert } from '../components/ui'
 import { EASE } from '../lib/motion'
+import type { AuthMode } from '../lib/siteHandoff'
 import { useStore } from '../lib/store'
+import { peekPendingPrompt } from '../site/handoff'
 
 // O mesmo que o servidor confere no cadastro (SignupIn): senha de 8 caracteres ou mais, e-mail com "@" e ponto.
 const MIN_PASSWORD = 8
@@ -41,14 +43,31 @@ const PROMISES = [
   { icon: Download, text: 'Em Privacidade e segurança, você baixa uma cópia dos seus dados ou apaga a conta quando quiser.' },
 ]
 
-type Mode = 'signup' | 'login'
+type Mode = AuthMode
 /** Tela do cadastro (1: a conta; 2: a empresa) e o lado de onde ela entra (0: sem animar, como na primeira vez). */
 type Step = { screen: 1 | 2; from: -1 | 0 | 1 }
 
-export function Auth() {
+/** O pedido escrito no site aparece inteiro até este tamanho; o resto vira "…" (ele vai inteiro para a conversa). */
+const PENDING_PREVIEW_CHARS = 140
+
+function preview(text: string): string {
+  const chars = Array.from(text.replace(/\s+/g, ' ').trim())
+  return chars.length > PENDING_PREVIEW_CHARS ? `${chars.slice(0, PENDING_PREVIEW_CHARS - 1).join('').trimEnd()}…` : chars.join('')
+}
+
+export interface AuthProps {
+  /** O modo pelo endereço (/criar-conta, /entrar); sem ele, "Criar conta" (ou "Entrar" se a sessão acabou). */
+  initialMode?: Mode
+  /** A pessoa trocou de aba (o app troca o endereço junto). */
+  onModeChange?: (mode: Mode) => void
+}
+
+export function Auth({ initialMode, onModeChange }: AuthProps = {}) {
   const { signUp, logIn, readSite, sessionEnded } = useStore()
   // Quem caiu aqui porque a sessão acabou já tem conta: abre direto em "Entrar".
-  const [mode, setMode] = useState<Mode>(sessionEnded ? 'login' : 'signup')
+  const [mode, setMode] = useState<Mode>(initialMode ?? (sessionEnded ? 'login' : 'signup'))
+  // O pedido que a pessoa escreveu no chat do site (só olha: quem lê de vez é o app, depois de entrar).
+  const [pending] = useState(() => peekPendingPrompt())
   const [step, setStep] = useState<Step>({ screen: 1, from: 0 })
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -80,6 +99,7 @@ export function Auth() {
     setStep({ screen: 1, from: 0 })
     setError('')
     setEmailError('')
+    onModeChange?.(next)
   }
 
   /** Troca a tela do cartão e põe o foco no lugar certo ainda dentro do toque, para o teclado do celular abrir. */
@@ -152,6 +172,12 @@ export function Auth() {
           <h1 className="text-[34px] font-bold leading-tight tracking-tight sm:text-[40px]">Oi! Eu sou a Mira.</h1>
           <p className="mt-3 text-[15px] text-slate-700">Eu aprendo como sua empresa funciona e fico de olho por você.</p>
         </div>
+
+        {pending && (
+          <p className="mt-6 w-full max-w-md break-words rounded-2xl bg-white/80 px-4 py-3 text-left text-[15px] leading-relaxed text-slate-700 ring-1 ring-mira-blue/15">
+            <span className="font-semibold text-mira-ink">Seu pedido:</span> “{preview(pending)}” — começamos por ele.
+          </p>
+        )}
 
         <form
           onSubmit={submit}

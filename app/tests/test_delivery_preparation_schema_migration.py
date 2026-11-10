@@ -15,7 +15,7 @@ REVISION_0017 = "0017_template_rendering_provider_component_schema_foundation"
 REVISION_0018 = "0018_send_time_dispatch_claim_decision_schema_foundation"
 REVISION_0019 = "0019_inbound_event_message_schema_foundation"
 REVISION_0020 = "0020_inbound_processing_claim_schema_foundation"
-CURRENT_HEAD = "0024_mira_brain_v2"
+CURRENT_HEAD = "0025_mira_ai_evolution"
 NOW = "2026-07-14 12:00:00"
 
 

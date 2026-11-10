@@ -9,6 +9,10 @@ Tolerâncias (escritas aqui para todo mundo ver):
 - custo por caso: até 10% a mais; tempo de resposta (percentil 95): até 25% a mais;
 - críticas: nenhuma falha a mais;
 - as duas versões com os mesmos casos e pelo menos 2 repetições (menos que isso, o portão avisa).
+
+Rodada em lote (Batch API, metade do preço): o custo entra na comparação no preço normal (o dobro do medido), para a
+candidata em lote não parecer mais barata só por ter ido em lote; o tempo de resposta não é medido (o portão avisa e
+pede um piloto ao vivo para comparar o tempo).
 """
 
 from dataclasses import dataclass, field
@@ -45,6 +49,20 @@ def _truncated(rows: list[dict[str, Any]]) -> int:
 
 def _p95(rows: list[dict[str, Any]]) -> float | None:
     return stats.percentile([row.get("latency_s") for row in rows if isinstance(row.get("latency_s"), (int, float))], 0.95)
+
+
+def _batch(rows: list[dict[str, Any]]) -> bool:
+    return any((row.get("meta") or {}).get("batch") for row in rows)
+
+
+def _standard_cost_per_row(rows: list[dict[str, Any]]) -> float | None:
+    """O custo por caso no preço normal: a linha de um lote custou a metade."""
+    costs = [
+        row["cost_usd"] * (2 if (row.get("meta") or {}).get("batch") else 1)
+        for row in rows
+        if isinstance(row.get("cost_usd"), (int, float))
+    ]
+    return sum(costs) / len(costs) if costs else None
 
 
 def compare(flow: FlowSpec, reference_dir: Path, candidate_dir: Path) -> GateResult:
@@ -101,14 +119,25 @@ def compare(flow: FlowSpec, reference_dir: Path, candidate_dir: Path) -> GateRes
         if cand_fail > ref_fail:
             result.adopt = False
             result.reasons.append(f"falha nova em métrica crítica: {label} ({ref_fail} → {cand_fail})")
-    ref_cost, cand_cost = stats.cost_per_row(ref), stats.cost_per_row(cand)
+    batched = _batch(ref) or _batch(cand)
+    if batched:
+        ref_cost, cand_cost = _standard_cost_per_row(ref), _standard_cost_per_row(cand)
+    else:
+        ref_cost, cand_cost = stats.cost_per_row(ref), stats.cost_per_row(cand)
     if ref_cost is not None and cand_cost is not None:
-        result.lines.append(f"custo por caso: atual US$ {ref_cost:.4f} → candidata US$ {cand_cost:.4f}")
+        label = "custo por caso (no preço normal)" if batched else "custo por caso"
+        result.lines.append(f"{label}: atual US$ {ref_cost:.4f} → candidata US$ {cand_cost:.4f}")
         if cand_cost > ref_cost * COST_TOLERANCE:
             result.adopt = False
             result.reasons.append(f"o custo por caso subiu mais de 10% (US$ {ref_cost:.4f} → US$ {cand_cost:.4f})")
     else:
         result.warnings.append("custo não medido numa das versões (rodada sem IA de verdade)")
+    for rows, name in ((ref, "a versão atual"), (cand, "a candidata")):
+        if any((row.get("meta") or {}).get("mode") == "batch" for row in rows):
+            result.warnings.append(
+                f"{name} rodou em lote: o tempo de resposta não foi medido; para comparar o tempo, rode um piloto ao "
+                "vivo (sem --batch, com --limit 10)"
+            )
     ref_p95, cand_p95 = _p95(ref), _p95(cand)
     if ref_p95 and cand_p95 is not None:
         result.lines.append(f"tempo de resposta (p95): atual {ref_p95:.1f} s → candidata {cand_p95:.1f} s")

@@ -37,7 +37,8 @@ USER_TEXT = "TEXTO-PRIVADO-DO-DONO"
 CONTEXT_TEXT = "Empresa: FATO-PRIVADO-DA-EMPRESA"
 SNAPSHOT_TEXT = "# Cérebro da empresa\n## Identidade\n- FATO-DA-FOTO"
 PLAYBOOK_TEXT = "Roteiro do ramo: ROTEIRO-PRIVADO"
-EPHEMERAL = {"type": "ephemeral"}
+EPHEMERAL = {"type": "ephemeral"}  # 5 minutos
+EPHEMERAL_1H = {"type": "ephemeral", "ttl": "1h"}
 
 
 def call(task: str = "owner_chat", **overrides):
@@ -207,8 +208,10 @@ def test_request_shape_follows_the_model_rules(monkeypatch, task: str) -> None:
     assert request["model"] == r.model
     assert request["max_tokens"] == r.max_tokens  # teto por tarefa, no lugar dos 16 mil para tudo
     assert request["output_config"] == {"effort": r.effort, "format": {"type": "json_schema", "schema": ECHO_SCHEMA}}
+    # As instruções fixas, iguais para todas as empresas: 1 hora onde o prefixo volta muito, 5 minutos nas raras.
+    fixed_marker = EPHEMERAL_1H if ai_router.CACHE_TTLS[task][0] == "1h" else EPHEMERAL
     assert request["system"] == [
-        {"type": "text", "text": "Regras fixas da Mira", "cache_control": EPHEMERAL},
+        {"type": "text", "text": "Regras fixas da Mira", "cache_control": fixed_marker},
         {"type": "text", "text": f"{ai_router.CONTEXT_HEADER}\n<dados>\n{CONTEXT_TEXT}\n</dados>"},
     ]
     assert request["messages"] == [{"role": "user", "content": USER_TEXT}]
@@ -228,13 +231,13 @@ def test_owner_chat_caches_in_layers_from_stable_to_volatile(monkeypatch) -> Non
     call("owner_chat", playbook=PLAYBOOK_TEXT, snapshot=SNAPSHOT_TEXT)
     request = messages.calls[0]
     assert request["system"] == [
-        {"type": "text", "text": "Regras fixas da Mira", "cache_control": EPHEMERAL},  # marca 1: todas as empresas
-        {"type": "text", "text": PLAYBOOK_TEXT, "cache_control": EPHEMERAL},  # marca 2: o mesmo ramo
+        {"type": "text", "text": "Regras fixas da Mira", "cache_control": EPHEMERAL_1H},  # marca 1: todas as empresas
+        {"type": "text", "text": PLAYBOOK_TEXT, "cache_control": EPHEMERAL_1H},  # marca 2: o mesmo ramo
         {
             "type": "text",
             "text": f"{ai_router.CONTEXT_HEADER}\n<dados>\n{SNAPSHOT_TEXT}\n</dados>",
             "cache_control": EPHEMERAL,
-        },  # marca 3: a foto da empresa
+        },  # marca 3: a foto da empresa, congelada por conversa (5 minutos até as medidas mostrarem que 1h paga)
         {"type": "text", "text": f"{ai_router.CONTEXT_HEADER}\n<dados>\n{CONTEXT_TEXT}\n</dados>"},  # sem marca
     ]
     assert request["cache_control"] == EPHEMERAL  # a conversa: marca automática no fim
@@ -245,7 +248,8 @@ def test_customer_reply_caches_the_company_snapshot(monkeypatch) -> None:
     messages = fake_ai(monkeypatch, ai_response({"value": "ok"}))
     call("customer_reply", context=None, snapshot=SNAPSHOT_TEXT)
     system = messages.calls[0]["system"]
-    assert [block.get("cache_control") for block in system] == [EPHEMERAL, EPHEMERAL]
+    # As instruções fixas e a foto pública (que volta várias vezes por hora numa empresa): 1 hora.
+    assert [block.get("cache_control") for block in system] == [EPHEMERAL_1H, EPHEMERAL_1H]
     assert system[1]["text"].startswith(ai_router.CONTEXT_HEADER)
     assert "cache_control" not in messages.calls[0]
 
@@ -337,14 +341,15 @@ def test_invalid_output_raises(monkeypatch, response) -> None:
     assert len(messages.calls) == 1  # o teto atingido é falha, e não se repete com o mesmo teto
 
 
-def test_first_text_block_is_the_answer(monkeypatch) -> None:
+def test_the_last_text_block_is_the_answer(monkeypatch) -> None:
+    # Com o conselheiro, um texto pode vir antes da consulta; a resposta é sempre o último bloco de texto.
     content = [
         SimpleNamespace(type="thinking", thinking=""),
         SimpleNamespace(type="text", text='{"value": "primeiro"}'),
         SimpleNamespace(type="text", text='{"value": "segundo"}'),
     ]
     fake_ai(monkeypatch, ai_response("", content=content))
-    assert call().value == "primeiro"
+    assert call().value == "segundo"
 
 
 def test_premium_retries_once_on_the_deep_model(monkeypatch, caplog) -> None:

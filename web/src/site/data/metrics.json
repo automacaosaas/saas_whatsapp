@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "metrics": [
+    {
+      "id": "resposta",
+      "kind": "medicao",
+      "label": "Resposta",
+      "display": "~7 s",
+      "value": 7,
+      "unit": "s",
+      "approx": true,
+      "description": "Do pedido aos recibos: um lembrete marcado e o horário da clínica anotado, numa mensagem só.",
+      "measuredOn": "2026-11-09",
+      "plan": "studio",
+      "samples": 1,
+      "sampleLabel": { "one": "medição", "other": "medições" },
+      "method": "Cronometrado no app, do envio da mensagem até os recibos aparecerem, com a IA ligada",
+      "source": "manual"
+    },
+    {
+      "id": "audio",
+      "kind": "medicao",
+      "label": "Áudio",
+      "display": "0:07",
+      "value": 7,
+      "unit": "s",
+      "approx": false,
+      "description": "Um áudio de 7 segundos, em português, transcrito certo.",
+      "measuredOn": "2026-11-09",
+      "samples": 1,
+      "sampleLabel": { "one": "áudio", "other": "áudios" },
+      "method": "Áudio de 7 s gravado no app; a transcrição foi conferida palavra por palavra",
+      "source": "manual"
+    },
+    {
+      "id": "nota-xml",
+      "kind": "fato",
+      "label": "Nota em XML",
+      "display": "na hora",
+      "description": "NF-e, NFC-e e NFS-e em XML são lidas direto do arquivo, sem esperar a IA. Foto e PDF passam pela IA.",
+      "method": "Leitura direta do arquivo, sem IA",
+      "source": "manual"
+    }
+  ]
+}

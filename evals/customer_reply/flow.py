@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.models.account import Account
 from app.schemas.business import AssistMessage
 from app.services.business import ai_router, assist, plans
@@ -89,14 +90,19 @@ class CustomerReplyFlow(FlowSpec):
         return case.data.get("plan", "pro")
 
     def models(self, case: Case) -> set[str]:
-        found = {ai_router.route("customer_reply", plan=self.plan(case)).model}
+        first = ai_router.route("customer_reply", plan=self.plan(case)).model
+        found = {first}
         step = self.escalation(case)
         if step:
             found.add(step[0])
+        # O conselheiro (só nas variantes do estudo, só nos planos pagos) também conta: o juiz nunca é ele.
+        advisor = ai_router.advisor_spec("customer_reply", first) if plans.includes(self.plan(case), "pro") else None
+        if advisor:
+            found.add(advisor.model)
         return found
 
     def escalation(self, case: Case) -> tuple[str, int] | None:
-        if not plans.includes(self.plan(case), "pro"):
+        if not plans.includes(self.plan(case), "pro") or not settings.ai_customer_reply_cascade:
             return None
         route = ai_router.route("customer_reply", plan=self.plan(case), escalated=True)
         return (route.model, route.max_tokens)

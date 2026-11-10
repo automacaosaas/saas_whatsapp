@@ -2,9 +2,13 @@
 
 Modos (de onde vêm as respostas da IA):
 - "live": a API de verdade (só a rodada paga; quem libera é o `cli`, com a variável e a aprovação);
+- "batch": a API de verdade pela Batch API, pela metade do preço (evals/harness/batch.py roda as rodadas: o caso que
+  ainda não tem resposta fica adiado para o lote seguinte; o tempo de resposta não é medido);
 - "replay": as respostas gravadas numa rodada paga (de graça);
 - "fixtures": saídas escritas à mão (o autoteste dos avaliadores);
 - "demo": sem IA (as regras do modo demonstração do app).
+
+Custo: a resposta que veio de um lote (usage.service_tier "batch") custa a metade, também no replay das gravações.
 
 Propriedades que a skill de avaliações pede e que estão aqui: linha gravada quando o caso termina, retomada por (caso,
 repetição), teto de tempo por caso, novas tentativas com espera aleatória só na rodada paga (contadas na linha),
@@ -43,10 +47,12 @@ from evals.harness.judge import Judge, JudgeError, JudgeVerdict
 from evals.harness.store import RunStore, read_jsonl, read_recording, recordings_in
 from evals.harness.world import World, app_settings, frozen_clock
 
-MODES = ("live", "replay", "fixtures", "demo")
+MODES = ("live", "replay", "fixtures", "demo", "batch")
 OFFLINE_KEY = "avaliacao-sem-rede"  # liga o caminho da IA no app; nenhuma chamada sai (o cliente é o da avaliação)
 _MICRO = 1_000_000
 ABANDONED_WAIT_S = 30.0
+DEFERRED = "batch_deferred"  # evals.harness.batch.BatchDeferred: o caso espera o lote da rodada (não é erro)
+LATENCY_NOT_MEASURED = "não medido (lote)"
 
 
 class AttemptFailed(Exception):
@@ -75,6 +81,8 @@ class RunOptions:
     write_recordings: bool = False
     reset: bool = False  # apaga notas e traces antes (dar nota de novo às gravações)
     progress: Callable[[str], None] | None = None
+    batch: Any | None = None  # modo "batch": a rodada (evals.harness.batch.BatchRound) que guarda o que vai no lote
+    tasks: set[tuple[str, int]] | None = None  # só estes (id seguro do caso, repetição): os adiados da rodada anterior
 
 
 @dataclass
@@ -86,6 +94,7 @@ class RunReport:
     stopped_for_budget: bool = False
     skipped: int = 0
     stale: int = 0
+    deferred: int = 0  # modo "batch": (caso, repetição) que esperam o lote desta rodada
 
 
 def _say(options: RunOptions, message: str) -> None:
@@ -128,6 +137,10 @@ def _source_for(options: RunOptions, case: Case, rep: int, store: RunStore, live
         return live
     if options.mode == "demo":
         return NoNetworkSource()
+    if options.mode == "batch":
+        if options.batch is None:
+            raise AttemptFailed("harness_error", "o modo lote precisa da rodada (evals.harness.batch.run_batches)")
+        return options.batch.source(case, rep)
     if options.mode == "fixtures":
         outputs = (options.outputs or {}).get(case.id)
         if outputs is None:
@@ -222,6 +235,34 @@ def _final_call(log: CallLog) -> clients.Call | None:
     return answered[-1] if answered else (log.calls[-1] if log.calls else None)
 
 
+def batch_priced(response: dict[str, Any] | None) -> bool:
+    """A resposta veio de um lote (a API marca usage.service_tier = "batch")?"""
+    usage = (response or {}).get("usage")
+    return isinstance(usage, dict) and usage.get("service_tier") == "batch"
+
+
+def priced_cost(model: str | None, response: dict[str, Any] | None, requested: str | None = None) -> int | None:
+    """O custo de uma chamada em micro-dólares (clients.call_cost_micro); a de um lote, pela metade. A conta da
+    metade tira a marca do lote antes e divide depois: fica certa com ou sem a tabela já tratando o lote."""
+    if not batch_priced(response):
+        return clients.call_cost_micro(model, response, requested)
+    assert response is not None
+    plain = {**response, "usage": {k: v for k, v in response["usage"].items() if k != "service_tier"}}
+    full = clients.call_cost_micro(model, plain, requested)
+    return None if full is None else (full + 1) // 2
+
+
+def log_cost(log: CallLog) -> int | None:
+    """O custo de todas as chamadas de um caso (None: um modelo sem preço na tabela)."""
+    total = 0
+    for call in log.calls:
+        cost = priced_cost(call.model, call.response, call.request.get("model"))
+        if cost is None:
+            return None
+        total += cost
+    return total
+
+
 def build_row(
     flow: FlowSpec,
     case: Case,
@@ -242,8 +283,8 @@ def build_row(
             explanation[f"judge_{criterion}"] = reason
     final = _final_call(log)
     usage = log.usage()
-    measured = options.mode in ("live", "replay")
-    cost = log.cost_micro() if measured else None
+    measured = options.mode in ("live", "replay", "batch")
+    cost = log_cost(log) if measured else None
     if cost is not None and verdict is not None and verdict.cost_micro is not None:
         cost += verdict.cost_micro
     meta: dict[str, Any] = {"mode": options.mode, **outcome.meta}
@@ -251,6 +292,10 @@ def build_row(
         meta["retries"] = attempts - 1
     if log.stale:
         meta["stale_recording"] = True
+    if any(batch_priced(call.response) for call in log.calls):
+        meta["batch"] = True  # custo pela metade: o portão compara no preço normal
+    if options.mode == "batch":
+        meta["latency"] = LATENCY_NOT_MEASURED
     if case.safe_id != case.id:
         meta["original_id"] = case.id
     row: dict[str, Any] = {
@@ -268,7 +313,8 @@ def build_row(
             "usage": _usage_dict(log),
             "stop_reason": final.stop_reason if final else None,
             "status": outcome.status,
-            "latency_s": round(log.latency_s(), 3),
+            # No lote, o tempo é o da fila da Anthropic, não o de uma resposta: fica fora (o portão avisa).
+            "latency_s": None if options.mode == "batch" else round(log.latency_s(), 3),
             "calls": len(log.calls),
             "cost_usd": round(cost / _MICRO, 6) if cost is not None else None,
             "in_tokens": usage.prompt_tokens,
@@ -284,8 +330,10 @@ def build_row(
     return row
 
 
-def build_recording(flow: FlowSpec, case: Case, rep: int, log: CallLog, verdict: JudgeVerdict | None) -> dict[str, Any]:
-    return {
+def build_recording(
+    flow: FlowSpec, case: Case, rep: int, log: CallLog, verdict: JudgeVerdict | None, mode: str | None = None
+) -> dict[str, Any]:
+    recording = {
         "flow": flow.name,
         "case_id": case.id,
         "rep": rep,
@@ -295,6 +343,9 @@ def build_recording(flow: FlowSpec, case: Case, rep: int, log: CallLog, verdict:
         "calls": [call.record() for call in log.calls],
         "judge": verdict.record() if verdict else None,
     }
+    if mode == "batch":
+        recording["mode"] = "batch"  # o resto é igual ao ao vivo (o replay não muda); o tempo de cada chamada não vale
+    return recording
 
 
 # ---------- a rodada ----------
@@ -322,13 +373,18 @@ def run_flow(flow: FlowSpec, options: RunOptions) -> RunReport:
     report = RunReport(out_dir=out_dir)
     cases = select_cases(flow, options)
     done = store.done()
-    tasks = [(case, rep) for case in cases for rep in range(options.reps) if (case.safe_id, rep) not in done]
+    tasks = [
+        (case, rep)
+        for case in cases
+        for rep in range(options.reps)
+        if (case.safe_id, rep) not in done and (options.tasks is None or (case.safe_id, rep) in options.tasks)
+    ]
     report.skipped = len(cases) * options.reps - len(tasks)
     _say(options, f"[{flow.name}/{options.variant}] {len(tasks)} de {len(cases) * options.reps} (caso, repetição) para rodar")
     if not tasks:
         return report
 
-    key = {"live": None, "demo": "", "replay": OFFLINE_KEY, "fixtures": OFFLINE_KEY}[options.mode]
+    key = {"live": None, "demo": "", "replay": OFFLINE_KEY, "fixtures": OFFLINE_KEY, "batch": OFFLINE_KEY}[options.mode]
     abandoned: list[threading.Thread] = []
     lock = threading.Lock()
     stop = threading.Event()
@@ -373,6 +429,10 @@ def run_flow(flow: FlowSpec, options: RunOptions) -> RunReport:
                         spent += log.cost_micro() or 0  # tentativa que falhou também foi paga
                     if failure is None:
                         break
+                    if failure.failure_class == DEFERRED:  # o pedido vai no lote desta rodada: não é erro
+                        with lock:
+                            report.deferred += 1
+                        return
                     _record_failure(store, report, lock, case, rep, failure, attempts, options, log)
                     retry = (
                         options.mode == "live"
@@ -385,7 +445,18 @@ def run_flow(flow: FlowSpec, options: RunOptions) -> RunReport:
                     time.sleep(options.backoff_s * (2 ** (attempts - 1)) * (0.5 + random.random()))
                 row: dict[str, Any] | None = None
                 if failure is None and outcome is not None and log is not None:
-                    verdict = _judge(flow, case, rep, outcome, options, store)
+                    try:
+                        verdict = _judge(flow, case, rep, outcome, options, store)
+                    except HarnessError as exc:  # modo lote: o juiz também vai no lote (ou o pedido dele mudou)
+                        if exc.failure_class == DEFERRED:
+                            with lock:
+                                report.deferred += 1
+                            return
+                        judged = AttemptFailed(exc.failure_class, str(exc), log)
+                        _record_failure(store, report, lock, case, rep, judged, attempts, options, log)
+                        with lock:
+                            counters["failed"] += 1
+                        return
                     if verdict is not None and verdict.cost_micro and options.mode == "live":
                         spent += verdict.cost_micro
                     try:
@@ -395,7 +466,8 @@ def run_flow(flow: FlowSpec, options: RunOptions) -> RunReport:
                         _record_failure(store, report, lock, case, rep, grader, attempts, options, log)
                     if options.write_recordings:
                         # A resposta foi paga: a gravação fica mesmo se o avaliador quebrou (dá para dar nota depois).
-                        store.write_recording(case.id, rep, build_recording(flow, case, rep, log, verdict))
+                        recording = build_recording(flow, case, rep, log, verdict, mode=options.mode)
+                        store.write_recording(case.id, rep, recording)
                 if row is not None and log is not None and outcome is not None:
                     store.append_result(row)
                     store.write_trace(case.id, rep, flow.trace(case, log, outcome))
@@ -473,10 +545,13 @@ def _judge(
     if options.mode == "replay":
         recording = read_recording(options.recordings_dir or store.vdir, case.id, rep) or {}
         return JudgeVerdict.from_record(recording.get("judge"))
-    if options.mode != "live" or options.judge is None:
+    if options.mode not in ("live", "batch") or options.judge is None:
         return None
+    judge = options.judge
+    if options.mode == "batch" and options.batch is not None:
+        judge = options.batch.judge_for(case, rep, judge)  # o mesmo juiz, pelo lote (BatchDeferred sobe daqui)
     try:
-        return options.judge.grade(flow.judge_criteria, flow.judge_case(case), outcome.output_text)
+        return judge.grade(flow.judge_criteria, flow.judge_case(case), outcome.output_text)
     except JudgeError as exc:
         outcome.meta["judge_error"] = str(exc)[:200]
         return None

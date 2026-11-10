@@ -43,5 +43,9 @@ export default defineConfig<SuiteOptions>({
     { name: 'a11y', testMatch: /a11y\.e2e\.ts$/, dependencies: ['setup'], use: { storageState: STORAGE_STATE, trace: 'off' } },
     // Fluxos em modo demonstração: erro no console, aviso do React ou 5xx reprova.
     { name: 'flows', testMatch: /flows\.e2e\.ts$/, dependencies: ['setup'], use: { storageState: STORAGE_STATE, strictConsole: true } },
+    // O site de apresentação em "/" (docs/MIRA_SITE.md): o herói até o rosto, a passagem do chat para o cadastro, "/"
+    // com sessão e a versão parada. Erro no console, aviso do React ou 5xx reprova. (A acessibilidade do site fica no
+    // projeto "a11y", na matriz das três larguras.)
+    { name: 'site', testMatch: /site\.e2e\.ts$/, dependencies: ['setup'], use: { strictConsole: true } },
   ],
 })

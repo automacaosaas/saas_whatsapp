@@ -281,5 +281,6 @@ def test_signal_has_no_free_text_columns(db, wid) -> None:
     db.flush()
     assert len(signal.reason) == 40 and signal.release is None
     assert {column.name for column in MiraSignal.__table__.columns} == {
-        "id", "workspace_id", "kind", "ref", "reason", "value", "channel", "release", "created_at"
+        # topic (migração 0025): id de lista fechada calculado pelo código (rede.topic_for), nunca texto livre.
+        "id", "workspace_id", "kind", "ref", "reason", "value", "channel", "release", "topic", "created_at"
     }

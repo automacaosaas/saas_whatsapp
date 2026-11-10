@@ -1,5 +1,6 @@
 // Fluxo 1: criar a conta pela tela (passo 1, passo 2) e cair no Início com os "Primeiros passos". A sessão fica
 // guardada para os outros projetos; o cadastro é lento de propósito (scrypt), então acontece uma vez por execução.
+// Sem sessão, "/" é o site de apresentação: o cadastro abre em /criar-conta (o botão "Criar conta grátis" do site).
 import fs from 'node:fs'
 import { newAccount, saveAccount } from './support/account.ts'
 import { AUTH_DIR, STORAGE_STATE } from './support/env.ts'
@@ -10,7 +11,7 @@ const HINT_KEY = 'mira-floating-hint-v1'
 
 setup('criar conta pela tela e ver os Primeiros passos no Início', async ({ page }) => {
   const account = newAccount()
-  await page.goto('/')
+  await page.goto('/criar-conta')
   await expect(page.getByRole('heading', { level: 1, name: 'Oi! Eu sou a Mira.' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Criar conta', pressed: true })).toBeVisible()
 

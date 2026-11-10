@@ -115,7 +115,10 @@ class OwnerChatFlow(FlowSpec):
         return case.data.get("plan", "pro")
 
     def models(self, case: Case) -> set[str]:
-        return {ai_router.route("owner_chat", plan=self.plan(case)).model}
+        executor = ai_router.route("owner_chat", plan=self.plan(case)).model
+        # O conselheiro (só nas variantes do estudo; nunca no Grátis) também conta: o juiz nunca é ele.
+        advisor = ai_router.advisor_spec("owner_chat", executor) if self.plan(case) != "free" else None
+        return {executor, advisor.model} if advisor else {executor}
 
     def prompt_refs(self) -> dict[str, str]:
         refs = {"owner_chat": claude_agent.OWNER_PROMPT.ref}

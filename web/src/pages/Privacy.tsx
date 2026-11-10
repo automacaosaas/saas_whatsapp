@@ -1,7 +1,7 @@
-import { ArrowRight, CircleCheck, Download, Eye, History, KeyRound, LogOut, Mic, Plug, Trash2 } from 'lucide-react'
+import { ArrowRight, CircleCheck, Download, Eye, History, KeyRound, LogOut, Mic, Plug, Sparkles, Trash2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Confirm } from '../components/Confirm'
@@ -10,12 +10,13 @@ import { DeleteAccount } from '../components/privacy/DeleteAccount'
 import { PasswordForm } from '../components/privacy/PasswordForm'
 import { VoicePrivacy } from '../components/privacy/VoicePrivacy'
 import { Stagger } from '../components/Stagger'
-import { Alert, ConnectorIcon, PageHeader } from '../components/ui'
+import { Alert, ConnectorIcon, PageHeader, Toggle } from '../components/ui'
 import { api } from '../lib/api'
 import { saveFile } from '../lib/download'
 import { listItem } from '../lib/motion'
 import { permissionLabels } from '../lib/permissions'
 import { useStore } from '../lib/store'
+import type { LearningSettings, Plan } from '../lib/types'
 
 const EXPORT_FILE = 'mira-dados.json'
 
@@ -43,6 +44,151 @@ function Section({ icon: Icon, title, danger, children }: { icon: LucideIcon; ti
       </h2>
       <div className="mt-3">{children}</div>
     </motion.section>
+  )
+}
+
+type LearningKey = 'sleep' | 'network'
+
+const SLEEP_TITLE = 'Organizar meu Cérebro à noite'
+const NETWORK_TITLE = 'Ajudar a melhorar a Mira'
+
+/** O que a noite faz, só com o que o código faz agora: com ou sem o serviço de IA, e no Grátis uma vez por semana. */
+function SleepText({ settings, plan }: { settings: LearningSettings; plan: Plan | undefined }) {
+  if (!settings.sleep) {
+    return <p>Desligado: à noite eu não releio nada. O que você me conta no chat continua sendo anotado na hora.</p>
+  }
+  const when = plan === 'free' ? 'Uma vez por semana, na noite de domingo,' : 'De madrugada,'
+  if (!settings.sleepAi) {
+    return (
+      <>
+        <p>
+          {when} eu confiro os lembretes que você marca sempre do mesmo jeito e sugiro deixar cada um se repetindo
+          sozinho. De manhã, você confere: nada muda sem o seu ok.
+        </p>
+        <p>Por enquanto, isso é feito só com regras: nada vai para o serviço de IA.</p>
+      </>
+    )
+  }
+  return (
+    <>
+      <p>
+        {when} eu releio o que você me contou e preparo sugestões para o seu Cérebro: o que você disse e eu ainda não
+        tinha anotado e os lembretes que você marca sempre do mesmo jeito. De manhã, você confere cada uma: nada muda
+        sem o seu ok.
+      </p>
+      <p>
+        Para isso, as mensagens que você me mandou e o Cérebro vão para o serviço de IA, sem a camada Clientes e sem as
+        mensagens em que eu reconheço dado de cliente (um nome que está em Clientes, telefone, e-mail ou CPF de outra
+        pessoa), com CNPJ e números de cartão escondidos.
+      </p>
+    </>
+  )
+}
+
+function NetworkText({ on }: { on: boolean }) {
+  if (!on) return <p>Desligado: a sua empresa fica fora dessas contagens a partir da próxima semana.</p>
+  return (
+    <p>
+      Uma vez por semana, eu somo algumas contagens de uso da sua empresa com as de outras do mesmo ramo (por exemplo,
+      quantas sugestões foram aceitas), sempre de pelo menos 5 empresas juntas. Nenhum texto, nome, valor ou mensagem da
+      sua empresa entra nessas contagens, e nada do WhatsApp. A equipe da Mira usa isso para melhorar as perguntas e
+      sugestões de cada ramo.
+    </p>
+  )
+}
+
+function LearningRow({
+  title,
+  on,
+  busy,
+  onToggle,
+  children,
+}: {
+  title: string
+  on: boolean
+  busy: boolean
+  onToggle: () => void
+  children: ReactNode
+}) {
+  return (
+    <li className="flex items-start gap-3 py-3">
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold">{title}</p>
+        <div className="mt-1 space-y-1.5 text-sm leading-relaxed text-slate-600">{children}</div>
+        {busy && (
+          <p role="status" className="mt-1 text-xs text-mira-muted">
+            Salvando…
+          </p>
+        )}
+      </div>
+      <div className="pt-0.5">
+        <Toggle on={on} onChange={onToggle} label={title} />
+      </div>
+    </li>
+  )
+}
+
+/**
+ * "Como eu fico melhor": as chaves do aprendizado da empresa. Só aparece quando o recurso está ligado no servidor (sem
+ * ele, nada acontece à noite, e a chave só confundiria). Mudar uma chave entra no Histórico.
+ */
+function LearningSection({ plan, onChanged }: { plan: Plan | undefined; onChanged: () => void }) {
+  const [settings, setSettings] = useState<LearningSettings | null>(null)
+  const [saving, setSaving] = useState<LearningKey | null>(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let alive = true
+    api
+      .learningSettings()
+      .then((loaded) => {
+        if (alive) setSettings(loaded)
+      })
+      .catch(() => undefined) // fora do ar ou sem o recurso: a seção simplesmente não aparece
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  if (!settings || !(settings.sleepAvailable || settings.networkAvailable)) return null
+
+  const toggle = async (key: LearningKey) => {
+    if (saving) return
+    setSaving(key)
+    setError('')
+    try {
+      const change = key === 'sleep' ? { sleep: !settings.sleep } : { network: !settings.network }
+      setSettings(await api.setLearningSettings(change))
+      onChanged()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Algo deu errado. Tente de novo.')
+    } finally {
+      setSaving(null)
+    }
+  }
+
+  return (
+    <Section icon={Sparkles} title="Como eu fico melhor">
+      <p className="text-sm text-mira-muted">Com o tempo, eu fico mais útil para a sua empresa. Você escolhe como:</p>
+      <ul className="mt-1 divide-y divide-slate-100">
+        {settings.sleepAvailable && (
+          <LearningRow title={SLEEP_TITLE} on={settings.sleep} busy={saving === 'sleep'} onToggle={() => void toggle('sleep')}>
+            <SleepText settings={settings} plan={plan} />
+          </LearningRow>
+        )}
+        {settings.networkAvailable && (
+          <LearningRow
+            title={NETWORK_TITLE}
+            on={settings.network}
+            busy={saving === 'network'}
+            onToggle={() => void toggle('network')}
+          >
+            <NetworkText on={settings.network} />
+          </LearningRow>
+        )}
+      </ul>
+      {error && <Alert className="mt-3">{error}</Alert>}
+    </Section>
   )
 }
 
@@ -134,6 +280,8 @@ export function Privacy() {
               Abrir o Cérebro <ArrowRight size={15} />
             </Link>
           </Section>
+
+          <LearningSection plan={me?.plan} onChanged={touchHistory} />
 
           <Section icon={Plug} title="Conexões e permissões">
             <p className="text-sm text-mira-muted">

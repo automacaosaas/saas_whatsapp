@@ -15,7 +15,7 @@ from app.tests.test_template_rendering_provider_component_schema_migration impor
 REVISION_0018 = "0018_send_time_dispatch_claim_decision_schema_foundation"
 REVISION_0019 = "0019_inbound_event_message_schema_foundation"
 REVISION_0020 = "0020_inbound_processing_claim_schema_foundation"
-CURRENT_HEAD = "0024_mira_brain_v2"
+CURRENT_HEAD = "0025_mira_ai_evolution"
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ATTEMPT_TABLE = "outbound_dispatch_attempts"
 

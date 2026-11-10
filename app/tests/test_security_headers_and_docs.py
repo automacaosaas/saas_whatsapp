@@ -118,7 +118,8 @@ def test_production_with_sqlite_and_default_webhook_only_warns() -> None:
 def test_nothing_to_warn_outside_production_or_when_production_is_ready() -> None:
     assert production_warnings(Settings(_env_file=None)) == []
     ready = Settings(
-        _env_file=None, app_env="production", database_url="postgresql+psycopg://mira:senha@db:5432/mira", **SAFE_WEBHOOK
+        _env_file=None, app_env="production", database_url="postgresql+psycopg://mira:senha@db:5432/mira",
+        ai_monthly_budget_usd=50, **SAFE_WEBHOOK,  # o orçamento do mês com valor (docs/MIRA_IA_EVOLUCAO.md, seção 7)
     )
     assert production_warnings(ready) == []
 

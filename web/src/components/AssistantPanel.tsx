@@ -202,7 +202,8 @@ export function AssistantPanel({ id, open, openId, context, onClose, onActivity,
     >
       {/* Uma <div>, não um <header>: dentro do painel lateral, um <header> vira um segundo "banner" da página. */}
       <div className="flex items-center gap-2 border-b border-slate-100 px-3 pb-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] md:pt-1.5">
-        <MiraOrb size={28} />
+        {/* O robô da tela enquanto o painel está aberto (o do botão flutuante some): pisca e acompanha o ponteiro. */}
+        <MiraOrb size={32} alive />
         <h2 ref={heading} tabIndex={-1} className="text-[15px] font-semibold focus:outline-none">
           Mira
         </h2>

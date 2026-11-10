@@ -27,6 +27,7 @@ import type {
 import type { MessageVia, Transcription } from './types'
 import type { Reminder } from './types'
 import type { DismissReason, MessageFeedback, MiraAction } from './types'
+import type { LearningSettings } from './types'
 import type { MiraContext } from './screens'
 
 /** O que vai junto de uma mensagem para a Mira além do texto: a tela de onde o dono a chamou (o painel manda). */
@@ -199,6 +200,13 @@ export const api = {
   /** Você confirma ou recusa uma informação que eu propus; o servidor devolve o Cérebro atualizado. */
   confirmFact: (id: string) => request<{ layers: BrainLayer[] }>('POST', `/brain/facts/${id}/confirm`),
   rejectFact: (id: string) => request<{ layers: BrainLayer[] }>('POST', `/brain/facts/${id}/reject`),
+
+  // ---------- aprendizado (Privacidade e segurança, "Como eu fico melhor") ----------
+  /** As chaves "Organizar meu Cérebro à noite" e "Ajudar a melhorar a Mira" e o que o servidor tem ligado. */
+  learningSettings: () => request<LearningSettings>('GET', '/learning/settings'),
+  /** Liga ou desliga uma chave (a que não vem fica como está); o servidor devolve como ficou. */
+  setLearningSettings: (change: Partial<Pick<LearningSettings, 'sleep' | 'network'>>) =>
+    request<LearningSettings>('PUT', '/learning/settings', change),
 
   /** Tudo o que é da conta, em JSON (sem a senha). */
   exportData: () => request<unknown>('GET', '/account/export'),

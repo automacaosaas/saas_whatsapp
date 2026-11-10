@@ -11,6 +11,7 @@ import { audit, focusWalk } from './support/audit.ts'
 import { VIEWPORTS } from './support/env.ts'
 import { expect, test } from './support/fixtures.ts'
 import { syntheticNfe } from './support/nfe.ts'
+import { heroStage, openSite, scrollThrough, siteFocusWalk } from './support/site.ts'
 
 const HINT_KEY = 'mira-floating-hint-v1'
 /** Um lembrete diferente do dos fluxos ("pagar o freelancer"), para a contagem de lá continuar exata. */
@@ -31,8 +32,47 @@ for (const [index, vp] of VIEWPORTS.entries()) {
     test.describe('sem login', () => {
       test.use({ storageState: { cookies: [], origins: [] } })
 
+      // O site de apresentação em "/" (docs/MIRA_SITE.md, seção 12): o topo como chega, a página inteira depois de
+      // rolar (as seções abaixo da dobra só se desenham perto da tela), o rosto do robô no fim da animação e o Tab.
+      test('Site: o topo (herói)', async ({ page }, testInfo) => {
+        await openSite(page)
+        await audit(page, testInfo, { state: 'site: topo', viewport })
+      })
+
+      test('Site: a página inteira', async ({ page }, testInfo) => {
+        await openSite(page)
+        await scrollThrough(page)
+        await audit(page, testInfo, { state: 'site: pagina inteira', viewport })
+      })
+
+      test('Site: o rosto do robô e a frase', async ({ page }, testInfo) => {
+        await openSite(page)
+        await expect(heroStage(page)).toHaveAttribute('data-phase', 'face', { timeout: 30_000 })
+        await page.locator('#inicio').getByRole('button', { name: /^Ouvir outra frase/ }).click()
+        await audit(page, testInfo, { state: 'site: rosto e frase', viewport })
+      })
+
+      test('Site: foco pelo teclado', async ({ page }, testInfo) => {
+        await openSite(page)
+        const { stops, problems } = await siteFocusWalk(page, testInfo, { state: 'site: foco', viewport })
+        // O primeiro Tab é o "Pular para o conteúdo"; depois, a navegação.
+        expect(stops[0]?.target).toContain('Pular para o conteúdo')
+        expect.soft(stops.length, 'o Tab passa pela página inteira').toBeGreaterThan(30)
+        expect.soft(problems, 'foco visível, à vista e fora das pílulas do topo').toEqual([])
+      })
+
+      test.describe('com menos movimento', () => {
+        test.use({ reducedMotion: 'reduce' })
+
+        test('Site: a versão parada', async ({ page }, testInfo) => {
+          await openSite(page)
+          await expect(heroStage(page)).toHaveAttribute('data-engine', 'static')
+          await audit(page, testInfo, { state: 'site: menos movimento', viewport })
+        })
+      })
+
       test('Criar conta, passo 1', async ({ page }, testInfo) => {
-        await page.goto('/')
+        await page.goto('/criar-conta')
         await expect(page.getByRole('heading', { name: 'Sua conta' })).toBeVisible()
         await audit(page, testInfo, { state: 'auth: criar conta, passo 1', viewport })
       })
@@ -40,7 +80,7 @@ for (const [index, vp] of VIEWPORTS.entries()) {
       test('Criar conta, passo 2', async ({ page }, testInfo) => {
         // Dados gerados só para passar do passo 1; nada é enviado (a conta não é criada).
         const draft = newAccount('rascunho')
-        await page.goto('/')
+        await page.goto('/criar-conta')
         await page.getByLabel('Seu nome').fill(draft.name)
         await page.getByLabel('E-mail').fill(draft.email)
         await page.getByLabel('Senha', { exact: true }).fill(draft.password)
@@ -51,15 +91,14 @@ for (const [index, vp] of VIEWPORTS.entries()) {
       })
 
       test('Entrar', async ({ page }, testInfo) => {
-        await page.goto('/')
-        await page.getByRole('button', { name: 'Entrar', pressed: false }).click()
+        await page.goto('/entrar')
         await expect(page.getByRole('button', { name: 'Entrar', pressed: true })).toBeVisible()
         await expect(page.getByLabel('Senha', { exact: true })).toBeVisible()
         await audit(page, testInfo, { state: 'auth: entrar', viewport })
       })
 
       test('Como eu cuido dos seus dados', async ({ page }, testInfo) => {
-        await page.goto('/')
+        await page.goto('/criar-conta')
         await page.getByRole('button', { name: 'Como eu cuido dos seus dados' }).click()
         await expect(page.getByRole('dialog', { name: 'Como eu cuido dos seus dados' })).toBeVisible()
         await audit(page, testInfo, { state: 'auth: como eu cuido dos seus dados', viewport })

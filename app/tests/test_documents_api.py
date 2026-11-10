@@ -580,6 +580,7 @@ def test_installments_become_payables_once(pro: TestClient, session_factory) -> 
     # Cada parcela é uma ação aprovada pelo dono, criada pelo executor das ações (recibo e "Desfazer" dele).
     actions = rows(session_factory, MiraAction)
     assert {(a.type, a.level, a.status) for a in actions} == {("create_payable", "N2", "executed")}
+    assert {a.origin for a in actions} == {"document"}  # nasceram da nota, não da conversa (migração 0025)
     assert all(a.decided_at is not None and a.thread_id is None for a in actions)
     assert sorted(a.payload["installment"] for a in actions) == [1, 2]
     assert all(a.receipt.startswith("Conta a pagar marcada") for a in actions)

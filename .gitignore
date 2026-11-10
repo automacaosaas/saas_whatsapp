@@ -53,6 +53,8 @@ tmp/
 /evals/*/demo/
 /evals/*/selftest/
 /evals/*/*/progress.txt
+# Working folder of a batch eval run that was interrupted (ids and hashes only; removed when the run completes).
+/evals/*/*/batch/
 
 # OS/editor
 .DS_Store

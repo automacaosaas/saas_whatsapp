@@ -1,0 +1,3 @@
+# PDFs das avaliações (evals/doc_extract): binários, sem trocar LF por CRLF no Windows. O teste
+# test_doc_extract_pdfs_match_the_generator compara cada um, byte a byte, com o gerador (scripts/run_evals.py documents).
+evals/doc_extract/documents/*.pdf binary

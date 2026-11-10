@@ -1,26 +1,59 @@
+import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { BRAND, fill } from './src/site/brand.ts'
 import { navigateFallbackDenylist } from './src/lib/backendPaths'
+import { sitePlugin } from './vite-plugin-site.ts'
+
+const root = fileURLToPath(new URL('.', import.meta.url))
+
+// Os arquivos que só o site de apresentação usa (preenchido pelo plugin do site no build): o service worker do app não
+// baixa nenhum deles.
+const siteOnly = new Set<string>()
+
+/**
+ * "/" vem sempre da rede: o servidor decide pelo cookie de sessão se entrega o site (quem ainda não entrou) ou o app.
+ * Sem rede, ou sem resposta em 3 s, o app abre do cache, como antes. Nada de guardar "/" em cache: um HTML velho
+ * apontaria para arquivos que já saíram. (O Workbox só aceita tempo-limite no NetworkFirst, que guarda cópia; por
+ * isso é uma função. Ela vai como texto para o sw.js: não pode usar nada de fora dela.)
+ */
+const isRootNavigation = ({ request, url }: { request: Request; url: URL }) =>
+  request.mode === 'navigate' && url.pathname === '/'
+
+async function rootFromNetwork({ request }: { request: Request }): Promise<Response> {
+  const network = fetch(request).catch(() => undefined)
+  const late = new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 3000))
+  const response = await Promise.race([network, late])
+  if (response) return response
+  const cache = (globalThis as unknown as {
+    caches: { match: (url: string, options: { ignoreSearch: boolean }) => Promise<Response | undefined> }
+  }).caches
+  const shell = await cache.match('/index.html', { ignoreSearch: true })
+  return shell ?? (await network) ?? Response.error()
+}
 
 // Em desenvolvimento, /api vai para o FastAPI. Mesma origem: o cookie de sessão funciona sem CORS.
 // O service worker só nasce no build (o dev server não registra nenhum), então o proxy segue igual.
 export default defineConfig({
   plugins: [
     react(),
+    sitePlugin({ siteOnly }),
     VitePWA({
       registerType: 'autoUpdate',
       // O registro vai dentro do app (src/lib/pwa.ts): assim a página fica sabendo da versão nova e avisa a pessoa.
       injectRegister: false,
       includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
+        // A identidade do app instalado não muda (id "/"); ele abre em /inicio, que vem do cache na hora (o "/" agora
+        // depende do servidor: site ou app).
         id: '/',
-        name: 'Mira',
-        short_name: 'Mira',
-        description: 'A Mira fica de olho na sua empresa por você.',
+        name: BRAND.name,
+        short_name: BRAND.name,
+        description: fill('{A nome} fica de olho na sua empresa por você.'),
         lang: 'pt-BR',
         display: 'standalone',
-        start_url: '/',
+        start_url: '/inicio',
         scope: '/',
         theme_color: '#2563EB',
         background_color: '#F5F8FC',
@@ -34,9 +67,18 @@ export default defineConfig({
       workbox: {
         // Só o app (JS, CSS, HTML, fontes e os ícones acima) vai para o cache; nenhuma rota do backend, e /api nunca.
         globPatterns: ['**/*.{js,css,html,woff2}'],
+        // O site não entra no cache do app (o plugin do site também tira os arquivos que só ele usa).
+        globIgnores: ['**/node_modules/**/*', 'site.html', 'assets/newsreader-*', 'assets/ibm-plex-mono-*'],
+        manifestTransforms: [
+          async (entries) => ({ manifest: entries.filter((entry) => !siteOnly.has(entry.url)), warnings: [] }),
+        ],
         navigateFallback: '/index.html',
         // Mesma lista do backend (app/core/web_build.py): /api, /webhook, /health, /docs, /redoc e /openapi.json.
-        navigateFallbackDenylist,
+        // E o "/" e o site.html, que vêm do servidor (rootFromNetwork).
+        navigateFallbackDenylist: [...navigateFallbackDenylist, /^\/$/, /^\/site\.html$/],
+        // Sem isso, o precache responde "/" com o index.html (o índice da pasta) antes de qualquer outra rota.
+        directoryIndex: null,
+        runtimeCaching: [{ urlPattern: isRootNavigation, handler: rootFromNetwork }],
         // A versão nova assume assim que instala (com o registro manual, o plugin não liga isso sozinho).
         skipWaiting: true,
         clientsClaim: true,
@@ -45,6 +87,9 @@ export default defineConfig({
   ],
   build: {
     rollupOptions: {
+      // O app (index.html) e o site de apresentação (site.html, pré-renderizado pelo plugin do site). Os dois
+      // compartilham os pedaços do React e do motion: quem se cadastra já tem tudo em cache.
+      input: { index: `${root}index.html`, site: `${root}site.html` },
       output: {
         // O React e a biblioteca de movimento quase nunca mudam: ficam em arquivos próprios. A versão nova do app baixa
         // só o que mudou, e nenhum arquivo passa do aviso de 500 kB do Vite.

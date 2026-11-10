@@ -1051,14 +1051,18 @@ _DELETED_RECEIPTS = {
     "create_reminder": "Lembrete marcado",
     "create_payable": "Conta a pagar marcada",
 }
-_PAYLOAD_TEXT_FIELDS = ("text", "match", "title", "payee", "goal", "question")
+# Inclui os campos dos cartões da noite ("quote" é a frase do dono; "texts" e "factText", os fatos que eles mostram).
+_PAYLOAD_TEXT_FIELDS = ("text", "match", "title", "payee", "goal", "question", "quote", "texts", "factText")
 
 
 def delete_thread(db: Session, account: Account, thread_id: str) -> None:
     """"Apagar conversa" (achado A5): as mensagens saem de vez (as do dono e as da Mira, com as notas guardadas). As
     ações que nasceram nela continuam no Histórico sem o texto da conversa; os cartões que esperavam o ok são
-    descartados. O que foi anotado no Cérebro e os lembretes continuam lá: o dono apaga por lá, se quiser. Levanta
-    NotFound (de outra empresa também). Quem chama faz o commit."""
+    descartados, inclusive os cartões da noite (que ficam na conversa "Enquanto você dormia") que nasceram de uma
+    mensagem desta conversa. O que foi anotado no Cérebro e os lembretes continuam lá: o dono apaga por lá, se quiser.
+    Levanta NotFound (de outra empresa também). Quem chama faz o commit."""
+    from app.services.business import learning  # aqui: o Sono da Mira fica numa camada de cima (lotes, orçamento)
+
     thread = get_thread(db, account, thread_id)
     workspace_id = account.workspace_id
     message_ids = [m.id for m in thread.messages]
@@ -1076,6 +1080,8 @@ def delete_thread(db: Session, account: Account, thread_id: str) -> None:
         if action.result and "error" in action.result:
             action.result = {**action.result, "error": None}
         action.thread_id, action.message_id, action.updated_at = None, None, now
+    # Os cartões da noite que vieram destas mensagens saem já, sem o texto (a limpeza da noite faria só depois).
+    learning.forget_message_cards(db, workspace_id, message_ids, now=now)
     refs = [f"message:{message_id}" for message_id in message_ids]
     if refs:
         db.execute(delete(MiraSignal).where(MiraSignal.workspace_id == workspace_id, MiraSignal.ref.in_(refs)))

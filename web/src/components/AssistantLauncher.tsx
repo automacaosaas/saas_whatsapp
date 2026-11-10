@@ -12,6 +12,10 @@ import { MiraOrb } from './MiraOrb'
 /** O balão de primeira vez já foi visto neste aparelho. */
 export const HINT_KEY = 'mira-floating-hint-v1'
 
+/** O robô dentro do botão (o botão tem 52 px no celular e 56 no computador). */
+const ROBOT_PHONE = 42
+const ROBOT_DESKTOP = 46
+
 const overlaps = (a: DOMRect, b: DOMRect) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
 
 /**
@@ -53,7 +57,7 @@ function useHintCovers(hint: RefObject<HTMLElement | null>, on: boolean, where: 
 
 interface Props {
   me: Me | null
-  /** O painel está aberto: a Íris passa para o cabeçalho dele (uma Íris por tela). */
+  /** O painel está aberto: o robô passa para o cabeçalho dele (um robô vivo por tela). */
   panelOpen: boolean
   /** Outro motivo para sumir agora (a folha de avisos aberta, a conversa em tela cheia no celular). */
   hidden?: boolean
@@ -67,14 +71,14 @@ interface Props {
   /** O id do painel que o botão abre. */
   panelId: string
   onOpen: () => void
-  /** O botão da Íris, para quem precisa devolver o foco a ele (o painel, ao fechar). */
+  /** O botão do robô, para quem precisa devolver o foco a ele (o painel, ao fechar). */
   buttonRef?: RefObject<HTMLButtonElement | null>
 }
 
 /**
- * A Íris flutuando no canto da tela: o jeito de chamar a Mira de qualquer lugar. Some no Início e no Chat (eles já têm a
- * caixa de mensagem), com o teclado aberto, com uma folha aberta e com o painel aberto. Na primeira vez, um balão
- * explica para que ela serve.
+ * O robô da Mira flutuando no canto da tela (a "Íris" do app): o jeito de chamar a Mira de qualquer lugar. Some no
+ * Início e no Chat (eles já têm a caixa de mensagem), com o teclado aberto, com uma folha aberta e com o painel aberto.
+ * Na primeira vez, um balão explica para que ela serve.
  */
 export function AssistantLauncher({
   me,
@@ -134,7 +138,7 @@ export function AssistantLauncher({
                   type="button"
                   onClick={() => {
                     markHintSeen()
-                    // O balão some com o botão tocado: o foco vai para a Íris, que ficou no lugar.
+                    // O balão some com o botão tocado: o foco vai para o robô, que ficou no lugar.
                     button.current?.focus()
                   }}
                   className="btn-secondary mt-2.5 min-h-11 px-4 text-sm"
@@ -155,14 +159,17 @@ export function AssistantLauncher({
                 markHintSeen()
                 onOpen()
               }}
-              className="pointer-events-auto rounded-full shadow-float ring-2 ring-white transition duration-200 ease-mira hover:-translate-y-0.5 active:scale-95 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+              // Um círculo branco (52 px no celular, 56 no computador) com o robô dentro, com folga para a antena e as
+              // orelhas não encostarem na borda.
+              className="pointer-events-auto flex h-[52px] w-[52px] items-center justify-center rounded-full bg-white shadow-float ring-1 ring-black/5 transition duration-200 ease-mira hover:-translate-y-0.5 active:scale-95 motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:h-14 md:w-14"
             >
-              <MiraOrb state={state} count={count} size={desktop ? 56 : 52} lookKey={pathname} />
+              {/* O robô vivo da tela: pisca e, com mouse, acompanha o ponteiro. */}
+              <MiraOrb state={state} count={count} size={desktop ? ROBOT_DESKTOP : ROBOT_PHONE} lookKey={pathname} alive />
             </button>
           </motion.div>
         )}
       </AnimatePresence>
-      {/* Pronto, não deu: dito uma vez, sem roubar o foco. Só existe nas telas em que a Íris flutua. */}
+      {/* Pronto, não deu: dito uma vez, sem roubar o foco. Só existe nas telas em que o robô flutua. */}
       {here && (
         <p role="status" className="sr-only">
           {visible ? status : ''}

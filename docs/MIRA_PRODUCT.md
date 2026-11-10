@@ -45,7 +45,7 @@ notas fiscais, propõe rotinas e fica sempre de olho, avisando o que importa.
 | documents | **Notas** ("Notas de novembro", "Enviar nota ou recibo") |
 | activity log | **Histórico** |
 | privacy center | **Privacidade e segurança** |
-| floating assistant | **a Íris** (o olho do logo, no canto da tela) |
+| floating assistant | **a Íris** (no canto da tela; desde 09/11/2026 desenhada como o rosto do robô do site, com os olhos do logo; o nome "Íris" fica só no código, a pessoa vê o robô) |
 
 ## 2. Identidade visual
 
@@ -133,7 +133,11 @@ interativos** (o degradê se move devagar e reage ao toque/ponteiro).
   volta quando ele fecha). O registro vai
   no código do app, porque a CSP do servidor não aceita script solto na página (§10). O cache guarda só o app (JS, CSS,
   HTML, fontes e ícones); **nunca** `/api`. A navegação para `/api`, `/webhook`, `/health`, `/docs`, `/redoc` e
-  `/openapi.json` nunca cai no `index.html` guardado (mesma lista do backend, conferida por teste).
+  `/openapi.json` nunca cai no `index.html` guardado (mesma lista do backend, conferida por teste). O nome do
+  manifesto vem de `BRAND.name` (`web/src/site/brand.ts`), o mesmo do site. O app instalado abre em `/inicio`
+  (`start_url`; o `id` continua `/`, então a instalação antiga não muda). O `/` vem sempre da rede, porque o servidor
+  decide entre o site e o app (§12): sem resposta em 3 s ou sem internet, o app abre do cache, como antes. Nada do
+  site entra no cache do app.
 - As telas carregam sob demanda (menos Início e a tela de entrada). Se um pedaço do app não carregar (a internet caiu
   ou saiu versão nova), a tela oferece **Atualizar**; nada recarrega sozinho, para não perder um texto ainda não salvo.
   O React e a biblioteca de movimento ficam em arquivos próprios no build (quase nunca mudam): uma versão nova baixa só
@@ -837,9 +841,12 @@ de uma chave que o servidor não tem (voz; foto ou PDF de nota sem a IA). Mensag
   tem um ponto, como nome de arquivo (`/robots.txt` fora do build, `/sitemap.xml`, `/.env`, `/wp-login.php`): 404 em
   JSON, em GET e HEAD. As rotas do app não têm ponto no último pedaço e continuam recebendo o `index.html`. O build
   traz um `robots.txt` (permite `/`, bloqueia `/api/`), servido como texto.
-- Cache: `index.html`, `sw.js` e `manifest.webmanifest` com `no-cache`, para a versão nova chegar logo; `/assets/*`
-  (nome com hash) com `public, max-age=31536000, immutable`.
-- CSP só no `index.html`: `default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'
+- O `/` depende do cookie de sessão: sem ele, o site de apresentação (`site.html`, §12); com ele, o app
+  (`index.html`). As duas respostas levam `Vary: Cookie`. Quem aceita recebe a cópia comprimida que o build grava ao
+  lado de cada arquivo de texto (`.br` antes de `.gz`, com `Vary: Accept-Encoding`).
+- Cache: `index.html`, `site.html`, `sw.js` e `manifest.webmanifest` com `no-cache`, para a versão nova chegar logo;
+  `/assets/*` (nome com hash) com `public, max-age=31536000, immutable`.
+- CSP nas duas páginas (`index.html` e `site.html`, também em `/`): `default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'
   'unsafe-inline'; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src
   'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`. Por isso não há script solto na página nem
   fonte ou script de CDN, e uma prévia de PDF num quadro precisaria de `frame-src`.
@@ -900,8 +907,9 @@ de uma chave que o servidor não tem (voz; foto ou PDF de nota sem a IA). Mensag
   com o relógio parado, em `app/tests/test_phase1_demo_script.py`.
 - Ponta a ponta (`web/e2e`, Playwright com o Chrome instalado, axe e Lighthouse): `npm --prefix web run e2e` (tudo),
   `e2e:a11y` (axe e as checagens de layout em 375, 768 e 1280 px, mais o passeio de Tab), `e2e:flows` (os fluxos em
-  modo demonstração; erro no console, aviso do React ou 5xx reprova), `e2e:typecheck` e `lighthouse` (Entrar, Início,
-  Chat e Cérebro, no celular e no computador). A suíte faz o build numa pasta temporária, cria um banco novo e sobe o
+  modo demonstração; erro no console, aviso do React ou 5xx reprova), `e2e:site` (o site de apresentação, §12),
+  `e2e:typecheck` e `lighthouse` (o site, Entrar, Início, Chat e Cérebro, no celular e no computador). A suíte faz o
+  build numa pasta temporária, cria um banco novo e sobe o
   backend numa porta própria (`E2E_PORT`, padrão 8150; 8000 e 5173 são recusadas), sem o `.env` e sem o `app.db`;
   como rodar está em `web/README.md` e `web/e2e/README.md`. Metas: nenhuma violação séria ou crítica do axe, nenhuma
   rolagem lateral, todos os fluxos sem erro no console e Lighthouse com acessibilidade e boas práticas a partir de 95.
@@ -1095,3 +1103,50 @@ conversas de exemplo, que ficam no aparelho).
   "Capricho máximo: a IA mais capaz em até 5 deles". As notas aparecem uma vez sob os cartões: o preço de fundador como
   texto do futuro, o que é um pedido e um atendimento, e uma linha sobre os outros limites do mês. "Assinatura pelo app
   em breve" e a troca de plano do ambiente de teste continuam; há "Carregando" e "Tentar de novo".
+
+## 12. Site de apresentação (`/`, para quem ainda não entrou)
+
+A porta de entrada do produto: uma página só, calma e visual, que mostra o que a IA faz hoje, com o app em ação, e
+leva a pessoa a criar a conta. A especificação completa (todo o texto, o movimento, os números e o anexo técnico) está
+em `docs/MIRA_SITE.md`; as referências de design, com os links do Mobbin, em `docs/MIRA_UI_REFERENCES.md` §6. Pronto em
+09/11/2026, ainda sem publicar (§15 do `MIRA_SITE.md`).
+
+**O nome.** O site não digita o nome do produto: tudo sai de `BRAND.name` em `web/src/site/brand.ts` (hoje o marcador
+"Mira"), com a gramática do nome (artigo e pronome). Trocar o nome do site é uma linha; o app ainda escreve "Mira" em
+vários lugares, e as duas trocas devem sair juntas.
+
+**O que a página mostra, de cima para baixo:**
+- **Navegação** em pílulas (Como funciona, Planos, Segurança, Perguntas; "Entrar" e "Criar conta grátis").
+- **Herói:** "A IA que aprende a sua empresa." e, ao lado, a animação: pontos soltos viram uma pequena loja, depois uma
+  rede de pontos ligados (o nexo) e, no fim, o rosto do robô, que pisca e diz "Oi! Eu sou a Mira, uma IA." (com o nome de `BRAND`) Tocar no
+  rosto mostra outras frases. Tem "Pausar animação" e "Ver de novo".
+- **01 Por quê** (o manifesto e o gráfico "bola de neve": quanto mais você usa, mais ela sabe), **02 Para quem**
+  (três exemplos desenhados: salão, restaurante e delivery, personal trainer), **03 Como funciona** (três passos e cinco
+  cenas do app em ação: conversa, voz, Cérebro, notas e "de olho"), **04 Números** (só medições nossas: resposta em
+  ~7 s, áudio de 7 s entendido certo, XML lido na hora; cada número com data, plano e quantidade de medições),
+  **05 Conexões** (o que já funciona e o que é "em breve": WhatsApp, Pix e boleto, Google Maps), **06 Confiança** (a
+  cena do cartão que espera o ok e seis pontos: é uma IA e diz isso, pede o ok antes do que é sensível, tudo tem recibo,
+  texto de fora não dá ordens, não mexe no dinheiro, LGPD), **07 Planos** (Grátis R$ 0, Pro R$ 97, Studio R$ 197, lidos
+  do servidor; assinatura "em breve"), **08 Perguntas** e **09 Começar**, o chat "Por onde começamos?".
+- **Rodapé** com a marca pontilhada gigante (o nome, também de `BRAND`).
+
+**Regras que valem para a página inteira:** só o que é verdade hoje ("em breve" no que não funciona); nada de
+clientes, depoimentos ou números inventados (as pessoas dos exemplos são fictícias, desenhadas e marcadas "exemplo");
+a IA nunca finge ser gente; uma coisa se mexendo por vez, com versão parada para quem pede menos movimento e para quem
+não roda JavaScript.
+
+**Do chat do site para o app.** O que a pessoa escreve no "Por onde começamos?" não vai para a IA nem para o servidor
+antes do cadastro: fica só no navegador (`sessionStorage`, até 1000 caracteres, nunca na URL). Depois de criar a conta
+ou entrar, o app começa uma conversa com esse texto, uma vez só, e apaga. A tela de cadastro mostra "Seu pedido: “…” —
+começamos por ele.".
+
+**Como o app mudou por causa do site.** `/entrar` e `/criar-conta` são as telas de entrar e de cadastro (os botões do
+site vão para lá); sair, sair de todos os aparelhos e apagar a conta voltam para `/` com a página inteira (o servidor
+entrega o site); o app instalado abre em `/inicio` (§3). O robô do site é o mesmo do app: o `MiraOrb` agora desenha o
+rosto do robô (o botão flutuante é um círculo branco com o robô dentro; ele pisca e segue o mouse).
+
+**Técnica, em uma linha cada:** HTML pronto no build (React no servidor) e quase nada de JavaScript no começo (menos de
+3 KB); React só nas cenas, quando chegam perto da tela; partículas em WebGL ou Canvas 2D, com pausa fora da tela e em
+aba escondida; o servidor escolhe site ou app pelo cookie (§10); metas de Lighthouse no celular 90+ em desempenho e 100
+em acessibilidade, boas práticas e SEO; 0 violações do axe em 375, 768 e 1280 px. Como construir, servir e testar:
+`web/README.md`, seção "Site de apresentação".

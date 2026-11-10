@@ -100,6 +100,9 @@ class BrainFact(Base):
     )
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=now_utc)
     confirmed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True, default=_default_confirmed_at)
+    # A última vez que o dono disse que a informação ainda vale ("Ainda vale", no cartão do Sono da Mira). Nulo: nunca
+    # conferida depois de confirmada (o frescor usa confirmed_at).
+    verified_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     valid_to: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     superseded_by_id: Mapped[int | None] = mapped_column(
         Integer,

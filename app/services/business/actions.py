@@ -33,7 +33,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.models.account import Account
 from app.models.business_brain import CURRENT_FACT_STATUSES, AgentMessage, AgentThread, BrainFact, BrainSnapshot
-from app.models.mira_action import ACTION_LEVELS, MiraAction
+from app.models.mira_action import ACTION_LEVELS, ACTION_ORIGINS, MiraAction
 from app.models.mira_signal import MiraSignal
 from app.models.owner_reminder import REMINDER_REPEATS, OwnerReminder
 from app.models.workspace import Workspace
@@ -60,6 +60,8 @@ DISMISS_REASONS: dict[str, str] = {
 }
 MAX_KEY_LENGTH = 64
 MAX_RECEIPT_LENGTH = 300
+# Origens de ações criadas sem ninguém esperando (o dono não está na conversa): só cartão, nunca "Agir sozinha".
+BACKGROUND_ORIGINS = frozenset({"sleep", "review"})
 
 ALREADY_DECIDED = "Essa proposta já foi decidida."
 IN_PROGRESS = "Já estou fazendo isso. Um instante."
@@ -217,17 +219,29 @@ def register(
     payload: dict[str, Any],
     level: Level,
     idempotency_key: str,
+    origin: str = "chat",
+    run_id: str | None = None,
 ) -> Registered:
     """Grava a ação como "pending" e devolve (ação, criada). Repetir a mesma chave devolve a ação que já existe.
 
-    Levanta ActionNotAllowed (tipo desconhecido ou proibido, nível acima do teto do tipo), plans.PlanRequired (o
-    plano não inclui o tipo), ActionNotFound (conversa ou mensagem de outra empresa) e ValueError (conteúdo ou
-    chave inválidos)."""
+    `origin` diz de onde ela veio (ACTION_ORIGINS: chat, sleep, document, review) e `run_id`, a rodada do Sono da
+    Mira que a propôs. O que nasce em segundo plano (BACKGROUND_ORIGINS) é sempre cartão: nível acima de N2 é recusado.
+
+    Levanta ActionNotAllowed (tipo desconhecido ou proibido, nível acima do teto do tipo ou da origem), plans.PlanRequired
+    (o plano não inclui o tipo), ActionNotFound (conversa ou mensagem de outra empresa) e ValueError (conteúdo, chave
+    ou origem inválidos)."""
     spec = ACTION_TYPES.get(type)
     if type in NEVER_TYPES or spec is None:
         raise ActionNotAllowed(type)
     if level not in LEVELS or _rank(level) > _rank(spec.max_level):
         raise ActionNotAllowed(f"{type}:{level}")
+    if origin not in ACTION_ORIGINS:
+        raise ValueError("origem da ação inválida")
+    if origin in BACKGROUND_ORIGINS and _rank(level) > _rank("N2"):
+        # O Sono da Mira e a revisão semanal só propõem: quem decide é o dono (docs/MIRA_IA_EVOLUCAO.md).
+        raise ActionNotAllowed(f"{type}:{level}:{origin}")
+    if run_id is not None and (not isinstance(run_id, str) or not 0 < len(run_id) <= 36):
+        raise ValueError("rodada inválida")
     if not isinstance(payload, dict):
         raise ValueError("o conteúdo da ação deve ser um objeto")
     try:
@@ -252,6 +266,8 @@ def register(
             "level": level,
             "status": "pending",
             "idempotency_key": idempotency_key,
+            "origin": origin,
+            "run_id": run_id,
             "created_at": now,
             "updated_at": now,
         },
@@ -302,9 +318,10 @@ def record_signal(
     reason: str | None = None,
     value: str | None = None,
     channel: str | None = None,
+    topic: str | None = None,
 ) -> MiraSignal:
     """Guarda um sinal de uso dentro da empresa. Só códigos e rótulos genéricos: nunca texto de mensagem, nome ou
-    valor."""
+    valor. `topic` é o assunto de uma lista fechada, calculado por código (rede.topic_for), nunca o rótulo."""
     signal = MiraSignal(
         workspace_id=workspace_id,
         kind=kind[:40],
@@ -313,6 +330,7 @@ def record_signal(
         value=value[:120] if value else None,
         channel=channel[:20] if channel else None,
         release=settings.app_release[:40] or None,
+        topic=topic[:40] if topic else None,
     )
     db.add(signal)
     return signal
@@ -945,10 +963,15 @@ def forget_everywhere(db: Session, workspace_id: int, texts: list[str], *, every
     (a tela Cérebro) deve chamar isto com os textos apagados.
 
     `everywhere=False` (o "Desfazer" de uma anotação, que não é um pedido de apagar): só os pedidos e recibos das
-    anotações e as notas e dados guardados para a IA perdem o texto; as mensagens da conversa ficam como estão."""
+    anotações e as notas e dados guardados para a IA perdem o texto; as mensagens da conversa ficam como estão.
+
+    Nos dois casos, o aprendizado não traz de volta o que saiu (docs/MIRA_IA_EVOLUCAO.md): os pedidos da empresa que
+    ainda estão num lote são descartados (a resposta que chegar não é aplicada), a rodada do Sono da Mira em andamento
+    é cancelada e os cartões da noite que apontam para uma informação que não vale mais são dispensados."""
     from app.services.business import conversation  # aqui: conversation usa os formatos deste módulo
 
     redact_forgotten(db, workspace_id)
+    _forget_in_learning(db, workspace_id)
     patterns = untrusted.erase_patterns(texts, pieces=everywhere)
     if not patterns:
         return
@@ -959,6 +982,16 @@ def forget_everywhere(db: Session, workspace_id: int, texts: list[str], *, every
     conversation.scrub_conversations(db, workspace_id, patterns)
     _erase_in_records(db, workspace_id, patterns)
     _drop_photos(db, workspace_id, patterns)
+
+
+def _forget_in_learning(db: Session, workspace_id: int) -> None:
+    """Pedidos em lote, rodadas do Sono da Mira e cartões da noite (tabelas da migração 0025). Nenhum deles guarda
+    texto: o que podia voltar era a resposta de um pedido feito antes de a informação sair."""
+    from app.services.business import batches, learning  # aqui: o aprendizado registra cartões por este módulo
+
+    batches.discard_pending(db, workspace_id)
+    learning.cancel_open_runs(db, workspace_id, reason="forgotten")
+    learning.dismiss_stale_cards(db, workspace_id)
 
 
 def _drop_photos(db: Session, workspace_id: int, patterns: list[Any]) -> None:

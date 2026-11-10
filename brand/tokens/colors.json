@@ -1,0 +1,732 @@
+{
+  "descricao": "Paleta da marca Luvela. Valores em hexadecimal (sRGB). Contraste WCAG 2.2 calculado por luminância relativa.",
+  "versao": "1.0 (09/11/2026, para aprovação)",
+  "regras": [
+    "Uma luz por composição: o ponto quente aparece uma vez só em cada peça (no símbolo, ou na antena do robô).",
+    "No claro a luz é urucum; no escuro ela acende e vira chama.",
+    "Urucum nunca em texto pequeno (use urucum-texto). Chama nunca em fundo claro.",
+    "Azul e verde são da interface (links, foco, pronto), não da marca."
+  ],
+  "cores": {
+    "marca": {
+      "noite": {
+        "hex": "#0B1530",
+        "uso": "A tinta da marca: textos, títulos, botões escuros e a lua em fundo claro."
+      },
+      "anil-noite": {
+        "hex": "#14215A",
+        "uso": "Fundo do ícone do app, do avatar e das superfícies escuras da marca."
+      },
+      "anil": {
+        "hex": "#1B2B6E",
+        "uso": "Superfícies escuras grandes e ilustração (a cabeça do robô no escuro)."
+      },
+      "luar": {
+        "hex": "#F6EDD8",
+        "uso": "A lua no fundo escuro; destaque claro e quente. Texto sobre noite e anil."
+      }
+    },
+    "luz": {
+      "urucum": {
+        "hex": "#D9481C",
+        "uso": "A luz em fundo claro. Só gráfico (o ponto do símbolo, a luz do robô) e texto grande. Uma vez por tela."
+      },
+      "urucum-texto": {
+        "hex": "#A8380F",
+        "uso": "Texto pequeno de destaque em fundo claro (quando precisar da cor da luz em texto)."
+      },
+      "chama": {
+        "hex": "#F5A23A",
+        "uso": "A luz em fundo escuro (ícone, favicon, WhatsApp, modo escuro). Nunca em fundo claro."
+      }
+    },
+    "neutros": {
+      "canvas": {
+        "hex": "#E8E7E1",
+        "uso": "Fundo do site (cinza quente)."
+      },
+      "canvas-fundo": {
+        "hex": "#DEDDD6",
+        "uso": "Rodapé e faixas mais fundas do site."
+      },
+      "papel": {
+        "hex": "#F2F1EC",
+        "uso": "Pílulas, cartões e bandejas sobre o canvas."
+      },
+      "branco": {
+        "hex": "#FFFFFF",
+        "uso": "Dentro das telas do app e em documentos."
+      },
+      "fundo-app": {
+        "hex": "#F5F8FC",
+        "uso": "Fundo do app (o mesmo de hoje)."
+      },
+      "linha": {
+        "hex": "#CFCEC6",
+        "uso": "Linhas finas decorativas."
+      },
+      "tracejado": {
+        "hex": "#C9C8C0",
+        "uso": "Linhas tracejadas das seções."
+      },
+      "linha-forte": {
+        "hex": "#7A7970",
+        "uso": "Contorno de campo e de controle (3:1 ou mais)."
+      },
+      "apagado": {
+        "hex": "#5E5D56",
+        "uso": "Texto secundário e rótulos."
+      },
+      "texto": {
+        "hex": "#26282E",
+        "uso": "Texto corrido."
+      }
+    },
+    "funcionais": {
+      "azul": {
+        "hex": "#2563EB",
+        "uso": "Interface: pontos, gráficos, o fio aceso do site. Não é cor de marca."
+      },
+      "azul-texto": {
+        "hex": "#1D4ED8",
+        "uso": "Links e anel de foco."
+      },
+      "verde": {
+        "hex": "#10B981",
+        "uso": "Interface: \"pronto\", agente ativo. Nunca em texto."
+      },
+      "verde-texto": {
+        "hex": "#047857",
+        "uso": "Texto verde no branco e no fundo do app."
+      }
+    },
+    "semanticas": {
+      "sucesso-texto": {
+        "hex": "#047857",
+        "uso": "Texto de sucesso."
+      },
+      "sucesso-grafico": {
+        "hex": "#10B981",
+        "uso": "Ícone e ponto de sucesso."
+      },
+      "sucesso-fundo": {
+        "hex": "#E6F5EE",
+        "uso": "Fundo de aviso de sucesso."
+      },
+      "atencao-texto": {
+        "hex": "#8A4B00",
+        "uso": "Texto de atenção (prazo perto, falta conferir)."
+      },
+      "atencao-grafico": {
+        "hex": "#A87A00",
+        "uso": "Ícone de atenção (ocre, para não confundir com a luz da marca)."
+      },
+      "atencao-fundo": {
+        "hex": "#FBF1D6",
+        "uso": "Fundo de aviso de atenção."
+      },
+      "erro-texto": {
+        "hex": "#B42318",
+        "uso": "Texto de erro."
+      },
+      "erro-grafico": {
+        "hex": "#DC2626",
+        "uso": "Ícone de erro e botão \"apagar\" (texto branco)."
+      },
+      "erro-fundo": {
+        "hex": "#FDECEA",
+        "uso": "Fundo de aviso de erro."
+      },
+      "info-texto": {
+        "hex": "#1D4ED8",
+        "uso": "Texto informativo."
+      },
+      "info-grafico": {
+        "hex": "#2563EB",
+        "uso": "Ícone informativo."
+      },
+      "info-fundo": {
+        "hex": "#EAF1FE",
+        "uso": "Fundo de aviso informativo."
+      }
+    },
+    "escuro": {
+      "escuro-fundo": {
+        "hex": "#0B1530",
+        "uso": "Fundo no modo escuro (noite)."
+      },
+      "escuro-superficie": {
+        "hex": "#131D40",
+        "uso": "Cartões no modo escuro."
+      },
+      "escuro-superficie-2": {
+        "hex": "#14215A",
+        "uso": "Superfície elevada (anil-noite)."
+      },
+      "escuro-linha": {
+        "hex": "#2B3768",
+        "uso": "Linhas finas decorativas no escuro."
+      },
+      "escuro-linha-forte": {
+        "hex": "#7380AE",
+        "uso": "Contorno de campo e de controle no escuro (3:1 ou mais)."
+      },
+      "escuro-texto": {
+        "hex": "#F6EDD8",
+        "uso": "Texto no escuro (luar)."
+      },
+      "escuro-apagado": {
+        "hex": "#AEB3C7",
+        "uso": "Texto secundário no escuro."
+      },
+      "escuro-link": {
+        "hex": "#9DB8FF",
+        "uso": "Links e foco no escuro."
+      },
+      "escuro-sucesso": {
+        "hex": "#4ADE9C",
+        "uso": "Sucesso no escuro."
+      },
+      "escuro-atencao": {
+        "hex": "#F2C14E",
+        "uso": "Atenção no escuro."
+      },
+      "escuro-erro": {
+        "hex": "#FF8A80",
+        "uso": "Erro no escuro."
+      }
+    }
+  },
+  "contraste": [
+    {
+      "frente": "noite",
+      "fundo": "canvas",
+      "frenteHex": "#0B1530",
+      "fundoHex": "#E8E7E1",
+      "razao": 14.56,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "noite",
+      "fundo": "papel",
+      "frenteHex": "#0B1530",
+      "fundoHex": "#F2F1EC",
+      "razao": 15.95,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "noite",
+      "fundo": "branco",
+      "frenteHex": "#0B1530",
+      "fundoHex": "#FFFFFF",
+      "razao": 18.04,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "noite",
+      "fundo": "fundo-app",
+      "frenteHex": "#0B1530",
+      "fundoHex": "#F5F8FC",
+      "razao": 16.93,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "noite",
+      "fundo": "luar",
+      "frenteHex": "#0B1530",
+      "fundoHex": "#F6EDD8",
+      "razao": 15.48,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "texto",
+      "fundo": "canvas",
+      "frenteHex": "#26282E",
+      "fundoHex": "#E8E7E1",
+      "razao": 11.89,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "texto",
+      "fundo": "papel",
+      "frenteHex": "#26282E",
+      "fundoHex": "#F2F1EC",
+      "razao": 13.03,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "texto",
+      "fundo": "branco",
+      "frenteHex": "#26282E",
+      "fundoHex": "#FFFFFF",
+      "razao": 14.73,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "apagado",
+      "fundo": "canvas",
+      "frenteHex": "#5E5D56",
+      "fundoHex": "#E8E7E1",
+      "razao": 5.34,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "apagado",
+      "fundo": "canvas-fundo",
+      "frenteHex": "#5E5D56",
+      "fundoHex": "#DEDDD6",
+      "razao": 4.85,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "apagado",
+      "fundo": "papel",
+      "frenteHex": "#5E5D56",
+      "fundoHex": "#F2F1EC",
+      "razao": 5.85,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "apagado",
+      "fundo": "branco",
+      "frenteHex": "#5E5D56",
+      "fundoHex": "#FFFFFF",
+      "razao": 6.61,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "urucum-texto",
+      "fundo": "canvas",
+      "frenteHex": "#A8380F",
+      "fundoHex": "#E8E7E1",
+      "razao": 5.24,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "urucum-texto",
+      "fundo": "papel",
+      "frenteHex": "#A8380F",
+      "fundoHex": "#F2F1EC",
+      "razao": 5.74,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "urucum-texto",
+      "fundo": "branco",
+      "frenteHex": "#A8380F",
+      "fundoHex": "#FFFFFF",
+      "razao": 6.49,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "urucum",
+      "fundo": "canvas",
+      "frenteHex": "#D9481C",
+      "fundoHex": "#E8E7E1",
+      "razao": 3.46,
+      "uso": "grafico",
+      "veredito": "AA para gráfico e texto grande",
+      "passa": true
+    },
+    {
+      "frente": "urucum",
+      "fundo": "papel",
+      "frenteHex": "#D9481C",
+      "fundoHex": "#F2F1EC",
+      "razao": 3.79,
+      "uso": "grafico",
+      "veredito": "AA para gráfico e texto grande",
+      "passa": true
+    },
+    {
+      "frente": "urucum",
+      "fundo": "branco",
+      "frenteHex": "#D9481C",
+      "fundoHex": "#FFFFFF",
+      "razao": 4.29,
+      "uso": "grafico",
+      "veredito": "AA para gráfico e texto grande",
+      "passa": true
+    },
+    {
+      "frente": "linha-forte",
+      "fundo": "canvas",
+      "frenteHex": "#7A7970",
+      "fundoHex": "#E8E7E1",
+      "razao": 3.53,
+      "uso": "grafico",
+      "veredito": "AA para gráfico e texto grande",
+      "passa": true
+    },
+    {
+      "frente": "linha-forte",
+      "fundo": "branco",
+      "frenteHex": "#7A7970",
+      "fundoHex": "#FFFFFF",
+      "razao": 4.38,
+      "uso": "grafico",
+      "veredito": "AA para gráfico e texto grande",
+      "passa": true
+    },
+    {
+      "frente": "azul-texto",
+      "fundo": "canvas",
+      "frenteHex": "#1D4ED8",
+      "fundoHex": "#E8E7E1",
+      "razao": 5.41,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "azul-texto",
+      "fundo": "branco",
+      "frenteHex": "#1D4ED8",
+      "fundoHex": "#FFFFFF",
+      "razao": 6.7,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "verde-texto",
+      "fundo": "branco",
+      "frenteHex": "#047857",
+      "fundoHex": "#FFFFFF",
+      "razao": 5.48,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "verde-texto",
+      "fundo": "fundo-app",
+      "frenteHex": "#047857",
+      "fundoHex": "#F5F8FC",
+      "razao": 5.15,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "branco",
+      "fundo": "noite",
+      "frenteHex": "#FFFFFF",
+      "fundoHex": "#0B1530",
+      "razao": 18.04,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "branco",
+      "fundo": "erro-grafico",
+      "frenteHex": "#FFFFFF",
+      "fundoHex": "#DC2626",
+      "razao": 4.83,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "luar",
+      "fundo": "noite",
+      "frenteHex": "#F6EDD8",
+      "fundoHex": "#0B1530",
+      "razao": 15.48,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "luar",
+      "fundo": "anil-noite",
+      "frenteHex": "#F6EDD8",
+      "fundoHex": "#14215A",
+      "razao": 12.92,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "luar",
+      "fundo": "anil",
+      "frenteHex": "#F6EDD8",
+      "fundoHex": "#1B2B6E",
+      "razao": 11.14,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "chama",
+      "fundo": "noite",
+      "frenteHex": "#F5A23A",
+      "fundoHex": "#0B1530",
+      "razao": 8.69,
+      "uso": "grafico",
+      "veredito": "AA para gráfico e texto grande",
+      "passa": true
+    },
+    {
+      "frente": "chama",
+      "fundo": "anil-noite",
+      "frenteHex": "#F5A23A",
+      "fundoHex": "#14215A",
+      "razao": 7.25,
+      "uso": "grafico",
+      "veredito": "AA para gráfico e texto grande",
+      "passa": true
+    },
+    {
+      "frente": "urucum",
+      "fundo": "anil-noite",
+      "frenteHex": "#D9481C",
+      "fundoHex": "#14215A",
+      "razao": 3.51,
+      "uso": "grafico",
+      "veredito": "AA para gráfico e texto grande",
+      "passa": true
+    },
+    {
+      "frente": "chama",
+      "fundo": "branco",
+      "frenteHex": "#F5A23A",
+      "fundoHex": "#FFFFFF",
+      "razao": 2.08,
+      "uso": "proibido",
+      "veredito": "não usar (registrado de propósito: falha)",
+      "passa": false
+    },
+    {
+      "frente": "sucesso-texto",
+      "fundo": "sucesso-fundo",
+      "frenteHex": "#047857",
+      "fundoHex": "#E6F5EE",
+      "razao": 4.87,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "atencao-texto",
+      "fundo": "atencao-fundo",
+      "frenteHex": "#8A4B00",
+      "fundoHex": "#FBF1D6",
+      "razao": 6.04,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "atencao-texto",
+      "fundo": "branco",
+      "frenteHex": "#8A4B00",
+      "fundoHex": "#FFFFFF",
+      "razao": 6.8,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "atencao-grafico",
+      "fundo": "branco",
+      "frenteHex": "#A87A00",
+      "fundoHex": "#FFFFFF",
+      "razao": 3.85,
+      "uso": "grafico",
+      "veredito": "AA para gráfico e texto grande",
+      "passa": true
+    },
+    {
+      "frente": "atencao-grafico",
+      "fundo": "canvas",
+      "frenteHex": "#A87A00",
+      "fundoHex": "#E8E7E1",
+      "razao": 3.11,
+      "uso": "grafico",
+      "veredito": "AA para gráfico e texto grande",
+      "passa": true
+    },
+    {
+      "frente": "erro-texto",
+      "fundo": "erro-fundo",
+      "frenteHex": "#B42318",
+      "fundoHex": "#FDECEA",
+      "razao": 5.75,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "erro-texto",
+      "fundo": "branco",
+      "frenteHex": "#B42318",
+      "fundoHex": "#FFFFFF",
+      "razao": 6.57,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "info-texto",
+      "fundo": "info-fundo",
+      "frenteHex": "#1D4ED8",
+      "fundoHex": "#EAF1FE",
+      "razao": 5.91,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "escuro-texto",
+      "fundo": "escuro-superficie",
+      "frenteHex": "#F6EDD8",
+      "fundoHex": "#131D40",
+      "razao": 14.11,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "escuro-apagado",
+      "fundo": "escuro-fundo",
+      "frenteHex": "#AEB3C7",
+      "fundoHex": "#0B1530",
+      "razao": 8.65,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "escuro-apagado",
+      "fundo": "escuro-superficie",
+      "frenteHex": "#AEB3C7",
+      "fundoHex": "#131D40",
+      "razao": 7.88,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "escuro-apagado",
+      "fundo": "escuro-superficie-2",
+      "frenteHex": "#AEB3C7",
+      "fundoHex": "#14215A",
+      "razao": 7.22,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "escuro-link",
+      "fundo": "escuro-fundo",
+      "frenteHex": "#9DB8FF",
+      "fundoHex": "#0B1530",
+      "razao": 9.22,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "escuro-link",
+      "fundo": "escuro-superficie",
+      "frenteHex": "#9DB8FF",
+      "fundoHex": "#131D40",
+      "razao": 8.4,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "escuro-sucesso",
+      "fundo": "escuro-superficie",
+      "frenteHex": "#4ADE9C",
+      "fundoHex": "#131D40",
+      "razao": 9.57,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "escuro-atencao",
+      "fundo": "escuro-superficie",
+      "frenteHex": "#F2C14E",
+      "fundoHex": "#131D40",
+      "razao": 9.8,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "escuro-erro",
+      "fundo": "escuro-superficie",
+      "frenteHex": "#FF8A80",
+      "fundoHex": "#131D40",
+      "razao": 7.2,
+      "uso": "texto",
+      "veredito": "AA para texto",
+      "passa": true
+    },
+    {
+      "frente": "escuro-linha",
+      "fundo": "escuro-fundo",
+      "frenteHex": "#2B3768",
+      "fundoHex": "#0B1530",
+      "razao": 1.59,
+      "uso": "decorativo",
+      "veredito": "decorativo (sem exigência)",
+      "passa": true
+    },
+    {
+      "frente": "escuro-linha-forte",
+      "fundo": "escuro-fundo",
+      "frenteHex": "#7380AE",
+      "fundoHex": "#0B1530",
+      "razao": 4.66,
+      "uso": "grafico",
+      "veredito": "AA para gráfico e texto grande",
+      "passa": true
+    },
+    {
+      "frente": "escuro-linha-forte",
+      "fundo": "escuro-superficie",
+      "frenteHex": "#7380AE",
+      "fundoHex": "#131D40",
+      "razao": 4.25,
+      "uso": "grafico",
+      "veredito": "AA para gráfico e texto grande",
+      "passa": true
+    }
+  ]
+}

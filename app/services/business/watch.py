@@ -143,6 +143,9 @@ BRIEF_PHRASES = {
     # Os avisos de uso (plans.usage_alerts, da F1.1): o de 80% e o de 100% de cada medida que a tela mostra.
     "usage_warning": "dar uma olhada no uso do mês",
     "usage_limit": "ver o que fazer com o uso do mês",
+    # O aprendizado (learning.py): os cartões da noite e o resumo da semana.
+    "sleep_review": "conferir o que eu organizei enquanto você dormia",
+    "weekly_summary": "ver o resumo da sua semana comigo",
 }
 BRIEF_PHRASES_DEMO = {
     "welcome": "me passar o link do seu site ou me ensinar o básico no Cérebro",
@@ -297,7 +300,27 @@ def _conditions(db: Session, account: Account, notices: dict[str, AgentNotice], 
         holding[reminders.notice_key(reminder.id)] = _reminder_spec(reminder, now)
 
     holding.update(_usage_specs(db, account, now))
+    holding.update(_learning_specs(db, account, now))
     return holding
+
+
+def _learning_specs(db: Session, account: Account, now: datetime) -> dict[str, Spec]:
+    """O aprendizado (learning.py): de manhã, os cartões que a noite deixou esperando ("sleep_review:<rodada>", das
+    06:00 até tudo decidido) e, de segunda a quarta, "Sua semana com a Mira" ("weekly_summary:<semana>"). Os dois só
+    com o código: nenhum texto de mensagem ou de fato entra no aviso."""
+    from app.services.business import learning  # aqui: o aprendizado usa os módulos de baixo, não o vigia
+
+    specs: dict[str, Spec] = {}
+    review = learning.morning_review(db, account.workspace_id, now=now)
+    if review is not None:
+        href = f"/chat/{review.thread_id}" if review.thread_id else "/conversas"
+        specs[review.key] = Spec(
+            "sleep_review", "tip", learning.morning_title(review.count), learning.MORNING_BODY, "Conferir", href
+        )
+    weekly = learning.weekly_notice(db, account, now=now)
+    if weekly is not None:
+        specs[weekly.key] = Spec("weekly_summary", "success", weekly.title, weekly.body, "Abrir o Cérebro", "/cerebro")
+    return specs
 
 
 def _apply(notice: AgentNotice, spec: Spec) -> None:

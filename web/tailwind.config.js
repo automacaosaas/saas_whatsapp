@@ -15,7 +15,9 @@ const mira = {
 
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  // O site de apresentação (src/site) tem o próprio Tailwind (tailwind.site.config.js): as classes dele não entram no
+  // CSS do app.
+  content: ['./index.html', './src/**/*.{ts,tsx}', '!./src/site/**'],
   theme: {
     extend: {
       colors: { mira },

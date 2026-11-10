@@ -4,7 +4,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App'
 import { setAssistantPanelOpen } from '../lib/assistant'
 import { StoreProvider } from '../lib/store'
@@ -47,6 +47,13 @@ afterEach(() => {
 })
 
 describe('troca de tela (W5)', () => {
+  // A troca de tela espera a tela nova por 4 s (NEW_PAGE_WAIT_MS); no teste, a primeira vez que uma tela sob demanda
+  // chega inclui o Vite preparar o arquivo dela, o que passava disso com a máquina carregada (a suíte inteira roda em
+  // paralelo). As telas que estes testes abrem ficam prontas antes: o que se testa é o foco e o aviso, não o download.
+  beforeAll(async () => {
+    await Promise.all([import('../pages/Automations'), import('../pages/Plans')])
+  }, 60_000)
+
   it('o título da aba diz a tela, e o menu que levou até ela continua com o foco (a tela nova é dita)', async () => {
     mockApi(routes())
     renderApp('/')

@@ -299,7 +299,12 @@ def test_ai_agent_parses_structured_reply_and_sends_context(client: TestClient, 
     # mensagem do sistema, fora do prefixo em cache.
     assert call["messages"][0] == {"role": "user", "content": "Quero cobrar meus clientes"}
     assert call["messages"][1]["role"] == "system" and "Agora:" in call["messages"][1]["content"]
-    assert call["system"][0] == {"type": "text", "text": claude_agent.MIRA_SYSTEM, "cache_control": {"type": "ephemeral"}}
+    # As instruções fixas são iguais para todas as empresas: ficam 1 hora no cache (ai_router.CACHE_TTLS).
+    assert call["system"][0] == {
+        "type": "text",
+        "text": claude_agent.MIRA_SYSTEM,
+        "cache_control": {"type": "ephemeral", "ttl": "1h"},
+    }
     assert call["system"][0]["text"].startswith("Você é a Mira")
     context = next(block["text"] for block in call["system"] if block["text"].startswith(ai_router.CONTEXT_HEADER))
     assert "Clínica Sorriso" in context

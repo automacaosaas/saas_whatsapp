@@ -84,7 +84,7 @@ class JudgeVerdict:
         return {
             "model": self.model,
             "usage": self.usage,
-            "cost_micro": self.cost_micro,
+            "cost_micro": self.cost_micro,  # já pela metade quando o juiz respondeu num lote
             "verdicts": {name: {"pass": passed, "reason": reason} for name, (passed, reason) in self.verdicts.items()},
         }
 
@@ -124,7 +124,9 @@ class Judge:
             "cache_read_input_tokens": usage.cache_read,
             "cache_creation_input_tokens": usage.cache_write_5m + usage.cache_write_1h,
         }
-        cost = pricing.cost_micro_usd(served or self.model, usage)
+        # O juiz da rodada em lote (evals/harness/batch.py) responde pela Batch API: metade do preço.
+        batch = getattr(getattr(response, "usage", None), "service_tier", None) == "batch"
+        cost = pricing.cost_micro_usd(served or self.model, usage, batch=batch)
         if served and not served.startswith(self.model):
             raise JudgeError(f"o juiz foi servido por {served}, não por {self.model}")
         if getattr(response, "stop_reason", None) == "refusal":

@@ -26,4 +26,7 @@ class MiraSignal(Base):
     value: Mapped[str | None] = mapped_column(String(120), nullable=True)  # rótulo genérico de até 6 palavras
     channel: Mapped[str | None] = mapped_column(String(20), nullable=True)  # chat, panel, voice, screen
     release: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    # O assunto, de uma lista fechada calculada pelo código (chave do roteiro do ramo, id do trabalho, id do conector,
+    # "family:<x>" ou "other"); nunca o rótulo nem texto. É o que a Rede Mira pode somar (app/services/business/rede.py).
+    topic: Mapped[str | None] = mapped_column(String(40), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=now_utc)

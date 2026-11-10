@@ -11,6 +11,7 @@ from app.api.company import router as company_router
 from app.api.deps import account_gone_handler, password_check_busy_handler
 from app.api.documents import router as documents_router
 from app.api.health import router as health_router
+from app.api.learning import router as learning_router
 from app.api.mira import router as mira_router
 from app.api.notices import router as notices_router
 from app.api.reminders import router as reminders_router
@@ -75,5 +76,7 @@ app.include_router(documents_router)
 app.include_router(voice_router)
 app.include_router(usage_router)
 app.include_router(company_router)
+# A IA que evolui (docs/MIRA_IA_EVOLUCAO.md): as chaves do dono em Privacidade e segurança.
+app.include_router(learning_router)
 # O que nenhuma rota atendeu vira arquivo do front (web/dist) ou o index.html das rotas do app.
 app.router.default = WebBuild(app.router.not_found)

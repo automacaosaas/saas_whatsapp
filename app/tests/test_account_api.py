@@ -115,10 +115,24 @@ def test_export_has_everything_but_the_password(client: TestClient) -> None:
         "brainSnapshots", "brainGaps", "actions", "reminders", "documents", "usage", "aiUsage", "signals", "accessLogs",
         # Os avisos e o resumo deles escrito pela IA: test_fix_sec_core_export.py.
         "notices", "watchBrief",
+        # A IA que evolui (migração 0025): conferidas em test_mira_ai_evolution_account.py.
+        "learningRuns", "aiBatchItems",
     }
     assert set(data["account"]) == {"name", "email", "plan", "createdAt"}
     assert (data["account"]["email"], data["account"]["plan"]) == (EMAIL, "studio")
-    assert data["company"] == {"name": "Clínica Sorriso", "site": "", "segment": None}
+    assert data["company"] == {
+        "name": "Clínica Sorriso",
+        "site": "",
+        "segment": None,
+        # A noite nasce ligada (nada roda enquanto o recurso estiver desligado no servidor); a Rede só vale depois de
+        # o dono ver a chave e ligar (learning.network_on).
+        "learningSleep": True,
+        "learningNetwork": False,
+        "learningChangedAt": None,
+        "learningPausedUntil": None,
+        "aiBackgroundDailyCapMicroUsd": None,
+        "internal": False,
+    }
     assert {"layer": "identity", "text": "Nome: Clínica Sorriso"}.items() <= data["brain"][0].items()
     assert [(c["connector"], c["connected"]) for c in data["connections"]] == [("whatsapp", True)]
     assert [a["title"] for a in data["automations"]] == ["Lembrete 1 dia antes do horário"]

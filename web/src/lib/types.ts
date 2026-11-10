@@ -44,6 +44,27 @@ export interface NoticesOverview {
   notices: Notice[]
 }
 
+/** Avisos do aprendizado: a conferência da manhã ("Enquanto você dormia…") e "Sua semana com a Mira". */
+export type LearningNoticeKind = 'sleep_review' | 'weekly_summary'
+
+// ---------- aprendizado (Privacidade e segurança, "Como eu fico melhor") ----------
+
+/** As chaves do aprendizado da empresa e o que o servidor tem ligado (GET e PUT /api/learning/settings). */
+export interface LearningSettings {
+  /** "Organizar meu Cérebro à noite". */
+  sleep: boolean
+  /** "Ajudar a melhorar a Mira" (contagens somadas entre empresas, sem dados de nenhuma). */
+  network: boolean
+  /** A organização da noite está ligada no servidor: sem isso, a chave nem aparece. */
+  sleepAvailable: boolean
+  /** A noite também usa o serviço de IA; sem isso, ela só usa regras. */
+  sleepAi: boolean
+  /** As contagens entre empresas estão ligadas no servidor. */
+  networkAvailable: boolean
+  /** Quando o dono mudou uma das chaves pela última vez. */
+  changedAt: string | null
+}
+
 /** Estado da vigia no app: o resumo, quando a Mira verificou e os avisos abertos. */
 export interface Watch {
   brief: string

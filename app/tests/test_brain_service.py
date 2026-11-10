@@ -456,9 +456,9 @@ def test_fact_dict_has_every_field(db, wid) -> None:
     data = brain.fact_dict(fact)
     assert set(data) == {
         "id", "layer", "key", "text", "source", "sourceRef", "evidence", "status", "visibility", "createdAt",
-        "confirmedAt", "validTo", "supersededById",
+        "confirmedAt", "verifiedAt", "validTo", "supersededById",
     }
-    assert data["evidence"] == "disse no chat" and data["validTo"] is None
+    assert data["evidence"] == "disse no chat" and data["validTo"] is None and data["verifiedAt"] is None
 
 
 def test_account_lookup_never_comes_from_the_fact(db, wid) -> None:
