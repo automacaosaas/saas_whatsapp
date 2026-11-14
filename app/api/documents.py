@@ -19,6 +19,7 @@ from app.api.deps import get_current_account
 from app.core.config import settings
 from app.core.database import get_db
 from app.models.account import Account
+from app.services.business import spend
 from app.services.fiscal import documents
 from app.services.fiscal.schemas import DocumentPatch, PayablesDecisionIn
 
@@ -47,6 +48,8 @@ async def _file_body(request: Request, account: Account = Depends(get_current_ac
 
 
 def _fail(exc: documents.DocumentError) -> HTTPException:
+    if isinstance(exc, documents.MonthPaused):  # a lua do mês encheu: o app mostra a pausa, não um erro
+        return HTTPException(exc.status_code, exc.message, headers={spend.USAGE_STATE_HEADER: "paused"})
     return HTTPException(exc.status_code, exc.message)
 
 

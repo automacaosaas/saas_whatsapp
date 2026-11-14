@@ -38,7 +38,7 @@ export function Choices<T extends string>({ legend, options, value, onChange, va
                   ? `flex-1 ${active ? 'text-mira-ink' : 'text-mira-muted hover:text-mira-ink'}`
                   : active
                     ? 'bg-mira-ink text-white'
-                    : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-mira-blue/40'
+                    : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-mira-ink/25'
               }`}
             >
               <input

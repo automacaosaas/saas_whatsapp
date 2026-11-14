@@ -1,14 +1,14 @@
 ---
 name: restaurante-delivery
-description: Roteiro da Mira para restaurantes, lanchonetes, pizzarias, hamburguerias, marmitarias, padarias, docerias e delivery de comida. Use quando o ramo da empresa for "restaurante_delivery", quando a empresa vende refeições ou lanches, recebe pedidos pelo WhatsApp ou tem um link de cardápio. Diz o que perguntar ao dono (cardápio, horários, área e taxa de entrega, pedido mínimo, formas de pagamento), quais trabalhos a Mira faz e o que cada um precisa, que rotinas propor, o que medir e os cuidados com pedido e preço.
+description: Roteiro da Luvela para restaurantes, lanchonetes, pizzarias, hamburguerias, marmitarias, padarias, docerias e delivery de comida. Use quando o ramo da empresa for "restaurante_delivery", quando a empresa vende refeições ou lanches, recebe pedidos pelo WhatsApp ou tem um link de cardápio. Diz o que perguntar ao dono (cardápio, horários, área e taxa de entrega, pedido mínimo, formas de pagamento), quais trabalhos a Luvela faz e o que cada um precisa, que rotinas propor, o que medir e os cuidados com pedido e preço.
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
   segment: restaurante_delivery
   label: Restaurante e delivery
   revised-by: equipe-mira
 ---
 
-# Roteiro da Mira: restaurante e delivery
+# Roteiro da Luvela: restaurante e delivery
 
 Para quem vende comida: restaurante, lanchonete, pizzaria, hamburgueria, marmitaria, padaria, doceria e delivery. O
 cliente quer saber o que tem, quanto custa, se entrega no bairro dele, quanto tempo demora e como pagar. Os lugares do

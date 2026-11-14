@@ -202,6 +202,9 @@ def test_espera_curta_por_padrao():
 
 def test_log_nunca_leva_o_texto_a_chave_nem_as_palavras_da_empresa(caplog):
     caplog.set_level(logging.DEBUG)
+    # configure_logging (no começo de cada app) deixa o "httpx" só em WARNING; aqui ele volta a INFO para conferir
+    # que, mesmo registrando o pedido, o filtro do Deepgram tira a query.
+    caplog.set_level(logging.INFO, logger="httpx")
     ok = FakeDeepgram((200, heard()))
     provider(ok).transcribe(AUDIO, content_type="audio/webm", keyterms=["Clínica Sorriso"])
     failing = FakeDeepgram((400, {"err_code": "Bad Request"}), (500, {"err_code": "ERRO"}))

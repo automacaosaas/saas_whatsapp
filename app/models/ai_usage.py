@@ -24,6 +24,25 @@ from app.utils.datetime_utils import now_utc
 AI_ORIGINS = ("request", "background", "eval")
 # O gasto do mês da conta inteira da Anthropic: tudo ("all") e as partes que têm teto próprio.
 SPEND_SCOPES = ("all", "background", "eval")
+# A lua do mês de cada empresa (workspace_spend_counters): para onde vai cada gasto. Só as quatro de
+# COUNTED_SPEND_CATEGORIES enchem a lua (o que a empresa pede); carrosséis (creation) contam à parte, a resposta a
+# cliente da Fase 2 (customer) terá o seu balde, e system é o custo da Luvela (segundo plano, avaliações, falhas, o
+# vigia, a primeira leitura do site, a gravação das camadas comuns do cache e a cortesia das chamadas que falharam).
+SPEND_CATEGORIES = ("chat", "voice", "documents", "site", "creation", "customer", "system")
+COUNTED_SPEND_CATEGORIES = frozenset({"chat", "voice", "documents", "site"})
+SPEND_MONEY_COLUMNS = (
+    "counted_micro_usd",
+    "reserved_micro_usd",
+    "bonus_micro_usd",
+    "chat_micro_usd",
+    "voice_micro_usd",
+    "documents_micro_usd",
+    "site_micro_usd",
+    "creation_micro_usd",
+    "customer_micro_usd",
+    "system_micro_usd",
+    "courtesy_micro_usd",
+)
 
 
 def _in(column: str, values: tuple[str, ...]) -> str:
@@ -112,6 +131,56 @@ class AISpendCounter(Base):
     period: Mapped[str] = mapped_column(String(7), nullable=False)
     scope: Mapped[str] = mapped_column(String(20), nullable=False)
     micro_usd: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0, server_default="0")
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=now_utc, onupdate=now_utc)
+
+
+def _money() -> Any:
+    return mapped_column(BigInteger, nullable=False, default=0, server_default="0")
+
+
+class WorkspaceSpendCounter(Base):
+    """A lua do mês de uma empresa (AAAA-MM, em America/Sao_Paulo), em micro-dólares internos, que nunca aparecem para
+    o cliente (app/services/business/spend.py). Uma linha por empresa e mês: a admissão de cada chamada compara
+    `counted + reserved` com o teto e soma a reserva num UPDATE só, atômico no SQLite e no PostgreSQL.
+
+    - `counted_micro_usd`: o que enche a lua, sempre igual a chat + voice + documents + site;
+    - `reserved_micro_usd` / `reserved_until`: as reservas das chamadas em curso (vencidas depois de `reserved_until`,
+      não contam mais);
+    - `bonus_micro_usd`: espaço a mais só deste mês (pacotes, quando existirem);
+    - uma coluna por categoria (SPEND_CATEGORIES); `system` guarda o que não enche a lua e a diferença entre o custo de
+      verdade e o medido. O custo de verdade do mês é counted + creation + customer + system;
+    - `courtesy_micro_usd`: quanto das chamadas que falharam no mês (recusa, saída inválida ou cortada, site que não deu
+      para ler) ficou por nossa conta, sem encher a lua. Já está dentro de `system` (não entra de novo no custo de
+      verdade). A cortesia do mês é 5% do incluído (spend.COURTESY_PERCENT): passou disso, a falha conta na lua.
+    Sai com a conta (o gasto continua em ai_usage, pelos 90 dias dele, e em ai_spend_counters)."""
+
+    __tablename__ = "workspace_spend_counters"
+    __table_args__ = (
+        CheckConstraint(
+            " AND ".join(f"{name} >= 0" for name in SPEND_MONEY_COLUMNS), name="ck_workspace_spend_counters_amounts"
+        ),
+        CheckConstraint("period LIKE '____-__'", name="ck_workspace_spend_counters_period"),
+        UniqueConstraint("workspace_id", "period", name="uq_workspace_spend_counters_workspace_period"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    workspace_id: Mapped[int] = mapped_column(
+        ForeignKey("workspaces.id", name="fk_workspace_spend_counters_workspace_id_workspaces"), nullable=False
+    )
+    period: Mapped[str] = mapped_column(String(7), nullable=False)
+    counted_micro_usd: Mapped[int] = _money()
+    reserved_micro_usd: Mapped[int] = _money()
+    bonus_micro_usd: Mapped[int] = _money()
+    chat_micro_usd: Mapped[int] = _money()
+    voice_micro_usd: Mapped[int] = _money()
+    documents_micro_usd: Mapped[int] = _money()
+    site_micro_usd: Mapped[int] = _money()
+    creation_micro_usd: Mapped[int] = _money()
+    customer_micro_usd: Mapped[int] = _money()
+    system_micro_usd: Mapped[int] = _money()
+    courtesy_micro_usd: Mapped[int] = _money()
+    reserved_until: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=now_utc)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=now_utc, onupdate=now_utc)
 
 

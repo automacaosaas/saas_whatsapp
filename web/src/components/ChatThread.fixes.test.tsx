@@ -26,8 +26,8 @@ const thread = (id: string, ...messages: ChatMessage[]): Thread => ({ id, title:
 const long = (id: string) =>
   thread(id, ...Array.from({ length: 30 }, (_, i) => (i % 2 ? mira(`${id}-${i}`, `Resposta ${id} ${i}`) : user(`${id}-${i}`, `Pedido ${id} ${i}`))))
 
-const log = () => screen.getByRole('log', { name: 'Conversa com a Mira' })
-const box = () => screen.getByRole('textbox', { name: 'Mensagem para a Mira' })
+const log = () => screen.getByRole('log', { name: 'Conversa com a Luvela' })
+const box = () => screen.getByRole('textbox', { name: 'Mensagem para a Luvela' })
 const said = () => screen.getByTestId('mira-reply-said')
 
 /** A conversa aberta muda por um botão (como trocar de chat na barra lateral, na mesma tela do Chat). */
@@ -59,7 +59,7 @@ beforeEach(() => localStorage.clear())
 afterEach(() => vi.unstubAllGlobals())
 
 describe('o leitor de tela e o histórico (W6)', () => {
-  it('abrir e trocar de conversa não lê o histórico; a resposta nova da Mira é dita uma vez', async () => {
+  it('abrir e trocar de conversa não lê o histórico; a resposta nova da Luvela é dita uma vez', async () => {
     const a = long('a')
     mockApi({
       ...routes(),
@@ -82,7 +82,7 @@ describe('o leitor de tela e o histórico (W6)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Abrir B' }))
     expect(await within(log()).findByText('Resposta b 29')).toBeInTheDocument()
     expect(log()).toHaveAttribute('aria-live', 'off')
-    expect(said().textContent?.trim()).toBe('Mira: Resposta nova')
+    expect(said().textContent?.trim()).toBe('Luvela: Resposta nova')
   })
 })
 

@@ -18,7 +18,7 @@ import { permissionLabels } from '../lib/permissions'
 import { useStore } from '../lib/store'
 import type { LearningSettings, Plan } from '../lib/types'
 
-const EXPORT_FILE = 'mira-dados.json'
+const EXPORT_FILE = 'luvela-dados.json'
 
 const linkClass =
   'mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-mira-blue transition-colors hover:text-mira-ink'
@@ -35,7 +35,7 @@ function Section({ icon: Icon, title, danger, children }: { icon: LucideIcon; ti
         <span
           aria-hidden="true"
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-            danger ? 'bg-red-50 text-red-600' : 'bg-mira-blue/10 text-mira-blue'
+            danger ? 'bg-red-50 text-red-600' : 'bg-mira-ink/[.06] text-mira-ink'
           }`}
         >
           <Icon size={18} />
@@ -50,7 +50,7 @@ function Section({ icon: Icon, title, danger, children }: { icon: LucideIcon; ti
 type LearningKey = 'sleep' | 'network'
 
 const SLEEP_TITLE = 'Organizar meu Cérebro à noite'
-const NETWORK_TITLE = 'Ajudar a melhorar a Mira'
+const NETWORK_TITLE = 'Ajudar a melhorar a Luvela'
 
 /** O que a noite faz, só com o que o código faz agora: com ou sem o serviço de IA, e no Grátis uma vez por semana. */
 function SleepText({ settings, plan }: { settings: LearningSettings; plan: Plan | undefined }) {
@@ -91,7 +91,7 @@ function NetworkText({ on }: { on: boolean }) {
     <p>
       Uma vez por semana, eu somo algumas contagens de uso da sua empresa com as de outras do mesmo ramo (por exemplo,
       quantas sugestões foram aceitas), sempre de pelo menos 5 empresas juntas. Nenhum texto, nome, valor ou mensagem da
-      sua empresa entra nessas contagens, e nada do WhatsApp. A equipe da Mira usa isso para melhorar as perguntas e
+      sua empresa entra nessas contagens, e nada do WhatsApp. A equipe da Luvela usa isso para melhorar as perguntas e
       sugestões de cada ramo.
     </p>
   )
@@ -192,7 +192,7 @@ function LearningSection({ plan, onChanged }: { plan: Plan | undefined; onChange
   )
 }
 
-/** Privacidade e segurança: o que a Mira sabe, o que pode fazer, o que fez, e o controle total dos dados. */
+/** Privacidade e segurança: o que a Luvela sabe, o que pode fazer, o que fez, e o controle total dos dados. */
 export function Privacy() {
   const { me, brain, connectors, logOutEverywhere } = useStore()
   // Toda ação daqui entra no histórico; mudar a versão recarrega a lista para ela aparecer na hora.
@@ -247,7 +247,7 @@ export function Privacy() {
         />
 
         <Stagger className="space-y-4">
-          <Section icon={Eye} title="O que a Mira sabe">
+          <Section icon={Eye} title="O que a Luvela sabe">
             <p className="text-sm text-mira-muted">
               {total === 0
                 ? 'Ainda não guardei nenhuma informação sobre a sua empresa.'

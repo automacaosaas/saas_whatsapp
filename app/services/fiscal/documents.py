@@ -30,10 +30,10 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.models.account import Account
 from app.models.document import Document
-from app.services.business import actions, plans, quota, untrusted
+from app.services.business import actions, plans, quota, spend, untrusted
 from app.services.business import workspace_state as ws
 from app.services.business.activity import log_activity
-from app.services.business.ai_router import AIError
+from app.services.business.ai_router import AIError, AIUsagePaused
 from app.services.fiscal import ai_reader, categories, checks, files, pdf, xml_reader
 from app.services.fiscal.reading import KIND_LABELS, UNCERTAIN_FIELDS, Installment, Reading
 from app.services.fiscal.schemas import DocumentPatch
@@ -154,6 +154,13 @@ class ReadingOff(DocumentError):
 
 class QuotaExceeded(DocumentError):
     status_code = 429
+
+
+class MonthPaused(QuotaExceeded):
+    """A lua do mês da empresa encheu: foto e PDF esperam o dia 1º (o XML não usa IA e segue). A rota põe
+    X-Usage-State: paused."""
+
+    charged = False
 
 
 class ReadFailed(DocumentError):
@@ -282,6 +289,8 @@ def _read(db: Session, workspace_id: int, plan: str, data: bytes, media: files.M
         return ai_reader.read_document(data, media, today=today, db=db, workspace_id=workspace_id, plan=plan)
     except ai_reader.NotAFiscalDocument as exc:
         raise Unreadable(NOT_A_DOCUMENT_PDF if media.name == "pdf" else NOT_A_DOCUMENT_PHOTO) from exc
+    except AIUsagePaused as exc:  # a lua encheu entre a conferência e a leitura: nada foi lido nem cobrado
+        raise MonthPaused(str(exc)) from exc
     except AIError as exc:
         raise ReadFailed(str(exc), charged=exc.charged) from exc
 
@@ -317,12 +326,15 @@ def upload(
     )
     if same is not None:
         return Upload(same, created=False)
+    if media.name != "xml" and spend.mode(db, workspace_id, plan, now=moment) == "stop":
+        # A lua do mês encheu: foto e PDF esperam o dia 1º, antes de gastar o trilho. O XML é lido por código e segue.
+        raise MonthPaused(spend.stop_message(plan, quota.period_for(moment)))
     # Sem a chave da IA (modo demonstração), nada é descontado da franquia: a tela de uso avisa (app/api/usage.py).
     spent = _Spent(counted=settings.agent_ai_enabled, when=moment)
     if spent.counted:
         if not quota.consume(db, workspace_id, "documents", plan=plan, now=moment).allowed:
             db.rollback()
-            raise QuotaExceeded(plans.limit_message("documents", plan))
+            raise QuotaExceeded(plans.limit_message("documents", plan, period=quota.period_for(moment)))
         db.commit()  # a leitura pode demorar: no SQLite, a escrita seguraria o banco inteiro até o fim
     today = today_in_brazil(moment)
     try:
@@ -926,7 +938,8 @@ def _readme(company: str, label: str, count: int, csv_name: str, moment: datetim
     lines = [
         f"Notas fiscais de {label} · {company}",
         "",
-        f"{count} {'nota conferida' if count == 1 else 'notas conferidas'} e guardadas pelo dono no app da Mira.",
+        f"{count} {'nota conferida e guardada' if count == 1 else 'notas conferidas e guardadas'} pelo dono no app da "
+        "Luvela.",
         '- A pasta "notas" tem os arquivos. O XML é o documento fiscal; fotos e PDFs são cópias.',
         f"- A planilha {csv_name} lista cada nota (abre no Excel ou no Google Planilhas).",
         "",
@@ -976,7 +989,7 @@ def build_package(db: Session, account: Account, year: int, month: int, *, now: 
     )
     actions.record_signal(db, workspace_id, kind="accountant_package", value=str(len(saved)))
     db.commit()
-    return Package(handle, f"mira-notas-{year:04d}-{month:02d}.zip", len(saved))
+    return Package(handle, f"luvela-notas-{year:04d}-{month:02d}.zip", len(saved))
 
 
 # ---------- para a tela ----------

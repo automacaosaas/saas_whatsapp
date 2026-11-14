@@ -1,993 +1,738 @@
 # Site de apresentação — spec final
 
-Documento canônico do site público (a página em `/` para quem ainda não entrou). Quem mexe no site segue este
-documento; mudança de direção entra aqui primeiro. Revisado em 09/11/2026, depois do build final: o texto descreve o
-que o código faz, e onde a construção mudou o plano original a seção diz (as mudanças estão juntas na seção 16). O nome
-do produto vai mudar: no texto abaixo, `{nome}` e os outros marcadores entre chaves (seção 2.1) saem de `BRAND` em
-`web/src/site/brand.ts`, a única fonte do nome.
+> O produto agora se chama Luvela; Mira ficou só nos nomes internos (tabelas, cookies, arquivos, como o nome deste).
 
-Arquivos que valem como contrato: `web/src/site/brand.ts` (marca, cores, fontes, gramática do nome),
-`web/src/components/robot/geometry.ts` (o rosto do robô em números), `web/src/site/handoff.ts` (a passagem do texto
-do chat para o cadastro) e `web/src/site/data/metrics.json` e `web/src/site/data/plans.json` (números do site). O mapa
-dos arquivos está no anexo, seção A.2; como construir, servir e testar está em `web/README.md`.
+Documento canônico do site público, **versão 2** ("Sua empresa em órbita"), como foi construído em 12 e 13/11/2026,
+já com as correções da revisão e os testes de ponta a ponta de 13/11/2026. Quem mexe no site segue este documento;
+mudança de direção entra aqui primeiro. Ele descreve o que o código faz. Onde a construção saiu diferente do plano, a
+seção 16 diz; o que foi medido e decidido sobre o peso da página está na seção 13; o que ainda não foi conferido está
+na seção 15.
+
+A versão 1 (o herói com as partículas que viravam uma loja, o nexo e o rosto do robô; as seções 01 a 09 com as cenas
+emolduradas) saiu da página. A especificação dela continua no histórico do git (este arquivo no commit `d656d50`).
+
+O site existe em **dois builds**, feitos do mesmo código (seção 10):
+
+- o **build do app**: a página em `/` para quem ainda não entrou, com "Entrar" e "Criar conta grátis";
+- a **vitrine**: uma pasta estática para `https://luvela.com.br`, sem cadastro, com o botão "Abre em breve". Como
+  publicar essa pasta está em `docs/PUBLICAR_VITRINE.md`.
+
+Arquivos que valem como contrato: `web/src/site/brand.ts` (nome, modo do build, cores, fontes),
+`web/src/site/data/sections.ts` (as seções e a ordem), `web/src/site/data/cenario.ts` (os nomes fictícios),
+`web/src/site/sections/acao/scenes.ts` (os roteiros das cenas), `web/src/site/hero/config.ts` e `hero/system.ts` (a
+história e a geometria do herói), `web/src/site/handoff.ts` (a passagem do texto para o cadastro) e
+`web/src/site/data/plans.json` (preços, gerado do servidor). Como construir, servir e testar: seção A.4 e
+`web/README.md`.
 
 ---
 
 ## 0. A decisão
 
-Dois conceitos foram comparados com o pedido do Luiz e com as referências (Antimetal pelo Mobbin, OpenAI, Zaro,
-Runner, Giga, Mistral, Intercom, Town, Aqua, Claude e outros; as imagens baixadas foram conferidas uma a uma).
+O pedido do Luiz (12/11/2026): um site limpo e direto, em que **o produto é o objeto principal da tela**, dentro do
+universo da Luvela. As duas referências que ele mandou (um plano de celular e um app de dinheiro) deram os princípios,
+nunca os desenhos nem os textos: uma ideia por tela, título curto em duas linhas e dois tons, um botão, muito ar;
+celulares e cartões "físicos" com a nossa interface; objetos pequenos dentro de bandejas claras; pontos como textura.
 
-| Critério (pedido do Luiz) | A · "calma e precisa" | B · "aurora viva" |
-|---|---|---|
-| A pegada da segunda imagem (Antimetal atual: tela cinza clara, serifa, bolinhas coloridas, pílulas) | 5 | 3 (fundo branco com aurora: é o Antimetal antigo e o app) |
-| Bolinhas → empresa → nexo → rosto do robô | 5 | 5 |
-| Robô interativo ligado à marca | 4 | 5 (o olho é o logo, piscadela, robô que acorda no fim) |
-| Motion graphics "conectando tudo" | 3 (uma linha lateral) | 5 (o fio do nexo que liga o robô do topo ao do fim) |
-| O app em ação, seção por seção | 4 | 5 (cenas com interação no fim) |
-| Só o que é verdade hoje | 5 | 4 (mostrava limites internos de "uso justo" como números) |
-| Simples e calmo | 5 (9 seções) | 3 (16 blocos) |
-| Desempenho e robustez | 5 (WebGL1 + Canvas 2D + SVG, ilhas, orçamentos) | 4 |
-| Acessibilidade | 5 | 4 |
-| **Total** | **41** | **38** |
+| # | Decisão |
+|---|---|
+| D1 | **Título:** "Sua empresa em órbita." / "A Luvela no centro." Duas frases, duas linhas, dois tons. |
+| D2 | **O herói tem quatro coisas:** o título, uma frase, um botão e uma composição (o planeta, duas órbitas de pontos, cinco cartões). Sem caixa de texto, sem legenda, sem etiquetas, sem linha de estado. |
+| D3 | **Depois do herói a página é clara.** Fundo `papel`, bandejas `canvas`, objetos brancos. A noite volta duas vezes: o painel de "Confiança" e o envelope de "Começar". A página clara sobe sobre o herói como uma folha de cantos redondos. |
+| D4 | **Três luzes quentes na página inteira:** a do planeta (chama), a da lua do Cérebro (urucum) e a antena do robô em "Começar" (urucum). Toda outra marca da Luvela é de uma cor só. No código: `data-light` existe exatamente três vezes. |
+| D5 | **"A Luvela em ação": o visitante é o dono.** A cena toca até a Luvela pedir o ok (menos de 5 s) e espera. O visitante toca em **Marcar** ou **Enviar** e o resto acontece. |
+| D6 | **O HTML do servidor é sempre o estado pronto** (herói assentado, cena 1 terminada, envelope aberto, lua cheia de fatos). O JavaScript volta ao começo e toca; "menos movimento" e sem JavaScript ficam com a página pronta. |
+| D7 | **React só roda no navegador em "A Luvela em ação"** (uma ilha, hidratada quando chega à tela). O resto é HTML do servidor com realces pequenos em JavaScript puro. O site não importa a biblioteca `motion`. |
+| D8 | **Uma linguagem de rolagem:** `[data-scrub]` recebe a variável CSS `--p` (0 a 1) de um realce só. O herói, os celulares subindo e o envelope abrindo leem `--p`. |
+| D9 | **Os objetos físicos são um kit só** (`ui/objects/`): cartão de aprovação, recibo, aviso, balão, cartão do Pix, nota impressa, folha de agenda. O herói, os celulares e as bandejas usam os mesmos componentes. |
+| D10 | **Os cartões de plano não têm botão.** Uma ação só embaixo dos três, e só no build do app. |
+| D11 | **"Começar" só tem a caixa do primeiro pedido no build do app.** A vitrine mostra o rosto, a frase e o estado. |
+| D12 | **Ordem da página:** `inicio, acao, orbita, tudo, cerebro, confianca, planos, perguntas, comecar`. |
+| D13 | **O motivo binário é a "poeira de dados", em três lugares só:** o céu do herói, os fatos do Cérebro e os rótulos mono, que se resolvem uma vez de 0s e 1s para o texto. Luar sobre noite ou cinza sobre claro, parado e calmo. Nunca verde, nunca chuva, nunca atrás de texto corrido nem sobre os celulares. |
+| D14 | **React Bits: ficamos com o efeito e escrevemos o código** (seção 9). |
 
-**Base: o conceito A.** Ele é o que o Luiz pediu (a tela cinza clara, a serifa, as bolinhas, as pílulas, o rótulo
-"01 · NOME", as linhas tracejadas) e é o mais honesto e o mais leve. **Do B entram:** o **fio do nexo** (um fio
-pontilhado que sai do pescoço do robô no topo, acende com a rolagem, passa por cada seção e termina acendendo a antena
-do robô do "Por onde começamos?"); o robô feito do logo, com a **piscadela** ao acordar e o **centro do nexo que vira a
-luz da antena**; os **três passos** ("Conte · {Ela} organiza · Você confere"); as **cenas com uma interação real no
-fim** (Desfazer, Feito/Adiar, Corrigir), com "(exemplo)" no nome do botão; as **fichas de prova** que levam aos
-números; o contrato de dados dos números (data, amostras e método obrigatórios); a lição de casa do servidor
-(`Vary: Cookie`, CSP também no HTML do site, o service worker sem baixar o site para quem usa o app); e o **robô
-flutuante** (fase 2). Ficaram de fora do B: o fundo branco com aurora, os limites internos de uso justo no Planos e
-as cinco seções separadas (aqui são cinco capítulos de uma seção só).
-
-Ajustes do juiz sobre os dois: as datas dos exemplos batem com o dia da semana (o pedido "dia 20" gera "sex., 20 nov";
-"sexta" dita na segunda, 9/11, gera 13/11); toda frase das cenas que imita o app usa o texto real do código (recibos,
-avisos, cartões); a fonte serifada é a Newsreader estática 400 (22,5 KB, não a variável de 58 KB); e o herói e o chat
-rodam sem React no navegador (seção 13), para a nota de desempenho no celular.
+O que saiu da versão 1: a caixa de texto e a frase viva do herói, os onze corpos com etiqueta e a legenda, as cenas
+emolduradas, toda palavra de estado ("hoje", "em teste", "em breve", "plano Pro"), as notas de "dados de teste", as
+linhas de prova com data, as seções "Por quê", "Para quem" e "Números", o diagrama do nexo, o fio, os avatares de
+pessoas e os ícones de marcas de terceiros.
 
 ---
 
 ## 1. Regras que valem para a página inteira
 
-1. **Só o que é verdade hoje.** WhatsApp, Pix e boleto (cobranças) e Google Maps aparecem só como "em breve", sempre
-   tracejados e em cinza, nunca com um "✓". Gmail e Instagram também estão "em breve" no app e ficam fora do site.
-   O aprendizado da noite ("Sono") e qualquer aprendizado entre empresas ainda não funcionam: não aparecem até
-   funcionarem (seção 15).
-2. **Nada inventado.** Sem clientes, depoimentos, logos de clientes, estrelas, "empresas confiam" ou números que não
-   temos. Pessoas dos exemplos são fictícias, desenhadas (seção 8) e marcadas "exemplo". Toda cena diz "Exemplo" ou
-   "Simulação", e o que veio de teste de verdade diz "Teste interno · data".
-3. **A IA diz que é IA.** O robô e a página nunca fingem ser gente.
-4. **Um nome só.** Nenhum texto visível, título, meta, JSON-LD, `aria-label` ou `alt` digita o nome do produto: tudo
-   passa por `fill()` de `brand.ts`. O texto evita adjetivos que concordem com o nome (o nome pode virar masculino).
-5. **Movimento calmo.** Uma coisa se mexendo por tela. Nada fica em laço depois de dizer o que tinha a dizer (exceto
-   o piscar do robô). Toda animação tem uma versão parada, usada com `prefers-reduced-motion: reduce`, sem JavaScript
-   e quando o canvas não roda.
-6. **Rápido e acessível.** Metas na seção 12 e 13: Lighthouse no celular 90+ em desempenho e 100 em acessibilidade,
-   boas práticas e SEO; 0 violações do axe em 375, 768 e 1280 px; nada de rolagem lateral; alvos de toque de 44 px.
+1. **Tudo no presente.** O site descreve o que a Luvela faz, inclusive atender no WhatsApp, marcar horário, cobrar no
+   Pix e cuidar do Google e do Instagram. Nenhuma etiqueta "em breve", "em teste", "exemplo", "simulação" ou
+   "demonstração" em função ou cena. **O estado do lançamento é dito uma vez, pelo botão:** na vitrine ele diz "Abre
+   em breve" (no alto e no fim da página, o mesmo componente).
+2. **Nada inventado.** Sem números, clientes, depoimentos, imprensa, logos, "empresas que usam" ou porcentagens.
+3. **A Luvela é uma IA e diz isso.** Em toda cena com alguém de fora da empresa, a primeira mensagem dela contém
+   "assistente virtual (IA)" e o nome da empresa. Ela nunca aparece como pessoa. Sem foto e sem avatar de gente.
+4. **Ela pede o ok do dono antes do que é sensível.** É o que a seção "A Luvela em ação" faz o visitante viver.
+5. **Marcas de terceiros** (WhatsApp, Pix, Google, Instagram) aparecem só como nome escrito, com um ícone genérico. A
+   conversa do cliente é uma tela genérica de mensagens, nos nossos tons: sem verde, sem dois tiques. O QR code não
+   codifica nada. Nenhum objeto parece cartão de banco (sem número, sem chip).
+6. **O logo é sempre o arquivo desenhado** (`brand/logo/`), nunca o nome digitado. Na navegação e no rodapé, em uma
+   cor (noite).
+7. **Uma luz quente por tela** (D4).
+8. **O movimento toca uma vez e para sozinho.** Depois, só o visitante mexe nas coisas (rolagem, ponteiro, toque). Não
+   há botão de pausar; há um ícone pequeno de "ver de novo" no herói e na cena.
+9. **Nenhum texto abaixo de 12 px**, nos celulares e nos objetos também. Alvos de toque de 44 px. Foco visível.
+10. **Nomes fictícios** só nas cenas e nos objetos, todos num arquivo (`data/cenario.ts`): Studio Bela, Doce Maria,
+    Cantina da Praça, Clínica Sorriso, Pet da Vila, Hortifruti Bom Dia; Marina, Juliana, Carlos, Renata e o cachorro
+    Thor.
+
+Um teste (`copy.test.ts`) lê o HTML renderizado dos dois builds e falha se aparecer "em teste", "exemplo",
+"simulação", "demonstração", "Mira", "pedidos à", "atendimentos por mês" ou um "em breve" que não seja o "Abre em
+breve" da vitrine (exatamente dois).
 
 ---
 
 ## 2. Marca no site
 
-### 2.1 O nome e a gramática (`brand.ts`)
+### 2.1 O nome e o modo (`brand.ts`)
 
-`BRAND.name` ("Mira" por enquanto), `BRAND.article` (`'a'` ou `'o'`) e `BRAND.pronoun` (`'ela'` ou `'ele'`). Todo
-texto passa por `fill(texto)`, que troca os marcadores:
+- `BRAND.name` é `"Luvela"`. Os textos com o nome passam por `fill()` (`{nome}`, `{a nome}`, `{A nome}`…).
+- `SITE_MODE` é `"app"` ou `"vitrine"`. O `vite.config.ts` troca o texto `__SITE_MODE__` pelo modo do build
+  (`vite build --mode vitrine` é a vitrine; qualquer outro é o app). Todo componente que muda com o modo aceita a
+  propriedade `mode` e usa `SITE_MODE` como padrão: os testes renderizam os dois.
+- `VITRINE_URL` é `https://luvela.com.br/`. No build do app, `BRAND.siteUrl` continua nulo até o app ter endereço.
 
-| Marcador | Hoje vira | Se o nome for masculino |
+### 2.2 Cores
+
+| Nome | Hex | Papel |
 |---|---|---|
-| `{nome}` · `{NOME}` | Mira · MIRA | Liro · LIRO |
-| `{a nome}` · `{A nome}` | a Mira · A Mira | o Liro · O Liro |
-| `{da nome}` · `{na nome}` · `{à nome}` · `{pela nome}` | da Mira · na Mira · à Mira · pela Mira | do · no · ao · pelo Liro |
-| `{com a nome}` | com a Mira | com o Liro |
-| `{ela}` · `{Ela}` · `{dela}` | ela · Ela · dela | ele · Ele · dele |
+| noite | `#0B1530` | Céu do herói, painel de Confiança, envelope, moldura do celular, cartão do Pix, botões principais, títulos no claro |
+| anil-noite | `#14215A` | Balão enviado, ladrilhos de ícone |
+| anil | `#1B2B6E` | Lado noturno do planeta, dentro da aba do envelope |
+| luar | `#F6EDD8` | Linha 1 do H1, crescente, pontos das órbitas, botão do herói |
+| escuro-apagado | `#AEB3C7` | Segundo tom sobre noite |
+| chama | `#F5A23A` | A luz sobre noite: só o planeta |
+| urucum | `#D9481C` | A luz sobre claro: a lua do Cérebro e a antena do robô |
+| papel | `#F2F1EC` | **Fundo da página**, pílulas, o cartão do envelope |
+| canvas | `#E8E7E1` | **Bandejas** sobre o papel |
+| canvas-fundo | `#DEDDD6` | Rodapé |
+| branco | `#FFFFFF` | Objetos físicos, perguntas, cartões de plano, balões recebidos |
+| fundo-app | `#F5F8FC` | Fundo da tela do app da Luvela no celular |
+| texto | `#26282E` | Texto corrido no claro |
+| apagado | `#5E5D56` | Segundo tom no claro, rótulos mono |
+| azul-texto | `#1D4ED8` | Anel de foco no claro, "Desfazer" |
+| verde-texto | `#047857` | O tique do recibo, "Lida" |
 
-`fill()` reclama de marcador desconhecido (um teste passa por todo o texto do site). O nome em estudo (seção 15) é
-feminino, e a troca é só em `BRAND`.
-
-**Logo no site:** o símbolo do app (quadrado com o degradê azul → verde e a íris branca, `public/logo.svg`) + o nome em
-Plus Jakarta Sans 700, `tracking-tight`, como em `web/src/components/Logo.tsx`. O símbolo não depende do nome. O site
-tem o próprio `SiteLogo` (o `Logo` do app lê o nome de `config.ts`).
-
-### 2.2 Cores (fundo cinza quente, um destaque só)
-
-Contrastes WCAG medidos no fundo `canvas` (`#E8E7E1`), salvo indicação.
-
-| Token | Valor | Uso e contraste |
-|---|---|---|
-| `canvas` | `#E8E7E1` | fundo da página |
-| `canvasDeep` | `#DEDDD6` | rodapé |
-| `paper` | `#F2F1EC` | pílulas, cartões, bandeja do chat |
-| `white` · `appBg` | `#FFFFFF` · `#F5F8FC` | só dentro das molduras do app |
-| `ink` | `#0B1530` | títulos, botões, pontos; 14,6:1 |
-| `text` | `#26282E` | texto corrido; 11,9:1 |
-| `muted` | `#5E5D56` | texto secundário e rótulos mono; 5,3:1 (4,9:1 no `canvasDeep`, 5,9:1 no `paper`) |
-| `rule` | `#CFCEC6` | linhas finas decorativas |
-| `dashed` | `#C9C8C0` | linhas tracejadas das seções, fio apagado |
-| `lineStrong` | `#7A7970` | contorno de campo, tracejado do "em breve", cantoneiras; 3,5:1 |
-| `blue` | `#2563EB` | pontos, fio aceso; 4,2:1 (só gráfico) |
-| `blueText` | `#1D4ED8` | links e foco; 5,4:1 |
-| `green` | `#10B981` | pontos e bolinha "pronto" (nunca texto) |
-| `greenText` | `#065F46` | texto verde no fundo; 6,2:1 (dentro do app vale o `#047857` do app) |
-| `accent` ("urucum") | `#D9481C` | capitular, luz da antena, uma bolinha por formação; 3,5:1 (só gráfico e texto grande); no máximo uma vez por tela |
-| `accentText` | `#A8380F` | texto pequeno em destaque; 5,2:1 |
-
-Branco no `ink`: 18:1. `color-scheme: light`, sem modo escuro. Dentro das molduras do app valem as cores do app
-(`tailwind.config.js`).
+Todo par de texto e fundo usado passa em AA; a tabela completa, com as razões calculadas, está em `brand.ts` e
+`brand.test.ts` confere. Proibido: chama sobre fundo claro, urucum em texto pequeno, baixar contraste com opacidade.
 
 ### 2.3 Tipografia
 
-| Papel | Fonte | Arquivo | Como |
+Newsreader 400 (títulos, a frase de Confiança, preços, perguntas). Plus Jakarta Sans (texto e interface). IBM Plex
+Mono 400 (rótulos, legendas, etiquetas de origem; 12 px, maiúsculas só pelo CSS). Sem itálico.
+
+| Estilo | 390 px | 768 px | 1280 px ou mais |
 |---|---|---|---|
-| Títulos e manifesto | **Newsreader 400** (`@fontsource/newsreader` 5.3.0, OFL) | `newsreader-latin-400-normal.woff2`, 22,5 KB | preload; `swap` com fallback métrico (Georgia com `size-adjust`/`ascent-override`) |
-| Texto e interface | **Plus Jakarta Sans** variável (já no app, 5.3.0) | `plus-jakarta-sans-latin-wght-normal.woff2`, 27,3 KB | preload; `swap` com fallback métrico (Arial) |
-| Dados e rótulos | **IBM Plex Mono 400** (`@fontsource/ibm-plex-mono` 5.3.0, OFL) | `ibm-plex-mono-latin-400-normal.woff2`, 14,7 KB | sem preload; `font-display: optional` (sem troca de fonte, sem CLS) |
+| H1 | `clamp(32px, 9.4vw, 36px)` | 56 | 72 |
+| H2 em dois tons | `clamp(28px, 7.6vw, 32px)` | 40 | 52 |
+| Frase de Confiança | 30 | 44 | 60 |
+| Frase de apoio | 17 | 18 | 19 |
+| Texto | 16 | 16 | 17 |
 
-Só o subconjunto latin (o português inteiro está nele). Sem itálico. Versões publicadas em 19/07/2026 (mais de duas
-semanas). O fallback métrico é ajustado até a largura do H1 diferir menos de 2% nas três larguras (teste do anexo).
+**Regra dos dois tons:** um título são duas frases curtas. A primeira na tinta da faixa (luar sobre noite, noite sobre
+claro), a segunda no segundo tom. Cada linha é um `span.block`. Nunca uma palavra colorida dentro da linha.
 
-| Estilo | 375 | 768 | 1280 | Detalhes |
-|---|---|---|---|---|
-| H1 | 40/1.05 | 60/1.03 | 84/1.02 | Newsreader 400, `clamp(40px, 5.2vw + 20px, 84px)`, −0,02em |
-| H2 | 32/1.1 | 42/1.08 | 56/1.08 | Newsreader 400, `clamp(32px, 2.6vw + 22px, 56px)`, −0,015em |
-| Título de capítulo / cartão grande | 26/1.15 | 28 | 32 | Newsreader |
-| Manifesto | 21/1.45 | 24/1.42 | 28/1.4 | Newsreader |
-| Pergunta do FAQ | 19 | 22 | 22 | Newsreader |
-| Número grande | 48 | 56 | 72 | Newsreader, algarismos tabulares |
-| Abertura (sub do herói) | 17/1.55 | 18 | 19/1.55 | Jakarta |
-| Corpo | 16/1.6 | 17/1.6 | 17/1.6 | Jakarta |
-| Interface e botões | 14–15, peso 600 | | | Jakarta |
-| Rótulo mono | 12, maiúsculas via CSS, +0,08em | | | Plex Mono; no DOM o texto fica em caixa normal |
-| Nota mono | 13, caixa normal | | | Plex Mono |
+### 2.4 Forma e material
 
-Nenhum texto abaixo de 12 px. Dentro das molduras do app, os tamanhos do app (15 px nas mensagens, 14 na interface).
-
-### 2.4 Forma, grade e espaço
-
-- Raios: pílulas 999; molduras do app 28; cartões 20; bandeja do chat 32. Cantoneiras: L de 8 × 8 px, 1 px `lineStrong`.
-- Sombra das pílulas: `inset 0 1px 0 rgba(255,255,255,.7), 0 1px 2px rgba(11,21,48,.06), 0 8px 24px -12px rgba(11,21,48,.18)`.
-  Molduras: a `shadow-float` do app.
-- Linhas: seções com 1 px tracejado `dashed`; listas com 1 px `rule`.
-- Escala: 4 8 12 16 24 32 48 64 96 128.
-- Grade: margens laterais 16 / 32 / 40 px (375 / 768 / 1280); conteúdo até 1200 px; 4 / 8 / 12 colunas; vãos 16 / 24 / 24.
-  Seções com 72 / 96 / 128 px em cima e embaixo. A partir de 1024 px, duas linhas verticais tracejadas de 1 px nas
-  margens (a "planta" do Antimetal e do Zaro); a da esquerda é o fio do nexo (seção 7).
-- A navegação é fixa: um desconto só, `scroll-padding-top` no `html` (`site.css`), vale para as âncoras e para o foco
-  do teclado (nada fica escondido sob as pílulas). Antes de um pulo para uma âncora, a página inteira passa a se
-  desenhar (`html.cv-full`, seção 13.4), para o pulo terminar no lugar certo.
-
-### 2.5 Movimento
-
-- Interface: a curva do app `[0.22, 1, 0.36, 1]`, 150–350 ms.
-- Transformações de pontos: `cubic-bezier(.65, 0, .35, 1)`, 1,4–1,6 s.
-- Revelar ao entrar na tela: opacidade + 8 px, 350 ms, cascata de 60 ms, uma vez só. O H1 nunca começa escondido
-  (é o LCP).
-- Só `transform` e `opacity` animam no CSS. `backdrop-filter` nunca anima.
+- Conteúdo com no máximo 1.200 px; margens de 16 / 32 / 40 px; respiro vertical das seções de 88 / 112 / 152 px.
+- Raios: pílulas e botões 999 · objeto pequeno 16 · objeto grande e cartão de plano 20 · bandeja 28 · folha 40 (28 no
+  celular) · painel de Confiança 36 · pergunta 18 · envelope 14.
+- Sombras: `--sombra-1` (pousado), `--sombra-2` (flutuando), `--sombra-3` (aparelhos e o cartão do envelope),
+  `--sombra-noite` (o que flutua sobre a noite). Papel e objetos brancos têm uma "borda de espessura" de 1 ou 2 px.
+- Curvas de movimento: `--ease-ui`, `--ease-morph` (as partículas) e `--ease-pop` (o que "gruda": cartões, pílulas,
+  pontos da lua). Durações de 150 a 420 ms. Só `transform` e `opacity` animam (duas exceções na seção 16).
 
 ---
 
 ## 3. Mapa da página
 
-Na ordem: **Navegação** · **Herói** `#inicio` · **01 Por quê** `#por-que` · **02 Para quem** `#para-quem` ·
-**03 Como funciona** `#como-funciona` · **04 Números** `#numeros` · **05 Conexões** `#conexoes` · **06 Confiança**
-`#confianca` · **07 Planos** `#planos` · **08 Perguntas** `#perguntas` · **09 Começar** `#comecar` (o chat) ·
-**Rodapé**. A lista mora em `web/src/site/data/sections.ts` (ids, números, rótulos), usada pela navegação, pelos
-cabeçalhos, pelo rodapé e pelo fio.
+`Site.tsx`: link "Pular para o conteúdo" → `<Nav />` → `<main id="conteudo" data-site-mode>` com as nove seções →
+`<Rodape />`.
 
-**Cabeçalho de seção** (o "05 · FAQ" do Antimetal):
-- Linha do rótulo: o **porto** do fio (anel de 8 px, seção 7) + rótulo mono "01 · POR QUÊ" + linha tracejada até a
-  margem direita.
-- Abaixo, o H2 (Newsreader) e o sub. A partir de 1280: H2 nas colunas 1–6 e o sub nas colunas 8–12, em Newsreader 20
-  `muted`, alinhado à primeira linha do H2. Em 768 e 375, um embaixo do outro (sub em Jakarta 17/16).
-- Uma seção sem H2 visível tem H2 `sr-only` (01 Por quê).
+| # | id | Seção | Fundo | Luz | O que o visitante faz |
+|---|---|---|---|---|---|
+| 1 | `inicio` | Herói: o planeta | noite | chama | vê a história uma vez; pode ver de novo |
+| 2 | `acao` | A Luvela em ação | papel (a folha) | — | escolhe uma situação e dá o ok com um toque |
+| 3 | `orbita` | Na órbita da sua empresa | papel | — | vê as pílulas girando; pode pausar |
+| 4 | `tudo` | Tudo o que ela faz | papel | — | anda pela vitrine; vira a nota fiscal (Papel / Lida) |
+| 5 | `cerebro` | O Cérebro | papel | urucum | toca em "Me contar" |
+| 6 | `confianca` | Confiança | painel noite | — | — |
+| 7 | `planos` | Planos | papel | — | — |
+| 8 | `perguntas` | Perguntas | papel | — | abre as perguntas |
+| 9 | `comecar` | Começar: o envelope | papel | urucum | no app, escreve o primeiro pedido |
+| — | — | Rodapé | canvas-fundo | — | — |
+
+Cada seção é `<section id aria-labelledby="<id>-titulo">`. As seções depois de `#acao` usam `content-visibility:
+auto` (só se desenham perto da tela).
 
 ---
 
-## 4. Seções: texto exato, layout e movimento
+## 4. Seções: texto, layout e movimento
+
+O texto é final e está no código; aqui fica o essencial de cada seção. Entradas que acontecem uma vez usam
+`[data-reveal]` (opacidade e 8 px, 350 ms). Todo rótulo mono tem `data-decode`: ao entrar na tela, resolve-se uma vez
+de 0s e 1s para o texto (seção 9).
 
 ### 4.1 Navegação
 
-- Primeiro foco da página: link "Pular para o conteúdo" (vai para `#conteudo`, o `<main>`).
-- Pílulas fixas, `paper` a 85% + `backdrop-filter: blur(12px)` (sem suporte: `paper` cheio), anel 1 px
-  `rgba(11,21,48,.06)`, a sombra das pílulas. Altura 44 px; cada link e botão com 44 px de altura.
-- **1200 px ou mais:** três pílulas, a 20 px do topo.
-  - Esquerda (`nav` "Principal"): "Como funciona" (`#como-funciona`) · "Planos" (`#planos`) · "Segurança"
-    (`#confianca`) · "Perguntas" (`#perguntas`), Jakarta 14/500.
-  - Centro (≈200 px): `SiteLogo` 22 px, com `aria-label` "{nome}, início" (vai para `#inicio`).
-  - Direita: "Entrar" (texto, `/entrar`) + pílula `ink` "Criar conta grátis" (`/criar-conta`).
-- **768 a 1199 px:** pílula do logo à esquerda; à direita "Entrar" + "Criar conta grátis". Sem a pílula de links (os
-  links estão no rodapé e a página é uma só).
-- **375:** a 12 px do topo; pílula do logo (abaixo de 360 px, só o símbolo, com o nome em `sr-only`) + pílula "Entrar"
-  + "Criar conta". Largura total até 343 px.
-- "Entrar" e "Criar conta…" são `<a>` comuns (navegação inteira para o app). Com texto na caixa do chat (seção 4.11),
-  os dois levam o texto junto (seção 11).
+Pílulas fixas em papel a 94%, com desfoque parado; papel sólido para quem pede menos transparência.
+
+| Largura | Esquerda | Centro | Direita (build do app) |
+|---|---|---|---|
+| 1200 px ou mais | **Em ação** · **O que ela faz** · **Planos** · **Perguntas** | o logo (`lockup-horizontal-small.svg`, noite, 22 px, leva a `#inicio`) | **Entrar** + **Criar conta grátis** |
+| 768 a 1199 | o logo | — | a pílula da conta |
+| abaixo de 768 | o logo (abaixo de 360 px, só o símbolo) | — | a pílula da conta; abaixo de 480 px o botão diz **Criar conta** |
+
+Na vitrine não há pílula da direita. Nenhuma luz na navegação. As larguras mínimas da pílula da conta são medidas
+para o texto de hoje: quem mudar o texto da navegação mede de novo, senão a troca de fonte desloca a página.
+
+**Âncoras** (`enhance/anchors.ts`): todo link interno pousa com o conteúdo da seção a 96 px do alto, logo abaixo das
+pílulas, em qualquer largura. Antes do pulo a página ganha a classe `cv-full` (as seções passam a se desenhar
+inteiras, para o navegador calcular o destino com as alturas de verdade); quando a rolagem para, o destino é
+conferido e, se saiu do lugar, a página mira nele de novo com rolagem suave, por até 4 s depois do clique (o limite é
+de tempo, não de tentativas). Depois de chegar, confere mais uma vez, 1,2 s mais tarde. Se o visitante assume a
+rolagem no meio, nada é corrigido por cima dele. Regra para quem escreve seção: o respiro `.secao` fica no primeiro
+filho de cada `<section>`, e nunca se chama `scrollIntoView` ou `scrollTo` instantâneo enquanto uma rolagem suave pode
+estar andando (no Chrome os dois se somam e a página passa do ponto).
 
 ### 4.2 Herói (`#inicio`)
 
-**Texto:**
-- Sobrelinha (mono 12, maiúsculas via CSS, com um ponto `accent` de 6 px antes): "Assistente de IA para pequenas
-  empresas"
-- **H1** (o único): "A IA que aprende a sua empresa."
-  - Em "aprende", um sublinhado pontilhado em `accent` (fundo com `radial-gradient`, parado; não anima).
-- Sub: "Converse por texto ou áudio. {A nome} anota, lembra você na hora certa, lê suas notas fiscais e fica de olho no
-  que importa. Quanto mais você usa, menos precisa explicar."
-- Botão principal (pílula `ink`, 48 px): "Criar conta grátis" → `/criar-conta`.
-- Botão secundário (pílula `paper`, anel 1 px `lineStrong`, 48 px): "Ver como funciona" → `#como-funciona`.
-- Linha de confiança (mono 13, `muted`): "É uma IA, e diz isso · Pede o seu ok antes de algo sensível · Segue a LGPD"
-- Legenda do palco (mono 12, `aria-hidden`, acompanha as formações; o passo ativo em `ink`, os outros em `muted`):
-  "pontos soltos → sua empresa → tudo conectado → {nome}". Em 375, só o passo ativo: "2/4 · sua empresa".
-- Controles do palco (pílulas redondas `paper` de 44 × 44, embaixo à direita, como as setas do Antimetal; dica no
-  hover e no foco):
-  - "Pausar animação" (⏸/▶, `aria-pressed`): o nome fica o mesmo e o estado vai no `aria-pressed` (o padrão dos
-    botões de alternar); o ícone vira ▶ quando está pausado.
-  - Depois do fim: "Ver de novo" (↺).
-- Palco: `figure` com `role="img"` e o nome "Animação: pontos soltos formam uma pequena loja, depois uma rede de pontos
-  conectados e, no fim, o rosto do robô {da nome}."
-- Balão do robô (branco, Jakarta 15, digitado a 24 ms por letra quando o rosto se forma): "Oi! Eu sou {a nome}, uma IA."
-- O rosto é um botão com `aria-label` "Ouvir outra frase {da nome}". Cada toque mostra a próxima frase; o balão vira
-  `aria-live="polite"` só depois do primeiro toque. Frases, nesta ordem (`web/src/site/hero/phrases.ts`):
-  1. "Você me conta uma vez, e eu anoto no Cérebro."
-  2. "Quer um lembrete? É só pedir, do seu jeito."
-  3. "Pode mandar áudio. Eu entendo português."
-  4. "Antes de algo sensível, eu peço o seu ok."
-  5. "Quer conversar de verdade? Comece por aqui." ("Comece por aqui" é um link para `#comecar`.)
-  Depois da 5ª, volta à 1ª.
+| Peça | Texto |
+|---|---|
+| H1, linha 1 (luar) | **Sua empresa em órbita.** |
+| H1, linha 2 (escuro-apagado) | **A Luvela no centro.** |
+| Frase | **A IA que gerencia o dia a dia: atende seus clientes, organiza a agenda, cobra e avisa. Você só confirma.** |
+| Botão, app | **Criar conta grátis** (`/criar-conta`) |
+| Botão, vitrine | o estado **Abre em breve** (não é link nem botão) + o link **Ver a Luvela em ação** (`#acao`) |
 
-**Layout:**
-- **1280:** duas colunas, centradas na altura em `min(100svh, 860px)` menos a navegação.
-  - Texto nas colunas 1–6, alinhado à esquerda: sobrelinha → 20 → H1 em 2 linhas ("A IA que aprende / a sua
-    empresa.") → 24 → sub (máx. 44ch) → 32 → botões lado a lado (vão 12) → 20 → linha de confiança.
-  - Palco nas colunas 7–12: 560 × 520, sem caixa; uma linha tracejada embaixo dele; legenda embaixo à esquerda;
-    controles embaixo à direita; balão em cima, à esquerda do rosto.
-- **1024 a 1279:** as mesmas duas colunas, com o palco em 460 × 440.
-- **768:** tudo centrado, um embaixo do outro; H1 60 px em 2 linhas; sub máx. 40ch; botões lado a lado; palco 704 × 380.
-- **375:** centrado; H1 40/1.05; sub 17/1.55; botões em largura total, um embaixo do outro (48 px, vão 12); linha de
-  confiança em 2 linhas; palco 343 × 300, com o topo visível na primeira tela de 375 × 812; balão embaixo do rosto
-  (máx. 280 px), num espaço de 76 px reservado desde o começo (nada pula quando ele aparece).
+O H1 é texto do servidor, nunca animado: é o maior elemento da primeira tela (LCP). Composição, história e versão
+parada: seção 5.
 
-Movimento: seção 5 (partículas) e seção 6 (robô).
+### 4.3 A Luvela em ação (`#acao`)
 
-### 4.3 01 · Por quê (`#por-que`)
+A folha de papel que sobe 40 px sobre o fim do herói. H2 **A Luvela em ação.** / **Escolha uma situação.**, as cinco
+pílulas das situações e o palco com dois celulares: à esquerda o de quem fala com a empresa (grafite, a tela genérica
+de mensagens), à direita o do dono (titânio, o app da Luvela, com a caixa "Escreva para a Luvela…", o microfone e a
+lua do uso do mês em cinza). Roteiros e comportamento: seção 7.
 
-- Rótulo "01 · POR QUÊ" e H2 `sr-only` "Por quê".
-- **Manifesto** em Newsreader, `ink`, com capitular "T" em `accent`, 3 linhas de altura (2 em 375), dentro de quatro
-  cantoneiras `lineStrong` (a referência 02 do Antimetal).
-  - P1: "Tocar uma pequena empresa é lembrar de mil coisas ao mesmo tempo: o horário de quem vem amanhã, a conta que
-    vence na sexta, a nota que o contador pediu, o preço que a cliente perguntou. Quase tudo isso mora na cabeça do
-    dono, ou espalhado pelo celular."
-  - P2: "{A nome} é uma IA feita para guardar isso com você. Você conta uma vez, por texto ou áudio, e {ela} anota no
-    Cérebro da empresa, com a origem de cada informação."
-  - P3: "{Ela} anota. {Ela} lembra. {Ela} lê as notas. E fica de olho. Quanto mais você usa, mais {ela} sabe do seu
-    negócio, e menos você precisa explicar."
-- **Gráfico "bola de neve"** (o desenho do pedido do Luiz):
-  - Eixos pontilhados com marcas; rótulos mono "TEMPO DE USO" (x) e "O QUE {NOME} SABE DA EMPRESA" (y, girado).
-  - Uma curva pontilhada que sobe e se desenha (`stroke-dashoffset`, 1,2 s, curva do app) quando 40% do gráfico está
-    à vista. Seis etiquetas `paper` aparecem ao longo da curva, 120 ms uma depois da outra: "horários", "preços",
-    "endereço", "formas de pagamento", "contas do mês", "jeito de falar".
-  - Legenda (mono 12): "Ilustração, sem escala."
-  - Com menos movimento: já desenhado, com as etiquetas.
-  - O SVG é `aria-hidden`; a ideia está no P3.
-- Layout: 1280, gráfico nas colunas 1–5 (altura 420) e texto nas 6–12. 768: texto, depois gráfico 704 × 280. 375:
-  texto, depois gráfico 343 × 220.
+**A escolha e a conversa cabem numa tela só** (refeito em 13/11/2026, depois do pedido do Luiz: "ficou muito grande").
+O título mora dentro da ilha (`AcaoStage.tsx`), porque divide a coluna com as situações; o HTML do servidor já traz
+o título, com o `id` `acao-titulo` que a `<section>` cita, e já vem no layout de cada largura (hidratar não mexe em
+nada). O desenho de cada largura fica num bloco só do `site.css`, entre "BEGIN A Luvela em ação" e "END A Luvela em
+ação" (`lv-acao`, `lv-acao__col`, `lv-acao__tilt`, `lv-acao__cap`).
 
-### 4.4 02 · Para quem (`#para-quem`)
+- **A partir de 1024 px, duas colunas.** À esquerda, o título alinhado à esquerda, as cinco situações numa lista
+  vertical de pílulas de 300 px e a legenda, com o ícone de ver de novo logo depois do texto. Essa coluna fica
+  centrada na altura dos celulares. À direita, os dois celulares como antes (o giro, a sobreposição, a subida na
+  rolagem e o rótulo embaixo de cada um). Em 1366 × 768 e em 1440 × 900, com a seção no lugar, aparecem juntos o
+  título, as situações, os dois celulares até o rótulo e a legenda.
+- **De 768 a 1023 px, empilhado e justo:** o título centrado, as situações em até duas linhas centradas (uma linha a
+  partir de cerca de 900 px), os celulares lado a lado e a legenda com o ver de novo ao lado do texto.
+- **Abaixo de 768 px, o baralho:** um celular na frente, o outro atrás, e o seletor **Cliente / Você** para trocar.
+  Do aparelho de trás só aparece uma tira, e um véu da cor da tela apaga o texto cortado dela; o véu sai quando o
+  aparelho vem para a frente. Cada situação mostra um nome curto: **Horário**, **Pix**, **Nota fiscal**,
+  **Lembrete** e **Cliente sumiu**. O nome inteiro continua sendo o nome acessível e contém o curto. As cinco cabem
+  em duas linhas, nunca numa rolagem lateral escondida. Depois de um toque, numa janela de 390 × 844, aparecem juntos
+  as situações, o celular da frente inteiro e o seletor.
+- **Celular baixo (abaixo de 768 px de largura e de 820 px de altura):** as situações ficam presas logo abaixo das
+  pílulas do topo (`position: sticky`, a 88 px), sobre uma faixa de papel de lado a lado que some num degradê: o
+  aparelho passa por baixo dela como por baixo de um cabeçalho. Assim, em 360 × 640, as situações e o pé da conversa
+  com o cartão ficam à vista juntos. Os botões do cartão têm `scroll-margin-top: 120px`, para o Tab não deixar um
+  botão escondido debaixo da faixa.
 
-- Rótulo "02 · PARA QUEM". H2: "Para quem toca o negócio no dia a dia." Sub: "Salão, restaurante, delivery, clínica ou
-  serviço: se você atende gente e cuida de tudo, {a nome} ajuda."
-- **Três cartões de exemplo** (estáticos; só revelam ao entrar). Cartão `paper`, raio 20, 1 px `rule`, mono "EXEMPLO"
-  no canto. Cabeçalho: avatar de 40 px + nome (Jakarta 600 15) + negócio (`muted` 13). Dentro, uma conversa branca com
-  as classes do app (balão do dono, o olho do app de 28 px e o recibo):
-  1. **Carla** · "salão de beleza". Balão: "me lembra de comprar esmalte na quinta de manhã". Recibo: "Lembrete marcado:
-     comprar esmalte · qui., 12 nov, 9h".
-  2. **Antônio** · "restaurante e delivery". Balão: "anota que no domingo o delivery vai até as 22h". Recibo: "Anotei no
-     Cérebro: aos domingos, o delivery vai até as 22h".
-  3. **Rafa** · "personal trainer". Balão de áudio 0:05 com a transcrição "me lembra de cobrar a mensalidade do Lucas
-     dia 5" e a marca "por voz". Recibo: "Lembrete marcado: cobrar a mensalidade do Lucas · sáb., 5 dez, 9h".
-- Nota (mono 12): "Pessoas e empresas fictícias. Os recibos seguem o formato do app."
-- Layout: 1280, três colunas (conversa com 188 px de altura). 768 e 375: uma coluna (176 px).
+Os aparelhos têm 262 × 540 px em toda largura e não encolhem. Só numa janela de 1280 × 950 px ou mais eles crescem
+para 300 × 620 px (de 1024 a 1279 px de largura as duas colunas não cabem com eles); a seta de voltar no cabeçalho
+da conversa e os balões de 14 px seguem a mesma regra, no `site.css`. `data-phone-size` sempre lê `sm`.
 
-### 4.5 03 · Como funciona (`#como-funciona`)
+Ao rolar, os celulares sobem e endireitam (`data-scrub="rise"`). Com mouse, o reflexo do vidro acompanha o ponteiro;
+os celulares não inclinam. Nenhuma luz quente.
 
-- Rótulo "03 · COMO FUNCIONA". H2: "Do seu jeito, por texto ou áudio." Sub: "Veja {a nome} trabalhando na tela do app. Os
-  exemplos usam pessoas e empresas fictícias; o que está marcado como teste interno foi medido de verdade."
-- **Três passos** (fileira; número em círculo mono, título Jakarta 600 17, texto 15 `muted`):
-  1. "Conte" — "Escreva ou mande um áudio, em português do dia a dia."
-  2. "{Ela} organiza" — "Vira lembrete, anotação no Cérebro ou nota guardada para o contador."
-  3. "Você confere" — "Tudo vem com recibo e Desfazer. O que é sensível espera o seu ok."
-- **Cinco capítulos**, todos na clínica da **Paula** (exemplo): a mesma empresa ficando mais conhecida a cada capítulo.
-  Cada capítulo: porto do fio + rótulo mono ("1/5 · CONVERSA"), título (Newsreader), texto (Jakarta 17/1.6, máx.
-  40ch), selo opcional (chip mono 12 em caixa alta, borda tracejada `lineStrong`) e a **moldura do app** com a cena
-  (seção 9).
-  - **1/5 · CONVERSA** — "Peça como pediria a alguém de confiança." / "Escreva do seu jeito, sem formulário. {A nome}
-    entende o pedido, faz na hora o que é só seu, como anotar e marcar um lembrete, e mostra o recibo com Desfazer." /
-    ficha de prova (link para `#numeros`, 44 px): "Teste interno: ~7 s do pedido aos recibos" / cena S1.
-  - **2/5 · VOZ** — "Sem tempo de digitar? Mande um áudio." / "Grave entre um cliente e outro. {A nome} entende
-    português, mostra o que entendeu e marca a mensagem como “por voz”. Se algo saiu diferente, é só tocar em Corrigir."
-    / ficha de prova: "Teste interno: áudio de 7 s entendido certo" / cena S2.
-  - **3/5 · CÉREBRO** — "Quanto mais você conta, mais {ela} sabe." / "Mande o link do seu site e, com o seu ok, {ela}
-    lê. Cada informação vai para o Cérebro com a origem: do site, da conversa ou de uma nota. Você confere, corrige ou
-    apaga quando quiser. O que {ela} ainda não sabe, {ela} pergunta." / cena S3.
-  - **4/5 · NOTAS** — "As notas do mês, prontas para o contador." / "Mande o XML, a foto ou o PDF da nota. O XML de
-    NF-e, NFC-e e NFS-e é lido na hora; foto e PDF, com IA. Você confere, e {a nome} monta o pacote com os arquivos e
-    uma planilha." / selo "NOS PLANOS PRO E STUDIO" / cena S4.
-  - **5/5 · DE OLHO** — "{A nome} fica de olho e te avisa." / "{Ela} confere a sua empresa e avisa numa lista curta,
-    com uma ação por aviso: o lembrete na hora marcada, a conta a pagar, a proposta que espera o seu ok." / cena S5.
-- **Layout:**
-  - 1280: passos em três colunas (1–4, 5–8, 9–12). Cada capítulo é uma linha: texto nas colunas 1–5 (centrado na
-    altura da moldura), moldura nas colunas 6–12 (640 × 560); 96 px entre capítulos. Texto sempre à esquerda (calma).
-  - 768: passos em três colunas estreitas; capítulo = texto e, embaixo, a moldura 704 × 520.
-  - 375: passos um embaixo do outro; capítulo = texto e moldura 343 × 520. A cena é a interface em tamanho real
-    (15 px), não um print reduzido.
+### 4.4 Na órbita da sua empresa (`#orbita`)
 
-### 4.6 04 · Números (`#numeros`)
+Rótulo **O dia a dia** · H2 **Na órbita da sua empresa.** / **Tudo o que gira no seu dia.** · **Clientes, horários,
+cobranças, notas: a Luvela acompanha cada coisa e te chama quando precisa.** O cabeçalho fica centrado, como antes.
 
-- Rótulo "04 · NÚMEROS". H2: "Resposta rápida. E a gente mostra como mediu." Sub: "Números dos nossos testes internos com
-  a versão atual. Sem clientes inventados, sem estatística de marketing."
-- **Cartões** (dados em `metrics.json`, regras na seção 10): cantoneiras, sem fundo; rótulo mono 12; valor em
-  Newsreader 72/56/48; texto Jakarta 16; um mini gráfico; nota de rodapé mono 12.
-  - "RESPOSTA" · "~7 s" · "Do pedido aos recibos: um lembrete marcado e o horário da clínica anotado, numa mensagem só."
-    Gráfico: linha pontilhada de 0 a 10 s com as marcas "pedido" e "recibos"; a marca dos ~7 s desliza uma vez (600 ms).
-    Nota: "Teste interno · 9 nov 2026 · plano Studio · 1 medição".
-  - "ÁUDIO" · "0:07" · "Um áudio de 7 segundos, em português, transcrito certo." Gráfico: uma onda de pontos que vira uma
-    linha de texto. Nota: "Teste interno · 9 nov 2026 · 1 áudio".
-  - "NOTA EM XML" · "na hora" · "NF-e, NFC-e e NFS-e em XML são lidas direto do arquivo, sem esperar a IA. Foto e PDF
-    passam pela IA." Gráfico: "</>" virando uma linha de tabela. Nota: "Como funciona: leitura direta do arquivo".
-- Embaixo, um `details` nativo: resumo "Como medimos"; texto: "Medimos no nosso ambiente de teste, com a IA do plano
-  Studio, em 9 de novembro de 2026: do envio da mensagem até os recibos aparecerem na tela do app. Foi uma medição de
-  cada; o tempo muda com a internet e com o tamanho do pedido. Quando medirmos mais, atualizamos aqui."
-- Os valores nunca "contam" a partir do zero.
-- Layout: 1280, três colunas. 768, uma coluna com o valor à esquerda (200 px) e texto e gráfico à direita. 375, uma coluna.
+**Um sistema que gira em torno da Luvela** (refeito em 13/11/2026, depois do pedido do Luiz: as pílulas entram na
+órbita uma por vez e o sistema gira). Embaixo do título há um palco (`[data-orbit-stage]`): o planeta da Luvela no
+meio e as onze pílulas, de pé, em órbitas pontilhadas, um sistema visto de lado. O símbolo que ficava em cima do
+rótulo e o campo de elipses atrás do título saíram (`Field.tsx` foi apagado).
 
-### 4.7 05 · Conexões (`#conexoes`)
+- **As pílulas:** WhatsApp · Agenda · Pix · Notas fiscais · Contas a pagar · Lembretes · Avisos · Áudios · Seu site
+  · Google · Instagram, nessa ordem. A lista é uma `<ul>` de onze nomes (não são links nem botões) e é lida uma vez.
+  A órbita de dentro tem os 5 nomes mais curtos (Agenda, Pix, Avisos, Áudios, Google); a de fora, os outros 6.
+- **O planeta:** o símbolo como um planeta pequeno, um disco noite com o crescente luar, sombra macia e um brilho luar
+  bem fraco. Uma cor só, sem luz quente. Planeta e órbitas são decoração (`aria-hidden`).
+- **As órbitas** são pontilhadas como as do herói (traço `0 9`, ponta redonda). Cada elipse é desenhada no tamanho de
+  verdade em cada largura (o CSS dá `rx` e `ry`), então os pontos ficam redondos.
+- **Medidas:** a partir de 1024 px, duas órbitas inteiras na tela (palco de 380 px; a de fora com até 960 px de
+  largura). De 768 a 1023 px, as mesmas duas, na largura da tela (palco de 340 px). Abaixo de 768 px, uma órbita só,
+  300 px mais larga que a tela, em volta de um planeta de 80 px (palco de 272 px): as pílulas, na versão compacta de
+  36 px, entram por um lado, passam uma a uma logo abaixo do planeta e voltam por trás dele, logo acima, menores
+  (0,86) e mais claras. A seção não rola para o lado.
+- **Profundidade:** na frente (o arco de baixo), escala 1 e tinta cheia, por cima do planeta. No fundo (o arco de
+  cima), escala 0,82 e tinta 0,62, por trás do planeta. As pílulas ficam sempre de pé, sem o giro de adesivo.
+- **Movimento** (`orbitaClient.ts`, o realce `orbita`, na seção): quando 35% do palco está à vista, as pílulas saem
+  do planeta uma por vez, na ordem (o WhatsApp primeiro; 700 ms cada, 120 ms entre uma e outra). Depois o sistema
+  gira devagar e sem parar: 90 s por volta na órbita de fora, 72 s na de dentro. Só `transform` e `opacity`, no
+  compositor, sem JavaScript por quadro. Com mouse, o ponteiro em cima do palco pausa. Fora da tela e com a aba
+  escondida, tudo para (`data-orbit-off`).
+- **Pausar:** um botão pequeno (`[data-orbit-toggle]`, **Pausar a órbita**, com `aria-pressed`), o mesmo da vitrine
+  da seção 4.5: 28 px à vista num alvo de 44 × 44. Fica embaixo, no fim da órbita de fora (no celular, no canto do
+  palco), e só aparece quando há giro.
+- **Versão parada** (sem JavaScript, com menos movimento, com economia de dados ou num navegador sem trigonometria no
+  CSS): o mesmo palco, da mesma altura, com o sistema parado. No celular, as onze ficam em fileiras dentro do palco,
+  sem planeta nem órbitas. Passar da versão parada para a órbita não muda a altura da seção (CLS 0).
 
-- Rótulo "05 · CONEXÕES". H2: "Tudo ligado ao mesmo Cérebro." Sub: "O que você conta, o seu site, seus áudios e suas
-  notas viram uma coisa só: o Cérebro da sua empresa. Para ligar, basta colar o link do site, mandar um áudio ou enviar
-  uma nota."
-- **Diagrama do nexo** (o mesmo nexo do herói, agora com nomes):
-  - Centro: o robô em miniatura (72 px, variante pontos) num anel tracejado.
-  - Nós prontos (pílula `paper`: nome Jakarta 600 14 + mono 12 "PRONTO" com bolinha `green`):
-    "Conversa · texto, do seu jeito" · "Áudio · entende português" · "Seu site · lido com o seu ok" ·
-    "Notas fiscais · XML, foto e PDF (Pro)" · "Lembretes · avisam na hora, no app" · "No celular · instala como app".
-  - Nós em breve (pílula tracejada, `muted`, mono "EM BREVE", sem bolinha): "WhatsApp Business" · "Pix e boleto" ·
-    "Google Maps".
-  - Ligações dos prontos: 1 px `ink` a 30%; um ponto de sinal de 3 px (`blue` ou `green`) vai do nó ao centro, em
-    cascata, por **3 ciclos** quando o diagrama entra na tela e depois para. Passar o mouse numa pílula manda um sinal
-    só dela (as pílulas não são controles, então não recebem foco). Ligações dos "em breve": 1 px tracejado
-    `lineStrong`, sem sinal.
-- Nota (mono 13): "Em breve quer dizer: ainda não funciona hoje."
-- Os nós prontos usam ícones próprios. **Em aberto (seção 15):** as três pílulas "em breve" mostram hoje, em cinza, os
-  símbolos oficiais do WhatsApp, do Pix e do Google Maps (pacote `simple-icons`, sem alteração), como a tela Conexões
-  do app. O plano era só o nome em texto; tirar os símbolos é um lugar só, em
-  `web/src/site/sections/conexoes/NexoDiagram.tsx`.
-- Acessibilidade: o SVG das linhas é `aria-hidden`; as pílulas são duas listas ("Pronto hoje" e "Em breve", títulos
-  `sr-only`).
-- Layout: 1280, 1120 × 460 (prontos num arco à esquerda e em cima, "em breve" agrupados à direita). 768: 704 × 440. 375:
-  vertical (rosto no topo, espinha tracejada descendo, linhas de pílulas: prontos, divisória mono "EM BREVE", tracejados).
+Altura da seção, igual parada e girando: 947 px em 1366 e 1440, 840 em 1024, 800 em 768, 661 em 390 e 658 em 360.
 
-### 4.8 06 · Confiança (`#confianca`)
+### 4.5 Tudo o que ela faz (`#tudo`)
 
-- Rótulo "06 · CONFIANÇA". H2: "Uma IA que pergunta antes." Sub: "{A nome} só faz sem perguntar o que é seu e tem volta.
-  O resto, {ela} prepara e espera o seu ok."
-- **Cena S6** (seção 9) com quatro passos embaixo (linhas brancas do Runner: círculo numerado e chip mono de status),
-  que avançam com a cena:
-  1. "Entendi o pedido" [✓]
-  2. "Preparei o cartão" [✓]
-  3. "Esperando o seu ok" [Esperando]
-  4. "Recibo, com Desfazer" [Depois do ok]
-- **Seis pontos** (H3 Jakarta 600 16, texto 15 `muted`, grade 2 × 3 com linhas de 1 px):
-  - "É uma IA, e diz isso." — "Nunca se passa por pessoa. Se alguém perguntar, {a nome} responde que é uma IA."
-  - "Pergunta antes do que é sensível." — "Dado de pagamento, apagar uma informação ou algo que você não disse com essas
-    palavras vira um cartão. Você decide."
-  - "Tudo tem recibo." — "O que {a nome} fez aparece na conversa, com Desfazer, e fica no Histórico."
-  - "Texto de fora não dá ordens." — "Um site, uma nota fiscal ou a mensagem de alguém são lidos como informação, nunca
-    como pedido."
-  - "Não mexe no seu dinheiro." — "{A nome} lembra das contas, mas não paga nem transfere nada."
-  - "Seus dados, do seu jeito." — "Seguimos a LGPD. Em Privacidade e segurança, você baixa ou apaga seus dados quando
-    quiser."
-- Layout: 1280, cena e passos nas colunas 1–6, pontos nas 7–12 (2 × 3). 768: cena inteira, pontos em 2 colunas. 375:
-  uma coluna.
+Rótulo **O que ela faz** · H2 **Tudo o que ela faz.** / **Seis tarefas a menos para você.** Embaixo, uma **vitrine**
+com as seis tarefas, cada uma com o objeto de verdade (refeita em 13/11/2026, depois do pedido do Luiz: "esse tanto de
+card empilhado acaba poluindo"):
 
-### 4.9 07 · Planos (`#planos`)
+| Nº | Título (o nome curto no planeta) | Objeto |
+|---|---|---|
+| 01 | **Atende seus clientes** (Atende) | dois balões: "Vocês abrem sábado?" e a resposta com a etiqueta "Luvela · IA" |
+| 02 | **Organiza a agenda** (Agenda) | a folha de agenda de sexta, 13 (na folha, "sex. 13") |
+| 03 | **Cobra no Pix** (Pix) | o cartão de cobrança de R$ 180,00 com o QR genérico |
+| 04 | **Lê as notas fiscais** (Notas) | a nota impressa, com o seletor **Papel / Lida** |
+| 05 | **Lembra e avisa** (Lembra) | o cartão de aviso "Ligar para o fornecedor" |
+| 06 | **Cuida da sua vitrine** (Vitrine) | um cartão de perfil e um post quadrado |
 
-- Rótulo "07 · PLANOS". H2: "Comece grátis. Cresça quando quiser." Sub: "Preços por mês, em reais. No anual, 2 meses
-  grátis. Quando a assinatura abrir, quem assinar primeiro fica com o preço de fundador por 12 meses."
-- Linha acima dos cartões (mono 12): "Em todos os planos: conversa por texto e áudio · lembretes · Cérebro · avisos ·
-  app no celular"
-- **Cartão:** `paper`, raio 20, 28 de respiro. Nome do plano em mono maiúsculo; preço em Newsreader 56; "/mês" Jakarta
-  15 `muted`; linha do anual Jakarta 13 `muted`; frase Jakarta 15; uma linha de 1 px; lista em Jakarta 15 com "✓"
-  `ink`. Itens "Em breve:" ganham um círculo tracejado no lugar do ✓ e texto `muted`.
-  - **GRÁTIS** · "R$ 0" · "Para conhecer {a nome}" · "30 pedidos à {nome} por mês" · "Cérebro montado a partir do seu
-    site" · "Avisos: {a nome} fica de olho e te conta o que importa" · "Conversas de exemplo, para ver como vai ser o
-    atendimento" · botão `ink` "Criar conta grátis".
-  - **PRO** · "R$ 97" "/mês" · "ou R$ 970 por ano (2 meses grátis)" · "{A nome} cuidando da sua empresa" · "Tudo do
-    Grátis" · "300 pedidos à {nome} por mês" · "Leitura de notas fiscais e pacote para o contador" · "Em breve:
-    WhatsApp Business, com 400 atendimentos por mês" · "Em breve: pagamentos com boletos, Pix e assinaturas" · "Em breve:
-    rotinas automáticas de cobranças, lembretes e confirmações" · status mono "ASSINATURA EM BREVE" · botão secundário
-    "Começar no Grátis".
-  - **STUDIO** · "R$ 197" "/mês" · "ou R$ 1.970 por ano (2 meses grátis)" · "Para aparecer mais nas redes" · "Tudo do
-    Pro" · "600 pedidos à {nome} por mês" · "Em breve: WhatsApp Business, com 800 atendimentos por mês" · "Criar: 20
-    carrosséis por mês, com legenda e hashtags prontas para postar" · "Capricho máximo: a IA mais capaz em até 5 deles"
-    · "ASSINATURA EM BREVE" · "Começar no Grátis".
-- Nota (mono 13): "A assinatura do Pro e do Studio pelo app chega em breve. Hoje, todo mundo começa no Grátis."
-- Nenhum cartão em destaque (os extras pagos ainda são quase todos "em breve": destacar venderia mais do que há).
-- Números (preços, pedidos, atendimentos, carrosséis, "assinatura aberta") vêm de `plans.json`, gerado de
-  `app/services/business/plans.py` e `quota.py` (anexo A.3.8). Os limites de "uso justo" (notas, áudio, leituras do
-  site) não aparecem como número, como no app. Quando `subscriptionOpen` virar `true`, os botões pagos viram
-  "Assinar o Pro" / "Assinar o Studio" (ainda sem rota: fica para quando a assinatura existir).
-- Layout: 1280, três colunas iguais. 768 e 375, uma coluna (máx. 560 em 768).
+- **O palco:** uma lista de rolagem lateral com encaixe (`ul[data-vitrine-track]`, seis `li`, na mesma ordem, com
+  todo o texto no HTML). A tarefa do centro é a principal: o objeto dela, maior, e embaixo, centrados, o número, o
+  título (Newsreader 26 / 30 px) e as duas linhas. A mesma composição em toda largura. As bandejas cinza saíram: o
+  objeto fica direto no papel, com a própria sombra (o componente `Tile` saiu do kit).
+- **A escala do objeto no centro:** 1,08 no celular, 1,15 no tablet, 1,3 a partir de 1024 px, 1,2 em notebook baixo
+  (até 820 px de altura) e 1,45 numa janela de 1280 × 880 ou mais.
+- **A órbita:** as vizinhas espiam dos dois lados, menores (0,75), mais claras e um pouco mais altas, como se os seis
+  objetos andassem numa órbita pontilhada (uma elipse só, `svg.vt__orbit`, no pontilhado das órbitas do herói, atrás
+  do palco). Ao arrastar, ou quando a vitrine anda, o próximo objeto vem pela órbita até o centro, cresce e passa a ser
+  a tarefa principal. Só a do centro mostra o texto e o seletor da nota. O `vitrineClient.ts` escreve em cada `li` a
+  distância até o centro (`--d` e `--a`) enquanto a lista rola; o resto é `transform`, `opacity` e um filtro nas
+  vizinhas.
+- **Como andar:** arrastar para o lado (nativo no toque e no trackpad; com o mouse, o cursor de pegar); as setas
+  **Tarefa anterior** e **Próxima tarefa** (na ponta, voltam à outra ponta apagando e acendendo a lista, sem
+  rebobinar); o teclado na lista focada (setas, Home, End); um toque numa vizinha; e os seis **planetas** numa linha
+  pontilhada embaixo (grupo **Escolher a tarefa**). O planeta da tarefa à mostra é maior. A partir de 1024 px cada
+  planeta mostra o nome curto; o nome acessível é o título inteiro.
+- **Troca sozinha:** com a vitrine pelo menos metade na tela, passa à próxima a cada 5 s; depois da sexta, volta à
+  primeira apagando e acendendo. O planeta da vez se enche nesse tempo. Fica parada com o mouse sobre a lista, fora da
+  tela e com a aba escondida, e para de vez no primeiro gesto do visitante (apertar, tecla, roda para o lado ou foco
+  dentro). O botão pequeno **Pausar / Retomar a troca automática**, ao lado da seta da direita (28 px num alvo de
+  44 × 44), liga e desliga e não conta como gesto.
+- **Com menos movimento:** nada troca sozinho, sem a órbita (uma lista simples com encaixe), e o pausar some.
+- **Sem JavaScript:** a mesma lista, com a primeira tarefa no centro e a barra de rolagem nativa; setas, planetas e
+  pausar são `data-js-only`.
+- **Mantidos:** o seletor **Papel / Lida** da tarefa 04 (`notaClient`) vira o papel e mostra a nota lida (Fornecedor,
+  Valor, Vence); tocar nele traz a tarefa 04 para o centro. As duas faces estão no HTML; sem JavaScript só o papel
+  aparece e o seletor some. Com mouse, o objeto inclina para o ponteiro (`tilt`). Cada tarefa tem uma frase escondida
+  para leitor de tela; a da 04 acompanha o seletor.
 
-### 4.10 08 · Perguntas (`#perguntas`)
+Altura da seção: de 787 a 1.024 px (eram uns 2.300 px no celular, com as bandejas empilhadas). A vitrine mede 546 px
+numa janela de 1280 × 880 ou mais, 488 px em computador mais baixo e 462 a 463 px abaixo de 1024 px.
 
-- Rótulo "08 · PERGUNTAS". H2: "Antes de começar". Sub à direita (Newsreader 20 `muted`): "Respostas curtas para as
-  dúvidas mais comuns."
-- Acordeão com `details`/`summary` nativos (`name="faq"`), sem JavaScript: pergunta em Newsreader 22 (19 em 375), "+"/"−"
-  mono à direita, resposta Jakarta 16 (máx. 70ch); linhas de 1 px entre as perguntas; a primeira aberta; `summary`
-  com no mínimo 56 px.
-  1. "{A nome} é uma pessoa?" — "Não. {A nome} é uma inteligência artificial e diz isso sempre que perguntam. As
-     decisões importantes continuam com você."
-  2. "Preciso entender de tecnologia?" — "Não. Você conversa por texto ou áudio, como numa troca de mensagens. Não tem
-     planilha nem configuração para montar."
-  3. "O que {a nome} faz sem perguntar?" — "Só o que é seu e tem volta: anotar no Cérebro, marcar um lembrete ou uma
-     conta a pagar com o que você disse. Tudo aparece com recibo e Desfazer. Dado de pagamento, apagar uma informação e
-     o que você não disse com essas palavras viram um cartão, e você decide."
-  4. "E se {ela} entender errado?" — "Toque em Corrigir ou em Desfazer no recibo. Você também pode responder “não foi
-     isso”, e {ela} ajusta."
-  5. "Funciona no WhatsApp?" — "Ainda não. O atendimento pelo WhatsApp Business está em breve. Hoje você conversa com
-     {a nome} pelo app, no celular ou no computador."
-  6. "{A nome} cobra os meus clientes?" — "Ainda não. Cobranças por Pix e boleto estão em breve, e cada uma vai esperar
-     o seu ok. Dinheiro, {a nome} não move."
-  7. (`id="instalar"` no conteúdo) "Tem aplicativo para o celular?" — "Tem. Abra o site no celular e escolha “Instalar
-     app” ou “Adicionar à tela de início” no menu do navegador. Ele abre como um app, sem passar pela loja."
-  8. "Meus dados ficam seguros?" — "Seguimos a LGPD. Em Privacidade e segurança, você baixa ou apaga seus dados quando
-     quiser."
-  9. "Quanto custa?" — "Você começa grátis. O Pro custa R$ 97 por mês e o Studio, R$ 197. A assinatura pelo app chega em
-     breve."
-- Um link para `#instalar` abre o item 7 (um script pequeno põe `open`; sem script, a página rola até ele).
+### 4.6 O Cérebro (`#cerebro`)
 
-### 4.11 09 · Começar (`#comecar`) — o chat
+Rótulo **Cérebro** · H2 **Quanto mais você conta,** / **mais ela sabe.** · **Cada informação fica guardada com a
+origem: da conversa, do site ou de uma nota. Você confere, corrige ou apaga quando quiser.**
 
-- Rótulo "09 · COMEÇAR". O **robô** (variante pontos) acima do H2: 112 px em 1280 e 768, 88 px em 375. O fio chega na
-  antena dele (seção 7).
-- H2 (centrado): "Por onde começamos?"
-- Sub: "Escreva o que você precisa. Quando você criar sua conta grátis, {a nome} começa a conversa daí."
-- **Bandeja** (Zaro): `paper`, raio 32, respiro 8, em volta da caixa no formato do `PromptBox` do app:
-  - Caixa branca, raio 28, `shadow-float`, anel 1 px `lineStrong` a 35%, foco com anel 2 px `blueText`.
-  - `textarea` de 16 px (o iPhone não dá zoom), cresce com o texto até 200 px, `maxLength` 1000, rótulo `sr-only` "O
-    que você precisa?". 3 linhas em 1280, 2 em 375.
-  - Dicas que trocam a cada 3,5 s (só a partir de 768; paradas em 375, com menos movimento e depois do foco): "Me lembre
-    de pagar o freelancer na sexta…" · "Anote que fechamos no feriado…" · "Leia meu site e monte o Cérebro…"
-  - Fileira de baixo, dentro da caixa: à esquerda, botão de texto "Outra ideia" (ícone de embaralhar) que põe a próxima
-    sugestão; à direita, contador mono 12 a partir de 800 letras ("812/1000") e o botão de enviar (círculo `ink` de 44
-    px com seta para cima, `aria-label` "Continuar para criar a conta").
-- **Sugestões** (grupo com rótulo `sr-only` "Sugestões"; pílulas de 44 px, `paper` + linha). Tocar põe o texto completo
-  na caixa e foca; nunca envia:
-  - "Lembrar de pagar o freelancer" → "Me lembre de pagar o freelancer sexta às 9h"
-  - "Anotar nosso horário" → "Anote nosso horário: de segunda a sexta, das 8h às 18h"
-  - "Ler meu site" → "Leia o site da minha empresa e aprenda o que a gente faz"
-  - "Organizar as notas do mês" → "Quero organizar as notas fiscais do mês para o contador"
-- **Botões:** `ink` "Criar conta grátis" (`/criar-conta`) + pílula clara "Entrar" (`/entrar`; era um link de texto
-  no plano, virou pílula para ter os 44 px). Com texto na caixa, os dois levam o texto (seção 11) e aparece a dica
-  mono "Seu texto vai junto." Qualquer link da página com `data-handoff` (os da navegação também) leva o texto.
-- Microtexto (mono 13 `muted`): "Nada do que você escrever aqui vai para a IA antes do cadastro. O texto fica só neste
-  navegador até lá."
-- Enviar vazio: região `role="status"` diz "Escreva um pedido ou escolha uma sugestão." e o foco volta para a caixa.
-- O robô reage: foco ou digitação → `listening` (a luz da antena pulsa a cada tecla); passar o mouse ou focar uma
-  sugestão → olha para ela; enviar → `done` enquanto a página navega (com menos movimento, navega na hora). Ele acorda
-  quando o fio chega na antena (o evento `site:fio-chegou` no `#comecar`, a partir de 1024 px) ou, sem o fio, quando
-  metade da seção está à vista.
-- Layout: coluna centrada, máx. 720 em 1280 e 640 em 768. Em 375, largura total, botões um embaixo do outro, sugestões
-  quebrando linha.
+Um cartão "Cérebro · Clínica Sorriso" com cinco fatos e a origem de cada um (`conversa` ou `site`), ao lado da lua de
+pontos (`brand/persona/lua-de-pontos.svg`) com a luz urucum e o contador **Cérebro · 5 informações**. Ao entrar na
+tela, uma vez: cada fato chega como 0s e 1s e resolve-se na frase, a lua enche onda por onda e o contador vai de 1 a
+5. Enquanto a frase se resolve, a parte que ainda é dígito aparece em IBM Plex Mono de 12 px, em cinza (um pedaço
+próprio, `[data-decode-rest]`); a parte já resolvida tem a fonte da frase. A entrada só toca quando a seção começa
+abaixo da tela; depois de um pulo de âncora ou de recarregar em cima dela, fica no estado pronto.
 
-### 4.12 Rodapé
+**Me contar** (`cerebroClient`): resolve "Sábado, das 9h às 13h." na linha que faltava, a linha vira o sexto fato, os
+pontos vazios enchem, o contador passa a **6 informações**, o botão some, o foco vai para a linha nova e um aviso
+educado diz "Anotado: sábado, das 9h às 13h. O Cérebro tem 6 informações." Sem JavaScript o botão fica escondido.
 
-- Fundo `canvasDeep` e linha de 1 px em cima.
-- Chamada: Newsreader 36/28 "Sua empresa, de olho em tudo." + botão `ink` "Criar conta grátis" (à direita em 1280,
-  embaixo em 375).
-- Colunas (títulos mono 12 `muted`, links Jakarta 14, cada link com 44 px de altura):
-  - "PRODUTO": Como funciona · Conexões · Segurança · Planos · Perguntas.
-  - "CONTA": Entrar · Criar conta grátis · Instalar no celular (`#instalar`).
-  - "LEGAL" (só quando `BRAND.legal` tiver os endereços): Política de privacidade · Termos de uso.
-- Linha final (mono 12): "© 2026 {nome}. Feito no Brasil." e "{A nome} é uma IA e pode errar." Com o CNPJ, entra a
-  razão social e o número.
-- **Marca pontilhada gigante** com `BRAND.name`: Jakarta 800, tamanho pelo número de letras do nome
-  (`brandMarkSize()` em `sections/footer/links.ts`: `clamp(64px, <90 / (letras × 0,66)>vw, 360px)`; "Mira" dá
-  `clamp(64px, 34.1vw, 360px)`, que em 1280 px ocupa uns 55% da largura por causa do teto), preenchida de pontos
-  (`background: radial-gradient(#0B1530 1.3px, transparent 1.6px) 0 0 / 7px 7px; background-clip: text; color:
-  transparent`), `aria-hidden`, cortada embaixo. Funciona com qualquer nome; sem canvas e sem imagem.
-- Layout: 375, duas colunas de links; 768, três; 1280, três colunas + a chamada em cima da marca.
+### 4.7 Confiança (`#confianca`)
 
-### 4.13 Robô flutuante (fase 2, depois do resto)
+Um painel noite com a frase em dois tons: **É uma IA. Pede o seu ok.** / **Deixa recibo. Seus dados são seus.** Junto
+dela, quatro cartões inertes: o crachá "Sou a Luvela, uma IA.", o cartão de aprovação, o recibo com "Desfazer" e
+o cartão "Seus dados" (Baixar, Apagar). Embaixo do painel, três notas: **Só você dá as ordens.** · **Tudo fica no
+Histórico.** · **Seus dados, do seu jeito.** (LGPD; baixar ou apagar em Privacidade e segurança).
 
-- O robô cheio de 52 px no canto de baixo à direita (16 px + área segura). Aparece quando o herói sai da tela e some
-  enquanto `#comecar` está à vista. `aria-label` "Falar com {a nome}"; dica a partir de 768. Clique: rola até `#comecar`
-  e foca a caixa. Os olhos seguem o ponteiro. O rodapé ganha um respiro embaixo para nada ficar coberto no fim da
-  rolagem.
-- **Hoje:** não feito. `web/src/site/enhance/launcher.ts` é um esqueleto vazio e nenhum elemento da página usa
-  `data-enhance="launcher"`, então nada dele carrega.
+Sem dígitos neste painel e sem luz quente. Onde os quatro cartões ficam:
+
+- até 1099 px, embaixo da frase, numa grade de dois por dois (uma fileira de quatro não cabe antes disso);
+- de 1100 a 1279 px, embaixo da frase, numa fileira só;
+- a partir de 1280 px, em volta da frase.
+
+No celular estreito (abaixo de 420 px) nada vaza da coluna: o "Desfazer" do recibo desce para a linha de baixo, e os
+dois botões do cartão de aprovação e do cartão "Seus dados" (Baixar, Apagar) ficam um em cima do outro.
+
+### 4.8 Planos (`#planos`)
+
+Rótulo **Planos** · H2 **Comece grátis.** / **Cresça quando quiser.** · **Preços por mês, em reais. No anual, 2 meses
+grátis. Quem assina primeiro fica com o preço de fundador por 12 meses.** Os números vêm de `data/plans.json` por
+`planos/cards.ts`.
+
+| Plano | Preço | Frase | Itens |
+|---|---|---|---|
+| **Grátis** | R$ 0 | Para conhecer a Luvela | Conversa por texto e áudio, com um limite de uso por mês para conhecer a Luvela · Cérebro montado a partir do seu site · Lembretes e avisos |
+| **Pro** | R$ 97 /mês, ou R$ 970 por ano | A Luvela cuidando da sua empresa | Tudo do Grátis · Bem mais uso por mês que no Grátis, com uma IA mais capaz nas conversas · Atendimento aos seus clientes no WhatsApp · Agenda e cobranças no Pix, sempre com o seu ok · Leitura de notas fiscais e pacote para o contador |
+| **Studio** | R$ 197 /mês, ou R$ 1.970 por ano | Para aparecer mais nas redes | Tudo do Pro · Quase o dobro do uso do Pro · Criar: 20 carrosséis por mês · Capricho máximo em até 5 deles · Seu perfil no Google e no Instagram em dia |
+
+Nota embaixo dos cartões: **Cada plano tem um limite de uso por mês, que você acompanha numa lua ao lado da caixa de
+mensagem. Quando enche, o Pro e o Studio seguem no modo econômico até o dia 1º; o Grátis para até lá.** A nota é texto
+corrido: Plus Jakarta Sans de 14 px, com linha de 1,5.
+
+- Os três cartões ficam lado a lado a partir de 960 px, com a mesma altura; abaixo disso, um embaixo do outro.
+- A página diz "limite de uso por mês" (no Grátis e na nota): "um uso por mês" lia como "uma vez por mês".
+- "Quase o dobro do uso do Pro" sai de `usageVsPrevious` (1,75) do catálogo: 1,95 ou mais vira "O dobro", 1,7 ou mais
+  "Quase o dobro".
+- **A página nunca mostra contagem**: nem "pedidos por mês", nem "400/800 atendimentos", nem porcentagem. O
+  `plans.json` carrega os trilhos internos de uso justo (`owner_requests` 3000/5000, `customer_replies` 400/800,
+  `documents`, `voice_seconds`); eles nunca viram promessa na tela. A regra do uso do mês está em
+  `docs/MIRA_PRODUCT.md` §5.
+- Os cartões não têm botão. No build do app, uma ação embaixo dos três: **Criar conta grátis** e a linha **Todo mundo
+  começa no Grátis e muda de plano dentro do app.** Na vitrine, nenhuma das duas.
+
+### 4.9 Perguntas (`#perguntas`)
+
+Rótulo **Perguntas** · H2 **Ficou alguma dúvida?** / **A gente responde.** Uma coluna de `<details name="faq">`
+nativos, a primeira aberta: A Luvela é uma pessoa? · Preciso entender de tecnologia? · O que ela faz sem perguntar? ·
+Ela atende os meus clientes no WhatsApp? · Ela mexe no meu dinheiro? · Tem aplicativo para o celular? (`#instalar`) ·
+Meus dados ficam seguros? · Quanto custa? São **oito no build do app e sete na vitrine** (a do aplicativo fala de
+instalar o app, que a vitrine ainda não oferece). Os preços da última vêm do catálogo.
+
+### 4.10 Começar (`#comecar`)
+
+Um envelope noite que abre com a rolagem (`data-scrub="open"`): a aba gira e sai dele um cartão de papel com o rosto
+do robô e a pílula **Oi! Eu sou a Luvela, uma IA.** Quando o cartão termina de sair, ela pisca uma vez. Com mouse, os
+olhos seguem o ponteiro. Nada fica em laço. Com "menos movimento" e sem JavaScript: aberto, cartão para fora, sem
+piscar.
+
+- **Build do app:** H2 **Por onde começamos?**, a caixa **O que você precisa?**, três sugestões (preenchem a caixa,
+  nunca enviam), **Criar conta grátis**, o link **Entrar** e a nota **Nada do que você escrever aqui vai para a IA
+  antes do cadastro. O texto fica só neste navegador até lá.** (texto corrido, como a nota dos planos: Plus Jakarta
+  Sans de 14 px, com linha de 1,5). O texto segue para o cadastro pela passagem (seção 11).
+- **Vitrine:** H2 **Pode deixar, eu fico de olho.**, o estado **Abre em breve** e o link **Ver a Luvela em ação**. Sem
+  caixa, sem sugestões, sem nota.
+
+São dois clientes: `chatClient` (só no build do app: caixa, sugestões, passagem) e `faceClient` (nos dois builds: a
+piscada e o olhar).
+
+### 4.11 Rodapé
+
+A assinatura horizontal em uma cor (noite) e **Assistente de IA para pequenas empresas.** · os links das seções e, no
+build do app, Entrar · Criar conta grátis · Instalar no celular · a linha legal **© 2026 Luvela. Feito no Brasil.** ·
+**A Luvela é uma IA e pode errar.** · o nome gigante feito de pontos, cortado embaixo (o mesmo desenho da assinatura,
+reaproveitado com `<use>`). Sem luz e sem movimento.
 
 ---
 
-## 5. Herói: storyboard das partículas
+## 5. Herói: o céu vira o planeta
 
-### 5.1 Desenho e cartaz
+### 5.1 Composição
 
-- Módulo TypeScript sem biblioteca (sem three.js), carregado **depois da primeira pintura**: `load` →
-  `requestIdleCallback(init, { timeout: 1500 })`, só se o herói está à vista, o movimento é permitido e o
-  `saveData` está desligado.
-- Corrente de quedas: **WebGL2**, depois **WebGL1** (os mesmos shaders GLSL ES 1.00 rodam nos dois) com `GL_POINTS`
-  (pontos redondos no fragment shader) → **Canvas 2D** (sprites de ponto pré-desenhados, viram `ImageBitmap`, com
-  `drawImage`) → **SVG parado**. `data-engine="webgl|canvas2d|static"` no palco (gancho dos testes).
-- **Abaixo de 768 px, Canvas 2D direto** (`EngineOptions.prefer`), a 30 quadros por segundo: abrir o contexto WebGL
-  travava a página 135–250 ms no celular do teste. O WebGL pede `failIfMajorPerformanceCaveat` (sem GPU de verdade,
-  como no Chrome sem cabeça do Lighthouse, cai no Canvas 2D), `antialias: false` e `powerPreference: 'low-power'`, e
-  compila os shaders com `KHR_parallel_shader_compile` quando há.
-- Para não pesar no carregamento: o motor nasce numa folga do navegador; os planos de cada transformação são montados
-  antes, em fatias pequenas na folga (um teste confere que são iguais aos montados na hora); o motor não lê o layout a
-  cada quadro (o tamanho vem de um `ResizeObserver`); e o controlador do robô (o rosto em SVG) só carrega quando a
-  loja aparece (passo 2), longe do carregamento da página.
-- `devicePixelRatio` limitado a 2 (1,5 no aparelho fraco).
-- A transformação roda na GPU, ponto a ponto. Atributos: `aFrom`, `aTo`, `aDelay`, `aSeed`, `aColor`, `aSize`.
-  Uniforms: `uProgress`, `uTime`, `uPointer`, `uResolution`, `uDpr`. Posição: `mix(from, to, ease(clamp((t − delay) /
-  (1 − maxDelay))))`, com uma curvinha perpendicular (`±0,15 · sin(π·e)`), o flutuar e o empurrão do ponteiro. A CPU
-  só atualiza uniforms; um `drawArrays(POINTS)` por quadro.
-- **Cartaz:** o HTML do servidor já traz um SVG da formação F1 com 1 a cada 4 pontos (≈140), num `<path>` por classe de
-  cor (`circlesPath` de `geometry.ts`: menos nós na página). Sai do mesmo gerador com semente (`mulberry32(20261109)`),
-  então o canvas aparece por cima (300 ms) exatamente no mesmo lugar e só ganha densidade.
+De trás para a frente: o campo da noite → a poeira de dados → o cartaz ou o canvas → as metades de trás das órbitas →
+os cartões de trás → o planeta → as metades da frente das órbitas → os cartões da frente → o texto (sempre acima do
+palco no HTML, nunca coberto).
 
-### 5.2 Partículas
+- **O planeta** é o símbolo da Luvela em grande: o disco da noite, uma grade de pontos no lado escuro, o crescente em
+  luar e **a luz** em chama no colo dele (`data-light="heroi"`).
+- **Duas órbitas** de pontos em luar.
+- **Cinco cartões** em órbita, em HTML (nunca escalados, texto de 12 px ou mais), inertes e escondidos do leitor de
+  tela: na frente, o cartão de aprovação "Marcar este lembrete?", a mensagem "Tem horário amanhã à tarde?" e a folha
+  de agenda; atrás, sem texto e desfocados, o cartão do Pix e a nota. No celular são quatro (sem a agenda); no tablet
+  e no laptop, também quatro. Numa janela com menos de 375 px de largura (360 px, por exemplo) a mensagem fica com
+  148 px de largura e o cartão de aprovação com 192 px, para um não cobrir o outro.
+- **A poeira de dados:** 0s e 1s bem fracos (12% de opacidade) sobre o céu, parados, sorteados por uma semente fixa
+  numa grade de 64 px. Nenhum dígito fica perto do texto nem a menos de 2,4 raios do centro do planeta. Com mouse (a
+  partir de 1024 px), uma "lanterna" de 140 px mostra os dígitos a 40% em volta do ponteiro.
 
-- Quantidade: 1400 no computador, 900 no tablet, 520 no celular. Metade com `deviceMemory < 4`,
-  `hardwareConcurrency < 4` ou `saveData`. O Canvas 2D vai até 600 (360 no celular). Se a mediana do quadro passar de
-  22 ms em 45 quadros, desenha um ponto sim, um não (as formações são estratificadas: com menos pontos, o desenho
-  continua inteiro).
-- Cada ponto tem uma classe de cor que o acompanha em todas as formações:
+A geometria vem de `hero/system.ts` (`computeSystem`), com quatro tamanhos de palco: 390 × 380 (celular), 768 × 460,
+1024 × 460 e 1440 × 460. O centro de cada cartão é guardado em porcentagem do palco e o tamanho em px; o CSS prende o
+cartão dentro do palco com 8 px de folga. Nada é medido no navegador. Um teste confere, em oito larguras de 360 a
+1920 px, que todo cartão fica dentro do palco, que nenhum toca o planeta e que a luz nunca é coberta.
 
-| Classe | Parte | Tamanho (px CSS) |
-|---|---|---|
-| tinta `ink` | 72%, alfa 0,55–0,95 | raio 1,4–2,2 |
-| azul `blue` | 14% | raio 2,0 |
-| verde `green` | 12% | raio 2,0 |
-| destaque `accent` | 2% (no mínimo 2 pontos) | raio 2,6 |
+### 5.2 A história (toca uma vez, no motor de partículas)
 
-- Profundidade z ∈ [0, 1] só na F1: tamanho × (0,8 + 0,4z), alfa × (0,6 + 0,4z). Nas outras formações, o tamanho é o
-  da forma (contornos nítidos). Mistura alfa normal (o aditivo some no fundo claro).
-- **A bolinha de destaque conta a história:** é uma poeira laranja na F1, a lâmpada da loja na F2, o miolo do nexo na
-  F3 e a luz da antena do robô na F4. "A luz da sua empresa" vira a luz de quem cuida dela.
+| ms | O que acontece |
+|---|---|
+| antes | HTML do servidor: o texto e a poeira de dados. O palco mostra o **cartaz**: o céu em que cada partícula é um 0 ou um 1, e uma estrela quente no alto, à esquerda de onde o planeta vai ficar. |
+| 0 a 600 | **Céu de dados.** O canvas aparece sobre o cartaz; os dígitos oscilam e alguns trocam de 0 para 1. |
+| 600 a 2.200 | **Os dados viram o planeta.** Cada dígito vira um ponto ao sair do lugar, e os pontos varrem até o crescente, a grade do lado escuro e as duas órbitas. A estrela quente desce até o colo e cresce: é a luz. |
+| 2.000 a 3.260 | **Os cartões pousam**, um por um: nota, Pix, mensagem, agenda, aprovação. |
+| 2.200 a 2.600 | O canvas dá lugar ao SVG nítido; o brilho quente acende. |
+| 3.400 | **Fim.** `data-phase="done"`. O ícone de "ver de novo" aparece. No build do app, um brilho luar percorre uma vez a borda do botão. |
 
-### 5.3 Formações (unidades do quadro 120 × 120 de `geometry.ts`)
+- Medido no Chrome em 13/11/2026: a história leva de 3,39 a 3,41 s (o limite é 3,7 s). Depois do fim, zero
+  animações rodando e zero quadros pedidos.
+- Começa com 35% do palco à vista; pausa abaixo disso e em aba escondida; se o visitante rola para longe antes do fim,
+  ela termina em cerca de meio segundo.
+- **Motor** (`particles/`): WebGL a partir de 768 px, Canvas 2D abaixo, com queda para WebGL1, Canvas 2D e quadro
+  parado. No máximo 900 partículas no computador, 700 no tablet e 320 no celular (metade em aparelho fraco). O motor
+  carrega depois do `load`, numa folga do navegador, e devolve a placa de vídeo logo depois do último quadro
+  desenhado.
+- **Se o script do herói nunca chegar**, uma animação de CSS mostra o sistema pronto 6 s depois da primeira pintura:
+  a página nunca fica com o céu vazio.
+- **Segunda visita na mesma aba** (só no build do app, chave `site:intro` no `sessionStorage`): o sistema aparece
+  pronto. A vitrine não guarda nada, então a história toca a cada visita.
+- **Ver de novo:** só o ícone (28 px, alvo de 44 px), no canto de baixo à direita do palco. Mantém o foco do teclado.
+  No celular ele fica logo abaixo do palco. A partir de 768 px ele não fica mais escondido abaixo da dobra: enquanto o
+  fim do palco está fora da janela (em 1440 × 900, por exemplo), o ícone gruda a 16 px do fim da janela
+  (`position: sticky`).
 
-Todas as formações usam o mesmo quadro do robô, encaixado no palco por `fitToStage()` (folga de 7%). A poeira da F1 se
-espalha pelo palco inteiro (em 768 o palco é largo).
+Depois do fim, com 768 px ou mais, a rolagem move cada cartão um pouco na órbita e sobe o sistema (`data-scrub="hero"`,
+só `transform`). Com mouse, a partir de 1024 px, os cartões se deslocam alguns px com o ponteiro, por profundidade.
 
-- **F1 · pontos soltos.** Um aglomerado como o do Antimetal: 3 nuvens gaussianas (σ = 0,10 · menor lado; o 0,18 do
-  plano virava uma bola chapada ocupando o palco) um pouco à
-  direita do centro, centros em (52, 54), (70, 62) e (60, 74), mais 15% de poeira espalhada. Flutua ±3 px com ruído
-  suave de 6–10 s; o conjunto gira 0,02 rad/s.
-- **F2 · sua empresa** (uma fachada de comércio de bairro, de frente), numa grade de pontos de 6 px (5 no celular):
-  - Chão: y 100, de x 6 a 114 (tinta a 0,45).
-  - Fachada: paredes em x 16 e x 104, de y 26 a y 100; cornija em y 26, de x 12 a 108.
-  - Placa: retângulo 30→90 × 32→44, com duas linhas curtas de "letreiro" (y 36,5 de x 38 a 74; y 40 de x 42 a 66).
-  - Toldo: 10→110 × 50→60, listras de 8 unidades alternando azul e tinta, borda de baixo em meias-luas de raio 4 a cada
-    8 unidades.
-  - Vitrine: 24→58 × 66→88, com cruz (x 41 e y 77).
-  - Porta: 70→92 × 66→100; plaquinha verde "ABERTO" em 73→89 × 72→77.
-  - Lâmpada da porta em (88, 86): a bolinha de destaque.
-  - Vasos de planta (verde): nuvenzinhas em (22, 96), (60, 96) e (96, 94).
-- **F3 · tudo conectado (o nexo):**
-  - Centro em (60, 60), raio 8, azul e verde, com o miolo `accent` (raio 2,5).
-  - 8 satélites (raio ≈ 2,5–3,5): (18, 36) (36, 28) (88, 30) (106, 42) (108, 78) (84, 92) (30, 90) (12, 70).
-  - Ligações pontilhadas (tinta 0,35, um ponto a cada 3 unidades): o centro com cada satélite, mais 4 na borda:
-    (18,36)–(36,28), (88,30)–(106,42), (108,78)–(84,92), (30,90)–(12,70).
-  - O satélite (12, 70) é o "em breve": poucos pontos, alfa 0,35.
-  - Nomes (a partir de 768, pílulas `paper` em HTML por cima, `aria-hidden`, aparecem 80 ms um depois do outro):
-    centro "Sua empresa"; (36,28) "Conversa"; (88,30) "Áudio"; (106,42) "Seu site"; (108,78) "Notas fiscais"; (30,90)
-    "Lembretes"; (12,70) "WhatsApp · em breve" (tracejada).
-- **F4 · o rosto:** exatamente `ROBOT_PARTS` de `geometry.ts` (seção 6). Os discos dos olhos são preenchidos com
-  `discGrid` (azul e verde); contorno, orelhas, haste e boca em tinta; a ponta da antena com os pontos de destaque.
+### 5.3 Os dígitos são imagens de máscara (não texto)
 
-**Mapeamento** (para os pontos varrerem em vez de se cruzarem): por classe de cor, ordene origens e alvos pelo ângulo
-em volta do centro do palco (depois pelo raio) e ligue i → i, com 30% de trocas aleatórias com semente, sempre entre
-pontos vizinhos (nenhum ponto cruza o palco inteiro). A lâmpada da loja tem raio 1,35. Alvos sobrando
-são subamostrados por igual; faltando, são repetidos (pontos empilhados parecem um só). Os alvos são gerados uma vez
-(≈2 ms).
+A poeira de dados e o cartaz são **imagens SVG usadas como `mask-image`** (`hero/digits.ts`), na fonte mono do
+sistema, e não um `<text>` em IBM Plex Mono na página. Motivo, medido no Chrome: com os dígitos como texto, o
+navegador passava a contar a poeira, e não o H1, como o maior elemento da tela (LCP), em todas as larguras. Como
+máscara não há texto nenhum: o H1 é o LCP e o leitor de tela não tem o que pular. O canvas usa a mesma lista de
+fontes, então a troca do cartaz pelo canvas não aparece.
 
-### 5.4 Linha do tempo (toca uma vez e para; ≈12 s)
+Consequência para quem serve a página: a política de segurança (CSP) precisa permitir `img-src 'self' data:`. A do
+app já permite. Sem isso, a poeira e o cartaz não aparecem (nada mais quebra).
 
-| Passo | Tempo | O que acontece | Legenda |
-|---|---|---|---|
-| P1 | 0–1,8 s | Aglomerado vivo (flutua e foge do ponteiro). O canvas surge por cima do cartaz em 300 ms. | "pontos soltos" |
-| M1 | 1,8–3,4 s | Aglomerado → loja. Curva `(.65,0,.35,1)`; atraso de 0–450 ms pelo y do alvo, do chão para cima (a loja se constrói). | |
-| P2 | 3,4–5,6 s | Pausa. Em +0,4 s a lâmpada acende (400 ms); um brilho corre pelo toldo (600 ms). | "sua empresa" |
-| M2 | 5,6–7,1 s | Loja → nexo; atraso de 0–350 ms pela distância do centro (do centro para fora). As ligações se desenham ponto a ponto, do centro para fora (500 ms). | |
-| P3 | 7,1–9,5 s | Pausa. Três sinais correm satélite → centro (900 ms cada, 300 ms entre eles); o centro respira 1 → 1,15 → 1; os nomes aparecem (≥ 768). | "tudo conectado" |
-| M3 | 9,5–11,1 s | Nexo → rosto, por partes: contorno pelo ângulo, no sentido horário a partir das 12 h (0–300 ms), orelhas e haste (350), olhos (450), boca (600) e, por último, o miolo de destaque sobe e vira a luz da antena (700). Nomes somem. | |
-| P4 | 11,1 s | +0,3 s: troca de 350 ms para o `RobotFace` em SVG (mesma geometria); o canvas para e devolve a GPU (`WEBGL_lose_context`). +0,6 s: **piscadela** (o olho esquerdo vira arco por 400 ms; o direito fica igual ao logo). +0,9 s: o balão digita "Oi! Eu sou {a nome}, uma IA." com a boca falando. Depois, repouso. | "{nome}" |
+### 5.4 Versão parada
 
-### 5.5 Ponteiro, toque, rolagem, pausa
+Com "menos movimento", economia de dados, sem JavaScript ou sem canvas: o sistema assentado (poeira de dados, planeta,
+órbitas e cartões no lugar), sem canvas, sem cartaz, sem ícone de ver de novo, sem lanterna e sem brilho no botão
+(`data-engine="static"`). Nada se mexe com a rolagem nem com o ponteiro.
 
-- **Ponteiro:** pontos a até 72 px são empurrados até 9 px e voltam com mola (~300 ms); 40% da força durante as
-  transformações; na F2, no máximo 4 px (a loja continua legível).
-- **Toque:** cada `pointerdown` manda um anel (raio 0 → 160 px em 500 ms, 6 px). Depois da troca para o SVG, o
-  ponteiro e o toque movem os olhos do robô.
-- **Rolagem:** sem parallax e sem prender a rolagem. Se a pessoa passar de 40% do herói antes do P4, a sequência pula
-  para o rosto (600 ms) e para. `IntersectionObserver` pausa abaixo de 1% de visibilidade e retoma na volta;
-  `visibilitychange` pausa em aba escondida.
-- **Pausar animação** congela o quadro (WCAG 2.2.2). **Ver de novo** recomeça do P1 e cria o contexto de novo. Depois
-  do rosto, Pausar também para o robô: o controlador não tem pausa, então o realce o desliga e liga de novo com menos
-  movimento (sem piscar nem olhar), e volta ao normal ao continuar.
-- No celular, os olhos não seguem o toque (o controlador ignora toque de propósito): cada toque faz o robô dar uma
-  olhada (`glance()`) para o ponto tocado.
-- **Segunda visita na mesma aba** (`sessionStorage` "site:intro" = "1"): o rosto aparece direto, sem canvas, com "Ver
-  de novo" disponível.
+### 5.5 Estabilidade
 
-### 5.6 Versão parada (menos movimento, sem JS, sem canvas)
-
-- Escolhida no CSS do HTML do servidor (`@media (prefers-reduced-motion: reduce)`), sem piscar a tela.
-- Sem canvas: o palco mostra o rosto final parado (pupilas em repouso, para cima e para a direita como no logo; sem
-  piscar; sem seguir).
-- Embaixo, um ministoryboard: quatro miniaturas de pontos de 64 × 44 (pontos → loja → nexo → rosto) ligadas por setas
-  finas, com as mesmas legendas.
-- O botão do rosto continua trocando as frases, sem digitação.
-- Sem JavaScript (com movimento permitido): o cartaz da F1 e a legenda; o resto da página funciona igual.
+O palco tem proporção fixa por largura; cartaz, canvas, SVG e cartões ficam posicionados dentro dele; a ação do app e
+a da vitrine têm a mesma altura (52 px). Deslocamento de layout medido: 0 em onze janelas, de 360 × 640 a 1920 × 1080.
 
 ---
 
 ## 6. O robô
 
-O robô é feito dos pontos do herói, e os olhos são o olho do logo (o mesmo desenho do `MiraOrb` do app): o mascote, o
-logo e o avatar do app são uma família. Ele deixa de se chamar "Íris" em público: é a própria persona, `{nome}`.
+O rosto da Luvela é o do app: `web/src/components/robot/` (`RobotFace`, as variantes e os estados), com a
+especificação em `brand/persona/README.md`. Os olhos são luas cheias; o logo é a lua que segura a luz. O site não
+edita o robô.
 
-### 6.1 Geometria (`web/src/components/robot/geometry.ts`, viewBox 0 0 120 120)
-
-| Parte | Números |
-|---|---|
-| Cabeça | superelipse n = 4, centro (60, 70), raios 46 × 40 (x 14–106, y 30–110); **48 pontos** de raio 1,9, tinta a 0,9, igualmente espaçados pelo contorno (passo ≈ 6,29), a partir do topo no sentido horário (`headDots`) |
-| Respiro entre pontos | 2,49 entre as bordas, igual em todo o robô (`DOT_GAP`) |
-| Orelhas | 3 pontos de cada lado, raio 1,6, tinta a 0,6, em x ≈ 8 e 112, y ≈ 64,3 / 70 / 75,7 |
-| Antena | haste: pontos de raio 1,6 em (60, 24,01) e (60, 18,32), tinta a 0,75; ponta (luz de status) em (60, 10,83), raio 3,4, `accent` |
-| Olhos | centros (43, 66) e (77, 66); disco raio 12,5 com o degradê do `MiraOrb` (`#38BDF8` 0, `#2563EB` .42, `#14B8A6` .75, `#10B981` 1); anel branco raio 7,6, traço 2,6; pupila branca raio 3,2 em repouso a (+1,6, −1,4) do centro; miolo `#1D4ED8` raio 1 a (−1,1, −1,1) da pupila |
-| Olhar | a pupila anda até 2,5 do centro do olho (nunca encosta no anel, cuja borda interna está em 6,3); `pupilOffset()` |
-| Boca | sorriso `M51 90 Q60 97 69 90`, tinta, traço 3, pontas redondas |
-| Pescoço | (60, 110): de onde sai o fio do nexo |
-| Caixa | x 6,41–113,59, y 7,43–111,9 (`ROBOT_BOUNDS`) |
-
-`ROBOT_PARTS` lista as partes na ordem do "acordar"; o `RobotFace` desenha exatamente essas partes, e o sampler das
-partículas usa as mesmas posições (discos preenchidos com `discGrid`, boca amostrada a cada 1,5 unidade). Os 48 pontos
-da cabeça vão num `<path>` só (`circlesPath`).
-
-### 6.2 Variantes
-
-- **Pontos** (64 px ou mais: herói, chat, centro do nexo): como acima.
-- **No app, hoje:** o `MiraOrb` desenha o robô (mesma API de antes). O botão flutuante do app é um círculo branco de
-  52 px no celular e 56 px no computador, com o robô cheio de 42/46 px dentro; o cabeçalho do painel tem o robô de
-  32 px. Só esses dois estão "vivos" (piscam e seguem o mouse, prop `alive`); os avatares das conversas são desenhos
-  parados. Ao trocar de tela, o robô do botão dá uma olhada para o conteúdo novo e volta.
-- **Cheia** (menos de 64 px: botão e painel do app, robô flutuante do site): a cabeça (`HEAD_PATH`) com o degradê do logo
-  (`#2563EB` → `#14B8A6` → `#10B981`, na diagonal); olhos = anel branco raio 8,6 (traço 3,6) + pupila branca raio 3,9
-  + miolo `#1D4ED8`; boca branca traço 4; haste tinta de 3,6 e luz `accent` raio 5,2; orelhas como retângulos
-  arredondados `#1D4ED8`. É o logo com dois olhos (`SOLID` em `geometry.ts`).
-
-### 6.3 Estados
-
-`state` = os 7 estados do app (`IrisState`) + `speaking`; `wink` e `blink` são gestos.
-
-| Estado | Boca | Olhos | Antena e extras |
-|---|---|---|---|
-| `idle` | sorriso | piscam; seguem o ponteiro | luz parada |
-| `listening` (foco ou digitação no chat) | "o" pequeno (raio 3,2, traço 2,6) | pupilas no centro, × 1,2, olhando a caixa | a luz pulsa 1 → 1,35 (900 ms) a cada tecla |
-| `thinking` | reta | pupilas × 0,85, a 1,5 do centro do olho, em cima à direita, girando em raio 1 a cada 2,4 s (nunca passam de `pupilTravel`) | luz a 40%; "…" mono à direita da cabeça (`aria-hidden`) |
-| `speaking` | elipse rx 7 com ry pulando entre 1 e 4,5 a cada 90–160 ms, junto com as letras do balão | piscam a cada palavra longa | termina no sorriso |
-| `acting` | sorriso | apertados (escala y 0,7) | um arco azul de 2 px (28% do contorno) corre em volta da cabeça, 1,2 s por volta |
-| `done` | sorriso largo | arcos "^ ^" (`EYE_ARC`, traço 2,8) | luz `green` por 600 ms, depois `idle` |
-| `error` | leve tristeza | traços retos | rosto a 75% e em cinza (`grayscale(.7)`); luz `lineStrong`; o texto ao lado diz "Não consegui agora. Tento de novo?" |
-| `attention` | sorriso | normais | um anel sai da luz (1 → 2,4 em 1,2 s; com 1,6 ele mal saía da luz), uma vez |
-
-Como ficou no código (`web/src/components/robot/look.ts`, a tabela pura que o servidor e o controlador usam):
-`setState('attention')` não solta o anel sozinho (chame `attention()`); o "…" do `thinking` é desenhado como três
-pontos no SVG, em cima à direita, só na variante pontos; e o `done` volta sozinho ao `idle` depois de 600 ms
-(`doneMs`; o `MiraOrb` do app passa `null`, porque o `AppLayout` já cuida do tempo).
-
-### 6.4 Olhar, piscar, falar
-
-- **Olhar:** `pupilOffset(olho, alvo)` em unidades do robô (o controlador converte o ponteiro de px para unidades pela
-  caixa do SVG); suavização criticamente amortecida (meia-vida ~90 ms) em `requestAnimationFrame`, só enquanto o
-  ponteiro se mexe e por 400 ms depois. Sem ponteiro por 3 s, ou em tela de toque: uma olhada sozinha a cada 5–9 s (o
-  botão principal, as sugestões, em volta) e volta.
-- **Piscar:** a cada 3,5–7 s ao acaso, 15% de chance de piscar duas vezes; os olhos achatam até `BLINK_SCALE_Y` (0,08)
-  em volta do centro: fecha 70 ms, segura 40, abre 110. Para em aba escondida.
-- **Piscadela:** o olho esquerdo vira `EYE_ARC` por 400 ms (ao acordar no herói e quando o fio acende a antena no chat).
-- **Falar:** o balão digita (24 ms por letra; +120 ms depois de pontuação) e a boca fica em `speaking`.
-
-### 6.5 Acessibilidade e movimento
-
-- O SVG é sempre `aria-hidden`; o sentido está em texto (o nome do botão do rosto, o balão, as regiões `status`).
-- Com menos movimento: sem seguir, sem piscar, sem laços; troca de estado instantânea.
-- Como botão (herói): foco de 2 px `blueText`, afastado 4 px, raio 32.
+Na versão 2 o robô aparece **uma vez**: no cartão que sai do envelope em "Começar" (variante de pontos, 96 px, 72 no
+celular, aceso). A antena é a luz daquela tela. Ele pisca uma vez quando o cartão termina de sair
+(`createRobotController`, com `follow` ligado e `idleBlink` e `wander` desligados). O herói não tem mais o rosto: a
+história dele agora é o céu de dados virando o planeta, e o motor de partículas não usa mais a geometria do robô.
 
 ---
 
-## 7. O fio do nexo
+## 7. "A Luvela em ação": roteiros e comportamento
 
-O "motion graphics conectando tudo" do pedido: um fio pontilhado que nasce no pescoço do robô do herói, desce pela
-página passando por cada seção e acende a antena do robô do chat.
+### 7.1 As cinco situações (`sections/acao/scenes.ts`)
 
-- **Visual:** pontos de 1,5 px a cada 6 px (`stroke-dasharray: 0 6`, pontas redondas). Apagado: `dashed`. Aceso:
-  `blue`. A ponta acesa tem um ponto de 5 px `blue` com um halo suave.
-- **Portos:** anel de 8 px (1 px `lineStrong`) no começo do rótulo de cada seção e de cada capítulo do 03. Acende
-  (preenche de `blue`, 200 ms) quando o topo da seção passa de 70% da altura da tela (ganchos: `[data-port=<id>]` e
-  `[data-port=como-funciona-<capítulo>]`, acesos com `is-lit` no porto ou num ancestral). Os rótulos ficam acima do
-  fio, para os pontos nunca riscarem o texto. Os observadores do fio só começam na primeira rolagem (nada disso pesa no
-  carregamento).
-- **1024 px ou mais:** o fio é a linha tracejada da margem esquerda (20 px à esquerda do conteúdo), um segmento por
-  seção (`::before` da seção, de cima a baixo). O porto fica sobre a linha, e a linha tracejada do rótulo se estende
-  até ele: cada seção "pendura" no fio.
-  - **Ramo do herói:** aparece junto com o rosto do robô e vai do pescoço até a linha tracejada embaixo do palco,
-    desce pelo vão entre o texto e o palco, corre pela base do herói e chega ao fio (nunca cruza o texto do herói;
-    conferido em 1024 e 1280, com e sem movimento). O pescoço fica exposto como `[data-hero="neck"]` e
-    `--hero-neck-y`. Acende conforme o herói sai da tela.
-  - **Ramo do chat:** no porto do 09, o fio sai para a direita pela linha tracejada do topo do `#comecar` até o centro e
-    desce até a ponta da antena. Quando acende inteiro (a seção ≥ 50% à vista), a luz da antena faz o pulso de
-    `attention` e o robô dá a piscadela: acordou.
-- **Abaixo de 1024 px:** sem a linha contínua. Cada seção começa com um trecho pontilhado de 48 px descendo até o porto
-  (alinhado ao começo do rótulo). No herói, um trecho curto sai do pescoço até a base do palco; no chat, a luz da
-  antena pulsa quando a seção entra.
-- **Como anda:** onde houver `animation-timeline: view()`, o aceso de cada segmento é contínuo (`scaleY` de 0 a 1 em
-  `animation-range: cover 50vh cover calc(100% - 50vh)`, ou seja, acompanha o meio da tela). Sem suporte, um
-  `IntersectionObserver` acende por seção (classe `is-lit`).
-- **Com menos movimento:** tudo aceso e parado; sem pulso.
-- Tudo `aria-hidden` e `pointer-events: none`. O fio não liga as cenas: cada cena começa sozinha quando fica ≥ 55% à
-  vista (seção 9).
+| id | Pílula | Empresa | Quem fala | O cartão | Botão |
+|---|---|---|---|---|---|
+| `horario` | Cliente pede horário | Studio Bela (salão) | Marina | Marcar este horário? | Marcar |
+| `pix` | Cobrança no Pix | Doce Maria (confeitaria) | Juliana | Enviar esta cobrança? | Enviar |
+| `nota` | Chegou uma nota fiscal | Cantina da Praça (restaurante) | o fornecedor Hortifruti Bom Dia | Marcar esta conta a pagar? | Marcar |
+| `lembrete` | Lembrete do dia | Clínica Sorriso | Carlos | Enviar os lembretes? | Enviar |
+| `sumiu` | Cliente sumiu | Pet da Vila (banho e tosa) | Renata | Enviar esta mensagem? | Enviar |
 
----
+Regras que todo roteiro segue, conferidas por `scenes.test.ts`: a primeira mensagem da Luvela no celular de fora
+contém "assistente virtual (IA)" e o nome da empresa; esse celular tem no máximo cinco balões e 240 caracteres no
+estado final; a parte que toca sozinha dura menos de 5.000 ms; há exatamente um cartão; sem emoji; os dias da semana
+batem com "amanhã". Cada situação tem dois finais: o do ok e o do "Agora não".
 
-## 8. Avatares (pessoas fictícias)
+### 7.2 Estados (`data-acao-stage`, com `data-scene` e `data-state`)
 
-- Retratos geométricos chapados: sem contorno, sem foto, sem rosto realista. Partes: círculo de fundo, oval do rosto,
-  forma do cabelo, ombros, dois pontos de 1,6 px nos olhos e um sorrisinho (traço 1,2 a 70%).
-- Paleta — fundos: areia `#E9DCCB`, sálvia `#D8E3D3`, céu `#D9E4F2`, argila `#E7D6CC`, lavanda `#E3DDEF`; pele:
-  `#F1D3B5`, `#D9A77C`, `#A86F4C`, `#6B4532`; cabelo: `#1F1A17`, `#3B2A20`, `#6B4A2E`, `#9A9590`; roupa: `#5E5D56`,
-  `#2F5D50`, `#34507A`, `#8A5A44`.
-- Tamanhos: 24 no cabeçalho das molduras, 28 nas conversas, 40 nos cartões.
-- Elenco (`web/src/site/data/personas.ts`), sempre com "exemplo" por perto:
-  - **Paula** · clínica · fundo sálvia, coque escuro, pele 2.
-  - **Carla** · salão de beleza · fundo lavanda, cabelo cacheado, pele 3.
-  - **Antônio** · restaurante e delivery · fundo areia, cabelo curto grisalho e bigode, pele 1.
-  - **Rafa** · personal trainer · fundo céu, cabelo curto, pele 4.
-- Desenhados em SVG e postos como `<img alt="">` com a imagem em data-URI (`web/src/site/avatars/`; menos nós no DOM e
-  menos bytes que o SVG em linha), sempre com o nome em texto ao lado. O lado de {nome} nas conversas usa o robô: uma
-  cópia leve e parada feita de `geometry.ts` (`mock/RobotAvatar.tsx`) e o `MiraOrb` do app só quando {ela} está
-  pensando ou agindo.
+| Estado | Na tela | Legenda |
+|---|---|---|
+| `final` | A conversa terminada (o caminho do ok). É o HTML do servidor. | Você só confirma. O resto ela faz. |
+| `playing` | A abertura, mensagem por mensagem. | (vazia) |
+| `waiting` | O cartão com os dois botões de verdade. | Sua vez: toque em Marcar (ou Enviar) para confirmar. |
+| `resolving` | O que vem depois do toque. | (vazia) |
+| `done` | Terminou; aparece o ícone de ver de novo. | Pronto. Foi só um toque. |
+| `declined` | O final do "Agora não". | Sem o seu ok, ela não faz. |
 
----
+- **Toca sozinha uma vez:** na primeira vez em que o pé da conversa do dono (onde o cartão aparece;
+  `[data-phone="dono"] [data-acao-foot]`) entra na janela com 80 px de folga, a cena `horario` toca até `waiting`
+  (cerca de 4,5 s, medido) e para. Nunca passa disso sozinha. Assim as mensagens e o cartão aparecem onde o visitante
+  está olhando: os celulares são altos, e com a regra antiga ("metade do palco à vista") a cena tocava abaixo da dobra.
+- **Recarregar a página em cima da seção, voltar, ou abrir um endereço que já chega com `#acao`** mantém `final`, com
+  o ícone de ver de novo à vista. Quem chega rolando ou clicando em "Em ação" vê a cena tocar.
+- **Escolher uma situação ou pedir para ver de novo traz o palco para a tela** (`sections/acao/bring.ts`), pelo toque
+  ou pelo teclado, e a cena toca onde o visitante vê. O alvo segue o layout de cada largura (seção 4.3): no computador,
+  a fileira inteira dos celulares (com a coluna do título, das situações e da legenda ao lado); no tablet, das
+  situações até a legenda; no celular, das situações até o seletor do baralho. No celular baixo, o lugar de verdade
+  das situações é medido a partir do título, que nunca fica preso. A rolagem é suave (direta com "menos movimento") e
+  só começa com a página parada. A cena que toca sozinha nunca rola a página. Desde 13/11/2026 o `bring.ts` recebe uma
+  função que mede (`bringIntoView(measure, view, reduced)`, com `stageSpan({ head, pick, box, deck, hint })`).
+- **Pausa:** a cena que tocou sozinha pausa com menos de 35% do palco à vista e retoma do mesmo passo. A que o
+  visitante começou (uma pílula, o ver de novo) não pausa por isso: o palco está vindo para a tela. A aba escondida
+  pausa as duas. Escolher outra situação cancela o que estava pendente.
+- **Um toque antes de a ilha carregar não se perde:** se o visitante toca numa pílula antes de o React chegar, o
+  `main.ts` guarda a escolha em `data-pending-pick` e a ilha toca essa situação assim que monta.
+- **Economia de dados** (`saveData`): a ilha não carrega pela rolagem e nada toca sozinho. Um toque numa pílula
+  carrega a ilha e a situação toca.
+- **Sem rede, sem IA, sem armazenamento:** os roteiros são dados do pacote.
+- **O baralho (abaixo de 768 px):** o celular que acabou de receber algo vem para a frente; `waiting` sempre traz o do
+  dono. O aparelho de trás leva um véu da cor da tela (seção 4.3).
 
-## 9. Cenas simuladas (o app em ação)
+### 7.3 Teclado, leitor de tela, menos movimento
 
-### 9.1 Fidelidade
-
-- As cenas são réplicas em `web/src/site/mock/` com as classes e as frases do app (um teste, `mock/scripts.test.ts`,
-  confere cada texto e cada data das cenas com as funções do app e com o código do app e do servidor, lido como
-  texto: se a frase do app mudar, o teste falha de propósito, para o site não ficar mentindo):
-  - Balão do dono: `ml-auto max-w-[85%] rounded-3xl rounded-br-lg bg-slate-100 px-4 py-2.5 text-[15px]`.
-  - Linha de {nome}: `MiraOrb` 28 + `text-[15px] leading-relaxed text-slate-800`.
-  - Recibo: `Check` 16 `text-emerald-700` + `font-medium text-emerald-700`; "Desfazer" e "Corrigir" em `mira-blue`.
-  - Cartão de aprovação: `rounded-2xl bg-white shadow-soft ring-1 ring-black/10` com `border-l-4 border-mira-blue
-    bg-mira-blue/5`.
-  - Painel de avisos: `rounded-3xl bg-white/90 p-3 shadow-float ring-1 ring-black/5`.
-  - Pensando: `MiraOrb` em `thinking` + "Pensando a fundo…".
-- Pode importar `MiraOrb`. **Nunca** importe `ChatThread`, `ActionCard`, `NoticeFeed`, `PromptBox` ou páginas: elas
-  puxam o store e a API.
-- O tempo correndo nunca aparece dentro da interface do app (o app só mostra o tempo depois de 8 s): a barra de tempo
-  é uma anotação do site, embaixo da moldura.
-
-### 9.2 Moldura e mecânica comum
-
-- `figure` com a moldura (raio 28, `shadow-float`, fundo `appBg`) e a legenda `figcaption` embaixo.
-- Barra de cima da moldura (44 px, dentro): nome da tela ("Conversa", "Cérebro", "Notas de novembro", "Início") em
-  Jakarta 600 14; à direita, avatar de 24 + "Paula · clínica" (some em 375) + chip mono "EXEMPLO".
-- Alturas fixas (560 / 520 / 520; no celular, 520 em vez dos 480 do plano, para a S1 caber) e a conversa presa
-  embaixo: tocar a cena não mexe a página (CLS zero).
-- Um executor de linha do tempo por cena (`mock/timeline.ts`, relógio injetável, puro e testável) e o gancho
-  `mock/useScene.ts` (estado final no servidor, toca a 55% à vista, pausa fora da tela e em aba escondida, uma cena
-  tocando por vez).
-- Digitação: 32 ms por letra ± 12 (com semente), +120 ms depois de pontuação. Entrada de balão: opacidade + y 8 → 0,
-  250 ms, curva do app.
-- Ponteiro fantasma (`aria-hidden`): círculo de 14 px, tinta a 20% com anel de 1,5 px; desliza 600 ms e aperta (escala
-  0,96 por 120 ms). No celular, um anel de toque.
-- **Quando toca:** a cena toca uma vez quando fica ≥ 55% à vista, pausa fora da tela e termina com o botão "Ver de
-  novo" (↺, 44 px, na legenda). O servidor desenha a cena no **estado final** (sem JS, SEO, menos movimento). Ao
-  hidratar, se a cena está fora da tela, ela volta ao começo e espera; se já está à vista, fica no final.
-- **Acessibilidade:** a réplica é DOM de verdade (uma lista de mensagens, com "Paula (exemplo):" e "{nome}:" em
-  `sr-only`); o que ainda não apareceu fica `hidden`; a camada da digitação é `aria-hidden`. Botões que o ponteiro
-  fantasma aperta ficam inativos durante a cena. No fim, **uma interação real** por cena, com "(exemplo)" no nome
-  acessível, só com estado local (nada vai para servidor), e uma região `role="status"` por cena que fala só o que a
-  pessoa fez (nunca a reprodução automática nem o ponteiro fantasma). O "Desfazer (exemplo)" usa `blueText` (5,7:1;
-  com o azul do app dava 4,42:1 no axe).
-- Cenas que repetem uma medição (S1, S2) mostram, na legenda, a barra de tempo em segundos reais com o chip "2×"
-  enquanto toca.
-
-### 9.3 S1 · Conversa (teste real)
-
-| Tempo | Evento |
-|---|---|
-| 0 | Conversa vazia; dica da caixa "Escreva para {a nome}…" |
-| 0,3 s | A dona digita "me lembra de pagar a conta de luz dia 20 às 10h e anota que a clínica abre de segunda a sexta, das 8h às 18h" |
-| 3,9 s | Aperta enviar; o balão sobe |
-| 4,2 s | "Pensando a fundo…" enquanto a barra de tempo vai de 0 a 7 s em 2× (3,5 s) |
-| 7,7 s | {nome}: "Pronto! Marquei o lembrete e anotei o horário da clínica. No dia 20, às 10h, eu te aviso aqui no app." |
-| 8,0 s | Recibo "Lembrete marcado: pagar a conta de luz · sex., 20 nov, 10h" [Desfazer] |
-| 8,3 s | Recibo "Anotei no Cérebro: a clínica abre de segunda a sexta, das 8h às 18h" [Corrigir] [Desfazer] |
-| fim | Barra de tempo para em "~7 s · teste interno" |
-
-- Interação: "Desfazer (exemplo)" no lembrete → a linha vira "Lembrete desfeito: pagar a conta de luz".
-- Legenda: "Simulação de um teste interno de 9 nov 2026. O recibo do lembrete e o tempo são do teste; o horário da
-  clínica é um exemplo."
-
-### 9.4 S2 · Voz
-
-| Tempo | Evento |
-|---|---|
-| 0 | O botão do microfone brilha uma vez |
-| 0,4 s | Barra de gravação: ponto verde, "Gravando áudio", 0:00 → 0:07 em 2×, ondas de pontos azuis |
-| 4,0 s | "Entendendo o áudio…" (600 ms) |
-| 4,6 s | Balão "me lembra de pagar o freelancer sexta às 9h, são 350 reais" + "por voz · Corrigir" |
-| 5,0 s | Pensando por 1 s, sem tempo na tela |
-| 6,0 s | {nome}: "Marquei! Na sexta, às 9h, eu te lembro de pagar o freelancer." + recibo "Conta a pagar marcada: pagar o freelancer · R$ 350,00 · sex., 13 nov, 9h" [Desfazer] |
-
-- Interação: "Corrigir (exemplo)" → o texto volta para a caixa, selecionado, com a frase do app "Confira o que eu
-  entendi e envie quando estiver certo."
-- Legenda: "O áudio de 7 s entendido certo é do teste interno de 9 nov 2026; a frase é um exemplo." (Dita numa segunda,
-  9/11: "sexta" é 13/11.)
-
-### 9.5 S3 · Cérebro (a bola de neve)
-
-| Tempo | Evento |
-|---|---|
-| 0 | Balão "Leia meu site: seusite.com.br" (texto, não é link) |
-| 0,6 s | {nome}: "Posso ler o site e montar o Cérebro da empresa?" + cartão "Ler o site e montar o Cérebro" / "seusite.com.br" / "Eu só leio o site, não mudo nada nele." / [Pode fazer] [Agora não] |
-| 2,0 s | O ponteiro fantasma aperta "Pode fazer" → olho do app `acting` 22 + "Lendo seu site…" |
-| 3,6 s | Recibo "Li o site e guardei 5 informações novas no Cérebro · seusite.com.br" + "Ver no Cérebro" |
-| 4,4 s | A moldura desliza (250 ms) para a tela do Cérebro; as linhas entram com 60 ms entre elas, e o número de cada camada sobe junto |
-
-- Tela do Cérebro:
-  - Linha de lacuna: "Ainda não sei o horário de sábado." [Me contar]
-  - Camada "Identidade" (ícone de prédio, fundo `blue-50`), "4 informações":
-    - "Atendemos de segunda a sexta, das 8h às 18h." — "Você me contou no chat · 9 nov"
-    - "Fisioterapia, pilates e RPG." — "Do seu site · 9 nov"
-    - "Atendimento com hora marcada." — "Do seu site · 9 nov"
-    - "Rua das Palmeiras, 120, Centro." — "Do seu site · 9 nov"
-  - Camada "Financeiro" (fundo âmbar), "2 informações":
-    - "Aceitamos Pix e cartão em até 3x." — "Do seu site · 9 nov"
-    - "Avaliação inicial: R$ 120,00." — "Do seu site · 9 nov"
-- Interação: "Me contar (exemplo)" → aparece "No app, isso abre o Cérebro para você me ensinar."
-- Legenda: "Exemplo do app. Paula, a clínica e o site são fictícios."
-
-### 9.6 S4 · Notas (fluxo real: lendo → confira → guardar)
-
-| Tempo | Evento |
-|---|---|
-| 0 | Cartão "Notas de novembro" (‹ ›), resumo "1 guardada · R$ 212,40", linha "Papelaria Exemplo / 3 nov · NFC-e 77 / R$ 212,40" |
-| 0,4 s | Chip "nota.xml" cai na tela → folha "Confira a nota": "Distribuidora Exemplo Ltda · NF-e 4521 · 12 nov · R$ 842,50", chip mono do site "XML · LIDO NA HORA", [Guardar para o contador] [Não guardar] |
-| 1,6 s | Aperta "Guardar para o contador" → "Nota guardada" → linha nova; resumo "2 guardadas · R$ 1.054,90" |
-| 2,6 s | Chip de foto → "Lendo sua nota…" (1,4 s), chip "FOTO · LIDA COM IA" → "Confira a nota": "Gráfica Exemplo · NFS-e 118 · 10 nov · R$ 230,00", um campo com o selo âmbar "Confira" |
-| 4,6 s | Aperta "Está certo" no campo marcado (o passo real do app) e depois "Guardar para o contador" → resumo "3 guardadas · R$ 1.284,90" |
-| 5,8 s | Botão "Baixar para o contador" fica pronto |
-
-- Interação: "Baixar para o contador (exemplo)" → "Montando o pacote…" (600 ms) → chip "Pacote do contador · 3 notas
-  + planilha (exemplo)". Nada é baixado. O nome do arquivo nunca aparece (o app ainda usa "mira-notas-…", seção 15).
-- Nenhum CNPJ na tela. A barra de cima mantém o selo "NOS PLANOS PRO E STUDIO".
-- Legenda: "Exemplo do app. As empresas das notas são fictícias."
-
-### 9.7 S5 · De olho (sexta, 13 nov)
-
-- Réplica do painel de avisos: "{A nome} está de olho" com "verifiquei agora".
-- Avisos (entram com 80 ms entre eles; os textos são os do código):
-  - **Conta a pagar** · "Pagar o freelancer" · "Você me pediu para lembrar hoje às 9h. R$ 350,00." · [Feito] (`ink`)
-    [Adiar]
-  - **Atenção** · "Uma proposta está esperando você" · "Na conversa “Horário de sábado”, sugeri “Anotar o horário de
-    sábado” e estou esperando o seu ok." · [Ver proposta]
-- A cena espera a pessoa: "Feito", "Adiar" e "Ver proposta" funcionam (com "(exemplo)" no nome). Sem toque por 6 s
-  com a cena à vista, o ponteiro fantasma aperta "Feito" (com menos movimento, nunca) → a linha sai (x 24, 200 ms) →
-  aparece "Feito: “Pagar o freelancer”."
-- "Adiar (exemplo)" abre "Em 1 hora" · "Amanhã às 9h" · "Segunda às 9h" → "Pronto! Te lembro de “Pagar o freelancer”
-  amanhã às 9h." (os horários exatos saem das funções do app).
-- Legenda: "Exemplo do app. Os avisos seguem o formato do app."
-
-### 9.8 S6 · Confiança
-
-- Cartão N2 (o do app): "Anotar em Financeiro?" / “Chave Pix: pix@exemplo.com.br” / "Confira antes. Depois de
-  anotado, vale como informação sua e pode aparecer nas respostas para clientes." / [Anotar] [Agora não].
-- Os passos avançam: 1 ✓, 2 ✓, 3 "Esperando".
-- Interação (real, sem ponteiro fantasma: a cena espera a pessoa): "Anotar (exemplo)" → "Salvando…" (400 ms) → recibo
-  "Anotei no Cérebro: Chave Pix: pix@exemplo.com.br" [Corrigir] [Desfazer] → passos 3 ✓ e 4 ✓. "Agora não (exemplo)"
-  → o cartão fica com o título apagado e "Descartado", e o passo 4 vira "Nada foi anotado".
-- Se ninguém tocar em 6 s com a cena à vista, o ponteiro fantasma aperta "Anotar" (com menos movimento, não aperta).
-- Legenda: "Exemplo do app. Dados de pagamento sempre esperam o seu ok."
+- Ordem do Tab: as cinco pílulas → os botões do cartão enquanto `waiting` → o seletor do baralho (celular) → o ícone
+  de ver de novo. Todo o resto dentro dos celulares é inerte.
+- Os botões do cartão são `<button>` de verdade, com nomes que dizem o que fazem ali ("Marcar (confirmar na cena)").
+  Depois do toque, o foco vai para o recibo, ou para a resposta do "Agora não".
+- Cada celular é um grupo com nome ("Celular da Marina: conversa com o Studio Bela", "Seu celular: app da Luvela").
+  Um `role="log"` escondido recebe cada passo; as conversas visíveis não são regiões vivas (nada é lido duas vezes).
+- **Menos movimento:** não toca sozinha; fica em `final`; as pílulas trocam conversas prontas na hora; sem pontinhos
+  de digitação, sem botões no cartão, sem ícone de ver de novo.
+- **Sem JavaScript:** a cena `horario` em `final`; as pílulas, o seletor e o ver de novo ficam escondidos; no celular
+  (abaixo de 768 px) os dois aparelhos ficam empilhados, sem o véu. Desde 13/11/2026 quem faz isso é só o
+  `<noscript>` de `web/site.html` (as regras `@media (scripting: none)` da seção saíram do `site.css`); ele ainda mira
+  `[data-phone] > div` e `[data-phone] > p`, que hoje são `.lv-acao__tilt` e `.lv-acao__cap`.
+- **Controles que dependem do script** (`[data-js-only]`: as pílulas, o seletor do baralho, os ícones de ver de novo, o
+  seletor da nota, as setas, os planetas e o pausar da vitrine, "Me contar"; o pausar da órbita fica com `hidden` até
+  o giro começar): só aparecem depois que o `main.ts` roda e põe a classe `js-on` na página. Se o script
+  for bloqueado ou não carregar, nenhum controle morto fica à vista. Se só a ilha falhar ao carregar, ela ganha
+  `data-island-failed`, os controles dela saem e a conversa pronta do servidor fica.
 
 ---
 
-## 10. Números reais, mostrados com honestidade
+## 8. O kit (`web/src/site/ui/`)
 
-- **Uma fonte:** `web/src/site/data/metrics.json` (versão 1). Cada número:
+Peças compartilhadas, todas renderizadas no servidor.
 
-```json
-{
-  "id": "resposta",
-  "kind": "medicao",
-  "label": "Resposta",
-  "display": "~7 s",
-  "value": 7,
-  "unit": "s",
-  "approx": true,
-  "description": "Do pedido aos recibos: um lembrete marcado e o horário da clínica anotado, numa mensagem só.",
-  "measuredOn": "2026-11-09",
-  "plan": "studio",
-  "samples": 1,
-  "sampleLabel": { "one": "medição", "other": "medições" },
-  "method": "Cronometrado no app, do envio da mensagem até os recibos aparecerem, com a IA ligada",
-  "source": "manual"
-}
-```
+| Peça | O que é |
+|---|---|
+| `SiteLogo` | O logo desenhado (símbolo, assinatura, assinatura pequena, nome), em uma cor |
+| `TwoTone` | Título em dois tons (`h1`, `h2` ou a frase de Confiança) |
+| `SectionHeader` | Rótulo mono + `TwoTone` com o id `<id>-titulo` + frase |
+| `Pill` | Pílula: adesivo, botão, ou o estado da vitrine (`tone="estado"`, nunca focável) |
+| `PhysicalCard` | Cartão com material (branco, papel, luar, noite), espessura e sombra |
+| `Phone` | O aparelho, 300 × 620 ou 262 × 540 px, titânio ou grafite; a tela é de quem chama. A tela corta o que passa dela com `overflow: clip`, sem virar uma área de rolagem (um foco não empurra a conversa para o lado) |
+| `MainCta` | A ação principal. **O único lugar que conhece o estado do lançamento**: no app, "Criar conta grátis"; na vitrine, "Abre em breve" + "Ver a Luvela em ação" no herói e em Começar, e nada na navegação e nos planos |
+| `SceneTag` | A etiqueta mono "A Luvela em ação" |
+| `Icon` | Ícones genéricos do `lucide-react` |
+| `ui/objects/` | `ApprovalCard`, `Receipt`, `NoticeCard`, `Bubble`, `PixCard`, `GenericQr`, `NotaFiscal`, `AgendaPage` |
+| `ui/bits/` | `decode` e `tilt` (seção 9) |
+| `ui/kit/KitSheet.tsx` | Uma folha com todas as peças, para conferir o kit de uma vez |
 
-- `kind`: `medicao` (precisa de `measuredOn`, `samples` ≥ 1 e `method`) ou `fato` (como funciona: só `method`, sem data
-  nem amostras).
-- Regras de exibição (`web/src/site/data/metrics.ts`, pronto e testado):
-  - Tempo de resposta com poucas medições é aproximado (`approx: true`), e aproximado começa com "~". A duração do
-    áudio ("0:07") é exata: é o tamanho do áudio do teste, não um tempo de resposta.
-  - Nunca "média" com menos de 10 amostras; nunca arredondar para baixo; nada de "x vezes mais rápido", porcentagem,
-    disponibilidade ou número de clientes.
-  - A nota mostra sempre data, plano e amostras: "Teste interno · 9 nov 2026 · plano Studio · 1 medição".
-  - Número que falta ou não passa nas regras: o cartão some (nada de valor fixo no código).
-- Cenas que repetem medições dizem "Simulação", mostram segundos reais e a velocidade "2×", e a legenda diz o que é
-  exemplo.
-- As seções leem os números por `web/src/site/metrics.ts` (cartões, fichas de prova, legendas das cenas e o "Como
-  medimos"), em cima de `data/metrics.ts`: nenhum número fixo no código; um número que falta tira o cartão, a ficha, a
-  barra de tempo e a palavra "teste".
-- Medir mais: `python scripts/site_metrics.py latency --database-url …` (ou a variável `DATABASE_URL`) lê só a tabela
-  `ai_usage` (latência das chamadas interativas com resultado "ok", nunca conteúdo) e imprime quantidade, mediana e p90
-  para revisar à mão; quem atualiza os números do site é uma pessoa. Rodar contra o banco de verdade é com o Luiz, com o
-  consentimento dele. Detalhes no anexo A.3.8.
+A bandeja numerada (`Tile`) saiu do kit em 13/11/2026, com a vitrine de "Tudo o que ela faz" (seção 4.5): a folha do
+kit não tem mais o grupo "Azulejos".
+
+O cartão do Pix não é um cartão de banco: sem chip, sem número, sem bandeira. O QR é um desenho fixo de 21 × 21 que
+não codifica nada (um teste fixa o desenho).
+
+O `ApprovalCard` desenha o símbolo pequeno direto do desenho da marca (`ui/brandSvg.ts`), sem passar pelo `SiteLogo`:
+assim a ilha de "A Luvela em ação" não carrega os cinco cortes do logo (seção 13.2).
+
+**Cores forçadas** (o "alto contraste" do Windows, `@media (forced-colors: active)`): o sistema tira fundos e sombras,
+e era só por eles que as peças tinham contorno. Uma borda de 1 px devolve o limite de pílulas, cartões, bandejas,
+balões, recibos, perguntas, molduras e telas dos celulares e pílulas da navegação; o botão ligado (`aria-pressed`) usa
+as cores de seleção do sistema (`Highlight`); os cartões de trás do herói deixam de ser desfocados.
 
 ---
 
-## 11. Do chat para o cadastro (a passagem)
+## 9. Poeira de dados e React Bits
 
-- **Nenhuma chamada de IA e nenhuma requisição** ao enviar. O texto nunca vai na URL.
-- Enviar = Enter (Shift+Enter quebra linha), o botão de enviar, ou "Criar conta grátis" / "Entrar" com texto na caixa.
-- `savePendingPrompt(texto)` (`web/src/site/handoff.ts`): limpa (tira espaços nas pontas e caracteres de controle,
-  mantém quebras de linha, no máximo 2 seguidas), corta em 1000 caracteres e grava em `sessionStorage` na chave
-  `site:prompt` o JSON `{ "v": 1, "text": "…", "at": "<ISO>" }`. Tudo em try/catch: se o armazenamento falhar, navega
-  do mesmo jeito.
-- Depois, navegação inteira para `/criar-conta` ou `/entrar`.
-- A caixa não tem `name` e o formulário não tem `action` nem `method`: sem JavaScript, o navegador nunca manda o texto
-  na URL (os botões continuam funcionando como links comuns, sem o texto).
-- No app, depois do cadastro ou do login: `takePendingPrompt()` lê **uma vez**, **apaga antes de enviar** (recarregar
-  não manda de novo), ignora se tiver mais de 30 minutos ou outra versão, e começa uma conversa nova pelo mesmo caminho
-  do `start()` do `ChatThread` (`/chat/<id>`). O texto é entrada de visitante: segue o caminho normal de mensagem do dono
-  e é mostrado só como texto. A decisão (conversa nova ou Início) é tomada uma vez só
-  (`web/src/lib/siteHandoff.ts`), para o `StrictMode` e a animação de saída não mandarem duas vezes.
-- A tela de cadastro mostra, quando houver, "Seu pedido: “…” — começamos por ele." (`peekPendingPrompt()`, sem
-  consumir; até 140 caracteres).
-- Opcional (só CSS): `@view-transition { navigation: auto; }` nas duas páginas, para a troca site → app ser suave.
+**O motivo.** No universo da Luvela a poeira das estrelas é dado: 0s e 1s pequenos que se assentam em pontos e em
+frases. A história é "o dado vira cuidado".
+
+| Regra | Valor |
+|---|---|
+| Sinais | só "0" e "1", 12 px |
+| Cor | luar sobre noite (herói); cinza (apagado), em IBM Plex Mono de 12 px, nos fatos do Cérebro; a fonte e o tom do próprio rótulo nos rótulos mono. Nunca verde, nunca urucum ou chama |
+| Onde | 1. o céu do herói · 2. os fatos do Cérebro enquanto se resolvem · 3. os rótulos mono enquanto se resolvem. Em nenhum outro lugar |
+| Movimento | Nunca chuva, nunca laço. O campo do herói é parado; as partículas tocam uma vez; o texto resolve-se uma vez |
+| Acessibilidade | Todo dígito é `aria-hidden`. O texto de verdade está no HTML desde o começo. Com menos movimento e sem JavaScript: o texto final, sem resolver |
+
+**`decode`** (`ui/bits/DecryptedText/decode.ts`): troca o texto de um elemento por 0s e 1s e revela da esquerda para
+a direita, uma vez, mantendo o texto real para leitor de tela; no fim, devolve a marcação exata de antes. O realce
+`reveal` chama em todo `[data-decode]` (350 ms); o Cérebro chama em cada fato (600 ms) e em "Me contar" (900 ms).
+Enquanto roda, o que já se resolveu é um nó de texto e o que ainda é dígito fica num pedaço próprio,
+`<span data-decode-rest>`: é por esse pedaço que o CSS desenha os dígitos do Cérebro na mono de 12 px
+(`[data-fact-text] [data-decode-rest]`, em `site.css`).
+
+**`tilt`** (`ui/bits/TiltedCard/tilt.ts`): uma mola amortecida em direção ao ponteiro, que só pede quadros enquanto
+se move. Bandejas: até 4°. Celulares: só o reflexo do vidro. Nunca o giroscópio.
+
+**O brilho do botão:** um destaque luar que percorre uma vez a borda do botão principal do app, no fim da história do
+herói e a cada passagem do mouse ou foco. É CSS puro e só existe onde o navegador anima `@property` (o `main.ts` põe a
+classe `at-prop` na página quando ele sabe). Nunca no estado "Abre em breve".
+
+**React Bits** (reactbits.dev, de David Haz; licença MIT + Commons Clause: usar no nosso site pode, revender os
+componentes não). O Luiz pediu a biblioteca como referência; ficamos com o **efeito** de cinco peças (Letter Glitch,
+Decrypted Text, Tilted Card, Glare Hover, Star Border) e o código é nosso, sem React, sem `motion` e sem um segundo
+contexto WebGL. `decode.ts` e `tilt.ts` foram escritos do zero a partir do comportamento descrito (o código original
+não foi baixado), mantêm o cabeçalho de crédito e a pasta tem `LICENSE-react-bits.md`. Esse arquivo diz o que veio
+de cada peça (os dígitos do herói são imagens de máscara em CSS, só a ideia do Letter Glitch), a regra para o dia em
+que uma linha do código original for adotada (o cabeçalho do arquivo passa a ser `/*! … */`, com o ponto de
+exclamação, para o aviso de copyright não ser apagado pelo minificador) e o que falta. O texto da licença que está lá
+é a redação padrão e **ainda não foi comparado com o arquivo `LICENSE.md` original**: isso precisa de uma pessoa
+(seção 15). Nada de three.js, cursor próprio, laço sem fim ou peça que tome a rolagem.
+
+---
+
+## 10. Os dois builds
+
+| | Build do app | Vitrine |
+|---|---|---|
+| Comando | `npm --prefix web run build` | `npm --prefix web run build:vitrine` |
+| Sai em | `web/dist/` (o app e `site.html`) | `web/dist-vitrine/` (fora do git) |
+| Página | `site.html`, servida em `/` pelo backend a quem não tem sessão | `index.html`, para qualquer servidor de arquivos |
+| Navegação | Entrar + Criar conta grátis | sem a pílula da direita |
+| Ação do herói | **Criar conta grátis** | o estado **Abre em breve** + **Ver a Luvela em ação** |
+| Linha de ação dos planos | presente | ausente |
+| Pergunta do aplicativo | presente | ausente |
+| Começar | "Por onde começamos?", caixa, sugestões, passagem | "Pode deixar, eu fico de olho." + o mesmo estado e link |
+| Rodapé | as seções + Entrar, Criar conta grátis, Instalar no celular | só as seções |
+| Links para `/entrar` e `/criar-conta` | presentes | nenhum, nem no HTML nem no JavaScript |
+| Armazenamento, cookies, rede | `sessionStorage` (a passagem e a marca da segunda visita) | **nada**: sem `fetch`, sem cookie, sem estatística; todo pedido é um arquivo da própria pasta |
+| Canonical, `og:url`, `og:image` | só quando o app tiver endereço (`BRAND.siteUrl`) | `https://luvela.com.br/` e `/og-image.png` |
+| Todo o resto | igual: mesmas cenas, mesmo texto, mesmo movimento | |
+
+**A pasta da vitrine** contém: `index.html` (a página pronta, com o CSS embutido e o preload das fontes), `assets/`
+(os scripts do site e as fontes), `favicon.ico`, `favicon.svg`, `apple-touch-icon-180x180.png`, `og-image.png` (cópia
+de `brand/social/og-image.png`), `robots.txt` e `sitemap.xml` para `https://luvela.com.br/`, e as cópias `.br` e `.gz`
+de cada arquivo de texto. Neste modo o Vite tem uma entrada só, sem PWA, sem service worker e sem manifesto.
+
+Em `assets/` também fica o arquivo `.css` que o Vite gera, mas a página nunca o pede: o estilo vai inteiro dentro do
+HTML, nos dois builds, e o build falha se algum script do site passar a pedir uma folha de estilo (seção A.1).
+
+`web/dist-vitrine` é refeita a cada `build:vitrine`. **Antes de publicar, rode o comando de novo**: a pasta que está
+na máquina pode ser de um build antigo.
+
+---
+
+## 11. Do site para o cadastro (a passagem, só no build do app)
+
+O texto que o visitante escreve em "Começar" vai para o cadastro pelo `sessionStorage` (`handoff.ts`): nunca na URL,
+até 1.000 caracteres. "Criar conta grátis" leva a `/criar-conta`, que mostra "Seu pedido: …", e o app começa a
+conversa com ele depois do cadastro ou do login, uma vez só. Nenhuma chamada de IA e nenhuma chamada a `/api` acontece
+antes do cadastro. Enviar a caixa vazia mostra "Escreva um pedido ou escolha uma sugestão." e devolve o foco à caixa.
+Na vitrine, `handoff.ts` e `chatClient.ts` não entram no pacote.
 
 ---
 
 ## 12. Acessibilidade
 
-- `lang="pt-BR"`; um H1; um H2 por seção; H3 para capítulos, cartões e pontos. Pontos de referência: `header`/`nav`
-  ("Principal"), `main#conteudo`, `footer`; link "Pular para o conteúdo".
-- Foco visível: 2 px `blueText`, afastado 2 px (4 px no rosto do robô). Alvos de 44 px em tudo (navegação, sugestões,
-  controles, `summary`, links do rodapé com `min-h-11`).
-- Links no meio do texto sublinhados.
-- Contraste da seção 2.2 (teste automático dos tokens).
-- Menos movimento: versão parada de tudo; o herói tem Pausar e Ver de novo (WCAG 2.2.2).
-- Cenas: réplica em DOM de verdade, uma região `status` por cena, botões "(exemplo)", ponteiro fantasma `aria-hidden`.
-- O balão do robô só vira região viva depois de um toque. O canvas fica dentro do `figure` com `role="img"` e nome.
-- Nada de rolagem lateral: decorações que vazam usam `overflow-x: clip` no próprio invólucro; nada usa `100vw`.
-- Viewport sem `user-scalable=no`.
-- **Metas:** 0 violações do axe (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`, `best-practice`) em 375 × 812,
-  768 × 1024 e 1280 × 800; Lighthouse acessibilidade 100.
+- Um `<h1>`; cada seção com o seu título; "Pular para o conteúdo"; foco visível (azul no claro, azul claro na noite),
+  nunca debaixo das pílulas fixas.
+- Canvas, poeira de dados, cartões do herói, objetos das bandejas e cartões de Confiança são decorativos
+  (`aria-hidden`); o sentido está no texto. O palco do herói tem um nome que descreve a cena.
+- Controles de verdade: as pílulas das situações, os botões do cartão, o seletor do baralho, o seletor da nota, "Me
+  contar", as perguntas, a caixa de Começar. Sem JavaScript, o que não funcionaria fica escondido (`data-js-only`).
+- "Menos movimento" entrega a página pronta e parada (seções 5.4 e 7.3).
+- Cores forçadas (o "alto contraste" do Windows): cada peça ganha uma borda no lugar do fundo e da sombra que o
+  sistema tira (seção 8).
+- **O que foi conferido (13/11/2026):** axe no Chrome, na página inteira, pela suíte de ponta a ponta
+  (`web/e2e/a11y.e2e.ts`), em 375, 768 e 1280 px: o topo como chega, a página inteira depois de rolar, a cena à espera
+  do ok e a cena terminada, a nota lida, o Cérebro depois do "Me contar" e a versão parada (menos movimento). Mais o
+  passeio de Tab: o primeiro foco é o "Pular para o conteúdo", e o foco aparece, não some da tela e não fica debaixo
+  das pílulas. Resultado: 0 violações (seção A.4). Depois das três mudanças de 13/11/2026 a matriz também varre a
+  órbita pausada e a vitrine na terceira tarefa: continua com 0 violações do axe, mas acusa os seis planetas da
+  vitrine com 26 × 44 px de toque em 375 e 768 px (seção 15, item 9). Os testes de unidade também rodam o axe em jsdom nas seções
+  (sem a regra de contraste). O Lighthouse deu acessibilidade 100 antes das correções e não foi rodado de novo
+  (seção 13.2). **O que falta:** um leitor de tela de verdade, Safari e Firefox (seção 15).
 
 ---
 
@@ -995,512 +740,390 @@ página passando por cada seção e acende a antena do robô do chat.
 
 ### 13.1 Como a página carrega
 
-- HTML pronto no build (React no servidor) com o CSS do site **embutido** num `<style>` (a CSP permite estilo em linha)
-  e os preloads das duas fontes principais.
-- **No navegador, React só nas cenas.** O herói, o fio, as revelações, o diagrama do nexo e o chat são HTML do servidor
-  + scripts pequenos sem React (os "realces"). As cenas (03 e 06) são ilhas React hidratadas quando chegam a uma tela
-  de distância. O Lighthouse não rola a página: o React nem chega a carregar no teste.
-- O motor de partículas é um pedaço separado, baixado no `requestIdleCallback` depois do `load`.
-- Nada aleatório ou com hora no render (geradores com semente, textos fixos): o HTML do servidor e o do navegador batem.
+O HTML já vem pronto, com o CSS embutido: o navegador não pede nenhuma folha de estilo, nos dois builds. O JavaScript
+inicial (`main.ts`) é pequeno e só liga os realces sob demanda: `hero` depois do `load`, numa folga do navegador; os
+outros (`scrub`, `reveal`, `tilt`, `faq`, `orbita`, `vitrine`, `nota`, `cerebro`, `chat`, `face`) quando a raiz
+deles chega perto da tela. O React e a ilha só carregam quando "A Luvela em ação" entra na tela ou no primeiro toque
+nela (com economia de dados, só no toque).
 
-### 13.2 Orçamentos (gzip)
+Nenhum pedaço carregado sob demanda importa a entrada do site: o que a entrada e esses pedaços usam em comum mora num
+pedaço à parte, o `site-shared` (`manualChunks` em `web/vite.config.ts`). Antes, cada pedaço importava a entrada e
+herdava o CSS dela na lista de dependências, e o navegador baixava e aplicava de novo a folha de estilo que já estava
+embutida na página. O build agora falha se um pedaço do site importar a entrada ou listar um `.css` entre as
+dependências (`web/vite-plugin-site.ts`).
 
-| Item | Teto | Medido no build final (09/11/2026) |
-|---|---|---|
-| HTML (sem o CSS) | 25 KB | **32,2 KB** em gzip, acima do teto; 22,0 KB em brotli, que é o que o servidor manda a quem aceita (todos os navegadores atuais) |
-| CSS embutido (Tailwind só do site) | 12 KB | 12,1 KB (10,0 KB em brotli) |
-| JS inicial (o cliente do site) | 15 KB | 2,7 KB (`site-*.js` 1,8 + `preload-helper` 0,9) |
-| Herói e robô (preguiçosos) | — | `heroClient` 3,8 KB + `robotController` 5,4 KB + `geometry` 2,3 KB |
-| Motor de partículas (preguiçoso) | 10 KB | **13,8 KB**, acima do teto (WebGL e Canvas 2D no mesmo pedaço; separar o Canvas 2D pouparia ~1,2 KB e tiraria o `createEngine` síncrono) |
-| Cenas (preguiçosas; React e motion vêm dos pedaços compartilhados com o app) | 35 KB | ≈ 22,4 KB só do site (`Chapters` 6,8 + `S6Confianca` 2,0 + `ui` 12,9 + `hydrate` 0,7), mais o `MiraOrb` 4,1 que o app também usa |
-| Fontes | ≈ 64,5 KB | igual: Jakarta 27,3 e Newsreader 22,5 com preload; Plex Mono 14,7 sem |
-| Imagens rasterizadas | nenhuma | nenhuma (avatares e robô são SVG) |
-| Nós no DOM | até 1500 | 1441 elementos no HTML do servidor |
+**Decisão da direção da construção, em 13/11/2026: a ilha continua carregando só quando chega à tela.** A sugestão de
+carregá-la uma tela antes foi recusada: a ilha começa a menos de uma tela do fim do herói, então o React seria pedido
+já na abertura da página, no meio da história do herói.
 
-Valores em gzip nível 9, medidos no `dist/site.html` e em `dist/assets` do build (o script está no relatório da
-integração). Nenhum arquivo do build passa de 500 kB (o maior é o React, 224 kB sem compressão). Dois tetos ficam
-estourados de propósito por enquanto: o HTML (as cinco cenas e a S6 vêm desenhadas no estado final, para quem não roda
-JavaScript e para o SEO) e o motor; nenhum dos dois derruba a nota do Lighthouse no celular.
+### 13.2 Orçamentos e o que foi medido (13/11/2026)
 
-- **Lighthouse no celular:** desempenho ≥ 90 (alvo 95), LCP = o H1, ≤ 2,2 s; TBT ≤ 150 ms (alvo < 50); CLS ≤ 0,02.
-  Acessibilidade, boas práticas e SEO: 100. No computador, tudo ≥ 95.
+| Item | Limite | Medido | |
+|---|---|---|---|
+| JavaScript inicial | 6 KB | na vitrine, 3,0 KB da entrada + 0,94 KB do `site-shared` | dentro |
+| Motor do herói (carrega na folga) | 10 KB | 8,4 KB (+ 3,3 a 3,4 KB do cliente do herói) | dentro |
+| Ilha "A Luvela em ação" | carrega só na tela | 16,03 KB (vitrine) · 14,43 KB (app), depois das três mudanças de 13/11 (eram 16,0 e 14,5; antes, 20,6 e 19,0). Mais o React (69,0 KB na vitrine), pedido só quando a ilha cruza a tela | dentro da regra |
+| Clientes novos de 13/11 (carregam perto da tela) | sem limite próprio | `vitrineClient` 2,20 KB · `orbitaClient` 0,71 KB (o `notaClient` segue com 0,42 KB) | para registro |
+| **HTML** | **50 KB** (era 30; decisão abaixo) | depois das três mudanças: 48.330 B (vitrine) · 49.338 B (app), medidos na revisão; 48.322 B (vitrine) e 49.329 B (app) no build da suíte de ponta a ponta, depois do ajuste dos alvos de toque da vitrine (seção 16). De manhã eram 47.031 e 48.092 | dentro, com pouca folga |
+| Folha de estilo à parte | nenhuma | 0 B na rede, nos dois builds | dentro |
+| Nós do DOM | 1.500 | 1.151 (vitrine) · 1.185 (app), cerca de, depois das três mudanças (eram 1.109 e 1.155) | dentro |
+| LCP no celular | 2,5 s | 0,70 a 0,72 s nos dois builds, e o elemento é o H1 | dentro |
+| CLS | 0,05 | 0 no passeio inteiro pela página | dentro |
+| TBT no celular, na abertura | 150 ms | 4 a 11 ms (vitrine) · 0 a 147 ms (app) | dentro |
+| Lighthouse no celular | desempenho 90; o resto 100 | **não foi rodado de novo depois das correções.** Antes delas: 100 / 100 / 100 / 100 nos dois builds, com `--disable-gpu` | a refazer |
+
+**Como foi medido.** No Chrome, com o perfil de celular (janela de 390 × 844, processador 4 vezes mais lento, rede 4G
+rápida) e renderização por software, três rodadas em cada build. Os tamanhos de arquivo são gzip.
+
+**Outros números da mesma medição**, para registro:
+
+- JavaScript baixado antes de a história do herói terminar: 18.550 B (vitrine) · 20.203 B (app).
+- No passeio inteiro pela página: 107.682 B de JavaScript e 210.741 B de transferência total (vitrine); 118.220 B e
+  222.008 B (app).
+- TBT do passeio inteiro, com a rolagem e a hidratação da ilha: 314 a 336 ms (vitrine) · 436 a 468 ms (app).
+- No computador (1440 × 900, vitrine): LCP de 0,18 a 0,21 s, CLS 0, TBT 0.
+
+**Depois das três mudanças de 13/11/2026** ("A Luvela em ação" compacta, a órbita e a vitrine), medido na revisão,
+nos dois builds, no Chrome sem tela com renderização por software:
+
+- CLS 0 numa rolagem lenta pela página inteira, em 1440 × 900, 1366 × 768, 1024 × 768, 768 × 1024, 390 × 844 e
+  360 × 640. Nenhum erro no console. Nenhuma rolagem lateral em 17 larguras de 360 a 1920 px.
+- Fora da tela, nada anima em `#acao`, `#orbita` e `#tudo` (com a página no topo e no fim).
+- O giro da órbita (5 s, em 1440 × 900 e 390 × 844): 60 quadros por segundo, o pior quadro com 17 a 18 ms, nenhuma
+  tarefa longa.
+- O arrasto da vitrine (seis rodadas de quatro arrastos): nenhuma tarefa longa em cinco rodadas, uma de 52 ms numa;
+  o pior quadro com 50 a 83 ms no computador e 33 a 34 ms no celular (quadros soltos quando a tarefa do centro troca
+  no meio do arrasto). Falta uma pessoa arrastar numa tela de verdade.
+- Altura das seções `#acao` / `#orbita` / `#tudo` (igual com movimento e com menos movimento): 1440 × 900, 924 / 947 /
+  1.024; 1366 × 768, 924 / 947 / 958; 1024 × 768, 844 / 840 / 854; 768 × 1024, 1.134 / 800 / 836; 390 × 844, 1.049 /
+  661 / 792; 360 × 640, 1.046 / 658 / 787.
+- O `contain-intrinsic-size` das seções continua em `auto 900px`.
+
+**Decisão da direção da construção, em 13/11/2026: o CSS continua embutido na página e o limite do HTML passa de 30
+para 50 KB (gzip).** Em palavras simples: com o estilo dentro da página há um pedido a menos e nada segura a primeira
+pintura. Medido no perfil de celular, o texto principal aparece em 0,7 s e nada sai do lugar (CLS 0). O HTML mede
+47.031 B na vitrine e 48.092 B no build do app. As duas regras da spec (CSS embutido e HTML até 30 KB) não cabiam
+juntas: o CSS embutido pesa cerca de 16 KB e o corpo da página, cerca de 30 KB.
+
+**A ressalva do Lighthouse.** As notas do Lighthouse são de antes das correções: ele não foi rodado de novo. Nesta
+máquina, o Chrome sem tela com a placa de vídeo ligada tem uma tarefa de 1 a 5 s sem dono no começo, e a nota de
+desempenho oscila entre 66 e 100. A tarefa aparece igual com todo o JavaScript do site bloqueado, então é o arranque
+da placa de vídeo do Chrome sem tela, não a página. Os números da tabela são com renderização por software
+(`--disable-gpu` nas opções do Chrome). Quem rodar o Lighthouse aqui usa essa opção: o script
+`npm --prefix web run lighthouse` (`web/e2e/lighthouse.ts`) já a passa, e mede o site nos dois builds (o `/` do app
+e a vitrine).
 
 ### 13.3 Regras do canvas
 
-Começa depois da primeira pintura; pausa fora da tela e em aba escondida; quantidade de pontos conforme o aparelho;
-DPR até 2; WebGL → Canvas 2D → SVG; devolve a GPU depois da troca para o SVG; nenhuma tarefa acima de 50 ms (shaders
-com `KHR_parallel_shader_compile` quando houver).
-
-### 13.4 Estabilidade
-
-Tamanhos reservados em tudo (palco, molduras, nexo, gráficos com `aspect-ratio` ou altura fixa);
-`content-visibility: auto` com `contain-intrinsic-size` abaixo da dobra (antes de um pulo para uma âncora, a classe
-`cv-full` no `html` faz a página inteira se desenhar, senão o pulo terminava uns 2.000 px fora; `settleAnchors()` em
-`main.ts`); fontes com fallback métrico (Georgia a 94,92%, largura do H1 a 0,1% da Newsreader; Arial a 103,68% para
-a Jakarta); navegação de altura fixa.
+Um canvas só, decorativo, sem foco e sem capturar o ponteiro sobre texto ou botão. Densidade de pixels até 2. Para
+fora da tela e em aba escondida, pausa. No fim da história, o motor é destruído.
 
 ---
 
-## 14. SEO
+## 14. SEO e cabeçalho
 
-- `title`: "{nome} · a IA que aprende a sua empresa"
-- `description`: "Converse por texto ou áudio: {a nome} anota, lembra, lê notas fiscais e fica de olho na sua empresa.
-  Uma IA que pede o seu ok. Comece grátis."
-- `canonical`, `og:url` e `og:image` só quando `BRAND.siteUrl` existir (o domínio ainda não está decidido); `og:title`,
-  `og:description`, `og:locale` `pt_BR` e `twitter:card` `summary` desde já.
-- JSON-LD `SoftwareApplication` (`applicationCategory` "BusinessApplication", `operatingSystem` "Web", ofertas em BRL de
-  0, 97 e 197 vindas de `plans.json`; sem nota nem avaliação). É bloco de dados (`application/ld+json`), que a CSP não
-  executa.
-- `robots.txt` continua liberando `/` e bloqueando `/api/`. O mapa do site entra junto com o domínio.
-
----
-
-## 15. Em aberto (para o Luiz e para a equipe)
-
-1. **Nome.** O site ainda mostra o marcador "Mira" (`BRAND.name`). `docs/PROXIMOS_PASSOS_LUIZ.md` registra **Luvela**
-   (feminino: "a Luvela") como decidido em 09/11. Confirmado, a troca no site é uma linha: `name: 'Luvela'` em
-   `web/src/site/brand.ts` (artigo e pronome já são "a" e "ela"; o manifesto do PWA também lê daí). O app, não: ele
-   ainda escreve "Mira" no `web/index.html` (título e metas), no `APP_NAME` de `web/src/config.ts`, no "Oi! Eu sou a
-   Mira." da tela de entrar, nos títulos das abas ("Início · Mira"), nos avisos ("A Mira está de olho"), no ZIP do
-   contador ("mira-notas-…") e nos textos do servidor e da IA. Até a troca do app, quem se cadastrar pelo site com o
-   nome novo cai num app que se chama Mira: as duas trocas devem sair juntas.
-2. **H1.** Recomendado (e no ar): "A IA que aprende a sua empresa." Alternativas: "Conte uma vez. {Ela} não esquece." e
-   "Sua empresa, de olho em tudo."
-3. **Publicar quando?** O site vai junto com o app. Publicar para o público só com a política de privacidade e os
-   termos (a LGPD pede a política antes do lançamento; o texto precisa do Luiz) e, de preferência, depois do CNPJ. O
-   rodapé já mostra a coluna "LEGAL" sozinho quando `BRAND.legal.privacyUrl` e `termsUrl` tiverem os endereços.
-4. **Condições do "~7 s".** Confirmar que o teste de 09/11 foi no plano Studio e registrar o método no `metrics.json`
-   (está como "cronometrado no app, do envio aos recibos").
-5. **Símbolos de terceiros no "em breve".** As pílulas "em breve" do 05 · Conexões mostram, em cinza, os símbolos do
-   WhatsApp, do Pix e do Google Maps (como a tela Conexões do app). O plano dizia "só o nome em texto". Manter ou tirar
-   (um lugar só, `sections/conexoes/NexoDiagram.tsx`)?
-6. **Textos para aprovar.** Todo o texto do site está nas seções 4 e 9 (e no código, em `web/src/site/sections/**` e
-   `web/src/site/mock/**`). Os que mais pedem o olho do Luiz: o H1 e o sub do herói, as frases do robô, o manifesto do
-   01, as perguntas do 08 e a linha de baixo do rodapé ("{A nome} é uma IA e pode errar.").
-7. **A bola de neve, quando ligar.** O plano de evolução da IA (`docs/MIRA_IA_EVOLUCAO.md`) tem três jeitos de ficar
-   mais inteligente: a noite que organiza o Cérebro, o aviso das segundas com o que aprendeu e a rede de ramos (somas
-   entre empresas, sem dado de nenhuma). Hoje só a fundação está pronta, então o site fala só do Cérebro de cada
-   empresa. Cada um tem uma chave em `web/src/site/data/features.ts` (todas `false`) e uma frase pronta:
-   - noite → no fim do P3 do 01 e no texto do capítulo 3/5: "Toda noite, {ela} organiza o Cérebro da sua empresa. De
-     manhã, você confere e decide.";
-   - semana → no capítulo 5/5: "Toda segunda, {ela} conta o que aprendeu sobre a sua empresa na semana.";
-   - rede → no 06 Confiança, como sétimo ponto: "Cada empresa nova já começa sabendo o básico do seu ramo, sem usar
-     dado de nenhuma outra empresa."
-   Quem liga a chave é a frente de evolução da IA, com o Luiz, no dia em que a função valer para os clientes.
-8. **Domínio.** Com o domínio no ar, preencher `BRAND.siteUrl` (canonical, Open Graph, `sitemap.xml` e a linha dele no
-   `robots.txt`, que o build já grava sozinho) e gerar a imagem de 1200 × 630 a partir do SVG do robô.
-9. **Assinatura.** Enquanto `subscriptionOpen` for falso, os planos pagos dizem "Começar no Grátis".
-10. **Fase 2.** O robô flutuante (seção 4.13), a transição de página (`@view-transition`) e a imagem do Open Graph.
-
-## 16. O que a construção mudou e a verificação final (09/11/2026)
-
-**Mudanças em relação ao plano** (todas já estão no texto das seções acima):
-- Herói: aglomerado da F1 mais fechado (σ 0,10); palco de 460 × 440 entre 1024 e 1279 px; "Pausar animação" fica com
-  o mesmo nome e usa `aria-pressed`; as trocas do mapeamento são entre vizinhos; abaixo de 768 px o motor é Canvas 2D a
-  30 quadros por segundo; os planos das transformações são montados antes, na folga; o controlador do robô carrega no
-  passo 2; depois do rosto, Pausar também para o robô; no celular, cada toque faz o robô olhar para o ponto tocado.
-- Robô: o anel de `attention` vai até 2,4×; `attention()` é chamado à parte; o "…" do `thinking` são três pontos no
-  SVG; o `done` volta sozinho ao repouso em 600 ms; a API ganhou `glance`, `pulse`, `setLevel` e `state` (A.3.2). No
-  app, o `MiraOrb` desenha o robô (seção 6.2).
-- Navegação e rolagem: um desconto só (`scroll-padding-top`), `content-visibility: auto` abaixo da dobra e a página
-  inteira se desenhando antes de um pulo para âncora (`cv-full`).
-- Fio do nexo: o ramo do herói aparece com o rosto e corre pelo vão e pela base do herói; o ramo do chat avisa o robô
-  com o evento `site:fio-chegou`; os observadores começam na primeira rolagem.
-- Cenas: moram em `web/src/site/mock/`; a S5 espera a pessoa (o ponteiro fantasma só aperta "Feito" depois de 6 s); a
-  S4 tem o "Está certo" do app; a moldura do celular tem 520 px; o "Desfazer (exemplo)" usa `blueText`.
-- Conexões: o sinal sai só com o mouse em cima; as pílulas "em breve" mostram os símbolos em cinza (decisão do Luiz,
-  seção 15). Chat: "Entrar" virou pílula.
-- App: `/entrar`, `/criar-conta` e `/inicio` na rota "pega-tudo"; apagar a conta também volta para o site.
-- PWA e servidor: o `/` do service worker é uma função própria (não o `NetworkOnly` do Workbox), `directoryIndex: null`
-  e a lista do precache sai do grafo do build; o servidor entrega as cópias `.br` e `.gz` de todo o build.
-- Integração: os esqueletos sem uso saíram (A.2); o teste de troca de tela do app (`AppLayout.fixes.test.tsx`) passou
-  a preparar antes as telas sob demanda que abre, porque falhava com a máquina carregada; o `axe-core` (que o
-  `sections.test.tsx` usa) virou dependência declarada, na versão que já estava instalada (4.14.0).
-
-**Verificação final** (build de 09/11/2026, máquina de desenvolvimento, Chrome instalado):
-- `npm run lint` e os três `tsc` (app, node, e2e): limpos.
-- Vitest: 115 arquivos e 1308 testes passando (numa primeira rodada, um teste do app que dependia do tempo falhou
-  com a máquina carregada; foi consertado, veja acima).
-- Build (`tsc -b` + `vite build`, com a pré-renderização): passa; nenhum arquivo acima de 500 kB; tamanhos na seção
-  13.2.
-- `npm run e2e`: 107 de 107 (cadastro, acessibilidade, fluxos e os 8 testes do site), nenhum erro no console, aviso
-  do React ou 5xx. `npm run e2e:a11y`: 91 de 91. Nas duas, 90 varreduras do axe com 0 violações e 0 problemas de
-  layout; 15 delas são do site (topo, página inteira, rosto com frase, Tab e versão parada, em 375, 768 e 1280 px).
-- Página inteira no Chrome, rolando até o fim em 375 e 1280 px, com e sem menos movimento: nenhum erro no console,
-  nenhuma rolagem lateral; motor `canvas2d` em 375, `webgl` em 1280 e `static` com menos movimento.
-- Lighthouse no `/` sem sessão: `npm run lighthouse` deu **100 / 100 / 100 / 100** no celular e no computador
-  (desempenho, acessibilidade, boas práticas, SEO); duas rodadas a mais deram 93 e 99 no celular e 100 e 94 no
-  computador, sempre com 100 nas outras três. No computador, a nota depende de quanto o Chrome leva para abrir o
-  contexto WebGL (uma tarefa de 60 a 250 ms nesta máquina).
-- Lighthouse nas telas do app, comparado com a medição antes do site (09/11, manhã): Entrar 89 no celular (era 72–75)
-  e 99 no computador (98); Início 66 e 83 no celular (era 48 e 80; as notas baixas das duas medições vêm do mesmo
-  deslocamento do cartão "Seu uso este mês", que não mudou nesta obra) e 96 no computador (96–98); Chat 81 e 98 (75–79
-  e 96); Cérebro 70 e 80 no celular (77) e 97 no computador (95–99). Acessibilidade, boas práticas e SEO: 100 em todas,
-  como antes. Nesta máquina, carregada por outra frente ao mesmo tempo, o Lighthouse às vezes não grava o carregamento
-  (`NO_NAVSTART`); as rodadas que falharam assim foram repetidas.
-- Backend (com o banco de guarda e as chaves vazias): `test_web_build_site.py`, `test_site_data.py`,
-  `test_web_delivery.py`, `test_security_headers_and_docs.py`, `test_session_cookie_and_origin.py`,
-  `test_fix_security_web_build.py` e `test_fix_security_docker.py`: 194 passaram.
+- Título: **Luvela · a IA no centro da sua empresa**.
+- Descrição: **A Luvela atende seus clientes, organiza a agenda, cobra no Pix e te avisa do que importa. Uma IA que
+  pede o seu ok. Comece grátis.** (na vitrine, sem "Comece grátis.").
+- `theme-color` noite. JSON-LD `SoftwareApplication` com os três planos.
+- Vitrine: canonical e `og:url` em `https://luvela.com.br/`, `og:image` em `/og-image.png` (1200 × 630), `robots.txt`
+  liberando tudo e apontando o `sitemap.xml`, que tem um endereço só.
+- A imagem de compartilhamento (`brand/social/og-image.png`) continua com a frase da marca, "A IA que aprende a sua
+  empresa." O Luiz decidiu manter.
 
 ---
 
-# Anexo técnico
+## 15. Em aberto
+
+1. **Só foi testado no Chrome, neste computador.** Faltam Safari (inclusive no iPhone), Firefox, celulares de verdade
+   e um leitor de tela. O CSS usa `:is()`, `mask-composite`, `@property` (atrás da classe `at-prop`), `overflow: clip`,
+   `position: sticky` (o ícone de ver de novo do herói), `@media (scripting: none)` e
+   `@media (forced-colors: active)`.
+2. **O Lighthouse não foi rodado de novo depois das correções.** As notas de 100 da seção 13.2 são de antes delas.
+3. **A licença do React Bits** em `ui/bits/LICENSE-react-bits.md` é a redação padrão de MIT + Commons Clause. Falta uma
+   pessoa compará-la com o arquivo `LICENSE.md` do repositório do projeto (https://github.com/DavidHDev/react-bits) e
+   acertar o ano e o nome do titular na linha de copyright, antes de publicar. Quem construiu o site não tinha acesso
+   à rede.
+4. **Dois alarmes falsos de contraste no axe DevTools.** Com o mouse em cima do herói, a partir de 1024 px de largura,
+   a extensão acusa contraste insuficiente na segunda linha do H1 e na frase de apoio. É alarme falso: a "lanterna" do
+   ponteiro é um elemento de verdade (um bloco luar) que só aparece através de uma máscara de CSS, num círculo em volta
+   do ponteiro, e o axe não enxerga máscaras: ele lê o bloco inteiro como o fundo do texto. As varreduras da suíte de
+   ponta a ponta deixam o ponteiro onde está, e por isso não caem nisso. Um conserto possível é desenhar a cor da
+   lanterna num pseudo-elemento.
+5. **O título.** "Sua empresa em órbita." pode soar como "distraída" para alguém. O planeta logo abaixo deixa o
+   sentido literal; um teste de 5 segundos com donos de empresa resolveria.
+6. **"O dinheiro cai direto na sua conta"** (bandeja 03; na pergunta 5, "O pagamento cai direto na sua conta") descreve como a cobrança no Pix vai funcionar.
+   Aceito pelo Luiz como está.
+7. **"Abre em breve" aparece duas vezes** na vitrine (no alto e no fim). Aceito pelo Luiz.
+8. Acima de 1920 px de largura a poeira de dados para a 960 px de cada lado do centro (é tão fraca que a borda não
+   aparece).
+9. **Os seis planetas da vitrine têm 26 × 44 px de toque abaixo de 1024 px** (regra 9: 44 px). Com 44 px cada, as
+   setas, os planetas e o pausar não cabem numa linha em 360 px. A decidir pela direção (por exemplo, sem as setas no
+   celular, onde arrastar é nativo). A matriz de acessibilidade acusa isso no celular e no tablet.
+10. **O arrasto da vitrine só foi medido no Chrome sem tela** (seção 13.2). Falta arrastar numa tela de verdade, e
+    conferir a órbita e a vitrine no Safari e no Firefox (a órbita usa `cos()`, `sin()` e `@supports`; sem eles fica
+    a versão parada).
+11. **No celular, se o realce da órbita liga com o palco já na tela**, as fileiras paradas ficam até o palco sair da
+    tela uma vez (assim nada troca à vista).
+
+**Saíram desta lista em 13/11/2026:**
+
+- **O peso do HTML.** Decidido: o CSS continua embutido e o limite passou a 50 KB (seção 13.2).
+- **A suíte de ponta a ponta do site.** Foi reescrita para a versão 2, com a vitrine, e passou inteira (seção A.4).
+- **O peso da ilha.** Consertado: o `ApprovalCard` desenha o símbolo pequeno direto, e a ilha caiu de 19,0 para 14,5 KB
+  no build do app e de 20,6 para 16,0 KB na vitrine.
+- **O clique perdido nas pílulas.** Consertado: o toque dado antes de o React chegar fica guardado em
+  `data-pending-pick` e a situação toca quando a ilha monta (seção 7.2).
+- **O ícone de ver de novo do herói metade abaixo da dobra em 1440 × 900.** Consertado: ele gruda a 16 px do fim da
+  janela enquanto o fim do palco está fora dela (seção 5.2).
+
+---
+
+## 16. O que a construção mudou em relação à spec
+
+A spec da versão 2 é de 12/11/2026 (com o adendo do React Bits). Cada diferença abaixo foi de propósito.
+
+**Herói**
+- Os dígitos da poeira e do cartaz são imagens de máscara na mono do sistema, não `<text>` em IBM Plex Mono (seção
+  5.3). Mantém o H1 como LCP.
+- Uma caixa a mais protege as linhas do texto na máscara da poeira (a elipse da spec deixava as pontas do H1
+  descobertas). Por isso há menos dígitos do que o previsto no celular e no tablet (27 em 390 px, 41 em 768) e 98 em
+  1440.
+- O fim é disparado por um relógio aos 3,4 s de tempo visível. O motor devolve a placa de vídeo aos 2,6 s, logo
+  depois do último quadro: soltar um contexto parado travava a página por até 0,2 s.
+- Os cartões da frente aparecem com `filter: opacity()` em vez de `opacity` (a checagem de contraste do Lighthouse
+  pegava um cartão no meio do pouso).
+- Medidas ajustadas ao que foi medido: o cartão de aprovação do celular tem 200 × 134 px; a mensagem tem 184 px de
+  largura no celular e 216 px nas outras larguras; a grade do crescente é de 5,5 px no computador e 5 nos outros; o
+  traço da grade do planeta é de 7 px; o respiro de baixo do herói no celular é de 80 px (para caber o ícone de ver
+  de novo). Abaixo de 375 px de largura a mensagem tem 148 px e o cartão de aprovação, 192 px: com as medidas de
+  cima, o cartão cobria o fim da mensagem.
+- Cada metade de órbita é um `<path>` de arco, não uma `<ellipse>`.
+
+**A Luvela em ação**
+- As mensagens entram com um deslize por `transform`, não abrindo a linha da grade (`grid-template-rows`): a técnica
+  da spec deslocava o layout a cada quadro (0,08 de CLS em 360 px, acima do limite de 0,05).
+- "Fica em `final` se já estava à vista" vale só quando a página **abriu ali** (recarregar, voltar, endereço com
+  `#acao`). Lida ao pé da letra, a regra também travava quem chegava rolando antes de o React carregar.
+- A cena toca sozinha quando o pé da conversa do dono entra na janela (com 80 px de folga), e não com metade do palco
+  à vista, como na primeira construção: os celulares são altos, e a cena tocava abaixo da dobra.
+- O ícone de ver de novo também aparece em `final`, quando o movimento é permitido.
+- Um celular só na marcação, com o tamanho pequeno ampliado por CSS só numa janela de 1280 px de largura e 950 px de
+  altura ou mais (desde 13/11/2026 a regra está no `site.css`; antes era a variante `alto:` do Tailwind, a partir de
+  1024 × 950; `data-phone-size` sempre lê `sm`). A variante `alto:` ficou sem uso em `web/tailwind.site.config.js`.
+- A legenda e o ver de novo ficam numa faixa de 44 px: abaixo do palco até 1023 px, na coluna da esquerda a partir de
+  1024 px.
+- O celular do dono nunca mostra uma mensagem escrita pelo dono; os cartões são lidos como "Luvela pede o seu ok:" e
+  os recibos como "Recibo:".
+
+**Outras seções**
+- Cérebro: a coluna do texto tem 520 px a partir de 1280, para o título ficar em duas linhas.
+- Confiança: o rótulo fica dentro do painel e não se resolve em dígitos (a regra proíbe dígitos ali). Os quatro
+  cartões ficam numa grade de dois por dois até 1099 px e numa fileira só de 1100 a 1279 px (seção 4.7).
+- Órbita: o campo de pontos atrás do título (e a máscara que abria um furo nele) saiu em 13/11/2026; as órbitas agora
+  são as do palco (seção 4.4).
+- Planos: três colunas a partir de 960 px, não de 1100 (em 1024 px as três cabem; empilhados, a seção ficava com quase
+  1.900 px de altura). A página diz "limite de uso por mês" ("um uso por mês" lia como "uma vez por mês"). A nota de
+  baixo dos cartões é Plus Jakarta Sans de 14 px, não mono de 12: como parágrafo de várias linhas, a mono era difícil
+  de ler.
+- Envelope: a rolagem é lida no corpo do envelope (`[data-envelope]`), não na caixa reservada; com a caixa, a aba
+  abria antes de o envelope aparecer. Os cantos de cima são retos (a dobra).
+- Começar: "Outra ideia", a dica que girava e a quarta sugestão saíram. A nota de privacidade é Plus Jakarta Sans de
+  14 px, não mono de 12.
+- A nota fiscal troca de face com um esmaecer de 200 ms mesmo com "menos movimento" (a única exceção à regra que zera
+  as transições).
+
+**Fundação**
+- `SITE_MODE` vem da troca de texto `__SITE_MODE__`, não de `import.meta.env.MODE`.
+- `og:image` só sai quando há endereço público (a vitrine).
+- No build do app, a ação de "Começar" também mostra o link "Entrar".
+- O limite do HTML é de 50 KB (gzip), não de 30: o CSS fica embutido na página (seção 13.2).
+
+**Desvios aceitos pela direção da construção em 13/11/2026:** o texto "limite de uso por mês"; as duas notas (a dos
+planos e a de privacidade do Começar) em Plus Jakarta Sans de 14 px, e não em mono de 12; os planos em três colunas a
+partir de 960 px, e não de 1100; os aparelhos grandes de "A Luvela em ação" só numa janela de 1024 × 950 px ou mais
+(passou a 1280 × 950 no ajuste da tarde, abaixo).
+
+**13/11/2026, os três ajustes que o Luiz pediu depois de ver o site:** "A Luvela em ação" ficou compacta, com a escolha
+e a conversa numa tela só (seção 4.3); "Na órbita da sua empresa" virou um sistema que gira em torno da Luvela, com as
+pílulas entrando uma por vez (seção 4.4); e "Tudo o que ela faz" virou uma vitrine com uma tarefa por vez, no lugar
+das bandejas empilhadas (seção 4.5). O que isso mudou em relação às regras e à spec, de propósito:
+
+- A regra 8 da seção 1 ("o movimento toca uma vez e para sozinho; não há botão de pausar") deixou de valer para a
+  órbita e a vitrine: as duas se mexem enquanto estão na tela e cada uma tem um botão pequeno de pausar.
+- A regra de não baixar contraste com opacidade foi flexibilizada só para as pílulas do fundo da órbita: tinta 0,62,
+  ainda AA (cerca de 4,9:1). Um ponto da órbita pode aparecer de leve através de uma pílula do fundo.
+- No celular, as pílulas da órbita passam logo abaixo do planeta e voltam logo acima dele, e não na frente: por cima
+  dele, parecia uma batida. O palco do celular tem 272 px (o pedido era cerca de 300).
+- As vizinhas da vitrine ficam em 0,75 da escala, então o texto delas aparece abaixo de 12 px (cerca de 9,7 px no
+  celular, 10,4 no tablet e 11,7 de 1024 a 1279 px; 12 ou mais a partir de 1280 × 880). São desenho, `aria-hidden`, e
+  o mesmo texto fica inteiro quando a tarefa chega ao centro. A decidir pela direção.
+- Os aparelhos grandes de "A Luvela em ação" só numa janela de 1280 × 950 px ou mais: de 1024 a 1279 px as duas
+  colunas não cabem com eles.
+- As setas e os pausar da vitrine e da órbita passaram de 40 e 36 px para 44 px de largura de toque (o desenho, de 32
+  e 28 px, não mudou), para cumprir a regra 9. Os seis planetas da vitrine continuam com 26 × 44 px abaixo de
+  1024 px (a partir dele têm 84 px): ainda abaixo dos 44 px da regra 9, a decidir (seção 15).
+
+---
 
 ## A.1 Arquitetura
 
-### A.1.1 Build e pré-renderização
+- **Build e pré-renderização.** O Vite builda `site.html`; no fim, `vite-plugin-site.ts` renderiza
+  `src/site/entry-server.tsx` em Node (React no servidor) e grava a página pronta, com o CSS do site embutido (Tailwind
+  próprio, `tailwind.site.config.js`), o preload das fontes e as cópias `.br` e `.gz`. O build falha se o render
+  quebrar, se um `id` se repetir, se um pedaço do site importar a entrada do site ou se algum deles listar um `.css`
+  entre as dependências (o estilo já vai embutido; seção 13.1). Na vitrine a página vira `index.html` e entram
+  `og-image.png`, `robots.txt` e `sitemap.xml`.
+- **Pedaços.** `manualChunks`, em `vite.config.ts`, cria o pedaço `site-shared`: o que a entrada do site e os pedaços
+  carregados sob demanda usam em comum (o ajudante de preload do Vite, a chave da segunda visita e, na vitrine, a
+  marca). Assim nenhum pedaço precisa importar a entrada. O React continua num pedaço próprio.
+- **Realces** (`main.ts`). `data-enhance` aceita uma lista (`data-enhance="hero scrub"`). Os da fundação: `hero`,
+  `scrub`, `reveal`, `tilt`, `faq`. Os das seções são achados pelo nome do arquivo: `sections/<pasta>/<nome>Client.ts`
+  vira o realce `<nome>` (`orbita`, `vitrine`, `nota`, `cerebro`, `chat`, `face`). Na vitrine, `chatClient.ts` fica
+  fora do pacote.
+- **Ilha.** `islands.ts`: `ISLAND_NAMES = ['acao']`. O `main.ts` chama `hydrate.tsx` quando a caixa da ilha cruza a
+  tela (sem margem: seção 13.1) ou no primeiro toque ou foco dentro dela; com economia de dados, só no toque ou no
+  foco. `hydrate.tsx` hidrata `AcaoStage` e marca `data-hydrated="true"` de dentro do React, num efeito, depois do
+  primeiro commit: quando a marca aparece, a árvore já é dele. Uma diferença entre o HTML do servidor e o do navegador
+  fica anotada em `data-hydration-error`, em qualquer modo (os testes de ponta a ponta conferem que a marca não
+  existe). Um toque numa pílula antes disso fica em `data-pending-pick`; se a ilha não carregar, ela ganha
+  `data-island-failed`.
+- **Rolagem.** `enhance/scrub.ts` escreve `--p` em `[data-scrub="hero|rise|open"]` com um ouvinte passivo e um quadro
+  de animação, só enquanto o elemento está na tela. O servidor escreve o valor de repouso (`--p:0` no herói, `--p:1`
+  nos outros). Com menos movimento, fica no repouso. Dispara `scrub:end` quando `--p` chega a 1 pela primeira vez (a
+  piscada escuta).
+- **Servidor do app** (`app/core/web_build.py`). Olha só o cookie de sessão em `/`: sem ele, `site.html`; com ele, o
+  app. Mesma CSP nas duas respostas.
 
-- Uma entrada nova do Vite: `web/site.html` (com `<!--site-head-->` e `<!--site-body-->`, o link do `site.css` e uma
-  regra em `<noscript>` que esconde `[data-js-only]`) e o cliente em `web/src/site/main.ts`, sem React.
-  `rollupOptions.input = { index: 'index.html', site: 'site.html' }`: o app e o site compartilham os pedaços `react` e
-  `motion` (quem se cadastra já tem tudo em cache).
-- **Um `vite build` só faz tudo** (o `npm run build`, o Dockerfile e a suíte e2e continuam com um comando): um plugin
-  do Vite no `closeBundle` carrega `web/src/site/entry-server.tsx` (por `ssrLoadModule` num servidor Vite em modo
-  middleware, ou por um build SSR em pasta temporária), chama `render()`, embute o CSS do site, põe os preloads das
-  fontes (do manifesto do build) e grava `dist/site.html` final. Respeita `--outDir` (a suíte e2e builda numa pasta
-  temporária). O plugin é `web/vite-plugin-site.ts` (as partes puras, testadas, em `web/src/site/prerender.ts`): carrega
-  por `ssrLoadModule` num servidor auxiliar com `optimizeDeps: { noDiscovery: true }` (senão o scanner de dependências
-  tropeça no `virtual:pwa-register` do app); **falha o build** se o render quebrar, se faltar o `<main>` ou se um `id`
-  se repetir; grava as cópias `.br` e `.gz` de tudo o que é texto (o servidor entrega a menor); e grava o `sitemap.xml`
-  e a linha dele no `robots.txt` só quando `BRAND.siteUrl` existir. Em `npm run dev`, `/site.html` mostra a página
-  renderizada na hora, com o CSS e os realces do Vite.
-- Tailwind do site: `web/tailwind.site.config.js` (reaproveita o `theme.extend` do app e soma os tokens de `brand.ts`
-  como cores `site-*`, as famílias `font-serif`/`font-sans`/`font-mono` e as animações `animate-site-pulse`,
-  `animate-site-ring` e `animate-site-reveal`; `content` só com `src/site/**`, `src/components/robot/**`,
-  `src/components/MiraOrb.tsx` e `src/components/VoiceMark.tsx`, sem os testes). **Se uma cena passar a importar outro
-  componente do app, ele entra nessa lista**, senão as classes dele faltam no CSS do site. O `site.css` começa com
-  `@config "../../tailwind.site.config.js";`. O `tailwind.config.js` do app ignora `src/site/**`. O site **não**
-  importa o `index.css` do app (as regras de `#root` quebrariam a página).
-- Fontes novas (versão exata): `@fontsource/newsreader@5.3.0` e `@fontsource/ibm-plex-mono@5.3.0`. A Plex Mono ganha um
-  `@font-face` próprio com `font-display: optional`.
-- Os arquivos que só o site usa saem do grafo do build (o plugin anota tudo o que se alcança a partir do `site.html` e
-  não do `index.html`) e ficam fora do precache do service worker do app (`manifestTransforms`), além do `site.html` e
-  das fontes `newsreader-*` e `ibm-plex-mono-*` (`globIgnores`). Quem usa só o app não baixa nada do site.
+## A.2 Arquivos (`web/src/site/`)
 
-### A.1.2 Ilhas e realces
-
-- **Realces** (sem React): elementos com `data-enhance="hero|fio|reveal|nexo|chat|faq|launcher"`. `main.ts` importa o
-  módulo de cada um sob demanda e chama `enhance(raiz, ctx)`, que devolve a limpeza. `ctx = { motion: 'full' |
-  'reduced', tier: 'high' | 'mid' | 'low', saveData: boolean }` (`enhance/prefs.ts`, que lê a largura por
-  `matchMedia`, nunca `innerWidth`). Quando cada um liga (`SCHEDULE` em `main.ts`): `hero`, `fio` e `launcher` depois do
-  `load`, na folga do navegador (`requestIdleCallback`, até 1,5 s); `reveal`, `nexo`, `chat` e `faq` quando a raiz chega
-  a meia tela (`NEAR_MARGIN = '50% 0px'`), ou na hora se o endereço aponta para dentro dela (`#instalar`); as ilhas a
-  uma tela (`ISLAND_MARGIN = '100% 0px'`). O erro de um realce não derruba os outros. Ligar ou desligar "reduzir
-  movimento" com a página aberta reinicia cada realce com o contexto novo. O `<main>` inteiro é a raiz do fio (raízes
-  do mesmo realce dentro de outra rodam uma vez só). `main.ts` exporta `boot(doc, options)` para os testes.
-- Ganchos de CSS: `data-reveal` (com `data-reveal-threshold` e `data-reveal-delay`; classes `reveal-pending` e
-  `is-visible`, variável `--reveal-delay`; só o que está fora da tela começa escondido, em cascata de 60 ms) e
-  `[data-js-only]` (some sem JavaScript).
-- **Ilhas** (React, só as cenas): `<Island name="comoFunciona|confianca" className?>` (nomes em `islands.ts`;
-  componentes `mock/Chapters.tsx` para o 03 e `mock/S6Confianca.tsx` para o 06, ligados em `entry-server.tsx` e em
-  `hydrate.tsx`, que exporta `hydrateIsland(el, name)` e hidrata cada ilha uma vez só). No servidor, o `entry-server` renderiza
-  cada ilha com o seu próprio `renderToString(<C />, { identifierPrefix: '<nome>-' })` e o `<Island>` põe o HTML
-  dentro de `<div data-island="<nome>" data-hydrate="visible">`. No navegador, `main.ts` espera a ilha chegar a uma
-  tela de distância (`rootMargin: '100% 0px'`), importa o componente e chama `hydrateRoot(div, <C />, {
-  identifierPrefix: '<nome>-' })`. Ilhas não recebem props (leem os dados dos módulos) e trazem os próprios provedores
-  (`MotionConfig reducedMotion="user"`, `LazyMotion` com `domAnimation`).
-- Sem script em linha (CSP `'self'`): nada de `<script>` com código no HTML; o JSON-LD é bloco de dados.
-
-### A.1.3 Servidor (`app/core/web_build.py`)
-
-- `GET`/`HEAD` em `/` exatamente:
-  - com o cookie de sessão (`settings.session_cookie`: `mira_session` no desenvolvimento, `__Host-mira_session` em
-    produção) com valor → `index.html` (o app), como hoje;
-  - sem ele → `site.html`; se o `site.html` não existir no build, `index.html`.
-  - Só a presença do cookie (sem ir ao banco). Cookie vencido cai no app, que mostra "Entrar" (a sessão terminou):
-    certo para quem já tem conta.
-- Nos dois casos em `/`: `Cache-Control: no-cache`, `Vary: Cookie` e a mesma CSP do app. O `site.html` entra em
-  `NO_CACHE` e recebe a CSP também quando pedido direto. A revalidação de `/` vale só pela ETag (o
-  `If-Modified-Since` é ignorado ali: a data poderia confirmar a cópia da outra versão).
-- Cópias comprimidas: para qualquer arquivo do build com `.br` ou `.gz` ao lado, quem aceita recebe a menor (brotli
-  antes de gzip), com o mesmo tipo e os mesmos cabeçalhos de cache e `Vary: Accept-Encoding`; pedido com `Range` recebe
-  o original; pedir o `.br` ou o `.gz` direto responde 404. Vale também para o app.
-- `/entrar`, `/criar-conta` e `/inicio` são rotas do app (sem ponto no nome: caem no `index.html`, como hoje).
-- Testes em `app/tests/` (anexo A.4).
-
-### A.1.4 App
-
-- Rotas: `/entrar` (Auth em "Entrar"), `/criar-conta` (Auth em "Criar conta") e `/inicio` (com sessão: vai para `/`
-  sem recarregar; sem sessão: Auth em "Entrar"). Com sessão, `/entrar` e `/criar-conta` vão para `/` (ou para a
-  conversa nova, quando há um pedido do site). Sem sessão, o endereço acompanha a troca de aba do Auth. As três ficam
-  na rota "pega-tudo" de quem entrou (`SignedInLanding`), não como rotas próprias: o teste `screens.test.ts` conta as
-  rotas do `App.tsx` contra as telas.
-- Sair (`logout` e `logout-all` no store) e apagar a conta: navegação inteira para `/` (`window.location.assign('/')`),
-  para o servidor entregar o site.
-- A passagem do chat: `takePendingPrompt()` depois do cadastro e do login (seção 11).
-
-### A.1.5 PWA e service worker
-
-- `navigateFallbackDenylist` ganha `^/$` (e `^/site\.html$`).
-- `runtimeCaching` para navegação em `/`: uma função própria (`rootFromNetwork` em `web/vite.config.ts`), porque o
-  Workbox só aceita tempo-limite no `NetworkFirst`, que guardaria cópia. Online, o servidor decide (site ou app);
-  offline ou sem resposta em 3 s, o app abre do `index.html` do cache, como antes. Nada de guardar `/` em cache (evita
-  HTML velho apontando para arquivos que já saíram). `directoryIndex: null`: sem isso, o precache respondia `/` com o
-  `index.html` antes de qualquer regra.
-- `start_url` passa para `/inicio` (o app instalado abre direto do cache, sem esperar a rede); `id` continua `/` (a
-  instalação existente não muda de identidade).
-- `globIgnores` para os pedaços do site (A.1.1).
-
-## A.2 Arquivos (como ficou)
-
-A obra foi feita por frentes (plataforma, app, herói e robô, seções, cenas, chat e nexo, QA) e integrada em 09/11. O
-mapa final, por pasta:
-
-| Onde | O quê |
+| Caminho | O que é |
 |---|---|
-| `web/site.html`, `web/vite-plugin-site.ts`, `web/vite.config.ts`, `web/tailwind.site.config.js` | Entrada do site, pré-renderização no build, PWA e o Tailwind só do site (A.1.1, A.1.5) |
-| `web/src/site/{main.ts, Site.tsx, Island.tsx, islands.ts, hydrate.tsx, entry-server.tsx, head.ts, prerender.ts, site.css}` | O cliente sem React, a página, as ilhas, o render do servidor, o `<head>` (título, Open Graph, JSON-LD) e o CSS |
-| `web/src/site/enhance/` | Os realces sem React: `prefs`, `reveal`, `faq`, `fio` (o fio do nexo) e `launcher` (fase 2, vazio) |
-| `web/src/site/hero/` e `web/src/site/particles/` | O herói (texto, palco, frases, o realce `heroClient.ts`) e o motor de partículas (WebGL e Canvas 2D, formações, cartaz do servidor) |
-| `web/src/site/sections/` | Navegação, herói e as seções 01 a 09 e o rodapé, cada uma com a sua pasta de dados e peças (`kit/` tem o cabeçalho de seção, as pílulas e as classes comuns; `comecar/chatClient.ts` e `conexoes/nexoClient.ts` são os realces do chat e do nexo) |
-| `web/src/site/mock/` | As cenas do app em ação (S1 a S6), as ilhas `Chapters.tsx` e `S6Confianca.tsx`, a linha do tempo, a digitação e o `useScene` |
-| `web/src/site/ui/` | `SiteLogo.tsx` e `Fio.tsx` (o desenho do fio) |
-| `web/src/site/avatars/` e `web/src/site/metrics.ts` | Os retratos desenhados e o adaptador dos números para as seções |
-| `web/src/site/{brand.ts, handoff.ts}` e `web/src/site/data/` | Contratos: marca, passagem do chat, seções, números, planos (gerado), pessoas e as chaves do aprendizado |
-| `web/src/components/robot/` | O robô: `geometry.ts` (números), `look.ts` (a aparência de cada estado), `RobotFace.tsx` (SVG) e `robotController.ts` (movimento, sem React); o `MiraOrb` do app desenha o robô |
-| `web/src/App.tsx`, `web/src/pages/Auth.tsx`, `web/src/lib/{siteHandoff.ts, store.tsx}` | O lado do app: rotas `/entrar`, `/criar-conta` e `/inicio`, "Seu pedido", a conversa que começa com o texto do site e sair para o site |
-| `app/core/web_build.py` | O servidor: `/` pelo cookie, CSP, `Vary`, cópias comprimidas (A.1.3) |
-| `scripts/site_metrics.py` | `plans`, `check` e `latency` (A.3.8) |
-| `web/e2e/{site.e2e.ts, support/site.ts}`, `web/e2e/a11y.e2e.ts`, `web/e2e/lighthouse.ts` | O projeto "site" do Playwright, as varreduras do site na matriz de acessibilidade e o alvo `/` do Lighthouse |
+| `Site.tsx`, `entry-server.tsx`, `prerender.ts`, `head.ts` | A página, o render no servidor e o cabeçalho |
+| `main.ts`, `hydrate.tsx`, `islands.ts`, `Island.tsx` | O cliente inicial e a ilha |
+| `brand.ts`, `site.css`, `ui/tokens.ts` | Nome, modo, cores, fontes; o CSS do site |
+| `data/sections.ts`, `data/cenario.ts`, `data/plans.json` | Seções, nomes fictícios, preços (gerado) |
+| `data/features.ts`, `data/metrics.json`, `data/metrics.ts` | Mantidos para o script de métricas; a página não lê mais |
+| `hero/` | `system.ts` (geometria), `dust.ts` e `digits.ts` (poeira de dados), `config.ts` (a história), `HeroSection.tsx`, `HeroStage.tsx`, `heroClient.ts`, `cardVars.ts`, `seen.ts` |
+| `particles/` | O motor: `engine*.ts`, `core.ts`, `formations.ts` (`ceu` e `planeta`), `timeline.ts`, `glyphs.ts`, `poster.ts`, `plan.ts`, `sampler.ts` |
+| `enhance/` | `anchors.ts`, `scrub.ts`, `reveal.ts`, `tilt.ts`, `faq.ts`, `prefs.ts` |
+| `ui/` | O kit (seção 8) |
+| `sections/Nav.tsx`, `sections/Hero.tsx` | Navegação e herói |
+| `sections/acao/` | `Acao.tsx`, `AcaoStage.tsx` (a ilha), `scenes.ts`, `player.ts`, `useScenePlayer.ts` (o relógio e a visibilidade), `bring.ts` (traz o palco para a tela depois de uma escolha), `Picker`, `Thread`, `CustomerScreen`, `OwnerScreen`, `Aura` |
+| `sections/orbita/`, `tudo/`, `cerebro/`, `confianca/`, `planos/`, `perguntas/`, `comecar/`, `rodape/` | Uma pasta por seção, com os dados e o cliente dela |
+| `handoff.ts` | A passagem para o cadastro (só no build do app) |
 
-Os esqueletos do começo da obra que ficaram sem uso (`web/src/site/scenes/`, `chat/`, `connections/`,
-`ui/{SectionHeader, Brackets, Badge, Pill, Avatar}.tsx` e `data/plans.ts`) saíram na integração: as peças de verdade
-estão em `mock/`, `sections/comecar/`, `sections/conexoes/`, `sections/kit/` e `sections/planos/cards.ts`.
+Fora de `src/site/`: `web/site.html`, `web/vite-plugin-site.ts`, `web/vite.config.ts`, `web/tailwind.site.config.js`.
 
-Prontos (contratos, deste documento; quem precisar mudar um deles muda este documento junto):
-`web/src/site/brand.ts` (+ `brand.test.ts`), `web/src/site/handoff.ts` (+ `handoff.test.ts`),
-`web/src/site/data/{sections.ts, metrics.json, metrics.ts, plans.json, features.ts}` (+ `data/data.test.ts`),
-`web/src/components/robot/geometry.ts` (+ `web/src/site/geometry.contract.test.ts`). O `plans.json` passa a ser
-gerado pelo `site_metrics.py` (frente PLAT), no mesmo formato: `json.dumps(catalog(), ensure_ascii=False, indent=2)`
-+ quebra de linha final.
+## A.3 Ganchos para testes
 
-Fora do alcance desta obra (frente de evolução da IA): `app/services/business/**`, `app/models/**`, `alembic/**`,
-`app/core/config.py`, `app/main.py`, `app/services/scheduler_service.py`, `app/prompts/**`, `app/playbooks/**`,
-`evals/**`, `scripts/*` (menos `site_metrics.py`), `docs/MIRA_IA_EVOLUCAO.md`, `docs/MIRA_BRAIN_PLAN.md`,
-`web/src/pages/Privacy.tsx`, `web/src/lib/api.ts`, `web/src/lib/types.ts`, `web/src/components/NoticeFeed.tsx`.
+`data-hero-card`, `data-phase` (`playing` ou `done`), `data-engine` (`webgl`, `canvas2d` ou `static`),
+`data-started-at` e `data-done-at` (o começo e o fim da história), `data-hero-replay` (o único botão do herói,
+escondido até o fim) · `data-island="acao"` com `data-hydrated="true"` (posto pelo React depois do primeiro commit),
+`data-hydration-error` (não deve existir), `data-island-failed` e `data-pending-pick` · `data-acao-stage`,
+`data-scene`, `data-state`, `data-scene-pick`, `data-phone="cliente|dono"` com `data-deck="front|back"`,
+`data-acao-thread`, `data-acao-foot` (o pé de cada conversa; o do dono dispara a cena sozinha), `data-msg` com
+`data-from`, `data-acao-confirm`, `data-acao-decline`, `data-acao-focus`, `data-acao-replay`, `data-acao-front`; a ilha
+é `div.lv-acao` com `header.lv-acao__head` (o `#acao-titulo`), o grupo "Situações" (`.lv-acao__pick`) e o palco; cada
+coluna de celular é `.lv-acao__col` com `.lv-acao__tilt` e `.lv-acao__cap` · `section#orbita[data-enhance="reveal
+orbita"]` com o palco `[data-orbit-stage]` e os estados `data-orbit` (sem ele: parado; `ready`: recolhidas no
+planeta, só com o palco fora da tela; `run`: entrada e giro; `spin`: giro sem entrada), `data-orbit-off` e
+`data-orbit-paused`; `button[data-orbit-toggle]` ("Pausar a órbita", `aria-pressed`, com `hidden` até o giro);
+`ul[data-orbit-pills]` com onze `li` (`data-ring="in|out"`, `--s`, `--i`); `[data-orbit-rings="back|front"]` e
+`[data-orbit-planet]` (decoração) · a vitrine `[data-enhance="vitrine"]` com `data-auto="run|hold|off|none"`,
+`data-drag` e `data-fade`; `ul[data-vitrine-track]` (seis `li`, `data-current` na do centro, `--d` e `--a`);
+`button[data-vitrine-go="0"…"5"]` com `aria-current`; `button[data-vitrine-step="-1|1"]`; `button[data-vitrine-auto]`;
+`data-tile="01"…"06"` (agora no objeto, `.vt__float`), `data-tile-alt="01"…"06"`, `data-nota`, `data-nota-pick`,
+`data-nota-face` · `data-moon` com `data-facts` · `data-decode` (o texto que se resolve) e
+`data-decode-rest` (a parte ainda em dígitos, só enquanto ele se resolve) · `data-envelope` (o corpo do envelope, onde
+fica `--p`) e `data-envelope-box` (só a caixa reservada) · `data-scrub` · `data-light="heroi|cerebro|comecar"` ·
+`data-js-only` (os controles que dependem do script) e a classe `js-on` na página.
 
-## A.3 Contratos
+Para quem escreve teste de navegador:
 
-### A.3.1 Marca (`brand.ts`, pronto)
+- Depois de um clique em âncora, espere a rolagem assentar antes de medir: a página pode mirar de novo por até 4 s
+  depois do clique, e confere o destino mais uma vez 1,2 s depois de chegar.
+- A cena só toca sozinha quando o pé da conversa do dono entra na janela com 80 px de folga (`scrollToStage`, em
+  `web/e2e/support/site.ts`, rola até lá). Uma pílula ou o ver de novo trazem o palco para a tela por conta própria,
+  e a cena que o visitante começou não pausa fora da tela.
+- Antes de agir na ilha, espere `data-hydrated="true"`: a marca só aparece quando a árvore já é do React.
+- O estado escondido do Cérebro é `#cerebro [data-off]` (o herói usa `data-off` para outra coisa).
+- Com a página parada, não existe nó de texto só com dígitos em lugar nenhum: os do herói são imagens de máscara, e
+  os do Cérebro e dos rótulos só existem enquanto o texto se resolve.
+- Nas varreduras do axe no site, deixe o ponteiro onde está (`pointer: 'keep'`, em `web/e2e/support/audit.ts`): o
+  canto da janela é o herói, e o ponteiro em cima dele acende a lanterna (seção 15, item 4).
+- A matriz de acessibilidade (`a11y.e2e.ts`) varre o site a 375 px, a largura de celular da suíte; o `site.e2e.ts`
+  usa 390 px.
+- A partir de 1024 px, `[data-acao-stage]` é `display: contents` (não tem caixa): meça a caixa dos celulares
+  (`.lv-acao__box`), nunca o palco.
+- O texto de cada botão de situação traz o nome curto e o inteiro (o curto é `aria-hidden`): procure pelo nome
+  acessível (`getByRole('button', { name })`), nunca pelo texto exato.
+- A vitrine troca sozinha a cada 5 s enquanto está na tela: um teste que fica parado nela vê a tarefa mudar. Um
+  clique de script sem ponteiro, tecla ou foco não para a troca; um clique de verdade, uma tecla ou o foco param.
+- A órbita pausa com o ponteiro em cima do palco: depois de clicar no botão dela, tire o ponteiro de lá antes de medir
+  o giro.
 
-```ts
-BRAND: { name, article: 'a' | 'o', pronoun: 'ela' | 'ele', tagline, description, siteUrl: string | null,
-         links: { home: '/', signIn: '/entrar', signUp: '/criar-conta' },
-         legal: { privacyUrl: string | null, termsUrl: string | null }, locale: 'pt-BR', year: 2026 }
-fill(text: string, brand?: Brand): string          // marcadores da seção 2.1; marcador desconhecido = erro
-COLORS, PARTICLE_CLASSES, FONTS, TYPE, LAYOUT, MOTION   // tokens das seções 2.2–2.5
+## A.4 Como rodar e conferir
+
+Tudo da raiz do projeto. Os testes e os builds não tocam no `app.db`, no `.env` nem nas portas 8000 e 5173.
+
+```bash
+npm --prefix web run test -- src/site          # testes de unidade do site (46 arquivos; 706 testes em 13/11/2026)
+npm --prefix web exec --no -- tsc -b web       # tipos
+npm --prefix web run lint                      # ESLint
+npm --prefix web run build                     # app + site.html em web/dist
+npm --prefix web run build:vitrine             # a vitrine em web/dist-vitrine
+.venv/Scripts/python.exe scripts/site_metrics.py plans --write   # regenera data/plans.json do catálogo do servidor
+E2E_PORT=8150 npm --prefix web run e2e:site    # o site de ponta a ponta, nos dois builds (usa o Chrome instalado)
+E2E_PORT=8150 npm --prefix web run e2e         # a suíte inteira: cadastro, acessibilidade, fluxos e site
 ```
 
-### A.3.2 Robô
+Ver o site enquanto mexe: `npm --prefix web run dev` e abra `http://localhost:5173/site.html`. Ver como vai para o ar
+no app: build, backend na porta 8000 e `http://localhost:8000/` numa janela anônima. Ver a vitrine: os passos estão em
+`web/README.md` ("A vitrine").
 
-- `geometry.ts` (pronto): `ROBOT_VIEWBOX`, `HEAD`, `headDots`, `HEAD_PATH`, `EARS`, `ANTENNA`, `NECK`, `EYE_CENTERS`,
-  `EYE`, `EYE_GRADIENT`, `EYE_ARC`, `BLINK_SCALE_Y`, `MOUTH`, `SOLID`, `ROBOT_PARTS`, `ROBOT_BOUNDS`, `ROBOT_COLORS`,
-  `DOTS_MIN_PX`, `STAGE_PADDING`, `fitToStage()`, `pupilOffset()`, `circlesPath()`, `discGrid()`, `sampleQuad()`,
-  `quadPath()`, `offsetQuad()`. Na integração ganhou um cache das amostras (mesma saída, mais rápido).
-- `look.ts`: `RobotState = IrisState | 'speaking'`, `RobotVariant`, `variantFor(size)`, `robotLook(state, variant)` (a
-  tabela da seção 6.3, pura: o servidor e o controlador escrevem os mesmos atributos), as transformações dos olhos e da
-  boca, `maxTravel`, `ROBOT_TIMING` e `THOUGHT_DOTS`.
-- `RobotFace.tsx`:
+**Os testes de ponta a ponta do site** (`web/e2e/site.e2e.ts`, reescrito para a versão 2) são 40 (eram 27 antes das
+três mudanças de 13/11/2026). Eles sobem um build
+novo numa pasta temporária, com banco próprio, e usam o Chrome instalado (detalhes em `web/e2e/README.md`). No build
+do app, conferem: a história do herói, que termina sozinha no prazo, e o ver de novo; as âncoras, cinco vezes cada,
+parando a até 2 px do lugar; a cena de "A Luvela em ação" (o ok, o "Agora não", as cinco situações, o caminho só
+pelo teclado e o baralho no celular; a escolha e a conversa numa tela só em 1366 × 768, 1440 × 900, 390 × 844 e
+360 × 640; as situações em até duas linhas, com o nome curto no celular); a vitrine (uma tarefa no centro; planetas,
+setas, teclado, arrasto e um toque numa vizinha; a troca a cada 5 s, o mouse em cima, o pausar e o primeiro gesto); o
+seletor da nota na tarefa 04; a órbita (as onze uma vez só, a entrada uma por vez, o giro só na tela, o mouse e o
+botão que pausam, a mesma altura parada e girando, as onze em fileiras a 390 px); nada animando nas três seções fora
+da tela; o Cérebro (os fatos que se resolvem e o "Me contar"); as
+perguntas; o envelope; a passagem do pedido para o cadastro; uma luz por seção; a página inteira em 390, 768 e
+1280 px, sem nenhum texto abaixo de 12 px; nenhuma rolagem lateral de 360 a 1920 px; a página sem JavaScript (com a
+vitrine rolando para o lado e a órbita parada, também a 390 px); a versão com menos movimento (a vitrine não troca
+sozinha, a órbita não gira); e o `/` com sessão, que mostra o app. Na **vitrine**, que o teste builda e serve como arquivos
+(`web/e2e/support/vitrine.ts`): nenhum link de conta, "Abre em breve" exatamente duas vezes e nunca como link ou
+botão, nenhuma caixa de texto, nenhum pedido para fora nem pedido que falhe, nenhum pedido de `.css`, nenhuma escrita
+em cookie ou no armazenamento do navegador, nenhuma violação da política de segurança (CSP) e nenhum
+`[data-hydration-error]`.
 
-```ts
-interface RobotFaceProps {
-  size: number                      // px; abaixo de DOTS_MIN_PX (64) usa a variante cheia
-  variant?: 'dots' | 'solid'
-  state?: RobotState                // estado desenhado no servidor
-  className?: string
-  style?: CSSProperties
-}
-// memo; SVG aria-hidden e focusable=false, viewBox ROBOT_VIEWBOX, ids próprios (useId). Ganchos: data-robot,
-// data-variant, data-state e data-part="face|head|ring|ears|stem|halo|tip|eye-*|open-*|pupil-*|arc-*|line-*|mouth|
-// thought|gray" (* = left|right). Nada de animação no React.
-```
+**Resultado em 13/11/2026**, na suíte inteira: 138 testes passaram e nenhum falhou (cadastro 1, acessibilidade 93,
+fluxos 17, site 27). O resumo de acessibilidade da mesma rodada: 107 varreduras e 0 violações do axe. Dessas, 99 são
+da matriz de 375, 768 e 1280 px (em cada largura, 29 telas e estados com o axe e 4 passeios de Tab, do site e do app)
+e 8 são da lua do uso do mês do app, a 390 e 1440 px. O Lighthouse não entrou nessa rodada (seção 13.2).
 
-- `robotController.ts`, sem React:
+**Resultado em 13/11/2026, à tarde, depois das três mudanças** (só os projetos do site e da acessibilidade, com
+`E2E_PORT=8150`): `npm run e2e:site` passou inteiro, 41 testes (o cadastro e 40 do site), nenhuma falha, nenhum
+instável, nenhum pulado. `npm run e2e:a11y`: 97 testes, 85 passaram e 12 falharam, nenhum instável, nenhum pulado. As
+12 falhas são todas a mesma: os seis planetas da vitrine com 26 × 44 px de toque, nos seis estados do site a 375 e a
+768 px (seção 15, item 9). As varreduras gravadas foram 105, com 0 violações do axe. **Não foram rodados nessa
+rodada:** os fluxos do app (`npm run e2e:flows`), o Lighthouse, Safari, Firefox, um celular de verdade e um leitor de
+tela.
 
-```ts
-createRobotController(svg: SVGSVGElement, opts: {
-  motion: 'full' | 'reduced'
-  follow?: boolean                                   // olhos seguem mouse ou caneta (nunca toque); padrão true
-  idleBlink?: boolean                                // pisca a cada 3,5–7 s; padrão true
-  wander?: boolean | (() => readonly Element[])      // olhadas sozinhas sem ponteiro; padrão true
-  doneMs?: number | null                             // quanto o 'done' dura; padrão 600, null = fica
-}): {
-  readonly state: RobotState
-  setState(s: RobotState): void
-  lookAt(point: { x: number; y: number } | null): void   // px da janela (clientX/clientY); null = repouso
-  lookAtElement(el: Element | null): void
-  glance(target: { x: number; y: number } | Element, holdMs?: number): void
-  blink(): void; wink(): void; attention(): void; pulse(): void
-  setLevel(level: number): void                      // 0 a 1, ouvindo
-  speak(text: string, onChar?: (typed: string) => void): Promise<void>
-  destroy(): void                                    // deixa o desenho parado no estado atual
-}
-```
+O que conferir na vitrine antes de publicar (a lista completa está em `web/README.md`): a página abre sem nenhum
+pedido que falhe e sem nenhum pedido para outro endereço; "Abre em breve" aparece exatamente duas vezes e não é
+clicável; não há "Entrar", "Criar conta" nem caixa de texto; depois de passear pela página inteira, `document.cookie`
+é vazio e `sessionStorage` e `localStorage` têm tamanho 0.
 
-Um quadro de cada vez, só enquanto algo se mexe; escreve só o atributo que mudou; pausa em aba escondida e fora da
-tela (`IntersectionObserver`). Em repouso não custa nada (0 escritas no DOM em 1 s, medido no Chrome). Com menos
-movimento, nada roda e as trocas de estado são na hora.
+## A.5 Referências
 
-### A.3.3 Partículas
-
-```ts
-type StepId = 'pontos' | 'empresa' | 'nexo' | 'rosto'
-interface EngineOptions { count: number; dpr: number; seed: number; stride?: number; prefer?: 'webgl' | 'canvas2d' }
-interface ParticleEngine {
-  readonly kind: 'webgl' | 'canvas2d'
-  readonly step: StepId
-  start(): void; pause(): void; resume(): void
-  jumpToFace(ms?: number): void                            // a pulada da rolagem (600 ms)
-  onStep(cb: (step: StepId) => void): () => void
-  onMorph(cb: (to: StepId, from: StepId) => void): () => void
-  onDone(cb: () => void): () => void                       // fim do M3: hora da troca para o SVG
-  onLost(cb: () => void): () => void                       // o contexto WebGL caiu
-  destroy(): void                                          // devolve a GPU
-}
-createEngine(canvas: HTMLCanvasElement, opts: EngineOptions): ParticleEngine | null
-posterSvg({ seed, base?, every? }): string                 // o cartaz do servidor, no quadro de 120 do robô
-```
-
-`stride` é 2 no aparelho fraco (um ponto sim, um não, sem perder nenhum ponto do cartaz). O cartaz é desenhado no
-quadro de 120 unidades do robô, com o tamanho dos pontos fixo em px de tela: um SVG só serve para todo tamanho de
-palco. `hero/config.ts` guarda os números da seção 5 (palco, quantidades, linha do tempo, ponteiro);
-`particles/formations.ts` as formas da seção 5.3; `particles/random.ts` o `mulberry32`; `particles/sampler.ts` formas →
-alvos; `particles/plan.ts` os planos de cada transformação; `particles/timeline.ts` a linha do tempo (pura);
-`particles/core.ts` o relógio, os eventos e o ponteiro; `engine-webgl.ts` e `engine-2d.ts` os dois desenhos.
-
-### A.3.4 Cenas
-
-```ts
-interface SceneStep { at: number; do: string }          // ms desde o começo; ação nomeada
-createTimeline(steps, onStep, { clock?, onTick?, onDone? })  // mock/timeline.ts: play, pause, reset, finish, done
-<SceneFrame screen="Conversa" persona="paula" caption="…" status={texto} onReplay={…} timeBar?={…}>…</SceneFrame>
-```
-
-Os roteiros ficam como dados em `mock/scripts.ts` (textos, tempos e datas que o `mock/scripts.test.ts` confere contra o
-app); os componentes `S1Conversa` … `S6Confianca` leem de lá; `mock/chapterData.ts` tem o texto dos capítulos;
-`mock/ui.tsx` as peças das réplicas; `mock/Chapters.tsx` é a ilha do 03 e `mock/S6Confianca.tsx` a do 06.
-
-### A.3.5 Passagem (`handoff.ts`, pronto)
-
-```ts
-HANDOFF_KEY = 'site:prompt'; HANDOFF_VERSION = 1; HANDOFF_MAX_CHARS = 1000; HANDOFF_TTL_MS = 30 * 60 * 1000
-type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>   // padrão: o sessionStorage da aba
-cleanPrompt(raw: string): string
-savePendingPrompt(text: string, storage?: StorageLike | null, now?: Date): boolean
-takePendingPrompt(storage?: StorageLike | null, now?: Date): string | null   // lê uma vez e apaga
-peekPendingPrompt(storage?: StorageLike | null, now?: Date): string | null   // não apaga
-```
-
-O app importa de `web/src/site/handoff.ts` (módulo puro, sem React e sem DOM além do `sessionStorage`).
-
-### A.3.6 Seções (`data/sections.ts`, pronto)
-
-`SECTIONS: readonly { id, n, label }[]` na ordem da página (`por-que` 01 … `comecar` 09) e `sectionById(id)`.
-
-### A.3.7 Números (`metrics.json` e `metrics.ts`, prontos)
-
-```ts
-interface SiteMetric { id; kind: 'medicao' | 'fato'; label; display; value?; unit?; approx?; description;
-                       measuredOn?; plan?: 'free' | 'pro' | 'studio'; samples?; sampleLabel?: { one; other };
-                       method; source: 'manual' | 'ai_usage' }
-SITE_METRICS: readonly SiteMetric[]       // só os que passam nas regras, na ordem do arquivo
-metricById(id): SiteMetric | undefined    // o cartão some quando não há
-metricProblems(m: SiteMetric): string[]   // vazio = pode mostrar
-metricFootnote(m: SiteMetric): string     // "Teste interno · 9 nov 2026 · plano Studio · 1 medição"
-formatMeasuredOn('2026-11-09')            // "9 nov 2026"
-```
-
-### A.3.8 `scripts/site_metrics.py`
-
-```
-python scripts/site_metrics.py plans [--write]   # gera web/src/site/data/plans.json de plans.catalog() (só imports, sem banco)
-python scripts/site_metrics.py check             # confere metrics.json (campos e regras) e se plans.json bate com o servidor; sai 1 se não
-python scripts/site_metrics.py latency [--database-url <url>] [--days 30 | --since AAAA-MM-DD] [--task owner_chat] [--json] [--write]
-                                                 # só agregados da tabela ai_usage: n, mediana e p90 por tarefa
-```
-
-`latency` usa `--database-url` ou a variável `DATABASE_URL` (nunca lê o `.env` por conta própria, nunca imprime a URL e
-nunca cria um banco: o SQLite abre só para leitura). Conta as chamadas interativas com resultado "ok" (origem
-"pedido", fora dos lotes, nos últimos 30 dias ou desde `--since`) e os áudios. `--json` imprime o resumo;
-`--write` grava o resumo num bloco `aiUsage` do `metrics.json` e não mexe na lista `metrics` (os números que o site
-mostra continuam escolhidos por uma pessoa). Rodar contra o banco de verdade é com o Luiz, com o consentimento dele. Os
-testes usam um SQLite novo numa pasta temporária, nunca o `app.db`.
-
-### A.3.9 `plans.json` (gerado, pronto na versão de hoje)
-
-A saída de `plans.catalog()`: `currency`, `annualMonthsFree`, `founderMonths`, `subscriptionOpen`, `liveMetrics` e, por
-plano, `id`, `name`, `monthlyCents`, `annualCents` e `limits`. O texto dos cartões fica em
-`sections/planos/cards.ts` e lê os números daqui; o JSON-LD do `head.ts` também.
-
-## A.4 Testes (como ficaram)
-
-**Vitest** (`npm test`, de `web/`):
-- Contratos: `brand.test.ts` (`fill()` com nome feminino e masculino, marcador desconhecido, contraste dos tokens),
-  `data/data.test.ts` (seções, números e `plans.json` igual a `plans.py`/`quota.py`), `handoff.test.ts`,
-  `geometry.contract.test.ts` e `metrics.test.ts`.
-- Plataforma: `head.test.ts`, `prerender.test.ts`, `entry-server.test.tsx` (ids únicos, `<main>`, ilhas),
-  `main.test.ts` (quando cada realce liga, erro isolado, troca de "reduzir movimento", `settleAnchors`) e
-  `enhance/{prefs, reveal, faq, fio}.test.ts`.
-- Herói e partículas: `hero/heroClient.test.ts` e `hero/HeroSection.test.tsx`; `particles/{sampler, timeline, plan,
-  core, poster}.test.ts` (mesma semente = mesmos pontos, divisão das cores, cartaz = 1 a cada 4 pontos, ordem dos
-  eventos, planos montados antes iguais aos montados na hora).
-- Seções e cenas: `sections/sections.test.tsx` (estrutura, "em breve" no que não funciona, alvos de 44 px, nada do chat
-  na URL e o axe no jsdom), `sections/kit/kit.test.ts`, `sections/comecar/chatClient.test.ts`,
-  `sections/conexoes/nexoClient.test.ts`, `mock/{scripts, scenes, timeline}` e `avatars/Avatar.test.tsx`. O
-  `mock/scripts.test.ts` lê o código do app e do servidor como texto: se uma frase do app mudar, ele falha de propósito.
-- Robô e app: `components/robot/{look, RobotFace, robotController}`, `MiraOrb`, `AssistantLauncher`, `AssistantPanel`,
-  `ChatThread.iris`, `AppSite.test.tsx` (cadastro e login com o pedido do site, uma vez só, também no `StrictMode`),
-  `pages/Auth.site.test.tsx`, `lib/siteHandoff.test.ts` e `lib/store.leave.test.tsx`.
-
-**Pytest** (alvos, com `DATABASE_URL=sqlite:///<pasta temporária>/guard.db` e as chaves vazias):
-- `test_web_build_site.py`: `/` sem cookie = site com CSP, `Vary: Cookie` e `no-cache`; com cookie = app; sem
-  `site.html` = app; `HEAD /`; `/site.html` com CSP; `/entrar`, `/criar-conta` e `/inicio` = app; cópias `.br` e `.gz`;
-  caminhos do backend intactos.
-- `test_site_data.py`: `site_metrics.py check` passa; `plans.json` = `plans.catalog()`; `latency` só com agregados.
-- Junto: `test_web_delivery.py`, `test_security_headers_and_docs.py`, `test_session_cookie_and_origin.py` e
-  `test_fix_security_web_build.py`.
-
-**Playwright** (Chrome instalado, porta e pasta próprias; `web/e2e/README.md`):
-- Projeto "site" (`npm run e2e:site`, `web/e2e/site.e2e.ts`, 8 testes; erro no console, aviso do React ou 5xx
-  reprova): cabeçalhos do servidor em `/`; o herói até o rosto (`data-engine` WebGL ou Canvas 2D, Pausar, Ver de novo,
-  a pulada pela rolagem, as frases); as âncoras da navegação; a página inteira sem rolagem lateral e sem arquivo
-  faltando; a passagem (escrever, "Criar conta grátis", nenhuma requisição e nada na URL, cadastro, a conversa começa
-  com o texto uma vez só, recarregar não manda de novo, sair volta ao site); o chat vazio e as sugestões; a versão
-  parada; e `/` com sessão abrindo o app.
-- Na matriz de acessibilidade (`npm run e2e:a11y`), cinco varreduras do site em 375, 768 e 1280 px: o topo, a página
-  inteira, o rosto com a frase, o passeio de Tab e a versão parada (axe com `wcag2a`, `wcag2aa`, `wcag21a`,
-  `wcag21aa`, `wcag22aa` e `best-practice`, mais as sondas de layout).
-- Nos fluxos, o manifesto (`start_url` `/inicio`) e o service worker.
-
-**Lighthouse** (`npm run lighthouse`): o site (`/` sem sessão) ao lado de Entrar, Início, Chat e Cérebro, no celular e
-no computador. Metas do site: celular ≥ 90 em desempenho e 100 nas outras três; computador ≥ 95. A execução tenta de
-novo quando o Chrome não grava o carregamento (`NO_NAVSTART`), alternando o perfil temporário e um perfil próprio.
-
-## A.5 Ordem e marcos
-
-1. Feito: a plataforma (build único, pré-renderização, servidor, service worker, `plans.json`), o lado do app (rotas e
-   passagem) e o robô.
-2. Feito: as seções, as cenas, o chat, o nexo, o motor de partículas e a linha do tempo.
-3. Feito: a integração (09/11/2026): ligação das peças, navegação, fio do nexo, acessibilidade, desempenho e testes.
-4. Fase 2: robô flutuante, transição de página, imagem do Open Graph.
-
-## A.6 Referências usadas
-
-Os links para cada referência no Mobbin (e o que ficou de fora de propósito) estão em `docs/MIRA_UI_REFERENCES.md`,
-seção 6.
-
-| Fonte (Mobbin) | O que veio |
-|---|---|
-| Antimetal (atual) | fundo cinza quente, navegação em três pílulas, "05 · FAQ", serifa com capitular em cantoneiras, linhas tracejadas, controles redondos, pontos que formam figuras, marca gigante no rodapé |
-| Antimetal (antigo) | ramos de linhas que descem até os cartões, cartões flutuando sobre a interface, números com conectores |
-| OpenAI / ChatGPT | a pergunta grande com a caixa e as sugestões ("Por onde começamos?") |
-| Zaro | bandeja da caixa, "Outra ideia", linha de confiança em mono, linhas de margem |
-| Runner | passos numerados com status ("Esperando"), revisar antes de sair |
-| Giga · Front · Voiceflow | números reais com rótulo mono, data e minigráfico |
-| Mistral | caixa no centro de nós ligados (o nexo das Conexões) |
-| Intercom · Serus | um destaque quente só; "em breve" honesto |
-| Town · Aqua | janela do app como prova; a barra de gravação de voz |
-| Claude · SpaceXAI · Jasper | planos calmos, "Tudo do X" |
-| Framer · Slack | lista de passos ao lado da janela (os capítulos do 03) |
-| Notion | pessoas desenhadas ao lado de um agente |
-| Squarespace | pontos formando uma figura calma |
+- A spec da versão 2, o roteiro criativo e o adendo do React Bits (12/11/2026) foram documentos de trabalho da
+  construção; este arquivo é o que fica.
+- Marca: `brand/README.md`, `brand/persona/README.md`, `docs/LUVELA_MARCA.md`.
+- Uso do mês (a lua dos planos): `docs/MIRA_PRODUCT.md` §5.
+- Referências de design da versão 1 e da versão 2: `docs/MIRA_UI_REFERENCES.md`.

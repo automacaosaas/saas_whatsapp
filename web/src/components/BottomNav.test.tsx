@@ -33,7 +33,7 @@ beforeEach(() => {
   store.conversations = [
     conversation({ id: 'a' }),
     conversation({ id: 'b' }),
-    // A Mira está cuidando desta, com mensagens que você ainda não leu: não é trabalho seu.
+    // A Luvela está cuidando desta, com mensagens que você ainda não leu: não é trabalho seu.
     conversation({ id: 'c', control: 'agent', unread: 4 }),
   ]
 })
@@ -48,7 +48,7 @@ describe('BottomNav', () => {
     expect(within(bar).getByRole('button', { name: 'Mais' })).toBeInTheDocument()
   })
 
-  it('o número de Conversas conta quem espera por você, não as mensagens que a Mira já respondeu', () => {
+  it('o número de Conversas conta quem espera por você, não as mensagens que a Luvela já respondeu', () => {
     renderAt(<BottomNav />)
 
     const tab = screen.getByRole('link', { name: 'Conversas, 2 precisam de você' })
@@ -105,7 +105,7 @@ describe('BottomNav', () => {
   it('"Mais" fica marcado também nas telas da conta', () => {
     renderAt(<BottomNav />, '/planos')
 
-    expect(screen.getByRole('button', { name: 'Mais' })).toHaveClass('text-mira-blue')
+    expect(screen.getByRole('button', { name: 'Mais' })).toHaveClass('text-mira-ink')
   })
 
   it('a folha fecha com Esc', async () => {

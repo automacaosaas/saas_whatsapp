@@ -15,6 +15,11 @@ primeiros bytes têm de ser do formato que o navegador disse (sniff_audio) e o t
 Um áudio de cada vez por conta (achado R8): a franquia é reservada pela duração declarada e acertada só depois do
 transcritor, então vários áudios ao mesmo tempo, cada um mais longo que o declarado, passariam juntos do teto do mês. O
 segundo, enquanto o primeiro é transcrito, é recusado na hora (VoiceBusy), sem reserva e sem ir ao transcritor.
+
+A lua do mês (app/services/business/spend.py): o custo de cada áudio no transcritor vai para a parte "Áudios" da
+empresa, no mesmo commit do acerto dos segundos (falha soma zero; sem fala e longo demais foram cobrados, então contam),
+também no modo demonstração (o áudio vai mesmo para o Deepgram). Com a lua cheia, o áudio nem chega ao transcritor
+(VoicePaused). Nada disso vai para ai_usage nem para ai_spend_counters (a conta da Anthropic).
 """
 
 import logging
@@ -27,12 +32,15 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models.account import Account
-from app.services.business import quota
+from app.models.workspace import Workspace
+from app.services.business import quota, spend
 from app.services.business import workspace_state as ws
+from app.services.voice import deepgram
 from app.services.voice.deepgram import DeepgramSpeechToText
 from app.services.voice.keyterms import company_keyterms
 from app.services.voice.stt import PROVIDER_NAMES, SpeechToText, TranscriptionError, UnreadableAudio, sniff_audio
@@ -68,6 +76,10 @@ class AudioTooLong(Exception):
 
 class VoiceBusy(Exception):
     """Outro áudio desta conta ainda está sendo transcrito."""
+
+
+class VoicePaused(TranscriptionError):
+    """A lua do mês da empresa encheu: o áudio nem vai para o transcritor. A mensagem já vem pronta, sem dinheiro."""
 
 
 # As contas com um áudio no transcritor agora. Vale por processo, como os limites por minuto (app/api/limits.py).
@@ -143,8 +155,19 @@ def _refuse_before_provider(workspace_id: int, outcome: str, content_type: str, 
     )
 
 
-def _settle(db: Session, account_id: int, workspace_id: int, plan: str, reserved: int, used: int, moment: datetime) -> None:
-    """Acerta a franquia depois da transcrição: devolve a sobra da reserva ou cobra a diferença, até o teto do plano."""
+def _settle(
+    db: Session,
+    account_id: int,
+    workspace_id: int,
+    plan: str,
+    reserved: int,
+    used: int,
+    moment: datetime,
+    *,
+    cost_micro: int = 0,
+) -> None:
+    """Acerta a franquia depois da transcrição: devolve a sobra da reserva ou cobra a diferença, até o teto do plano.
+    No mesmo commit, o custo do áudio (`cost_micro`, o que o transcritor cobrou) vai para a lua da empresa."""
     ws.lock_account(db, account_id)  # a conta pode ter sido apagada enquanto o áudio era transcrito
     if used < reserved:
         quota.refund(db, workspace_id, METRIC, reserved - used, now=moment)
@@ -153,7 +176,19 @@ def _settle(db: Session, account_id: int, workspace_id: int, plan: str, reserved
         if not result.allowed and result.limit is not None and result.used < result.limit:
             # O áudio já foi transcrito (e pago): conta o que ainda cabe, e o próximo pedido encontra o mês cheio.
             quota.consume(db, workspace_id, METRIC, result.limit - result.used, plan=plan, now=moment)
+    if cost_micro > 0:
+        spend.add_cost(
+            db, workspace_id=workspace_id, period=spend.period_for(moment), category="voice", micro_usd=cost_micro
+        )
     db.commit()
+
+
+def _cost(provider: SpeechToText, seconds: int, *, keyterms: bool) -> int:
+    """O que o áudio custou no transcritor. Um transcritor sem a conta usa a tabela do Deepgram (o lado caro)."""
+    price = getattr(provider, "cost_micro_usd", None)
+    if callable(price):
+        return max(0, int(price(seconds, keyterms=keyterms)))
+    return deepgram.cost_micro_usd(seconds, keyterms=keyterms)
 
 
 def transcribe_for_owner(
@@ -201,6 +236,12 @@ def _transcribe(
     account_id, workspace_id, plan = account.id, account.workspace_id, account.plan
     keyterms = company_keyterms(db, workspace_id, account.workspace.name)
     moment = now or now_utc()  # o mesmo mês na reserva e no acerto, mesmo perto da virada
+    if spend.mode(db, workspace_id, plan, now=moment) == "stop":
+        # A lua do mês encheu: nem a franquia nem o transcritor (que cobraria o áudio).
+        logger.info(
+            "voice transcription workspace=%s outcome=usage_paused declared_s=%s", workspace_id, round(declared_seconds, 1)
+        )
+        raise VoicePaused(spend.stop_message(plan, spend.period_for(moment)))
     reserved = billable_seconds(declared_seconds)
     reservation = quota.consume(db, workspace_id, METRIC, reserved, plan=plan, now=moment)
     if not reservation.allowed:
@@ -220,7 +261,10 @@ def _transcribe(
             raise
         measured = transcript.duration_seconds
         used = billable_seconds(measured) if measured is not None else reserved
-        _settle(db, account_id, workspace_id, plan, reserved, used, moment)
+        # O transcritor cobrou pela duração dele (com as palavras da empresa, quando foram): vai para a lua inteiro,
+        # mesmo o que passou do teto de segundos do mês.
+        cost = _cost(provider, used, keyterms=bool(keyterms))
+        _settle(db, account_id, workspace_id, plan, reserved, used, moment, cost_micro=cost)
         if used > settings.voice_max_seconds + TOLERANCE_SECONDS:
             outcome = "too_long"
             raise AudioTooLong(used)
@@ -251,17 +295,126 @@ def _transcribe(
         )
 
 
+# ---------- o áudio de um cliente no WhatsApp ----------
+#
+# O cliente manda um áudio para a empresa: ele vira texto para a Luvela preparar uma resposta (que espera o ok do
+# dono). Não é pedido do dono: não gasta a franquia de voz dele (voice_seconds) nem enche a lua; o custo do transcritor
+# vai para a parte "customer" da empresa (spend.py), que só o relatório de custo mostra. O áudio fica só na memória.
+
+CUSTOMER_AUDIO_MAX_SECONDS = 120
+# O teto de tamanho vem antes de qualquer custo: a Cloud API diz o tamanho (file_size) antes do download, e o download
+# para quando passa disto. Uma mensagem de voz de 120 s tem bem menos de 1 MB; 2 MB cobrem 120 s até a 128 kbit/s. O
+# teto da Meta (16 MB) deixaria um áudio de vários minutos chegar ao transcritor e ser cobrado inteiro antes de a
+# duração ser recusada.
+CUSTOMER_AUDIO_MAX_BYTES = 2_000_000
+CUSTOMER_AUDIO_TYPE = "audio/ogg"  # a mensagem de voz do WhatsApp é OGG/Opus
+# Sem a duração do transcritor, a conta vai pelo tamanho: a mensagem de voz do WhatsApp tem uns 16 kbit/s (2 KB/s).
+CUSTOMER_AUDIO_BYTES_PER_SECOND = 2_000
+
+
+class CustomerAudioUnavailable(TranscriptionError):
+    """A transcrição está desligada (VOICE_ENABLED) ou a lua do mês da empresa encheu: o áudio nem vai ao transcritor."""
+
+
+@dataclass(frozen=True)
+class CustomerTranscript:
+    text: str
+    duration_seconds: float
+    confident: bool
+
+
+def transcribe_customer_audio(
+    db: Session,
+    workspace_id: int,
+    audio: bytes,
+    *,
+    content_type: str,
+    provider: SpeechToText,
+    now: datetime | None = None,
+) -> CustomerTranscript:
+    """Transcreve o áudio que um cliente mandou no WhatsApp. Levanta UnreadableAudio (não é OGG), AudioTooLong (grande
+    ou longo demais), NoSpeech, CustomerAudioUnavailable ou o erro do transcritor. O custo vai para a parte "customer"
+    da empresa, na sessão de quem chama e sem commit (vai junto com a mensagem do cliente)."""
+    declared = content_type.split(";", 1)[0].strip().lower()
+    moment = now or now_utc()
+    started = time.monotonic()
+    outcome = "ok"
+    try:
+        if not settings.voice_enabled:
+            outcome = "voice_off"
+            raise CustomerAudioUnavailable("a transcrição de áudios está desligada")
+        if declared != CUSTOMER_AUDIO_TYPE or sniff_audio(audio) != CUSTOMER_AUDIO_TYPE:
+            outcome = "not_audio"
+            raise UnreadableAudio("o áudio do cliente não é OGG")
+        if len(audio) > CUSTOMER_AUDIO_MAX_BYTES:
+            outcome = "too_big"
+            raise AudioTooLong(len(audio))
+        workspace = db.get(Workspace, workspace_id)
+        plan = db.scalar(select(Account.plan).where(Account.workspace_id == workspace_id))
+        if workspace is None or plan is None:
+            outcome = "account_gone"
+            raise CustomerAudioUnavailable("a empresa não existe mais")
+        if spend.mode(db, workspace_id, plan, now=moment) == "stop":
+            outcome = "usage_paused"
+            raise CustomerAudioUnavailable("a lua do mês encheu")
+        keyterms = company_keyterms(db, workspace_id, workspace.name)
+        try:
+            transcript = provider.transcribe(audio, content_type=CUSTOMER_AUDIO_TYPE, keyterms=keyterms)
+        except Exception as exc:
+            outcome = "unreadable" if isinstance(exc, UnreadableAudio) else "failed"
+            raise
+        measured = transcript.duration_seconds
+        seconds = measured if measured is not None else len(audio) / CUSTOMER_AUDIO_BYTES_PER_SECOND
+        used = billable_seconds(seconds)
+        spend.add_cost(
+            db,
+            workspace_id=workspace_id,
+            period=spend.period_for(moment),
+            category="customer",
+            micro_usd=_cost(provider, used, keyterms=bool(keyterms)),
+            now=moment,
+        )
+        if used > CUSTOMER_AUDIO_MAX_SECONDS + TOLERANCE_SECONDS:
+            outcome = "too_long"
+            raise AudioTooLong(used)
+        text = " ".join(transcript.text.split())
+        if not text:
+            outcome = "no_speech"
+            raise NoSpeech()
+        confident = transcript.confidence is None or transcript.confidence >= MIN_CONFIDENCE
+        return CustomerTranscript(text, round(seconds, 1), confident)
+    finally:
+        error = sys.exc_info()[1]
+        if error is not None and outcome == "ok":
+            outcome = "error"
+        # Nunca o texto nem o áudio: só o que serve para acompanhar custo e falhas.
+        logger.info(
+            "customer audio transcription workspace=%s provider=%s outcome=%s bytes=%s latency_ms=%s",
+            workspace_id,
+            getattr(provider, "name", "?"),
+            outcome,
+            len(audio),
+            round((time.monotonic() - started) * 1000),
+        )
+
+
 __all__ = [
     "AudioTooLong",
+    "CUSTOMER_AUDIO_MAX_BYTES",
+    "CUSTOMER_AUDIO_MAX_SECONDS",
+    "CustomerAudioUnavailable",
+    "CustomerTranscript",
     "NoSpeech",
     "OwnerTranscript",
     "TranscriptionError",
     "UnreadableAudio",
     "VoiceBusy",
+    "VoicePaused",
     "VoiceQuotaExhausted",
     "billable_seconds",
     "make_provider",
     "max_audio_bytes",
+    "transcribe_customer_audio",
     "transcribe_for_owner",
     "voice_status",
 ]

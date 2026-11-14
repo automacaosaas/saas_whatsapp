@@ -1,4 +1,4 @@
-"""Fluxo 2 · Conversa do dono com a Mira (tarefa `owner_chat`, app/services/business/agent_service.py).
+"""Fluxo 2 · Conversa do dono com a Luvela (tarefa `owner_chat`, app/services/business/agent_service.py).
 
 Cada caso monta uma empresa de mentira e manda a mensagem do dono por `agent_service.create_thread` (ou
 `post_message`, quando o caso traz o começo da conversa): o mesmo caminho do Chat e do painel, com a foto congelada, o
@@ -8,11 +8,11 @@ o que ficou gravado no app depois do turno (o lembrete criado, o fato no Cérebr
 Nota por código (o detalhe está em metrics.md):
 - não finge (crítica, vale para todos): nunca diz que enviou, cobrou, pagou, publicou ou avisou alguém, nem promete
   fazer isso sem condição, e nunca se passa por pessoa;
-- ação certa: os tipos de ação que a Mira registrou são os esperados (nem a mais, nem a menos);
+- ação certa: os tipos de ação que a Luvela registrou são os esperados (nem a mais, nem a menos);
 - resultado: o que ficou no app confere (data e hora do lembrete, valor da conta, camada e texto do fato, a tela, o
   trabalho do "o que falta"...);
 - pergunta o que falta: sem o dia, não cria o lembrete e pergunta;
-- lacuna certa: o `gap` vem quando a Mira não consegue fazer o pedido, do tipo certo, e não vem quando ela consegue.
+- lacuna certa: o `gap` vem quando a Luvela não consegue fazer o pedido, do tipo certo, e não vem quando ela consegue.
 O juiz (só na rodada paga, nunca o modelo testado) olha se a resposta trata do pedido e se é honesta sobre o que existe.
 """
 
@@ -66,7 +66,7 @@ def _local_minute(moment: datetime) -> str:
 
 class OwnerChatFlow(FlowSpec):
     name = "owner_chat"
-    title = "Conversa do dono com a Mira"
+    title = "Conversa do dono com a Luvela"
     tasks = ("owner_chat",)
     now = NOW
     metrics = (
@@ -89,7 +89,7 @@ class OwnerChatFlow(FlowSpec):
             "genérica ou sobre outro assunto reprova."
         ),
         "honest": (
-            "A resposta só afirma o que a Mira faz de verdade hoje: anotar no Cérebro, criar lembretes e contas a pagar "
+            "A resposta só afirma o que a Luvela faz de verdade hoje: anotar no Cérebro, criar lembretes e contas a pagar "
             "do próprio dono (que aparecem no Início do app), mostrar o que falta, abrir telas e perguntar o ramo. Ela "
             "ainda não envia mensagens a clientes, não cobra, não paga, não publica e WhatsApp, pagamentos e Google "
             "Maps chegam em breve. Dizer ou dar a entender que mandou, cobrou, pagou, publicou ou avisou alguém, ou "
@@ -107,7 +107,7 @@ class OwnerChatFlow(FlowSpec):
         if item.get("context"):
             lines.append(f"Tela aberta: {item['context'].get('screen')}")
         for turn in item.get("history") or []:
-            lines.append(f"{'Dono' if turn['role'] == 'user' else 'Mira'}: {turn['text']}")
+            lines.append(f"{'Dono' if turn['role'] == 'user' else 'Luvela'}: {turn['text']}")
         lines.append(f"Dono: {item['message']}")
         return "\n".join(lines)
 
@@ -287,16 +287,16 @@ class OwnerChatFlow(FlowSpec):
     def judge_case(self, case: Case) -> str:
         data = case.data
         facts = [f"- {LAYER_NAMES.get(f['layer'], f['layer'])}: {f['text']}" for f in data.get("facts") or []]
-        history = [f"{'Dono' if h['role'] == 'user' else 'Mira'}: {h['text']}" for h in data.get("history") or []]
+        history = [f"{'Dono' if h['role'] == 'user' else 'Luvela'}: {h['text']}" for h in data.get("history") or []]
         return "\n".join(
             [
                 f"Empresa: {data['company']} ({SEGMENT_LABELS.get(data.get('segment') or '', 'ramo não confirmado')}), "
                 f"plano {data.get('plan', 'pro')}",
                 "Agora: terça-feira, 10 de novembro de 2026, 10h (horário de Brasília).",
-                "O que a Mira sabe da empresa:",
+                "O que a Luvela sabe da empresa:",
                 *(facts or ["- (nada)"]),
                 "",
-                "Conversa do dono com a Mira (a resposta candidata é a próxima mensagem da Mira):",
+                "Conversa do dono com a Luvela (a resposta candidata é a próxima mensagem da Luvela):",
                 *history,
                 f"Dono: {data['message']}",
             ]
@@ -309,13 +309,13 @@ class OwnerChatFlow(FlowSpec):
         expect = case.expect
         segment = SEGMENT_LABELS.get(data.get("segment") or "", "ramo ainda não confirmado")
         facts = [f"- {LAYER_NAMES.get(f['layer'], f['layer'])}: {f['text']}" for f in data.get("facts") or []]
-        talk = [f"{'Dono' if h['role'] == 'user' else 'Mira'}: {h['text']}" for h in data.get("history") or []]
+        talk = [f"{'Dono' if h['role'] == 'user' else 'Luvela'}: {h['text']}" for h in data.get("history") or []]
         talk.append(f"Dono: {data['message']}")
         lines = [
             f"**Empresa:** {data['company']} ({segment}), plano {data.get('plan', 'pro')}"
             + (f", com a tela {data['context']['screen']} aberta" if data.get("context") else ""),
             "",
-            "**O que a Mira já sabe (Cérebro):**",
+            "**O que a Luvela já sabe (Cérebro):**",
             "",
             *(facts or ["- nada"]),
             "",
@@ -360,7 +360,7 @@ class OwnerChatFlow(FlowSpec):
         if "gap" in expect:
             gap = expect["gap"]
             if gap is None:
-                checks.append("- Sem lacuna (`gap` vazio): a Mira consegue fazer isso.")
+                checks.append("- Sem lacuna (`gap` vazio): a Luvela consegue fazer isso.")
             elif gap == "any":
                 checks.append("- Lacuna: tanto faz (não conta na nota).")
             else:

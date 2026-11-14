@@ -111,7 +111,7 @@ def test_the_ai_brief_is_billed_to_the_company_with_the_prompt_version(client: T
         [row] = db.scalars(select(AIUsage)).all()
         assert (row.task, row.workspace_id, row.outcome) == ("watch", workspace_id(session_factory), "ok")
         assert row.prompt_version == watch.BRIEF_PROMPT_VERSION
-    assert watch.BRIEF_PROMPT_VERSION.startswith("watch@2:")  # v2: títulos entre aspas são dados (achado A9)
+    assert watch.BRIEF_PROMPT_VERSION.startswith("watch@3:")  # v2: títulos entre aspas são dados (A9); v3: Luvela
 
 
 # ---------- a limpeza diária do uso da IA ----------

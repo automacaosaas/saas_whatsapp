@@ -81,7 +81,7 @@ describe('NoticeFeed', () => {
     mockApi({ ...workspaceRoutes(), 'GET /api/notices': () => new Promise(() => {}) })
     renderFeed()
 
-    expect(await screen.findByRole('heading', { name: 'A Mira está de olho' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'A Luvela está de olho' })).toBeInTheDocument()
     expect(screen.getByText('verificando…')).toBeInTheDocument()
   })
 
@@ -90,7 +90,7 @@ describe('NoticeFeed', () => {
     renderFeed()
 
     expect(await screen.findByText('Não consegui verificar agora. Tento de novo em 1 minuto.')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'A Mira está de olho' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'A Luvela está de olho' })).toBeInTheDocument()
   })
 
   it('"verifiquei há…" anda sozinho entre uma verificação e outra', async () => {
@@ -223,7 +223,7 @@ describe('NoticeFeed', () => {
         id: '8',
         kind: 'weekly_summary',
         severity: 'success',
-        title: 'Sua semana com a Mira',
+        title: 'Sua semana com a Luvela',
         body: 'Na semana passada eu aprendi 5 coisas novas.',
         actionLabel: 'Abrir o Cérebro',
         actionHref: '/cerebro',
@@ -236,8 +236,8 @@ describe('NoticeFeed', () => {
     const row = review.closest('li') as HTMLElement
     expect(row.querySelector('svg.lucide-moon')).not.toBeNull()
     expect(within(row).getByRole('link', { name: 'Conferir' })).toHaveAttribute('href', '/chat/conversa-da-noite')
-    const weekly = screen.getByText('Sua semana com a Mira')
-    expect(weekly.textContent).toBe('Boa notícia: Sua semana com a Mira')
+    const weekly = screen.getByText('Sua semana com a Luvela')
+    expect(weekly.textContent).toBe('Boa notícia: Sua semana com a Luvela')
     expect((weekly.closest('li') as HTMLElement).querySelector('svg.lucide-sparkles')).not.toBeNull()
   })
 

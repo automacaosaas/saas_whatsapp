@@ -180,7 +180,8 @@ def test_quota_full_answers_429(pro: TestClient, session_factory, ai_on, no_ai_c
     assert upload(pro, nfe_xml()).status_code == 201
     response = upload(pro, nfe_xml(number=124))
     assert response.status_code == 429
-    assert response.json()["detail"].startswith("Já li as 1 notas deste mês no plano Pro.")
+    assert response.json()["detail"].startswith("Chegamos ao limite de uso justo deste mês.")  # trilho, não a lua
+    assert "X-Usage-State" not in response.headers
     assert len(rows(session_factory, Document)) == 1
 
 
@@ -471,7 +472,7 @@ def test_accountant_package(pro: TestClient, session_factory) -> None:
 
     assert response.status_code == 200
     assert response.headers["content-type"] == "application/zip"
-    expected_name = f"mira-notas-{month_of(issued())}.zip"
+    expected_name = f"luvela-notas-{month_of(issued())}.zip"
     assert response.headers["content-disposition"] == f'attachment; filename="{expected_name}"'
     assert response.headers["cache-control"] == "no-store"
     archive = read_zip(response)
@@ -494,9 +495,21 @@ def test_accountant_package(pro: TestClient, session_factory) -> None:
     assert by_number["123"][9].replace(" ", "") == nfe_key()
     assert by_number["123"][10].startswith("001 ")
     assert by_number["124"][4] == "'" + hostile  # a planilha não roda fórmula vinda da nota
-    assert "Clínica Sorriso" in archive.read("LEIA-ME.txt").decode("utf-8")
+    readme = archive.read("LEIA-ME.txt").decode("utf-8")
+    assert "Clínica Sorriso" in readme
+    assert "2 notas conferidas e guardadas pelo dono no app da Luvela.\r\n" in readme
     assert "125" not in by_number and waiting["status"] == "review"
     assert any(line.startswith("Pacote do contador baixado:") for line in history(session_factory))
+
+
+def test_the_package_readme_of_a_single_note_reads_in_the_singular(pro: TestClient) -> None:
+    saved = upload(pro, nfe_xml()).json()
+    assert pro.patch(f"/api/documents/{saved['id']}", json={"confirm": True}).status_code == 200
+    response = pro.get(f"/api/documents/export?month={month_of(issued())}")
+    assert response.status_code == 200
+    readme = read_zip(response).read("LEIA-ME.txt").decode("utf-8")
+    assert "1 nota conferida e guardada pelo dono no app da Luvela.\r\n" in readme
+    assert "guardadas" not in readme and "Mira" not in readme
 
 
 def test_package_needs_a_saved_note(pro: TestClient) -> None:

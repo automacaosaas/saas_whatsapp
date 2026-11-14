@@ -1,4 +1,4 @@
-"""Vigia da Mira: regras dos avisos, resumo (modelo e IA), rotas /api/notices e verificação em segundo plano."""
+"""Vigia da Luvela: regras dos avisos, resumo (modelo e IA), rotas /api/notices e verificação em segundo plano."""
 
 import itertools
 import logging
@@ -78,7 +78,9 @@ def test_signup_creates_only_the_welcome_notice(client: TestClient) -> None:
     assert set(welcome) == {
         "id", "kind", "severity", "title", "body", "actionLabel", "actionHref", "createdAt", "reminder",
     }
-    assert (welcome["kind"], welcome["severity"], welcome["title"]) == ("welcome", "info", "Oi! Eu sou a Mira")
+    assert (welcome["kind"], welcome["severity"], welcome["title"]) == (
+        "welcome", "info", "Oi! Eu sou a Luvela, uma IA"
+    )
     # Modo demonstração (sem a IA): o servidor só guardaria o link, então o pedido é o link ou o básico no Cérebro.
     assert (welcome["actionLabel"], welcome["actionHref"]) == ("Abrir o Cérebro", "/cerebro")
     assert isinstance(welcome["id"], str) and welcome["reminder"] is None
@@ -375,7 +377,7 @@ def test_ai_brief_uses_the_fast_tier_and_is_cached(
     context = call["system"][1]["text"]
     assert context.startswith(ai_router.CONTEXT_HEADER)
     # Títulos e textos dos avisos vão entre aspas, como dados (achado A9).
-    assert "Empresa: Clínica Sorriso" in context and '(informação) "Oi! Eu sou a Mira"' in context
+    assert "Empresa: Clínica Sorriso" in context and '(informação) "Oi! Eu sou a Luvela, uma IA"' in context
     assert call["messages"] == [{"role": "user", "content": "Escreva o resumo dos avisos de agora."}]
 
     overview(client)
@@ -516,6 +518,7 @@ def test_scheduler_registers_the_watch_every_30_minutes(session_factory) -> None
         assert job.func is watch.scan_all
         assert job.args == (session_factory,)
         assert job.trigger.interval == timedelta(minutes=30)
-        assert service.scheduler.get_job("due-reminders") is not None
+        # O robô de lembretes antigo fica de fora sem LEGACY_REMINDER_BOT_ENABLED (test_legacy_reminder_flag.py).
+        assert service.scheduler.get_job("due-reminders") is None
     finally:
         service.shutdown()

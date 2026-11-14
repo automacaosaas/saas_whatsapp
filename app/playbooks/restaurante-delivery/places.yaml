@@ -1,6 +1,6 @@
 # Lugares do cérebro, primeiros passos, trabalhos e rotinas do roteiro "restaurante-delivery".
 # O formato está explicado em app/playbooks/generico/places.yaml. A versão precisa ser a mesma do SKILL.md.
-version: "0.1.0"
+version: "0.1.1"
 segment: restaurante_delivery
 
 places:

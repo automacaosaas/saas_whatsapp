@@ -2,7 +2,7 @@
 
 Nenhuma das duas tabelas tem empresa (sem workspace_id) nem texto de empresa:
 - rede_mira_aggregates: contagens categóricas por ramo, sempre com 5 empresas ou mais por linha (o banco recusa
-  menos), refeitas do zero toda semana (quem desliga "Ajudar a melhorar a Mira" ou apaga a conta sai na próxima);
+  menos), refeitas do zero toda semana (quem desliga "Ajudar a melhorar a Luvela" ou apaga a conta sai na próxima);
 - playbook_proposals: sugestões de mudança nos roteiros por ramo, que uma pessoa da equipe decide; adotadas só como
   uma versão nova do roteiro que passa no portão de avaliação.
 Nada daqui entra no pedido de IA de uma empresa. Nunca entra dado do WhatsApp (Termos da Meta, §4.7).

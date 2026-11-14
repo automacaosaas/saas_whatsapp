@@ -12,6 +12,42 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "web", "run", "dev", "--", "--port", "5173", "--strictPort"],
       "port": 5173
+    },
+    {
+      "name": "vitrine",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["scripts/serve_vitrine.py", "8170"],
+      "port": 8170
+    },
+    {
+      "name": "whatsapp-webhook",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "uvicorn", "app.webhook_only:app", "--host", "127.0.0.1", "--port", "8010", "--no-access-log"],
+      "port": 8010
+    },
+    {
+      "name": "prototipo-site-v3",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "http.server", "8171", "--bind", "127.0.0.1", "--directory", "C:/Users/LUIZ/AppData/Local/Temp/claude/461a312f199226c1/9a45096e-05f7-443f-b2c0-592ea66a5e3e/scratchpad/site-v3/prototype"],
+      "port": 8171
+    },
+    {
+      "name": "prototipo-site-v3b",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "http.server", "8172", "--bind", "127.0.0.1", "--directory", "C:/Users/LUIZ/AppData/Local/Temp/claude/461a312f199226c1/9a45096e-05f7-443f-b2c0-592ea66a5e3e/scratchpad/site-v3b/prototype"],
+      "port": 8172
+    },
+    {
+      "name": "site-publicar",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["scripts/serve_publicar.py", "8174"],
+      "port": 8174
+    },
+    {
+      "name": "prototipo-site-v3c",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "http.server", "8173", "--bind", "127.0.0.1", "--directory", "C:/Users/LUIZ/AppData/Local/Temp/claude/461a312f199226c1/9a45096e-05f7-443f-b2c0-592ea66a5e3e/scratchpad/site-v3c/prototype-final"],
+      "port": 8173
     }
   ]
 }

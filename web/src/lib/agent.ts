@@ -1,4 +1,4 @@
-// Regras locais da tela de Conversas (clientes no WhatsApp): o plano B quando a Mira não responde pelo servidor.
+// Regras locais da tela de Conversas (clientes no WhatsApp): o plano B quando a Luvela não responde pelo servidor.
 // São as mesmas regras do modo demonstração do backend e, como lá, só afirmam o que está no cérebro.
 import type { BrainLayer, LayerId } from './types'
 
@@ -16,7 +16,7 @@ const has = (text: string, ...words: string[]) => {
   return words.some((w) => t.includes(w))
 }
 
-/** Só o que pode ir para um cliente: uma informação marcada como interna fica entre a Mira e o dono. */
+/** Só o que pode ir para um cliente: uma informação marcada como interna fica entre a Luvela e o dono. */
 function publicFacts(brain: BrainLayer[], layer: LayerId): string[] {
   const found = brain.find((l) => l.id === layer)
   if (!found) return []
@@ -58,13 +58,13 @@ const ASKS_IF_HUMAN = new RegExp(
   ].join('|'),
 )
 
-/** Quem pergunta se está falando com uma pessoa ouve a verdade: a Mira é a assistente virtual (uma IA) da empresa. */
+/** Quem pergunta se está falando com uma pessoa ouve a verdade: a Luvela é a assistente virtual (uma IA) da empresa. */
 export function asksIfHuman(text: string): boolean {
   return ASKS_IF_HUMAN.test(norm(text))
 }
 
 export function replyToCustomer(text: string, company: string, brain: BrainLayer[] = []): string {
-  // A Mira nunca se passa por pessoa: perguntada, diz que é a assistente virtual e oferece alguém da equipe.
+  // A Luvela nunca se passa por pessoa: perguntada, diz que é a assistente virtual e oferece alguém da equipe.
   if (asksIfHuman(text)) {
     return `Sou a assistente virtual da ${company}, uma inteligência artificial. Se preferir falar com alguém da equipe, é só me dizer que eu chamo 🙂`
   }

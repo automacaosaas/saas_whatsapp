@@ -25,7 +25,7 @@ function renderApp(entry: string | { pathname: string; state: unknown } = '/') {
 }
 
 const where = () => screen.getByTestId('location').textContent
-const signUpHeading = () => screen.queryByRole('heading', { name: 'Oi! Eu sou a Mira.' })
+const signUpHeading = () => screen.queryByRole('heading', { name: 'Oi! Eu sou a Luvela, uma IA.' })
 const notices = { body: { brief: 'Tudo certo por aqui!', checkedAt: new Date().toISOString(), notices: [] } }
 const expired = { status: 401, body: { detail: 'Sua sessão expirou. Entre de novo.' } }
 
@@ -42,7 +42,7 @@ describe('sessão que acaba com o app aberto', () => {
     mockApi({ ...workspaceRoutes(), 'GET /api/notices': expired })
     renderApp('/')
 
-    expect(await screen.findByRole('heading', { name: 'Oi! Eu sou a Mira.' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Oi! Eu sou a Luvela, uma IA.' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Entrar', pressed: true })).toBeInTheDocument()
     expect(screen.getByText('Sua sessão terminou. Entre de novo.')).toBeInTheDocument()
     expect(screen.queryByLabelText('Seu nome')).not.toBeInTheDocument()
@@ -55,7 +55,7 @@ describe('sessão que acaba com o app aberto', () => {
       'POST /api/auth/login': { status: 401, body: { detail: 'E-mail ou senha incorretos.' } },
     })
     renderApp('/')
-    await screen.findByRole('heading', { name: 'Oi! Eu sou a Mira.' })
+    await screen.findByRole('heading', { name: 'Oi! Eu sou a Luvela, uma IA.' })
     // Quem nunca entrou vê o cadastro, sem o aviso de sessão encerrada.
     expect(screen.queryByText('Sua sessão terminou. Entre de novo.')).not.toBeInTheDocument()
 
@@ -137,7 +137,7 @@ describe('abrir o app sem internet ou com o servidor com problema', () => {
   })
 })
 
-describe('conversa nova com a Mira', () => {
+describe('conversa nova com a Luvela', () => {
   const created: Thread = {
     id: 't1',
     title: 'Cobre quem está atrasado todo dia 5',
@@ -147,7 +147,7 @@ describe('conversa nova com a Mira', () => {
     ],
   }
 
-  it('sair para Conexões enquanto a Mira escreve leva para Conexões, e a resposta não puxa de volta', async () => {
+  it('sair para Conexões enquanto a Luvela escreve leva para Conexões, e a resposta não puxa de volta', async () => {
     const post = deferred<Reply>()
     const api = mockApi({ ...workspaceRoutes(), 'GET /api/notices': notices, 'POST /api/threads': () => post.promise })
     renderApp('/')
@@ -179,7 +179,7 @@ describe('conversa nova com a Mira', () => {
     expect(where()).toBe('/chat/t1')
   })
 
-  it('limite de conversas com a Mira (429) a partir do Início: o aviso do servidor, em tom calmo, e o pedido guardado', async () => {
+  it('limite de conversas com a Luvela (429) a partir do Início: o aviso do servidor, em tom calmo, e o pedido guardado', async () => {
     const limit = 'Você conversou bastante comigo na última hora. Tente de novo daqui a pouco.'
     let blocked = true
     const api = mockApi({
@@ -193,7 +193,7 @@ describe('conversa nova com a Mira', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain(limit)
-    expect(alert.className).toContain('bg-amber-50')
+    expect(alert.className).toContain('bg-luvela-atencao-fundo')
     expect(where()).toBe('/chat/novo')
     expect(screen.getAllByText('Cobre quem está atrasado todo dia 5').length).toBeGreaterThan(0)
 

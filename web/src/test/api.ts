@@ -3,6 +3,8 @@ import { vi } from 'vitest'
 export interface Reply {
   status?: number
   body?: unknown
+  /** Cabeçalhos a mais na resposta (ex.: `X-Usage-State` num 429 da lua do mês). */
+  headers?: Record<string, string>
 }
 
 type Route = Reply | ((body: unknown, url: URL) => Reply | Promise<Reply>)
@@ -27,10 +29,10 @@ export function mockApi(routes: Record<string, Route>) {
     calls.push({ method, path: url.pathname + url.search, body })
     const route = routes[`${method} ${url.pathname}`]
     const reply = typeof route === 'function' ? await route(body, url) : route
-    const { status = 200, body: payload = {} } = reply ?? { status: 404, body: { detail: 'Rota fora do teste.' } }
+    const { status = 200, body: payload = {}, headers = {} } = reply ?? { status: 404, body: { detail: 'Rota fora do teste.' } }
     return new Response(status === 204 ? null : JSON.stringify(payload), {
       status,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...headers },
     })
   })
   vi.stubGlobal('fetch', fetch)

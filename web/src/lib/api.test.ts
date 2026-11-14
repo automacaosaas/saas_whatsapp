@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, ApiError, setUnauthorizedHandler } from './api'
+import { api, ApiError, isUsagePaused, setUnauthorizedHandler, setUsageStateHandler, usageStateOf } from './api'
 
 function reply(status: number, body?: unknown) {
   const text = body === undefined ? '' : typeof body === 'string' ? body : JSON.stringify(body)
@@ -151,5 +151,54 @@ describe('cliente da API', () => {
     await failure(api.logout())
 
     expect(ended).not.toHaveBeenCalled()
+  })
+})
+
+describe('a lua do mês nos erros (X-Usage-State)', () => {
+  const usageReply = (state: string) =>
+    new Response(JSON.stringify({ detail: 'O uso de novembro acabou.' }), {
+      status: 429,
+      headers: { 'Content-Type': 'application/json', 'X-Usage-State': state },
+    })
+
+  afterEach(() => setUsageStateHandler(null))
+
+  it('um 429 da lua traz o estado (pausado ou econômico) e avisa quem guarda a lua', async () => {
+    const heard = vi.fn()
+    setUsageStateHandler(heard)
+    mockFetch(usageReply('paused'))
+
+    const error = await failure(api.createThread('Oi'))
+
+    expect(error.status).toBe(429)
+    expect(error.message).toBe('O uso de novembro acabou.')
+    expect(error.usageState).toBe('paused')
+    expect(isUsagePaused(error)).toBe(true)
+    expect(usageStateOf(error)).toBe('paused')
+    expect(heard).toHaveBeenCalledExactlyOnceWith('paused')
+  })
+
+  it('econômico: a tarefa espera o dia 1º (não é o mês pausado)', async () => {
+    mockFetch(usageReply('economy'))
+    const error = await failure(api.readSite('sorriso.com.br'))
+    expect(error.usageState).toBe('economy')
+    expect(isUsagePaused(error)).toBe(false)
+  })
+
+  it('sem o cabeçalho (ou com um valor estranho), não é da lua', async () => {
+    const heard = vi.fn()
+    setUsageStateHandler(heard)
+    mockFetch(reply(429, { detail: 'Muitas mensagens em pouco tempo.' }))
+    expect((await failure(api.createThread('Oi'))).usageState).toBeNull()
+    mockFetch(usageReply('cheio'))
+    expect((await failure(api.createThread('Oi'))).usageState).toBeNull()
+    expect(heard).not.toHaveBeenCalled()
+    expect(usageStateOf(new Error('x'))).toBeNull()
+  })
+
+  it('busca a lua em /usage/meter', async () => {
+    const fetch = mockFetch(reply(200, { percent: 37 }))
+    await api.usageMeter()
+    expect(fetch).toHaveBeenCalledWith('/api/usage/meter', expect.objectContaining({ method: 'GET' }))
   })
 })

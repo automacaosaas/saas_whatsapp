@@ -17,7 +17,7 @@ const NEW = 'novo'
 const NEW_PATH = NEW_CHAT_PATH
 
 /**
- * A tela do Chat: a conversa com a Mira (`ChatThread`) no endereço dela. Aqui fica só o caminho: /chat/novo abre a
+ * A tela do Chat: a conversa com a Luvela (`ChatThread`) no endereço dela. Aqui fica só o caminho: /chat/novo abre a
  * conversa com o pedido que veio do Início ou de Rotinas e, quando ela fica pronta, troca o endereço pelo id real.
  */
 export function Chat() {
@@ -32,7 +32,7 @@ export function Chat() {
   const startedKey = useRef<string | null>(null)
   const startedHere = useRef(false)
   const created = useRef<string | null>(null)
-  // Se a Mira for chamada daqui (o painel), ela sabe qual conversa está aberta.
+  // Se a Luvela for chamada daqui (o painel), ela sabe qual conversa está aberta.
   useMiraScreen(id === NEW ? 'chat' : { screen: 'chat', entityType: 'thread', entityId: id })
 
   useEffect(() => {

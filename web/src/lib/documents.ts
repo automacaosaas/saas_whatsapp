@@ -1,6 +1,6 @@
 // Notas fiscais e comprovantes (F1.7): tipos, chamadas ao servidor, formatos em pt-BR, a foto reduzida antes de
 // enviar e os avisos entre o envio (DocumentSheet) e a lista do mês (DocumentsMonth).
-import { ApiError, OFFLINE_MESSAGE, notifyUnauthorized } from './api'
+import { ApiError, OFFLINE_MESSAGE, notifyUnauthorized, notifyUsageState, readUsageState } from './api'
 
 export type DocumentKind = 'nfe' | 'nfce' | 'nfse' | 'receipt' | 'other'
 export type DocumentStatus = 'pending' | 'review' | 'saved' | 'failed'
@@ -149,7 +149,10 @@ async function call(method: string, path: string, init: { body?: BodyInit; json?
   if (res.status === 401) notifyUnauthorized()
   if (!res.ok) {
     const data = await res.json().catch(() => null)
-    throw new ApiError(res.status, errorMessage(data?.detail))
+    // Foto ou PDF com o mês cheio (429 com X-Usage-State): a lua fica sabendo, como nos pedidos pela API.
+    const usage = readUsageState(res)
+    notifyUsageState(usage)
+    throw new ApiError(res.status, errorMessage(data?.detail), usage)
   }
   return res
 }

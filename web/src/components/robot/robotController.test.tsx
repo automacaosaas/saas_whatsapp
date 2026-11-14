@@ -2,8 +2,8 @@
 // vencidos e o quadro pedido. Sem React no meio, como no site (o SVG vem do HTML do servidor).
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { EYE, EYE_CENTERS, MOUTH, ROBOT_COLORS, SOLID, quadPath } from './geometry'
-import { ROBOT_STATES, ROBOT_TIMING, maxTravel } from './look'
+import { EYE, EYE_CENTERS, MOUTH, ROBOT_COLORS, SOLID } from './geometry'
+import { ROBOT_STATES, ROBOT_TIMING, maxTravel, unlitTip } from './look'
 import type { RobotState, RobotVariant } from './look'
 import { RobotFace } from './RobotFace'
 import { createRobotController } from './robotController'
@@ -59,9 +59,9 @@ function fakeEnv() {
 }
 
 /** O SVG como o servidor entrega (sem React no navegador). */
-function mount(state: RobotState = 'idle', size = 120, variant?: RobotVariant): SVGSVGElement {
+function mount(state: RobotState = 'idle', size = 120, variant?: RobotVariant, lit = true): SVGSVGElement {
   const host = document.createElement('div')
-  host.innerHTML = renderToStaticMarkup(<RobotFace size={size} state={state} variant={variant} />)
+  host.innerHTML = renderToStaticMarkup(<RobotFace size={size} state={state} variant={variant} lit={lit} />)
   document.body.appendChild(host)
   return host.querySelector('svg')!
 }
@@ -209,7 +209,7 @@ describe('piscar e piscadela', () => {
     expect(part(svg, 'eye-left')).not.toHaveAttribute('transform')
   })
 
-  it('a piscadela troca o olho esquerdo por "^" por 400 ms; o direito fica igual', () => {
+  it('a piscadinha troca o olho esquerdo pela pálpebra de lua por 400 ms; o direito fica igual', () => {
     const clock = fakeEnv()
     const svg = mount()
     const robot = control(svg, clock)
@@ -225,7 +225,7 @@ describe('piscar e piscadela', () => {
     expect(shown(part(svg, 'open-left'))).toBe(true)
   })
 
-  it('com os olhos fechados em "^" (feito) ou no traço (não deu), nem pisca nem dá piscadela', () => {
+  it('com os olhos fechados na pálpebra (feito) ou no traço (não deu), nem pisca nem dá piscadinha', () => {
     const clock = fakeEnv()
     const svg = mount('done')
     const robot = control(svg, clock, { doneMs: null })
@@ -240,7 +240,7 @@ describe('piscar e piscadela', () => {
 })
 
 describe('olhar', () => {
-  it('segue o mouse e vira o rosto junto; a pupila nunca encosta no anel', () => {
+  it('segue o mouse e vira o rosto junto; o brilho nunca encosta na borda do disco', () => {
     fineMouse()
     const clock = fakeEnv()
     const svg = mount()
@@ -252,8 +252,8 @@ describe('olhar', () => {
     expect(eye(svg).dx).toBeGreaterThan(1)
     expect(part(svg, 'mouth').getAttribute('transform')).toMatch(/^translate\(/)
 
-    // Em qualquer direção, perto ou longe.
-    const limit = EYE.ringR - EYE.ringWidth / 2 - EYE.pupilR
+    // Em qualquer direção, perto ou longe: o centro anda no máximo `pupilTravel`, e o brilho inteiro fica no disco.
+    const limit = EYE.discR - EYE.pupilR - 0.4
     for (let a = 0; a < 360; a += 30) {
       for (const d of [20, 200, 4000]) {
         const rad = (a * Math.PI) / 180
@@ -261,7 +261,8 @@ describe('olhar', () => {
         clock.advance(48, () => {
           for (const side of ['left', 'right'] as const) {
             const p = pupil(svg, side)
-            expect(Math.hypot(p.x, p.y)).toBeLessThanOrEqual(limit - 0.4 + 1e-6)
+            expect(Math.hypot(p.x, p.y)).toBeLessThanOrEqual(EYE.pupilTravel + 1e-6)
+            expect(Math.hypot(p.x, p.y)).toBeLessThanOrEqual(limit + 1e-6)
           }
         })
       }
@@ -308,8 +309,9 @@ describe('olhar', () => {
     const robot = control(svg, clock)
     const rest = pupil(svg)
 
+    // O brilho anda até 4,677 do centro (saindo do repouso, do outro lado): ~1 s para assentar.
     robot.lookAt({ x: 43, y: 3000 })
-    clock.advance(600)
+    clock.advance(900)
     expect(pupil(svg).y).toBeCloseTo(EYE.pupilTravel, 1)
     robot.lookAt(null)
     clock.advance(1200)
@@ -318,7 +320,7 @@ describe('olhar', () => {
     const box = document.body.appendChild(document.createElement('textarea'))
     vi.spyOn(box, 'getBoundingClientRect').mockReturnValue(rect(-3000, 60))
     robot.lookAtElement(box)
-    clock.advance(600)
+    clock.advance(900)
     expect(pupil(svg).x).toBeCloseTo(-EYE.pupilTravel, 1)
     robot.lookAtElement(null)
 
@@ -449,7 +451,7 @@ describe('estados', () => {
     expect(clock.frames.size).toBe(0)
   })
 
-  it('não deu: rosto acinzentado e olhos em traço', () => {
+  it('não deu: rosto a 75% (sem filtro), olhos em traço e a lua de cabeça para baixo', () => {
     const clock = fakeEnv()
     const svg = mount()
     const robot = control(svg, clock)
@@ -457,9 +459,11 @@ describe('estados', () => {
     robot.setState('error')
 
     expect(part(svg, 'face')).toHaveAttribute('opacity', '0.75')
-    expect(part(svg, 'face').getAttribute('filter')).toMatch(/^url\(#robot/)
+    expect(part(svg, 'face')).not.toHaveAttribute('filter')
     expect(shown(part(svg, 'line-left'))).toBe(true)
-    expect(part(svg, 'mouth')).toHaveAttribute('d', quadPath(MOUTH.frown))
+    expect(part(svg, 'mouth')).toHaveAttribute('d', MOUTH.frown)
+    expect(part(svg, 'mouth')).toHaveAttribute('fill', ROBOT_COLORS.ink)
+    expect(part(svg, 'tip')).toHaveAttribute('fill', ROBOT_COLORS.error)
   })
 
   it('o mesmo estado de novo não recomeça nada', () => {
@@ -496,7 +500,9 @@ describe('fala', () => {
     expect(typed).toHaveLength('Oi! Tudo bem?'.length)
     expect(mouths.size).toBeGreaterThan(2)
     expect(svg).toHaveAttribute('data-state', 'idle')
-    expect(part(svg, 'mouth')).toHaveAttribute('d', quadPath(MOUTH.smile))
+    expect(part(svg, 'mouth')).toHaveAttribute('d', MOUTH.smile)
+    expect(part(svg, 'mouth')).toHaveAttribute('fill', ROBOT_COLORS.ink)
+    expect(part(svg, 'mouth')).toHaveAttribute('stroke', 'none')
   })
 
   it('outra ordem interrompe: a fala de antes resolve e não digita mais', async () => {
@@ -601,7 +607,7 @@ describe('destroy', () => {
 })
 
 describe('variante cheia', () => {
-  it('a mesma vida no robô pequeno, sem passar do anel dele', () => {
+  it('a mesma vida no robô pequeno, sem a pupila sair do disco dele', () => {
     fineMouse()
     const clock = fakeEnv()
     const svg = mount('idle', 46)
@@ -612,6 +618,90 @@ describe('variante cheia', () => {
 
     const p = pupil(svg)
     expect(Math.hypot(p.x, p.y)).toBeCloseTo(SOLID.pupilTravel, 1)
-    expect(Math.hypot(p.x, p.y) + SOLID.pupilR).toBeLessThanOrEqual(SOLID.eyeRingR - SOLID.eyeRingWidth / 2)
+    expect(Math.hypot(p.x, p.y) + SOLID.pupilR).toBeLessThanOrEqual(SOLID.eyeDiscR - 0.4)
+  })
+
+  it('ouvindo, a pupila maior (× 1,2) anda menos, para caber no disco de raio 10', () => {
+    fineMouse()
+    const clock = fakeEnv()
+    const svg = mount('listening', 46)
+    control(svg, clock, { follow: true })
+
+    movePointer(4000, 66)
+    clock.advance(600)
+
+    const p = pupil(svg)
+    expect(p.scale).toBe(1.2)
+    expect(Math.hypot(p.x, p.y)).toBeCloseTo(maxTravel('solid', 1.2), 1)
+    expect(Math.hypot(p.x, p.y) + SOLID.pupilR * 1.2).toBeLessThanOrEqual(SOLID.eyeDiscR - 0.4 + 1e-6)
+  })
+})
+
+describe('a luz apagada (`data-lit="false"`: os avatares, uma luz por tela)', () => {
+  it.each<[RobotVariant, number]>([
+    ['solid', 46],
+    ['dots', 120],
+  ])('%s: a ponta fica da cor do corpo em todos os estados, também com o controlador trocando o estado', (variant, size) => {
+    const clock = fakeEnv()
+    const svg = mount('idle', size, undefined, false)
+    const robot = control(svg, clock, { doneMs: null })
+    const want = unlitTip(variant)
+
+    expect(svg).toHaveAttribute('data-variant', variant)
+    for (const state of ROBOT_STATES) {
+      robot.setState(state)
+      clock.advance(300, () => {
+        expect(part(svg, 'tip'), state).toHaveAttribute('fill', want.color)
+        expect(part(svg, 'tip').getAttribute('opacity'), state).toBe(want.opacity === 1 ? null : String(want.opacity))
+      })
+    }
+  })
+
+  it('pensando, a ponta apagada não respira (nem fica a 40%); a pupila continua dando voltas', () => {
+    const clock = fakeEnv()
+    const svg = mount('idle', 46, undefined, false)
+    const robot = control(svg, clock)
+    const tips = new Set<string | null>()
+    const xs = new Set<number>()
+
+    robot.setState('thinking')
+    clock.advance(ROBOT_TIMING.thinkingBreathMs, () => {
+      tips.add(part(svg, 'tip').getAttribute('opacity'))
+      xs.add(Math.round(pupil(svg).x * 10))
+    })
+
+    expect([...tips]).toEqual([null])
+    expect(xs.size).toBeGreaterThan(5)
+  })
+
+  it('o anel do "tem algo para você" e o pulso da tecla não saem de uma luz apagada; a voz não faz a ponta crescer', () => {
+    const clock = fakeEnv()
+    const svg = mount('idle', 46, undefined, false)
+    const robot = control(svg, clock)
+    const before = svg.outerHTML
+
+    robot.attention()
+    robot.pulse()
+    clock.advance(ROBOT_TIMING.attentionMs)
+    expect(svg.outerHTML).toBe(before)
+    expect(clock.frames.size).toBe(0)
+
+    robot.setState('listening')
+    const quiet = part(svg, 'mouth').getAttribute('d')
+    robot.setLevel(1)
+    clock.advance(400, () => expect(part(svg, 'tip')).not.toHaveAttribute('transform'))
+    // A boca continua abrindo com a voz.
+    expect(part(svg, 'mouth').getAttribute('d')).not.toBe(quiet)
+  })
+
+  it('a piscadinha continua valendo com a luz apagada (é dos olhos)', () => {
+    const clock = fakeEnv()
+    const svg = mount('idle', 46, undefined, false)
+    const robot = control(svg, clock)
+
+    robot.wink()
+    clock.advance(32)
+    expect(shown(part(svg, 'arc-left'))).toBe(true)
+    expect(shown(part(svg, 'open-left'))).toBe(false)
   })
 })

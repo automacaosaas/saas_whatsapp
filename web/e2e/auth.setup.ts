@@ -6,13 +6,16 @@ import { newAccount, saveAccount } from './support/account.ts'
 import { AUTH_DIR, STORAGE_STATE } from './support/env.ts'
 import { expect, test as setup } from './support/fixtures.ts'
 
-/** O balão de primeira vez da Íris já visto: as telas ficam no estado de todo dia (o balão tem a varredura própria). */
+/**
+ * O balão de primeira vez do botão da Luvela já visto: as telas ficam no estado de todo dia (o balão tem a varredura
+ * própria). A chave é a do app e não muda com o nome do produto (quem já fechou o balão não o vê de novo).
+ */
 const HINT_KEY = 'mira-floating-hint-v1'
 
 setup('criar conta pela tela e ver os Primeiros passos no Início', async ({ page }) => {
   const account = newAccount()
   await page.goto('/criar-conta')
-  await expect(page.getByRole('heading', { level: 1, name: 'Oi! Eu sou a Mira.' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Oi! Eu sou a Luvela, uma IA.' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Criar conta', pressed: true })).toBeVisible()
 
   await page.getByLabel('Seu nome').fill(account.name)

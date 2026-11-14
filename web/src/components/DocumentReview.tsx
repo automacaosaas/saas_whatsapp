@@ -152,13 +152,13 @@ export function Review({ doc, arrival, onChange, onClose, onDeleted }: ReviewPro
         </p>
       )}
       {doc.notes.map((note) => (
-        <p key={note} className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+        <p key={note} className="rounded-xl bg-luvela-atencao-fundo px-4 py-3 text-sm text-luvela-atencao-texto ring-1 ring-luvela-atencao-grafico/30">
           {note}
         </p>
       ))}
       {status && (
-        <div className="rounded-xl bg-amber-50 px-4 py-3 ring-1 ring-amber-200">
-          <p className="flex items-start gap-2 text-sm text-amber-900">
+        <div className="rounded-xl bg-luvela-atencao-fundo px-4 py-3 ring-1 ring-luvela-atencao-grafico/30">
+          <p className="flex items-start gap-2 text-sm text-luvela-atencao-texto">
             <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
             <span>
               <ConfiraTag />
@@ -271,7 +271,7 @@ export function Review({ doc, arrival, onChange, onClose, onDeleted }: ReviewPro
 
 function ConfiraTag() {
   return (
-    <span className="mr-1.5 inline-flex rounded-full bg-amber-200/70 px-2 py-0.5 text-xs font-semibold text-amber-950">
+    <span className="mr-1.5 inline-flex rounded-full bg-luvela-atencao-grafico/20 px-2 py-0.5 text-xs font-semibold text-luvela-atencao-texto">
       Confira
     </span>
   )
@@ -279,7 +279,7 @@ function ConfiraTag() {
 
 function FieldError({ error }: { error: ApiError }) {
   return (
-    <p role="alert" className={`mt-2 text-sm ${isRateLimited(error) ? 'text-amber-800' : 'text-red-700'}`}>
+    <p role="alert" className={`mt-2 text-sm ${isRateLimited(error) ? 'text-luvela-atencao-texto' : 'text-red-700'}`}>
       {error.message}
     </p>
   )
@@ -327,7 +327,7 @@ function FieldRow({ name, doc, reason, editing, busy, error, onEdit, onCancel, o
     <div
       ref={row}
       tabIndex={-1}
-      className={`focus:outline-none ${flagged ? 'rounded-xl bg-amber-50 px-3 py-2.5 ring-1 ring-amber-200' : 'px-3 py-1'}`}
+      className={`focus:outline-none ${flagged ? 'rounded-xl bg-luvela-atencao-fundo px-3 py-2.5 ring-1 ring-luvela-atencao-grafico/30' : 'px-3 py-1'}`}
     >
       <dt className="text-xs text-mira-muted">{label}</dt>
       <dd>
@@ -351,7 +351,7 @@ function FieldRow({ name, doc, reason, editing, busy, error, onEdit, onCancel, o
         </div>
         {flagged && !editing && (
           <>
-            <p className="mt-1.5 text-sm text-amber-900">
+            <p className="mt-1.5 text-sm text-luvela-atencao-texto">
               <ConfiraTag />
               {reason}
             </p>
@@ -678,7 +678,7 @@ function SavedPart({ doc, onChange, onClose }: { doc: FiscalDocument; onChange: 
       />
       {payables.status === 'proposed' && count > 0 && (
         <section aria-labelledby={headingId} className="overflow-hidden rounded-2xl bg-white shadow-soft ring-1 ring-black/10">
-          <div className="border-l-4 border-mira-blue bg-mira-blue/5 px-4 py-3">
+          <div className="border-l-4 border-mira-ink bg-mira-ink/[.04] px-4 py-3">
             <h3 id={headingId} className="text-sm font-semibold">
               {count === 1 ? 'Quer que eu te lembre da parcela?' : `Quer que eu te lembre das ${count} parcelas?`}
             </h3>

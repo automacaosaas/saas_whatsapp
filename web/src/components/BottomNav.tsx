@@ -12,7 +12,7 @@ import { Sheet } from './Sheet'
 
 const tabClass = ({ isActive }: { isActive: boolean }) =>
   `flex h-full w-full flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
-    isActive ? 'text-mira-blue' : 'text-slate-500 hover:text-mira-ink'
+    isActive ? 'text-mira-ink' : 'text-slate-500 hover:text-mira-ink'
   }`
 
 /**
@@ -23,7 +23,7 @@ export function BottomNav() {
   const { me, conversations, signOut } = useStore()
   const { pathname } = useLocation()
   const [more, setMore] = useState(false)
-  // Conversas em que um cliente espera por você (não as mensagens que a Mira já respondeu); as de exemplo não contam.
+  // Conversas em que um cliente espera por você (não as mensagens que a Luvela já respondeu); as de exemplo não contam.
   const forYou = waitingForYou(conversations)
   const moreActive = [...moreNav, ...accountNav].some((item) => isActivePath(pathname, item))
   const close = () => setMore(false)
@@ -109,7 +109,7 @@ function MoreLink({ item: { to, label, icon: Icon }, onClick }: { item: NavItem;
         onClick={onClick}
         className={({ isActive }) =>
           `flex min-h-12 items-center gap-3 rounded-2xl px-2 py-1.5 text-[15px] font-medium transition-colors ${
-            isActive ? 'bg-mira-blue/5 text-mira-blue' : 'hover:bg-slate-50'
+            isActive ? 'bg-mira-ink/[.06] font-semibold text-mira-ink' : 'hover:bg-slate-50'
           }`
         }
       >
@@ -128,11 +128,11 @@ function Tab({ icon: Icon, label, active, badge = 0 }: { icon: LucideIcon; label
     <>
       <span className="relative flex h-8 w-14 items-center justify-center">
         {active && (
-          <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-full bg-mira-blue/10" transition={{ duration: 0.3 }} />
+          <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-full bg-mira-ink/[.08]" transition={{ duration: 0.3 }} />
         )}
         <Icon size={21} strokeWidth={active ? 2.2 : 1.9} className="relative" />
         {badge > 0 && (
-          <span aria-hidden="true" className="absolute right-2 top-0 min-w-4 rounded-full bg-amber-700 px-1 text-[10px] leading-4 text-white">
+          <span aria-hidden="true" className="absolute right-2 top-0 min-w-4 rounded-full bg-luvela-atencao-texto px-1 text-[10px] leading-4 text-white">
             {badge}
           </span>
         )}

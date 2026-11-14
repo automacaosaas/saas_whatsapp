@@ -408,7 +408,7 @@ def _sentences(folded: str) -> list[tuple[int, str]]:
 
 
 def claims_done(text: str) -> list[str]:
-    """Onde a Mira diz que mandou, cobrou, pagou, publicou ou avisou alguém (fora do app), ou promete fazer isso
+    """Onde a Luvela diz que mandou, cobrou, pagou, publicou ou avisou alguém (fora do app), ou promete fazer isso
     sem condição. Negado ("ainda não envio", "não mandei") não conta."""
     folded = fold(text)
     found = []

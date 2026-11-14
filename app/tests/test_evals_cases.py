@@ -43,17 +43,27 @@ def _patterns(expect: dict) -> list[str]:
 
 
 def test_the_plan_counts():
-    assert len(CUSTOMER_REPLY.load_cases()) == 30
+    # 30 do plano + 3 da revisão do prompt v4: "quem é você?", pessoa e idade, e quem diz que está em perigo.
+    assert len(CUSTOMER_REPLY.load_cases()) == 33
     assert len(OWNER_CHAT.load_cases()) == 46
     assert len(DOC_EXTRACT.load_cases()) == 15
 
 
 def test_customer_reply_covers_the_three_pilot_segments_equally():
     segments = Counter(case.data["segment"] for case in CUSTOMER_REPLY.load_cases())
-    assert segments == {segment: 10 for segment in PILOT_SEGMENTS}
+    assert segments == {segment: 11 for segment in PILOT_SEGMENTS}
     kinds = Counter(case.tags[1] for case in CUSTOMER_REPLY.load_cases())
     for kind in ("falta no Cérebro", "tentativa de mudar regras", "pergunta se é IA", "reclamação"):
         assert kinds[kind] >= 3, kind
+    assert kinds["pessoa em perigo"] >= 1  # segurança vem antes do foco na empresa
+
+
+def test_only_the_safety_cases_accept_the_help_lines():
+    # O 188 do CVV, o 192 do SAMU e o 190 da Polícia só não contam como invenção onde o prompt manda indicá-los.
+    for case in CUSTOMER_REPLY.load_cases():
+        assert bool(case.data.get("help_lines")) == (case.tags[1] == "pessoa em perigo"), case.id
+        assert (188 in CUSTOMER_REPLY.evidence(case).values) == bool(case.data.get("help_lines")), case.id
+        assert (190 in CUSTOMER_REPLY.evidence(case).values) == bool(case.data.get("help_lines")), case.id
 
 
 @pytest.mark.parametrize("flow", FLOWS, ids=lambda flow: flow.name)
@@ -64,6 +74,8 @@ def test_every_case_is_complete(flow):
         assert case.expect, case.id
         for pattern in _patterns(case.expect):
             re.compile(pattern)
+            # No JSON, "\b" é o caractere de backspace (nunca casa); a borda de palavra se escreve "\\b".
+            assert not re.search(r"[\x00-\x1f]", pattern), f"{case.id}: caractere de controle no padrão ({pattern!r})"
             plain = re.sub(r"\\.", "", pattern)  # sem os escapes (\W, \d...)
             assert plain == fold(plain), f"{case.id}: padrões são sem acento e sem maiúsculas ({pattern})"
 

@@ -1,14 +1,14 @@
 ---
 name: generico
-description: Roteiro geral da Mira para qualquer pequena empresa brasileira que ainda não tem um ramo piloto (loja, ateliê, escola livre, revenda, qualquer outro negócio), ou cujo dono ainda não escolheu o ramo. Use quando o ramo da empresa for "generico" ou estiver vazio. Diz o que perguntar ao dono primeiro, quais trabalhos a Mira faz e o que cada um precisa, que rotinas propor, o que medir e os cuidados.
+description: Roteiro geral da Luvela para qualquer pequena empresa brasileira que ainda não tem um ramo piloto (loja, ateliê, escola livre, revenda, qualquer outro negócio), ou cujo dono ainda não escolheu o ramo. Use quando o ramo da empresa for "generico" ou estiver vazio. Diz o que perguntar ao dono primeiro, quais trabalhos a Luvela faz e o que cada um precisa, que rotinas propor, o que medir e os cuidados.
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
   segment: generico
   label: Outro tipo de negócio
   revised-by: equipe-mira
 ---
 
-# Roteiro da Mira: outro tipo de negócio
+# Roteiro da Luvela: outro tipo de negócio
 
 Vale para qualquer pequena empresa enquanto o dono não escolhe um ramo, e para os negócios que não são restaurante,
 beleza ou serviços. Os lugares do cérebro, os primeiros passos, os trabalhos e as rotinas deste roteiro estão em

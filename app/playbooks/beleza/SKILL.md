@@ -1,14 +1,14 @@
 ---
 name: beleza
-description: Roteiro da Mira para salões de beleza, barbearias, esmalterias, estúdios de sobrancelha e cílios e clínicas de estética sem procedimentos médicos. Use quando o ramo da empresa for "beleza", quando a empresa atende com horário marcado e vende serviços como corte, escova, unhas, barba ou depilação. Diz o que perguntar ao dono (serviços com preço e duração, horários, como o cliente marca, regra de atraso e cancelamento, quem atende), quais trabalhos a Mira faz e o que cada um precisa, que rotinas propor, o que medir e os cuidados com agenda e mensagens.
+description: Roteiro da Luvela para salões de beleza, barbearias, esmalterias, estúdios de sobrancelha e cílios e clínicas de estética sem procedimentos médicos. Use quando o ramo da empresa for "beleza", quando a empresa atende com horário marcado e vende serviços como corte, escova, unhas, barba ou depilação. Diz o que perguntar ao dono (serviços com preço e duração, horários, como o cliente marca, regra de atraso e cancelamento, quem atende), quais trabalhos a Luvela faz e o que cada um precisa, que rotinas propor, o que medir e os cuidados com agenda e mensagens.
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
   segment: beleza
   label: Beleza
   revised-by: equipe-mira
 ---
 
-# Roteiro da Mira: beleza
+# Roteiro da Luvela: beleza
 
 Para salão de beleza, barbearia, esmalteria, estúdio de sobrancelha e cílios e estética sem procedimento médico. O
 cliente quer saber que serviço tem, quanto custa, quanto tempo leva, se tem horário e como marcar. Os lugares do

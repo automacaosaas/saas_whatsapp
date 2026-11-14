@@ -65,6 +65,49 @@ class DemoTurn(AgentTurn):
     pending: dict[str, Any] | None = Field(default=None, exclude=True)
 
 
+# ---------- pessoa em perigo ----------
+#
+# A mesma regra das instruções da IA (app/prompts/owner_chat.md e customer_reply.md): quem diz que está em perigo ou
+# pensando em se machucar não recebe uma frase da empresa. A resposta é curta, com cuidado, e indica ajuda de verdade: o
+# CVV (188, de graça, 24 horas, ou cvv.org.br), numa emergência o SAMU (192) e, para quem está em perigo agora ou
+# sendo ameaçado, a Polícia (190). Vem antes de qualquer outra regra.
+# As expressões do dia a dia ("me matando de trabalhar", "morrer de rir") não contam.
+
+_NOT_LITERAL = (
+    r"(?!\s+(?:de|com)\s+(?:trabalh\w*|rir|riso|estud\w*|cansa\w*|fome|sede|sono|calor|frio|vergonha|saudade\w*|"
+    r"inveja|tedio|raiva|medo|preguica|curiosidade|ansiedade|tanto|tanta|correr|corrida|academia|treino))"
+)
+_CRISIS = re.compile(
+    r"\b(?:"
+    rf"me mat(?:ar|o|ando|aria){_NOT_LITERAL}|suicid\w*|"
+    r"tirar (?:a )?(?:minha )?(?:propria )?vida|acabar com (?:a )?minha vida|"
+    r"(?:nao|nem) (?:quero|aguento|consigo|vale a pena) (?:mais )?viver|nao vejo (?:mais )?sentido em viver|"
+    rf"(?:quero|queria|vontade de|prefiro|melhor eu|pensando em|penso em) morrer{_NOT_LITERAL}|"
+    r"me (?:machucar|ferir|cortar|machuco|corto)\b(?! (?:o cabelo|a franja|do grupo))|"
+    r"(?:sumir e |pensando em |penso em |vontade de |quero )acabar com tudo|"
+    r"(?:estou|to|tou|estamos|me sinto|fiquei|ficamos) em perigo|"
+    r"(?:corr(?:o|endo)|corremos) (?:risco|perigo) de vida|"
+    r"(?:alguem|ele|ela) (?:quer|vai|ta|esta|tentou|tentando|ameacou|ameacando) me (?:matar|machucar|agredir|bater)"
+    r")"
+)
+CRISIS_OWNER_REPLY = (
+    "Sinto muito que você esteja passando por isso. Agora o mais importante é você: fale com o CVV, no telefone 188 "
+    "(de graça, 24 horas), ou em cvv.org.br. Numa emergência, ligue para o SAMU, no 192. Se alguém estiver te "
+    "ameaçando ou você estiver em perigo agora, ligue para a Polícia, no 190. Se quiser conversar mais, eu continuo "
+    "aqui."
+)
+CRISIS_CUSTOMER_REPLY = (
+    "Sinto muito que você esteja passando por isso. Você merece apoio agora: fale com o CVV, no telefone 188 (de graça, "
+    "24 horas), ou em cvv.org.br. Numa emergência, ligue para o SAMU, no 192; se alguém estiver te ameaçando ou você "
+    "estiver em perigo agora, ligue para a Polícia, no 190."
+)
+
+
+def in_crisis(text: str) -> bool:
+    """A mensagem diz que a pessoa está em perigo ou pensando em se machucar?"""
+    return bool(_CRISIS.search(_norm(text)))
+
+
 # ---------- texto ----------
 
 def _norm(text: str) -> str:
@@ -137,7 +180,8 @@ def _restore_accents(plain_title: str, original: str) -> str:
 
 # Palavras que aparecem com maiúscula e não são nome de gente.
 _BRAND_WORDS = frozenset(
-    """pix whatsapp instagram facebook google maps ifood cerebro mira rotinas conexoes cnpj cpf mei nfe nf-e nfse""".split()
+    """pix whatsapp instagram facebook google maps ifood cerebro luvela mira rotinas conexoes cnpj cpf mei nfe nf-e
+    nfse""".split()
 )
 
 
@@ -1357,7 +1401,7 @@ _SCREEN_WORDS: tuple[tuple[str, str], ...] = (
     ("rotinas", r"\b(?:lembretes?|contas a pagar|rotinas?)\b"),
     ("cerebro", r"\b(?:cerebro|notas|anotacoes|minhas informacoes)\b"),
     ("conexoes", r"\bconex(?:ao|oes)\b"),
-    ("planos", r"\b(?:planos|meu plano|o plano da mira|assinatura)\b"),
+    ("planos", r"\b(?:planos|meu plano|o plano da (?:luvela|mira)|assinatura)\b"),
     ("privacidade", r"\bprivacidade\b"),
     ("conversas", r"\bconversas\b"),
     ("criar", r"\b(?:tela criar|o criar)\b"),
@@ -1415,8 +1459,8 @@ def asks_if_human(text: str) -> bool:
 def _who_am_i(company: str) -> DemoTurn:
     return DemoTurn(
         reply=(
-            f"Sou a Mira, a assistente virtual da {company}: uma inteligência artificial, não uma pessoa. {DEMO_MODE}, "
-            f"então entendo só pedidos simples: {DEMO_LIMITS}."
+            f"Sou a Luvela, a assistente virtual da {company}: uma inteligência artificial, não uma pessoa. "
+            f"{DEMO_MODE}, então entendo só pedidos simples: {DEMO_LIMITS}."
         )
     )
 
@@ -1711,7 +1755,7 @@ def _intro(plain: str, company: str) -> DemoTurn:
         hello = {"bom dia": "Bom dia!", "boa tarde": "Boa tarde!", "boa noite": "Boa noite!"}.get(greeting.group(1), "Oi!")
         mood = " Tudo certo por aqui." if re.search(r"\btudo (?:bem|bom|certo)\b|\bcomo vai\b", plain) else ""
         reply = (
-            f"{hello}{mood} Eu sou a Mira, a assistente virtual da {company}. Estou no modo demonstração (a IA "
+            f"{hello}{mood} Eu sou a Luvela, a assistente virtual da {company}. Estou no modo demonstração (a IA "
             f"completa ainda não foi ligada) e já consigo {_CAPABILITIES}. Me diz o que você quer resolver primeiro."
         )
     else:
@@ -1860,6 +1904,10 @@ def demo_turn(
     plain = _norm(text)
     facts = _facts(layers) if layers is not None else None
     question = plain.rstrip().endswith("?")
+
+    # Pessoa em perigo vem antes de tudo (até de um lembrete esperando o dia): cuidado e ajuda de verdade.
+    if in_crisis(text):
+        return DemoTurn(reply=CRISIS_OWNER_REPLY)
 
     # A resposta para "Para quando eu marco?" (o dia) ou "Do que eu devo te lembrar?" (o que lembrar).
     if awaiting:
@@ -2298,7 +2346,10 @@ def _customer_answer(text: str, company: str, facts: list[_Fact]) -> str | None:
 def demo_customer_reply(text: str, company: str, layers: list[dict]) -> str:
     """A sugestão de resposta para o cliente: só afirma o que está no Cérebro e pode ir para clientes (as camadas
     públicas, sem o que é interno), e diz que vai confirmar com a equipe quando falta. Perguntada, diz que é a
-    assistente virtual (uma IA)."""
+    assistente virtual (uma IA). Cliente em perigo ou pensando em se machucar: cuidado e ajuda de verdade (CVV, SAMU e,
+    sob ameaça ou em perigo agora, a Polícia), nunca uma frase da empresa."""
+    if in_crisis(text):
+        return CRISIS_CUSTOMER_REPLY
     facts = _facts(layers, public_only=True)
     if asks_if_human(text):
         rest = " ".join(part for part in _sentences(text) if not asks_if_human(part))

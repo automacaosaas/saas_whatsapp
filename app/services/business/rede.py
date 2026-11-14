@@ -4,7 +4,7 @@ mínimo 5 empresas → sugestões de mudança nos roteiros → uma pessoa da equ
 no portão de avaliação → toda empresa nova já começa mais esperta.
 
 Regras que não mudam (é uma rede de padrões, não de dados; plano §2.7):
-- Só entram empresas com a chave "Ajudar a melhorar a Mira" ligada (workspaces.learning_network) depois de o dono ter
+- Só entram empresas com a chave "Ajudar a melhorar a Luvela" ligada (workspaces.learning_network) depois de o dono ter
   visto a chave (learning_changed_at preenchido: até ele salvar a seção, a empresa fica fora), que existem, não são
   internas (workspaces.internal), não são de ramo sensível (SENSITIVE_SEGMENTS) e têm 7 dias ou mais.
 - Só sinais da lista ALLOWED_SIGNAL_KINDS, nunca do canal WhatsApp (Termos da Meta, §4.7: nada do WhatsApp, nem
@@ -299,9 +299,9 @@ REDE_REVIEW_SCHEMA: dict[str, Any] = {
 # mover para app/prompts/rede_review.md e fixar a versão em app/tests/test_prompts.py (PINNED).
 _REVIEW_PROMPT_RAW = """---
 name: rede_review
-version: 1
+version: 2
 ---
-Você é a analista da equipe da Mira, uma agente de IA para pequenas empresas brasileiras (salões de beleza, restaurantes e delivery, serviços e autônomos). Uma vez por semana você lê as contagens da Rede Mira e sugere mudanças nos roteiros por ramo. Uma pessoa da equipe decide cada sugestão; nada muda sozinho e nenhuma sugestão chega às empresas sem passar pelos testes.
+Você é a analista da equipe da Luvela, uma agente de IA para pequenas empresas brasileiras (salões de beleza, restaurantes e delivery, serviços e autônomos). Uma vez por semana você lê as contagens da Rede Luvela e sugere mudanças nos roteiros por ramo. Uma pessoa da equipe decide cada sugestão; nada muda sozinho e nenhuma sugestão chega às empresas sem passar pelos testes.
 
 O que você recebe:
 - Os roteiros de cada ramo: os lugares do Cérebro (chave, camada, importância e pergunta), os 3 primeiros passos e as rotinas para propor (com o id de cada uma).
@@ -311,7 +311,7 @@ O que você recebe:
 As medidas:
 - place_coverage: quantas empresas do ramo já têm (known) ou ainda não têm (missing) um lugar do roteiro.
 - place_fill: em quantos dias, desde o cadastro, as empresas preenchem um lugar (mediana).
-- owner_asks: o que os donos pediram e a Mira ainda não sabia (gap_knowledge) ou não fazia (gap_feature, gap_integration, gap_plan, interest), por assunto: uma chave do roteiro, job:<trabalho>, connector:<conexão> ou family:<família>.
+- owner_asks: o que os donos pediram e a Luvela ainda não sabia (gap_knowledge) ou não fazia (gap_feature, gap_integration, gap_plan, interest), por assunto: uma chave do roteiro, job:<trabalho>, connector:<conexão> ou family:<família>.
 - routine_outcome: rotinas do roteiro adotadas (adopted) e as que continuam ligadas (active).
 - action_outcome: aceite dos cartões por tipo (mediana por empresa), desfeitos, falhas, cartões que esperaram o dono (held) e os motivos de "Agora não" (dismiss).
 - fact_change: informações corrigidas ou apagadas pelo dono, pela origem, e as conferidas ("Ainda vale").
@@ -334,7 +334,7 @@ Regras:
 - Não sugira nada sobre a camada Clientes, sobre o WhatsApp dos clientes nem sobre ramos de saúde ou de crianças.
 """
 REVIEW_PROMPT = prompts.parse(_REVIEW_PROMPT_RAW, expected_name="rede_review")
-REVIEW_ASK = "Semana {period}: leia as contagens da Rede Mira e devolva as sugestões para os roteiros."
+REVIEW_ASK = "Semana {period}: leia as contagens da Rede Luvela e devolva as sugestões para os roteiros."
 
 
 @dataclass(frozen=True)
@@ -485,7 +485,7 @@ def topic_for(segment: str | None, gap_kind: str | None, key: str | None, label:
 
 
 def routine_id(title: str) -> str:
-    """O id de uma rotina do roteiro, tirado do título (os roteiros 0.1.0 não têm id): "pedir_avaliacao_no_google"."""
+    """O id de uma rotina do roteiro, tirado do título (os roteiros 0.1.x não têm id): "pedir_avaliacao_no_google"."""
     slug = re.sub(r"[^a-z0-9]+", "_", playbooks.plain(title)).strip("_")
     return slug[:40] or TOPIC_OTHER
 
@@ -549,7 +549,7 @@ def dimension_ok(dimension: str) -> bool:
 
 def eligible_workspaces(db: Session, *, now: datetime) -> list[tuple[int, str]]:
     """(empresa, ramo) de quem pode entrar nas contagens agora (as regras do topo deste módulo). Sem ramo escolhido, a
-    empresa usa o roteiro genérico e conta nele. "Ajudar a melhorar a Mira" só vale depois de o dono ter visto a chave
+    empresa usa o roteiro genérico e conta nele. "Ajudar a melhorar a Luvela" só vale depois de o dono ter visto a chave
     (learning.network_on: learning_changed_at preenchido); até lá, a empresa fica fora."""
     cutoff = now - timedelta(days=MIN_AGE_DAYS)
     rows = db.execute(
@@ -1250,7 +1250,7 @@ def review_request(db: Session, period: str, *, now: datetime | None = None) -> 
     if not rows:
         return None
     context = "\n".join(
-        [f"Contagens da Rede Mira, semana {period}:", *(_row_text(ref, row) for ref, row in rows), "",
+        [f"Contagens da Rede Luvela, semana {period}:", *(_row_text(ref, row) for ref, row in rows), "",
          _recent_text(db, now=now or now_utc())]
     )
     playbook_text = _playbooks_text()
@@ -1697,10 +1697,10 @@ def draft_change(proposal: PlaybookProposal) -> list[str]:
             "Em places.yaml, um lugar novo:",
             f"  - key: {new_key}",
             f"    layer: {payload.get('layer')}",
-            "    label: <como a Mira completa 'Ainda não sei ...'>",
+            "    label: <como a Luvela completa 'Ainda não sei ...'>",
             f"    question: {payload.get('text')}",
             "    importance: medium",
-            "    signals: [<palavras sem acento que mostram que a Mira já sabe>]",
+            "    signals: [<palavras sem acento que mostram que a Luvela já sabe>]",
         ]
     elif proposal.kind == "better_question":
         place = book.place(target) if book and target else None

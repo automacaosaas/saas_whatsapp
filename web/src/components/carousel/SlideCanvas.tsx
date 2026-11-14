@@ -13,48 +13,41 @@ interface Theme {
   text: string
   muted: string
   accent: string
-  ring: string
   mark: string
   bullet: string
   cta: string
 }
 
-// Mira: degradê azul → verde. Claro: branco com toques azul e verde. Noite: azul-marinho com brilhos.
-// No Mira, os tons são os mais fundos da marca: o texto branco fica legível em toda a lâmina (5,4:1 ou mais), e o
-// brilho verde-limão do canto, onde fica o título da capa, é bem leve.
+// As cores lisas da Luvela, sem degradê, brilho nem sombra no texto: o carrossel é da empresa, e a luz da marca nunca
+// aparece nele. Luar (o padrão; o id ficou 'mira'): fundo luar com tinta noite (15,5:1) e texto apagado (5,7:1).
+// Claro: branco com tinta noite e peças anil-noite. Noite: fundo noite com texto luar e o apagado do escuro (8,7:1).
 const themes: Record<CarouselStyle, Theme> = {
   mira: {
-    background:
-      'radial-gradient(circle at 88% 6%, rgba(56,189,248,.6), rgba(56,189,248,0) 42%), radial-gradient(circle at 4% 98%, rgba(163,230,53,.15), rgba(163,230,53,0) 40%), linear-gradient(155deg, #1D4ED8 0%, #0F766E 62%, #047857 100%)',
-    text: 'text-white',
-    muted: 'text-white/90',
-    accent: 'text-white',
-    ring: 'border-white/25',
-    mark: 'bg-white text-blue-700',
-    bullet: 'bg-white text-teal-700',
-    cta: 'bg-white text-mira-ink',
+    background: '#F6EDD8',
+    text: 'text-mira-ink',
+    muted: 'text-luvela-apagado',
+    accent: 'text-mira-ink',
+    mark: 'bg-mira-ink text-white',
+    bullet: 'bg-mira-ink text-white',
+    cta: 'bg-mira-ink text-white',
   },
   light: {
-    background:
-      'radial-gradient(circle at 100% 0%, rgba(56,189,248,.22), rgba(56,189,248,0) 40%), radial-gradient(circle at 0% 100%, rgba(16,185,129,.18), rgba(16,185,129,0) 42%), #FFFFFF',
+    background: '#FFFFFF',
     text: 'text-mira-ink',
     muted: 'text-mira-muted',
-    accent: 'text-mira-blue',
-    ring: 'border-mira-blue/15',
+    accent: 'text-mira-ink',
     mark: 'brand-gradient text-white',
     bullet: 'brand-gradient text-white',
     cta: 'brand-gradient text-white',
   },
   night: {
-    background:
-      'radial-gradient(circle at 92% 4%, rgba(37,99,235,.6), rgba(37,99,235,0) 44%), radial-gradient(circle at 2% 100%, rgba(16,185,129,.45), rgba(16,185,129,0) 44%), #0B1530',
-    text: 'text-white',
-    muted: 'text-slate-300',
-    accent: 'text-mira-sky [text-shadow:0_0_48px_rgba(56,189,248,.65)]',
-    ring: 'border-mira-sky/25',
-    mark: 'brand-gradient text-white',
-    bullet: 'bg-mira-green/15 text-mira-green ring-2 ring-mira-green/60',
-    cta: 'brand-gradient text-white shadow-[0_0_90px_rgba(16,185,129,.55)]',
+    background: '#0B1530',
+    text: 'text-luvela-luar',
+    muted: 'text-luvela-escuro-apagado',
+    accent: 'text-luvela-luar',
+    mark: 'bg-luvela-luar text-mira-ink',
+    bullet: 'bg-luvela-luar/15 text-luvela-luar ring-2 ring-luvela-luar/60',
+    cta: 'bg-luvela-luar text-mira-ink',
   },
 }
 
@@ -124,10 +117,6 @@ export function SlideCanvas({ slide, index, total, style, company, onChange, ref
       className={`relative flex flex-col overflow-hidden p-24 font-sans ${t.text}`}
       style={{ width: SLIDE_W, height: SLIDE_H, background: t.background }}
     >
-      {/* Dois anéis no canto, o "olhar" da marca. */}
-      <span className={`pointer-events-none absolute -right-48 -top-48 h-[620px] w-[620px] rounded-full border-[6px] ${t.ring}`} />
-      <span className={`pointer-events-none absolute -right-16 -top-16 h-[340px] w-[340px] rounded-full border-[6px] ${t.ring}`} />
-
       <div className="relative flex min-h-0 flex-1 flex-col">
         {slide.kind === 'cover' && (
           <>
@@ -221,7 +210,7 @@ export function SlideCanvas({ slide, index, total, style, company, onChange, ref
       <footer className="relative mt-12 flex items-center justify-between gap-8 text-[30px] font-semibold">
         <span className="flex min-w-0 items-center gap-5">
           <span className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-[20px] text-[30px] font-bold ${t.mark}`}>
-            {company.trim()[0]?.toUpperCase() ?? 'M'}
+            {company.trim()[0]?.toUpperCase() ?? 'E'}
           </span>
           <span className="truncate">{company}</span>
         </span>

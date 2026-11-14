@@ -1,252 +1,216 @@
-import { Fragment } from 'react'
 import type { CSSProperties } from 'react'
-import { RobotFace } from '../../components/robot/RobotFace'
-import { NECK, ROBOT_SIZE } from '../../components/robot/geometry'
-import { fill } from '../brand'
-import { F3_NEXO } from '../particles/formations'
-import type { FormationId } from '../particles/formations'
-import { THUMB, posterPaths, thumbPaths } from '../particles/poster'
-import type { DotPath } from '../particles/poster'
-import { Fio } from '../ui/Fio'
-import { SEED, STAGE_SIZES } from './config'
-import { CONTROL_LABELS, FACE_BUTTON_LABEL, STAGE_LABEL, STEP_CAPTIONS, STEP_IDS } from './phrases'
+import { COLORS } from '../brand'
+import { AGENDA } from '../data/cenario'
+import { Icon } from '../ui/Icon'
+import { SYMBOL } from '../ui/brandSvg'
+import { AgendaPage, ApprovalCard, Bubble, NotaFiscal, PixCard } from '../ui/objects'
+import { cardVars, lightVars, posterVars, starVars } from './cardVars'
+import { HERO_CARDS, LATTICE, ORBIT_DOTS, SYSTEM_SIZE_IDS, referenceSystem } from './system'
+import type { HeroCardId, System, SystemSize } from './system'
+
+/** O nome da imagem inteira (os cartões e o desenho são decoração: o palco é uma imagem só). */
+export const STAGE_LABEL =
+  'A Luvela, um planeta em forma de lua que segura uma luz acesa. Em volta dela, em órbita, o dia a dia da empresa: uma mensagem de cliente, a agenda, uma cobrança no Pix, uma nota fiscal e um cartão em que a Luvela pede o seu ok.'
+
+/** O nome do botão que toca a história de novo (só o ícone aparece). */
+export const REPLAY_LABEL = 'Ver a animação de novo'
+
+const f = (value: number) => String(Math.round(value * 100) / 100)
+
+/** Meia órbita: a de trás passa por cima do centro; a da frente, por baixo. */
+function halfOrbit(s: System, orbit: 'inner' | 'outer', front: boolean): string {
+  const { rx, ry } = s[orbit]
+  return front
+    ? `M${f(s.cx + rx)} ${f(s.cy)}A${f(rx)} ${f(ry)} 0 0 1 ${f(s.cx - rx)} ${f(s.cy)}`
+    : `M${f(s.cx - rx)} ${f(s.cy)}A${f(rx)} ${f(ry)} 0 0 1 ${f(s.cx + rx)} ${f(s.cy)}`
+}
+
+/** Os pontos das órbitas: um traço de comprimento zero com ponta redonda vira um ponto (um elemento só por metade). */
+const DOTS = { fill: 'none', strokeLinecap: 'round', strokeWidth: ORBIT_DOTS.width, strokeDasharray: `0 ${ORBIT_DOTS.dash}`, vectorEffect: 'non-scaling-stroke' } as const
+
+/** O que fica atrás dos cartões de trás: o halo e as metades de trás das órbitas. */
+function BackLayer({ size }: { size: SystemSize }) {
+  const s = referenceSystem(size)
+  const id = `hs-${size}`
+  return (
+    <svg className={`hero__svg hero__svg--back hero__svg--${size}`} viewBox={`0 0 ${s.w} ${s.h}`} aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id={`${id}-halo`} cx={f(s.cx)} cy={f(s.cy)} r={f(s.R * 2.3)} gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor={COLORS.luar} stopOpacity=".12" />
+          <stop offset=".45" stopColor={COLORS.luar} stopOpacity=".035" />
+          <stop offset="1" stopColor={COLORS.luar} stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx={f(s.cx)} cy={f(s.cy)} r={f(s.R * 2.3)} fill={`url(#${id}-halo)`} />
+      <path d={halfOrbit(s, 'outer', false)} stroke={COLORS.luar} strokeOpacity={ORBIT_DOTS.outer} {...DOTS} />
+      <path d={halfOrbit(s, 'inner', false)} stroke={COLORS.luar} strokeOpacity={ORBIT_DOTS.inner} {...DOTS} />
+    </svg>
+  )
+}
+
+/** O planeta e as metades da frente das órbitas (por cima dos cartões de trás, por baixo dos da frente). */
+function FrontLayer({ size }: { size: SystemSize }) {
+  const s = referenceSystem(size)
+  const id = `hs-${size}`
+  const { cx, cy, R, k, light, night } = s
+  const crescent = SYMBOL.paths[0]
+  // O símbolo tem a lua de raio 50 centrada em (50; 36,72): escala R/50 e leva o centro para (cx, cy).
+  const place = `translate(${f(cx - R)} ${f(cy - 36.72 * k)}) scale(${f(k)})`
+  const phone = size === 'phone'
+  return (
+    <svg className={`hero__svg hero__svg--front hero__svg--${size}`} viewBox={`0 0 ${s.w} ${s.h}`} aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id={`${id}-night`} cx={f(light.x)} cy={f(light.y)} r={f(R * 1.3)} gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor={COLORS.anil} />
+          <stop offset=".5" stopColor={COLORS.anilNoite} />
+          <stop offset="1" stopColor={COLORS.escuroSuperficie} />
+        </radialGradient>
+        <radialGradient id={`${id}-warm`} cx={f(light.x)} cy={f(light.y)} r={f(R * 0.95)} gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor={COLORS.chama} stopOpacity=".5" />
+          <stop offset=".3" stopColor={COLORS.chama} stopOpacity=".16" />
+          <stop offset="1" stopColor={COLORS.chama} stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`${id}-shade`} cx={f(cx + R * 0.3)} cy={f(cy + R * 0.78)} r={f(R * 1.25)} gradientUnits="userSpaceOnUse">
+          <stop offset=".72" stopColor={COLORS.noite} stopOpacity="0" />
+          <stop offset="1" stopColor={COLORS.noite} stopOpacity=".09" />
+        </radialGradient>
+        <clipPath id={`${id}-disc`}>
+          <circle cx={f(cx)} cy={f(cy)} r={f(R)} />
+        </clipPath>
+        <clipPath id={`${id}-nightside`}>
+          <circle cx={f(night.x)} cy={f(night.y)} r={f(night.r)} />
+        </clipPath>
+        <clipPath id={`${id}-out`}>
+          <path
+            clipRule="evenodd"
+            d={`M-10 -10H${s.w + 10}V${s.h + 10}H-10ZM${f(cx - R)} ${f(cy)}a${f(R)} ${f(R)} 0 1 0 ${f(2 * R)} 0a${f(R)} ${f(R)} 0 1 0 ${f(-2 * R)} 0Z`}
+          />
+        </clipPath>
+      </defs>
+      <g data-planet="">
+        <circle cx={f(cx)} cy={f(cy)} r={f(R)} fill={`url(#${id}-night)`} />
+        <g clipPath={`url(#${id}-disc)`}>
+          <g clipPath={`url(#${id}-nightside)`}>
+            <g
+              transform={`rotate(${LATTICE.tiltDeg} ${f(cx)} ${f(cy)})`}
+              fill="none"
+              stroke={COLORS.luar}
+              strokeOpacity={LATTICE.opacity}
+              strokeWidth={phone ? LATTICE.widthPhone : LATTICE.width}
+              strokeDasharray={`0 ${phone ? LATTICE.dashPhone : LATTICE.dash}`}
+              strokeLinecap="round"
+            >
+              {LATTICE.latitudes.map((deg) => {
+                const p = (deg * Math.PI) / 180
+                return <ellipse key={deg} cx={f(cx)} cy={f(cy + R * Math.sin(p))} rx={f(R * Math.cos(p))} ry={f(R * Math.cos(p) * LATTICE.squash)} />
+              })}
+              <ellipse cx={f(cx)} cy={f(cy)} rx={f(R * LATTICE.meridian)} ry={f(R)} />
+            </g>
+          </g>
+          <circle data-glow="" cx={f(light.x)} cy={f(light.y)} r={f(R * 0.95)} fill={`url(#${id}-warm)`} />
+        </g>
+        <path d={crescent} transform={place} fill={COLORS.luar} />
+        <path d={crescent} transform={place} fill={`url(#${id}-shade)`} />
+        <circle cx={f(cx)} cy={f(cy)} r={f(R)} fill="none" stroke={COLORS.escuroApagado} strokeOpacity=".32" strokeWidth="1" />
+        <circle cx={f(light.x)} cy={f(light.y)} r={f(light.r)} fill={COLORS.chama} />
+      </g>
+      <g clipPath={`url(#${id}-out)`}>
+        <path d={halfOrbit(s, 'outer', true)} stroke={COLORS.luar} strokeOpacity={ORBIT_DOTS.outer} {...DOTS} />
+        <path d={halfOrbit(s, 'inner', true)} stroke={COLORS.luar} strokeOpacity={ORBIT_DOTS.inner} {...DOTS} />
+      </g>
+      {/* A órbita de dentro também passa por cima do crescente, em pontos noite. */}
+      <path d={halfOrbit(s, 'inner', true)} stroke={COLORS.noite} strokeOpacity=".5" clipPath={`url(#${id}-disc)`} {...DOTS} />
+    </svg>
+  )
+}
+
+/** O conteúdo de cada cartão, feito com os objetos de ui/objects. Os de trás não têm texto nenhum. */
+function CardContent({ id }: { id: HeroCardId }) {
+  switch (id) {
+    case 'aprovacao':
+      return <ApprovalCard question="Marcar este lembrete?" detail="Ligar para o fornecedor · sex., 9h" accept="Marcar" mark />
+    case 'mensagem':
+      return (
+        <span className="hero__msg" aria-hidden="true">
+          <Bubble from="outro">Tem horário amanhã à tarde?</Bubble>
+          <span className="t-mono hero__msg-meta">cliente · 10:02</span>
+        </span>
+      )
+    case 'agenda':
+      return <AgendaPage weekday={AGENDA.diaDaSemana} day={AGENDA.dia} rows={[AGENDA.linhas[1]]} size="mini" />
+    case 'pix':
+      return <PixCard payee="" amount="" size="mini" />
+    case 'nota':
+      return <NotaFiscal face="papel" size="mini" />
+  }
+}
 
 /**
- * O palco do herói, como sai do servidor (docs/MIRA_SITE.md, seções 4.2, 5 e 6). Frente HERO. O realce
- * `hero/heroClient.ts` liga o motor de partículas, a troca para o robô em SVG, o balão e os controles.
- *
- * - `[role=img]` com o nome `STAGE_LABEL`: o cartaz SVG da F1 (`particles/poster.ts`), o `<canvas>`, o `RobotFace`
- *   (variante pontos) e os nomes do nexo, no quadrado de `fitToStage()` (86% do menor lado, centrado: as unidades de
- *   contêiner `cqmin` fazem a mesma conta do motor, então canvas, cartaz e robô coincidem ponto a ponto);
- * - fora do `role=img` (dentro dele nada chega ao leitor de tela): o botão do rosto, o balão (vira `aria-live` só
- *   depois do primeiro toque), a legenda dos passos (`aria-hidden`) e os controles (44 × 44, só com o realce ligado);
- * - a versão parada (seção 5.6) já vem no HTML e o CSS escolhe (`motion-reduce:`): o rosto e o ministoryboard.
- *
- * Estados (atributos no palco, lidos pelo CSS): `data-phase` = `poster` (o cartaz, sem JavaScript) · `live` (o canvas
- * por cima) · `face` (o robô em SVG); `data-engine` = `webgl` · `canvas2d` · `static`; `data-labels` = `on`.
+ * O cartaz do céu de dados (spec 1.4): o que o palco mostra, com JavaScript e movimento, até o motor chegar. Um
+ * `<text>` por leva e passo de opacidade, com as posições em % do palco (os dígitos ficam em 12 px em qualquer
+ * largura), e a estrela quente, que na história desce para o colo da lua. Como na poeira de dados, os dígitos são a
+ * máscara de um bloco luar (hero/digits.ts; as imagens vêm em variáveis CSS, `posterVars`): o cartaz não disputa o
+ * LCP com o H1 e não põe texto na página. Sem
+ * JavaScript ou com menos movimento, o céu não aparece. O realce põe o `<canvas>` do motor aqui dentro.
  */
-
-/** O quadrado do robô dentro do palco (`fitToStage`: 86% do menor lado, centrado). */
-const FRAME =
-  'absolute left-1/2 top-1/2 aspect-square h-[86%] -translate-x-1/2 -translate-y-1/2 supports-[container-type:size]:h-[86cqmin] supports-[container-type:size]:w-[86cqmin]'
-
-/** A altura do palco em cada largura (STAGE_SIZES; escrita por extenso para o Tailwind achar; um teste confere). */
-export const STAGE_HEIGHT = 'h-[300px] md:h-[380px] lg:h-[440px] xl:h-[520px]'
-
-/** Onde cada nome do nexo fica em volta do nó (unidades do quadro) e para que lado a pílula cresce. */
-type Place = 'above' | 'below'
-const LABEL_PLACE: Readonly<Record<string, Place>> = {
-  'Sua empresa': 'below',
-  Conversa: 'above',
-  Áudio: 'above',
-  'Seu site': 'above',
-  'Notas fiscais': 'below',
-  Lembretes: 'below',
-  'WhatsApp · em breve': 'below',
-}
-
-export interface NexoLabel {
-  readonly text: string
-  readonly x: number
-  readonly y: number
-  readonly place: Place
-  readonly soon: boolean
-}
-
-/** Os nomes do nexo (a partir de 768 px), na ordem em que aparecem: o centro primeiro. */
-export const NEXO_LABELS: readonly NexoLabel[] = [
-  { ...F3_NEXO.hub, soon: false },
-  ...F3_NEXO.satellites.filter((s) => s.label).map((s) => ({ ...s, label: s.label as string, soon: Boolean(s.soon) })),
-].map((n) => {
-  const place = LABEL_PLACE[n.label] ?? 'below'
-  const gap = n.r + 2.2
-  return { text: n.label, x: n.x, y: place === 'above' ? n.y - gap : n.y + gap, place, soon: n.soon }
-})
-
-const pct = (units: number) => `${((units / ROBOT_SIZE) * 100).toFixed(3)}%`
-
-function Dots({ paths }: { paths: readonly DotPath[] }) {
+function Sky() {
   return (
-    <>
-      {paths.map((p, k) => (
-        <path
-          key={k}
-          d={p.d}
-          fill="none"
-          stroke={p.color}
-          strokeOpacity={p.opacity}
-          strokeWidth={p.width}
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-        />
-      ))}
-    </>
+    <div className="hero__sky" aria-hidden="true" data-hero-sky="" style={posterVars()}>
+      <span className="hero__poster" />
+      <span className="hero__star" style={starVars()} />
+    </div>
   )
 }
 
-const THUMBS: readonly FormationId[] = ['f1', 'f2', 'f3', 'f4']
-
-function PauseIcon() {
-  return (
-    <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" className="h-4 w-4">
-      <g className="group-aria-pressed/ctl:hidden" fill="currentColor">
-        <rect x="3.5" y="2.5" width="3" height="11" rx="1" />
-        <rect x="9.5" y="2.5" width="3" height="11" rx="1" />
-      </g>
-      <path className="hidden group-aria-pressed/ctl:block" fill="currentColor" d="M4.5 2.9v10.2a.8.8 0 0 0 1.2.7l8-5.1a.8.8 0 0 0 0-1.4l-8-5.1a.8.8 0 0 0-1.2.7Z" />
-    </svg>
-  )
-}
-
-function ReplayIcon() {
-  return (
-    <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3.2 6.2A5.2 5.2 0 1 1 3 9.6" />
-      <path d="M2.6 2.8v3.6h3.6" />
-    </svg>
-  )
-}
-
-const CONTROL =
-  'group/ctl relative inline-flex h-11 w-11 [&[hidden]]:hidden items-center justify-center rounded-full bg-[#F2F1EC] text-[#0B1530] shadow-[inset_0_1px_0_rgba(255,255,255,.7),0_1px_2px_rgba(11,21,48,.06),0_8px_24px_-12px_rgba(11,21,48,.18)] ring-1 ring-black/[.06] transition-colors duration-200 hover:bg-white aria-pressed:bg-[#0B1530] aria-pressed:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8]'
-
-const TIP =
-  'pointer-events-none absolute bottom-full right-0 mb-2 whitespace-nowrap rounded-md bg-[#0B1530] px-2 py-1 text-[12px] font-medium leading-tight text-white opacity-0 transition-opacity duration-150 group-hover/ctl:opacity-100 group-focus-visible/ctl:opacity-100'
-
+/**
+ * O palco do herói no estado final (spec v2, 1.2 e 1.5): o planeta, as duas órbitas pontilhadas e os cartões em
+ * órbita. É o que o servidor desenha, o que fica sem JavaScript e com menos movimento, e o fim da história.
+ *
+ * Camadas, de trás para a frente: o céu (o cartaz e, na história, o canvas) → halo e metades de trás das órbitas →
+ * cartões de trás → planeta e metades da frente → cartões da frente. Um SVG por largura de referência (o CSS mostra um
+ * só); os cartões são HTML, em % do palco.
+ *
+ * Ganchos (spec 5.1): o palco é `data-enhance="hero scrub"`, `data-scrub="hero"` com `--p:0`, `data-engine="static"`
+ * (o realce troca para `webgl` ou `canvas2d` e escreve `data-phase`, `data-started-at` e `data-done-at`). A luz tem a
+ * âncora `data-light="heroi"`. O botão de ver de novo fica no palco, FORA da imagem (o que está dentro de `role="img"`
+ * não chega ao leitor de tela), e nasce escondido: só o realce o mostra, depois do fim.
+ */
 export function HeroStage() {
-  const poster = posterPaths({ seed: SEED })
-  const captions = STEP_CAPTIONS.map((c) => fill(c))
-  const neck: CSSProperties = {
-    // O pescoço do robô (de onde sai o fio do nexo), para o ramo do herói (ui/Fio.tsx) se prender.
-    ['--hero-neck-y' as string]: `calc(50% + 86cqmin * ${(NECK.y / ROBOT_SIZE - 0.5).toFixed(4)})`,
-  }
-
   return (
-    <div
-      className="group/hero relative mx-auto w-full max-w-[704px] lg:mr-0 lg:max-w-[560px]"
-      data-enhance="hero"
-      data-engine="static"
-      data-phase="poster"
-      data-step={STEP_IDS[0]}
-    >
-      <div data-hero="draw" className={`relative border-b border-dashed border-[#C9C8C0] [container-type:size] ${STAGE_HEIGHT}`} style={neck}>
-        <div data-hero="art" role="img" aria-label={fill(STAGE_LABEL)} className="absolute inset-0 touch-pan-y overflow-hidden">
-          <svg
-            data-hero="poster"
-            viewBox="0 0 120 120"
-            overflow="visible"
-            aria-hidden="true"
-            focusable="false"
-            className={`${FRAME} pointer-events-none overflow-visible transition-opacity duration-0 group-data-[phase=face]/hero:opacity-0 group-data-[phase=live]/hero:opacity-0 group-data-[phase=live]/hero:delay-300 motion-reduce:hidden`}
-          >
-            <Dots paths={poster} />
-          </svg>
-          <canvas
-            data-hero="canvas"
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full opacity-0 transition-opacity duration-300 ease-out group-data-[phase=live]/hero:opacity-100 group-data-[phase=face]/hero:duration-[350ms] motion-reduce:hidden"
-          />
-          <div
-            data-hero="face"
-            className={`${FRAME} pointer-events-none opacity-0 transition-opacity duration-[350ms] ease-out group-data-[phase=face]/hero:opacity-100 motion-reduce:opacity-100`}
-          >
-            <RobotFace size={STAGE_SIZES.desktop.height} variant="dots" state="idle" className="block h-full w-full" />
-          </div>
-          <ul data-hero="labels" aria-hidden="true" className={`${FRAME} pointer-events-none m-0 hidden list-none p-0 md:block motion-reduce:!hidden`}>
-            {NEXO_LABELS.map((label, i) => (
-              <li
-                key={label.text}
-                className={`absolute whitespace-nowrap rounded-full px-2.5 py-[5px] text-[12px] leading-none opacity-0 transition-[opacity,transform] duration-300 ease-out group-data-[labels=on]/hero:opacity-100 group-data-[labels=on]/hero:[transition-delay:calc(var(--i)*80ms)] ${
-                  label.place === 'above'
-                    ? '-translate-x-1/2 -translate-y-full group-data-[labels=on]/hero:-translate-y-[calc(100%+2px)]'
-                    : '-translate-x-1/2 group-data-[labels=on]/hero:translate-y-[2px]'
-                } ${
-                  label.soon
-                    ? 'border border-dashed border-[#7A7970] bg-[#F2F1EC]/90 font-medium text-[#5E5D56]'
-                    : 'bg-[#F2F1EC] font-semibold text-[#0B1530] shadow-[0_1px_2px_rgba(11,21,48,.08),0_6px_16px_-10px_rgba(11,21,48,.3)] ring-1 ring-black/[.06]'
-                }`}
-                style={{ left: pct(label.x), top: pct(label.y), ['--i' as string]: i }}
-              >
-                {label.text}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* O rosto é um botão (depois que ele se forma): cada toque, uma frase. */}
-        <button
-          type="button"
-          data-hero="facebtn"
-          aria-label={fill(FACE_BUTTON_LABEL)}
-          hidden
-          className={`${FRAME} cursor-pointer rounded-[32px] bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D4ED8]`}
-        />
-
-        <span data-hero="neck" aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[var(--hero-neck-y)] h-px w-px" />
-        <Fio section="inicio" kind="branch-hero" />
-      </div>
-
-      {/*
-        O balão do robô: no celular, logo embaixo do rosto (o espaço fica reservado: nada pula quando ele aparece); a
-        partir de 768 px, em cima, à esquerda do rosto.
-      */}
-      <div className="pointer-events-none flex min-h-[76px] items-start justify-center pt-2.5 md:absolute md:left-0 md:top-[4%] md:z-10 md:block md:min-h-0 md:p-0">
-        <p
-          data-hero="bubble"
-          className="pointer-events-auto invisible m-0 w-max max-w-[min(280px,100%)] rounded-[18px] rounded-tl-[6px] bg-white px-3.5 py-2.5 text-left text-[15px] leading-snug text-[#0B1530] shadow-[0_1px_2px_rgba(11,21,48,.06),0_10px_28px_-12px_rgba(11,21,48,.28)] ring-1 ring-black/[.05] md:max-w-[240px] md:rounded-[18px] md:rounded-br-[6px]"
-        >
-          <span data-bubble="live" className="sr-only" />
-          <span data-bubble="typed" aria-hidden="true" />
-        </p>
-      </div>
-
-      {/* Embaixo: a legenda dos passos à esquerda e os controles à direita. */}
-      <div className="flex min-h-11 items-center justify-between gap-3 md:mt-3 motion-reduce:hidden">
-        <p data-hero="caption" aria-hidden="true" className="m-0 font-mono text-[12px] leading-tight text-[#5E5D56]">
-          <span className="hidden md:inline">
-            {captions.map((caption, i) => (
-              <Fragment key={STEP_IDS[i]}>
-                {i > 0 ? <span className="px-1.5">→</span> : null}
-                <span data-step={STEP_IDS[i]} data-active={i === 0 ? 'true' : undefined} className="transition-colors duration-300 data-[active=true]:text-[#0B1530]">
-                  {caption}
-                </span>
-              </Fragment>
-            ))}
-          </span>
-          <span data-hero="caption-compact" className="md:hidden">
-            {`1/${captions.length} · ${captions[0]}`}
-          </span>
-        </p>
-        <div data-hero="controls" hidden className="flex shrink-0 items-center gap-2 [&[hidden]]:hidden">
-          <button type="button" data-control="replay" hidden aria-label={CONTROL_LABELS.replay} className={CONTROL}>
-            <ReplayIcon />
-            <span aria-hidden="true" className={TIP}>
-              {CONTROL_LABELS.replay}
-            </span>
-          </button>
-          <button type="button" data-control="pause" aria-pressed="false" aria-label={CONTROL_LABELS.pause} className={CONTROL}>
-            <PauseIcon />
-            <span aria-hidden="true" className={TIP}>
-              {CONTROL_LABELS.pause}
-            </span>
-          </button>
-        </div>
-      </div>
-
-      {/* A versão parada (menos movimento): pontos → loja → nexo → rosto, com as mesmas legendas. */}
-      <div aria-hidden="true" className="mt-4 hidden items-start justify-center gap-1 motion-reduce:flex">
-        {THUMBS.map((id, i) => (
-          <Fragment key={id}>
-            {i > 0 ? <span className="mt-[14px] px-0.5 font-mono text-[12px] text-[#5E5D56]">→</span> : null}
-            <span className="flex w-16 flex-col items-center gap-1 text-center">
-              <svg width={THUMB.width} height={THUMB.height} viewBox={THUMB.viewBox} focusable="false" className="block">
-                <Dots paths={thumbPaths(id, SEED)} />
-              </svg>
-              <span className="font-mono text-[12px] leading-tight text-[#5E5D56]">{captions[i]}</span>
-            </span>
-          </Fragment>
+    <div className="hero__stage" data-enhance="hero scrub" data-scrub="hero" data-engine="static" style={{ '--p': 0 } as CSSProperties}>
+      <Sky />
+      <div className="hero__system" role="img" aria-label={STAGE_LABEL} data-hero-system="">
+        {SYSTEM_SIZE_IDS.map((size) => (
+          <BackLayer key={size} size={size} />
         ))}
+        {SYSTEM_SIZE_IDS.map((size) => (
+          <FrontLayer key={size} size={size} />
+        ))}
+        {HERO_CARDS.map((card) => {
+          const { style, off } = cardVars(card)
+          return (
+            <span
+              key={card.id}
+              className={`hero__card hero__card--${card.depth}${card.depth === 'back' ? ' lv-back' : ''}`}
+              data-hero-card={card.id}
+              data-depth={card.depth}
+              data-off={off || undefined}
+              style={style}
+              aria-hidden="true"
+            >
+              <span className="hero__card-in">
+                <CardContent id={card.id} />
+              </span>
+            </span>
+          )
+        })}
+        <span className="hero__light" data-light="heroi" style={lightVars()} aria-hidden="true" />
       </div>
+      <button type="button" className="hero__replay" aria-label={REPLAY_LABEL} data-hero-replay="" data-js-only="" hidden>
+        <span className="hero__replay-icon" aria-hidden="true">
+          <Icon name="rotate-ccw" size={14} />
+        </span>
+      </button>
     </div>
   )
 }

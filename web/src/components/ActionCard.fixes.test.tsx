@@ -1,4 +1,4 @@
-// Os cartões da Mira depois da revisão da Fase 1, com a loja de verdade e o servidor de mentira: o foco não cai no
+// Os cartões da Luvela depois da revisão da Fase 1, com a loja de verdade e o servidor de mentira: o foco não cai no
 // começo da página quando o botão tocado some (W8), e o "Sim, acertou" de uma conversa atualiza o tipo de negócio em
 // quem mostra o perfil da empresa, sem esperar a tela abrir de novo (K5).
 import { render, screen, waitFor, within } from '@testing-library/react'

@@ -30,7 +30,7 @@ export function VoicePrivacy() {
       <p className="text-sm leading-relaxed text-mira-muted">
         Quando você me manda um áudio, eu transformo a sua fala em texto para entender o pedido.
       </p>
-      <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-600 marker:text-mira-blue">
+      <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-600 marker:text-mira-ink">
         <li>O microfone só fica ligado enquanto você grava, até {spanText(voice.maxSeconds)} por áudio.</li>
         <li>{destination} Eu peço para o seu áudio não ser usado para melhorar os modelos de lá.</li>
         <li>

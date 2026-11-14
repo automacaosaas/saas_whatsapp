@@ -8,7 +8,7 @@ import { ApiError, isRateLimited } from '../lib/api'
 import type { ConnectorId } from '../lib/types'
 
 // A marca oficial de cada serviço vem do pacote simple-icons (dados CC0): desenho e cor da marca sem nenhuma mudança,
-// sempre ao lado do nome do serviço e nunca como logo da Mira. Site e links e Pagamentos não são uma marca só, então
+// sempre ao lado do nome do serviço e nunca como logo da Luvela. Site e links e Pagamentos não são uma marca só, então
 // ficam com ícones neutros.
 type ConnectorMark = { brand: SimpleIcon } | { icon: LucideIcon }
 
@@ -58,8 +58,9 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
 
 const alertTone = {
   error: 'bg-red-50 text-red-700',
-  // Limite de uso (429): não é um erro de quem pediu, só uma pausa. Âmbar, sem o vermelho de "deu errado".
-  wait: 'bg-amber-50 text-amber-900 ring-1 ring-amber-200',
+  // Limite de uso (429): não é um erro de quem pediu, só uma pausa. O ocre de atenção da marca, sem o vermelho de "deu
+  // errado" (e sem o âmbar, que perto do robô parecia uma segunda luz).
+  wait: 'bg-luvela-atencao-fundo text-luvela-atencao-texto ring-1 ring-luvela-atencao-grafico/30',
 }
 
 /** Mensagem de erro, anunciada por leitores de tela. */
@@ -124,11 +125,13 @@ export function DemoChip() {
 }
 
 // As conversas de exemplo guardadas no aparelho antes da troca ainda trazem o tom 400, em que o branco não passa no
-// contraste (de 1,7:1 a 2,7:1): esses viram o tom 700 do mesmo matiz, acima de 4,5:1.
+// contraste (de 1,7:1 a 2,7:1): esses viram o tom 700 do mesmo matiz, acima de 4,5:1. O âmbar (o 400 e o 700 que veio
+// depois) vira um verde frio (5,48:1): um disco quente perto do robô parecia uma segunda luz, e a luz é uma só por tela.
 const AVATAR_TONES: Record<string, string> = {
   'bg-violet-400': 'bg-violet-700',
   'bg-sky-400': 'bg-sky-700',
-  'bg-amber-400': 'bg-amber-700',
+  'bg-amber-400': 'bg-emerald-700',
+  'bg-amber-700': 'bg-emerald-700',
 }
 
 export function Avatar({ name, color }: { name: string; color: string }) {

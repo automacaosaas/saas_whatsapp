@@ -13,6 +13,7 @@ import {
   useKeyboardOpen,
   useVisibleArea,
 } from '../lib/assistant'
+import { composerPaused } from '../lib/meter'
 import { EASE } from '../lib/motion'
 import { screenPlaces } from '../lib/screens'
 import type { MiraContext } from '../lib/screens'
@@ -22,21 +23,21 @@ import type { ChatThreadHandle, ThreadActivity } from './ChatThread'
 import { MiraOrb } from './MiraOrb'
 
 interface Props {
-  /** O id do painel (o botão da Íris aponta para ele). */
+  /** O id do painel (o botão do robô aponta para ele). */
   id: string
   open: boolean
   /** Muda a cada vez que o painel abre: a etiqueta da tela volta (o × vale até fechar o painel ou trocar de tela). */
   openId: number
-  /** De onde o dono chamou a Mira: a etiqueta "Em Conexões" e o que vai junto de cada mensagem. */
+  /** De onde o dono chamou a Luvela: a etiqueta "Em Conexões" e o que vai junto de cada mensagem. */
   context: MiraContext | null
   onClose: () => void
-  /** O que a conversa do painel está vivendo, para a Íris do botão enquanto o painel está fechado. */
+  /** O que a conversa do painel está vivendo, para o robô do botão enquanto o painel está fechado. */
   onActivity: (activity: ThreadActivity) => void
-  /** Abre a lista de avisos (o resumo da Mira no começo do painel tem "Ver avisos"). */
+  /** Abre a lista de avisos (o resumo da Luvela no começo do painel tem "Ver avisos"). */
   onOpenNotices: () => void
 }
 
-const NO_ACTIVITY: ThreadActivity = { waitingSince: null, failed: false }
+const NO_ACTIVITY: ThreadActivity = { waitingSince: null, failed: false, reply: null }
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]'
 /** A saída leva 180 ms; passado isto, o painel some mesmo sem o fim da animação. */
 const CLOSE_FALLBACK_MS = 400
@@ -48,13 +49,13 @@ function focusables(root: HTMLElement): HTMLElement[] {
 }
 
 /**
- * O painel da Mira, aberto de qualquer tela. No computador, um painel lateral de 400 px que não bloqueia nada: a página
+ * O painel da Luvela, aberto de qualquer tela. No computador, um painel lateral de 400 px que não bloqueia nada: a página
  * continua à vista (ao lado dela a partir de 1280 px; por cima, abaixo disso). No celular, a tela cheia, com o resto do
  * app parado atrás. Dentro, a mesma conversa do Chat, com a etiqueta da tela (com × para não usar), até 3 sugestões da
  * tela e "Abrir no Chat". Fechado, ele só some: a conversa, um rascunho e uma resposta a caminho continuam aqui.
  */
 export function AssistantPanel({ id, open, openId, context, onClose, onActivity, onOpenNotices }: Props) {
-  const { me, watch } = useStore()
+  const { me, meter, watch } = useStore()
   const navigate = useNavigate()
   const desktop = useIsDesktop()
   const keyboard = useKeyboardOpen()
@@ -102,7 +103,8 @@ export function AssistantPanel({ id, open, openId, context, onClose, onActivity,
   const fresh = threadId === null && !started
   const firstName = me?.user.name.trim().split(' ')[0]
   const notices = watch?.notices.length ?? 0
-  const suggestions = suggestionsFor(context?.screen, me?.plan)
+  // O mês encheu e a caixa virou o aviso: as sugestões de um toque (que mandam o pedido na hora) saem até a lua nova.
+  const suggestions = composerPaused(meter) ? [] : suggestionsFor(context?.screen, me?.plan)
 
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     const el = root.current
@@ -167,7 +169,7 @@ export function AssistantPanel({ id, open, openId, context, onClose, onActivity,
               <button
                 type="button"
                 onClick={() => conversation.current?.send(s)}
-                className="min-h-11 rounded-2xl bg-mira-bg px-3.5 py-2 text-left text-sm text-mira-ink ring-1 ring-black/5 transition-colors duration-200 ease-mira hover:bg-white hover:ring-mira-blue/30"
+                className="min-h-11 rounded-2xl bg-mira-bg px-3.5 py-2 text-left text-sm text-mira-ink ring-1 ring-black/5 transition-colors duration-200 ease-mira hover:bg-white hover:ring-mira-ink/25"
               >
                 {s}
               </button>
@@ -184,7 +186,7 @@ export function AssistantPanel({ id, open, openId, context, onClose, onActivity,
       id={id}
       role={desktop ? 'complementary' : 'dialog'}
       aria-modal={desktop ? undefined : true}
-      aria-label="Mira"
+      aria-label="Luvela"
       tabIndex={-1}
       hidden={!visible}
       onKeyDown={onKeyDown}
@@ -204,13 +206,14 @@ export function AssistantPanel({ id, open, openId, context, onClose, onActivity,
       <div className="flex items-center gap-2 border-b border-slate-100 px-3 pb-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] md:pt-1.5">
         {/* O robô da tela enquanto o painel está aberto (o do botão flutuante some): pisca e acompanha o ponteiro. */}
         <MiraOrb size={32} alive />
+        {/* O nome da persona em texto, ao lado do robô aceso (não é o logo). */}
         <h2 ref={heading} tabIndex={-1} className="text-[15px] font-semibold focus:outline-none">
-          Mira
+          Luvela
         </h2>
         {chip && context && (
           <span
             title="Eu levo em conta a tela em que você está"
-            className="ml-1 inline-flex min-w-0 items-center gap-0.5 rounded-full bg-mira-blue/10 py-0.5 pl-2.5 pr-0.5 text-xs font-semibold text-blue-800"
+            className="ml-1 inline-flex min-w-0 items-center gap-0.5 rounded-full bg-mira-ink/[.06] py-0.5 pl-2.5 pr-0.5 text-xs font-semibold text-mira-ink"
           >
             <span className="truncate">
               <span className="sr-only">Eu levo em conta onde você está: </span>
@@ -224,7 +227,7 @@ export function AssistantPanel({ id, open, openId, context, onClose, onActivity,
                 heading.current?.focus()
               }}
               // O ::before invisível leva a área de toque a 44 px sem mudar o desenho da etiqueta.
-              className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors before:absolute before:-inset-2.5 before:content-[''] hover:bg-mira-blue/15"
+              className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors before:absolute before:-inset-2.5 before:content-[''] hover:bg-mira-ink/10"
             >
               <X size={13} aria-hidden="true" />
             </button>

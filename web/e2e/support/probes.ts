@@ -14,7 +14,8 @@ export interface LayoutProblem {
  * - rolagem horizontal da página (scrollWidth do documento maior que a largura da janela), com os culpados;
  * - alvos de toque menores que 44 × 44 px (o ::before/::after invisível que aumenta a área conta; links e botões
  *   inline no meio de um texto ficam de fora);
- * - texto ou controle escondido sob a barra de abas fixa ou a Íris mesmo com a tela rolada até o fim;
+ * - texto ou controle escondido sob a barra de abas fixa ou o botão flutuante da Luvela mesmo com a tela rolada até o
+ *   fim;
  * - texto cortado (ou vazando) em botões e títulos.
  */
 export function layoutProbe(): LayoutProblem[] {
@@ -155,13 +156,16 @@ export function layoutProbe(): LayoutProblem[] {
     }
   }
 
-  // ---------- escondido sob a barra de abas ou a Íris ----------
+  // ---------- escondido sob a barra de abas ou o botão flutuante da Luvela ----------
   const obstacles: { el: Element; name: string }[] = []
   for (const nav of Array.from(document.querySelectorAll('nav'))) {
     if (getComputedStyle(nav).position === 'fixed' && rendered(nav) && !hidden(nav)) obstacles.push({ el: nav, name: 'a barra de abas' })
   }
-  for (const button of Array.from(document.querySelectorAll('button[aria-label^="Falar com a Mira"]'))) {
-    if (rendered(button) && !hidden(button)) obstacles.push({ el: button, name: 'a Íris' })
+  // O botão flutuante é achado pelo nome que a pessoa ouve ("Falar com a Luvela", "Falar com a Luvela · 2 avisos").
+  // Se o nome mudar e este seletor ficar para trás, a checagem deixa de medir o botão sem avisar: por isso a suíte
+  // confere, nas telas em que ele flutua, que `floatingButtonCount()` acha exatamente um (support/audit.ts).
+  for (const button of Array.from(document.querySelectorAll('button[aria-label^="Falar com a Luvela"]'))) {
+    if (rendered(button) && !hidden(button)) obstacles.push({ el: button, name: 'o botão da Luvela' })
   }
   if (obstacles.length) {
     const scrollers = [document.scrollingElement || root].concat(
@@ -296,7 +300,7 @@ export interface FocusStop {
   target: string
   /** Estilos do elemento (e de quem está em volta) com o foco nele; comparados depois com o foco fora. */
   signature: string
-  /** Fração do elemento coberta pela barra de abas ou pela Íris (0 a 1). */
+  /** Fração do elemento coberta pela barra de abas ou pelo botão flutuante da Luvela (0 a 1). */
   covered: number
   coveredBy: string
   /** O elemento focado nem aparece (fora da janela ou cortado por um ancestral). */
@@ -388,12 +392,12 @@ export function focusStopProbe(index: number): FocusStop | null {
   }
   const offscreen = right - left <= 0.5 || bottom - top <= 0.5
 
-  // Barra de abas fixa e Íris: amostra de 4 × 3 pontos do pedaço visível.
+  // Barra de abas fixa e botão flutuante da Luvela: amostra de 4 × 3 pontos do pedaço visível.
   const obstacles: { el: Element; name: string }[] = []
   for (const nav of Array.from(document.querySelectorAll('nav'))) {
     if (getComputedStyle(nav).position === 'fixed') obstacles.push({ el: nav, name: 'a barra de abas' })
   }
-  for (const b of Array.from(document.querySelectorAll('button[aria-label^="Falar com a Mira"]'))) obstacles.push({ el: b, name: 'a Íris' })
+  for (const b of Array.from(document.querySelectorAll('button[aria-label^="Falar com a Luvela"]'))) obstacles.push({ el: b, name: 'o botão da Luvela' })
   let covered = 0
   let total = 0
   let coveredBy = ''
@@ -478,4 +482,45 @@ export function layoutIsStill(): boolean {
     return false
   }
   return now - (w.__stillSince ?? now) >= 400
+}
+
+/**
+ * Quantos botões flutuantes da Luvela as checagens de layout enxergam agora: o MESMO seletor que `layoutProbe` e
+ * `focusStopProbe` usam para saber o que pode tapar a tela. Nas telas em que o botão flutua, tem de ser 1.
+ */
+export function floatingButtonCount(): number {
+  return Array.from(document.querySelectorAll('button[aria-label^="Falar com a Luvela"]')).filter((button) => {
+    const r = button.getBoundingClientRect()
+    return r.width > 0 && r.height > 0
+  }).length
+}
+
+/** Um nome antigo do produto à vista: onde apareceu e o trecho. */
+export interface OldName {
+  where: string
+  text: string
+}
+
+/**
+ * A varredura do nome antigo: "Mira" ou "Íris" (palavras inteiras, com maiúscula) no título da aba, no texto da página
+ * (o que se lê e o que só o leitor de tela recebe) ou num nome acessível (aria-label, alt, title, placeholder,
+ * aria-description, aria-valuetext e o `<title>` de um SVG). Os dados de teste não usam essas palavras (o e-mail da
+ * conta de teste começa por "mira-", em minúsculas, e não conta).
+ */
+export function oldNameProbe(): OldName[] {
+  const OLD = /(?<![\p{L}\p{N}])(Mira|Íris)(?![\p{L}\p{N}])/u
+  const found: OldName[] = []
+  const check = (where: string, text: string | null | undefined) => {
+    if (!text) return
+    const hit = OLD.exec(text)
+    if (hit) found.push({ where, text: text.slice(Math.max(0, hit.index - 40), hit.index + 60).replace(/\s+/g, ' ').trim() })
+  }
+  check('título da aba', document.title)
+  check('texto da página', document.body.innerText)
+  for (const attr of ['aria-label', 'alt', 'title', 'placeholder', 'aria-description', 'aria-valuetext', 'aria-roledescription']) {
+    for (const el of Array.from(document.querySelectorAll(`[${attr}]`))) check(`${attr} de <${el.tagName.toLowerCase()}>`, el.getAttribute(attr))
+  }
+  for (const el of Array.from(document.querySelectorAll('svg title, svg desc'))) check('título de um desenho', el.textContent)
+  for (const el of Array.from(document.querySelectorAll('input[type="button"], input[type="submit"]'))) check('valor de um botão', (el as HTMLInputElement).value)
+  return found
 }

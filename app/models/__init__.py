@@ -4,7 +4,7 @@ from app.models.account import Account, AccountSession
 from app.models.agent_activity import AgentActivity
 from app.models.agent_notice import AgentNotice
 from app.models.ai_batch import AIBatch, AIBatchItem
-from app.models.ai_usage import AISpendCounter, AIUsage, UsageCounter
+from app.models.ai_usage import AISpendCounter, AIUsage, UsageCounter, WorkspaceSpendCounter
 from app.models.business_brain import (
     AgentAutomation,
     AgentMessage,
@@ -15,8 +15,10 @@ from app.models.business_brain import (
     Connection,
 )
 from app.models.carousel import Carousel
+from app.models.customer_conversation import CustomerConversation, CustomerMessage
 from app.models.document import Document
 from app.models.learning import LearningRun
+from app.models.message_usage import MessageUsageDaily
 from app.models.mira_action import MiraAction
 from app.models.mira_signal import MiraSignal
 from app.models.owner_reminder import OwnerReminder
@@ -38,6 +40,7 @@ from app.models.reminder import Reminder
 from app.models.reminder_job import ReminderJob
 from app.models.reminder_rule import ReminderRule
 from app.models.user import User
+from app.models.whatsapp_account import WhatsAppAccount, WhatsAppEvent
 from app.models.workspace import Workspace
 from app.models.workspace_member import WorkspaceMember
 
@@ -59,8 +62,11 @@ __all__ = [
     "BrainSnapshot",
     "Carousel",
     "Connection",
+    "CustomerConversation",
+    "CustomerMessage",
     "Document",
     "LearningRun",
+    "MessageUsageDaily",
     "MiraAction",
     "MiraSignal",
     "OwnerReminder",
@@ -68,6 +74,9 @@ __all__ = [
     "RedeMiraAggregate",
     "UsageCounter",
     "User",
+    "WhatsAppAccount",
+    "WhatsAppEvent",
+    "WorkspaceSpendCounter",
     "ChannelPolicyRule",
     "Reminder",
     "ReminderJob",

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { IrisState } from '../lib/iris'
 import { MiraOrb } from './MiraOrb'
 import { ROBOT_COLORS } from './robot/geometry'
+import { ROBOT_TIMING } from './robot/look'
 
 const STATES: IrisState[] = ['idle', 'attention', 'listening', 'thinking', 'acting', 'done', 'error']
 
@@ -70,7 +71,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('MiraOrb, o robô da Mira no app', () => {
+describe('MiraOrb, o robô da Luvela no app', () => {
   it('é decoração: o leitor de tela não lê o desenho (o estado vem em texto de quem usa)', () => {
     const { container } = render(<MiraOrb state="thinking" />)
 
@@ -110,7 +111,7 @@ describe('MiraOrb, o robô da Mira no app', () => {
     expect(container.innerHTML).toBe(before)
   })
 
-  it('pensando, a pupila dá voltas enquanto a Mira trabalha', () => {
+  it('pensando, a pupila dá voltas enquanto a Luvela trabalha', () => {
     fakeClock()
     const { container } = render(<MiraOrb state="thinking" />)
 
@@ -154,13 +155,14 @@ describe('MiraOrb, o robô da Mira no app', () => {
     expect(container.innerHTML).toBe(before)
   })
 
-  it('com menos movimento, a troca de estado continua valendo, na hora', () => {
+  it('com menos movimento, a troca de estado continua valendo, na hora (a luz acesa fica a 40% pensando)', () => {
     fakeClock()
-    const { container, rerender } = withLessMotion(<MiraOrb />)
+    const { container, rerender } = withLessMotion(<MiraOrb alive />)
 
-    rerender(lessMotion(<MiraOrb state="thinking" />))
+    rerender(lessMotion(<MiraOrb state="thinking" alive />))
 
     expect(face(container)).toHaveAttribute('data-state', 'thinking')
+    expect(part(container, 'tip')).toHaveAttribute('fill', ROBOT_COLORS.accent)
     expect(part(container, 'tip')).toHaveAttribute('opacity', '0.4')
     expect(vi.getTimerCount()).toBe(0)
   })
@@ -176,6 +178,49 @@ describe('MiraOrb, o robô da Mira no app', () => {
     expect(face(container)).toHaveAttribute('data-state', 'error')
     expect(shown(part(container, 'arc-left'))).toBe(false)
     expect(shown(part(container, 'line-left'))).toBe(true)
+  })
+
+  it('uma luz por tela: só o robô vivo (botão e painel) acende a antena; os avatares ficam apagados', () => {
+    const lit = render(<MiraOrb alive size={46} />)
+    expect(face(lit.container)).not.toHaveAttribute('data-lit')
+    expect(part(lit.container, 'tip')).toHaveAttribute('fill', ROBOT_COLORS.accent)
+    lit.unmount()
+
+    const avatar = render(<MiraOrb size={28} />)
+    expect(face(avatar.container)).toHaveAttribute('data-lit', 'false')
+    expect(part(avatar.container, 'tip')).toHaveAttribute('fill', ROBOT_COLORS.anilNoite)
+    avatar.unmount()
+
+    // O "agindo" de 22 px da conversa também.
+    const acting = render(<MiraOrb size={22} state="acting" />)
+    expect(face(acting.container)).toHaveAttribute('data-lit', 'false')
+    expect(part(acting.container, 'tip')).toHaveAttribute('fill', ROBOT_COLORS.anilNoite)
+  })
+
+  it.each(STATES)('apagada, a ponta é anil-noite em %s também (sem os 40%%, o verde ou o cinza), com ou sem movimento', (state) => {
+    const moving = render(<MiraOrb state={state} />)
+    expect(part(moving.container, 'tip')).toHaveAttribute('fill', ROBOT_COLORS.anilNoite)
+    expect(part(moving.container, 'tip')).not.toHaveAttribute('opacity')
+    moving.unmount()
+
+    const { container, rerender } = withLessMotion(<MiraOrb />)
+    rerender(lessMotion(<MiraOrb state={state} />))
+    expect(face(container)).toHaveAttribute('data-state', state)
+    expect(part(container, 'tip')).toHaveAttribute('fill', ROBOT_COLORS.anilNoite)
+    expect(part(container, 'tip')).not.toHaveAttribute('opacity')
+  })
+
+  it('mudou de vivo para avatar: um desenho novo, apagado, no estado de agora', () => {
+    const { container, rerender } = render(<MiraOrb alive size={46} />)
+    rerender(<MiraOrb state="thinking" alive size={46} />)
+
+    rerender(<MiraOrb state="thinking" size={46} />)
+
+    expect(face(container)).toHaveAttribute('data-lit', 'false')
+    expect(face(container)).toHaveAttribute('data-state', 'thinking')
+    expect(part(container, 'tip')).toHaveAttribute('fill', ROBOT_COLORS.anilNoite)
+    expect(part(container, 'tip')).not.toHaveAttribute('opacity')
+    expect(container.querySelectorAll('svg[data-robot]')).toHaveLength(1)
   })
 
   it('o robô vivo (botão e painel) pisca de vez em quando, e só pisca: nenhum quadro entre as piscadas', () => {
@@ -224,7 +269,8 @@ describe('MiraOrb, o robô da Mira no app', () => {
     const rest = pupil(container)
 
     rerender(<MiraOrb lookKey="/rotinas" size={46} />)
-    const path = watch(1600, () => ({ pupil: pupil(container), turn: eyeTurn(container) }))
+    // Vai, fica 700 ms e volta (a pupila anda até 4,677 do centro: ~1 s para assentar de novo no repouso).
+    const path = watch(2000, () => ({ pupil: pupil(container), turn: eyeTurn(container) }))
 
     // A pupila vai para a esquerda e o rosto vira para cima e para a esquerda; no fim, tudo como antes.
     expect(Math.min(...path.map((p) => p.pupil.x))).toBeLessThan(rest.x - 1)
@@ -254,50 +300,88 @@ describe('MiraOrb, o robô da Mira no app', () => {
     expect(face(container)).toHaveAttribute('height', '46')
   })
 
-  it('tem algo para você: o ponto âmbar com o número de avisos (no botão)', () => {
+  it('tem algo para você: o ponto noite com o número de avisos (no botão)', () => {
     const { container, rerender } = render(<MiraOrb state="attention" count={2} size={46} />)
-    expect(container.querySelector('.bg-amber-700')?.textContent).toBe('2')
+    const badge = () => container.querySelector('.bg-mira-ink')
+    expect(badge()?.textContent).toBe('2')
+    expect(badge()).toHaveClass('text-white', 'ring-2', 'ring-white', 'h-5', 'min-w-5')
+    // Nenhum outro ponto quente perto da luz da antena.
+    expect(container.querySelector('[class*="amber"]')).toBeNull()
 
     rerender(<MiraOrb state="attention" count={12} size={46} />)
-    expect(container.querySelector('.bg-amber-700')?.textContent).toBe('9+')
+    expect(badge()?.textContent).toBe('9+')
 
     // Uma resposta nova sem avisos: o ponto sozinho.
     rerender(<MiraOrb state="attention" count={0} size={46} />)
-    expect(container.querySelector('.bg-amber-700')?.textContent).toBe('')
+    expect(badge()?.textContent).toBe('')
+    expect(badge()).toHaveClass('h-3.5', 'w-3.5')
   })
 
   it('sem nada para você, não há ponto', () => {
     const { container } = render(<MiraOrb state="idle" count={3} size={46} />)
 
-    expect(container.querySelector('.bg-amber-700')).toBeNull()
+    expect(container.querySelector('.bg-mira-ink')).toBeNull()
   })
 
-  it('não deu: o rosto fica acinzentado e a luz da antena apaga', () => {
-    const { container } = render(<MiraOrb state="error" />)
+  it('chegou um aviso: um anel sai da luz da antena, uma vez (no lugar do anel âmbar)', () => {
+    fakeClock()
+    const { container, rerender } = render(<MiraOrb state="attention" count={1} size={46} alive />)
+    const halo = () => part(container, 'halo')
 
-    expect(part(container, 'face').getAttribute('filter')).toMatch(/^url\(#/)
+    const first = watch(ROBOT_TIMING.attentionMs + 200, () => shown(halo()))
+    expect(first.some(Boolean)).toBe(true)
+    expect(first.at(-1)).toBe(false)
+
+    // O número subiu: outro anel. O mesmo número de novo: nada.
+    rerender(<MiraOrb state="attention" count={2} size={46} alive />)
+    expect(watch(400, () => shown(halo())).some(Boolean)).toBe(true)
+    watch(ROBOT_TIMING.attentionMs, () => null)
+    rerender(<MiraOrb state="attention" count={2} size={46} alive />)
+    expect(watch(400, () => shown(halo())).some(Boolean)).toBe(false)
+  })
+
+  it('chegou um aviso num robô apagado ou com menos movimento: só o ponto, sem anel', () => {
+    fakeClock()
+    const unlit = render(<MiraOrb state="attention" count={1} size={46} />)
+    expect(watch(600, () => shown(part(unlit.container, 'halo'))).some(Boolean)).toBe(false)
+    expect(unlit.container.querySelector('.bg-mira-ink')?.textContent).toBe('1')
+    unlit.unmount()
+
+    const still = withLessMotion(<MiraOrb state="attention" count={1} size={46} alive />)
+    expect(watch(600, () => shown(part(still.container, 'halo'))).some(Boolean)).toBe(false)
+    expect(still.container.querySelector('.bg-mira-ink')?.textContent).toBe('1')
+  })
+
+  it('não deu: o rosto fica a 75%, sem filtro, e a luz da antena fica cinza', () => {
+    const { container } = render(<MiraOrb state="error" alive />)
+
+    expect(part(container, 'face')).toHaveAttribute('opacity', '0.75')
+    expect(part(container, 'face')).not.toHaveAttribute('filter')
     expect(part(container, 'tip')).toHaveAttribute('fill', ROBOT_COLORS.error)
   })
 
-  it('feito: os olhos viram "^ ^" (sem a pupila) e a luz fica verde', () => {
-    const { container } = render(<MiraOrb state="done" />)
+  it('feito: os olhos viram as pálpebras de lua (sem a pupila) e a luz fica verde', () => {
+    const { container } = render(<MiraOrb state="done" alive />)
 
     expect(shown(part(container, 'arc-left'))).toBe(true)
+    expect(shown(part(container, 'arc-right'))).toBe(true)
     expect(shown(part(container, 'open-left'))).toBe(false)
     expect(part(container, 'tip')).toHaveAttribute('fill', ROBOT_COLORS.done)
   })
 
-  it('dois robôs na mesma tela não dividem os degradês', () => {
+  it('dois robôs na mesma tela não dividem nada: cores chapadas, sem degradê nem id', () => {
     const { container } = render(
       <>
-        <MiraOrb />
+        <MiraOrb alive />
         <MiraOrb />
       </>,
     )
-    const ids = [...container.querySelectorAll('linearGradient')].map((g) => g.id)
 
-    expect(ids).toHaveLength(2)
-    expect(new Set(ids).size).toBe(2)
-    expect(ids.every((id) => /^[a-zA-Z0-9-]+$/.test(id))).toBe(true)
+    const tags = new Set([...container.querySelectorAll('svg *')].map((el) => el.tagName.toLowerCase()))
+
+    expect(container.querySelectorAll('svg[data-robot]')).toHaveLength(2)
+    // Só formas: nada de <defs>, degradê ou filtro, e nenhum id para colidir.
+    expect([...tags].sort()).toEqual(['circle', 'g', 'path', 'rect'])
+    expect(container.querySelectorAll('[id]')).toHaveLength(0)
   })
 })

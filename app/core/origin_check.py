@@ -1,8 +1,8 @@
 """Pedidos que mudam dados só valem vindos do próprio app (ASVS 5.0, 3.5.1 a 3.5.3).
 
 O cookie de sessão já é SameSite=Lax; esta é a segunda trava, contra outro site tentando agir em nome do dono. Vale
-para todo método que não seja GET, HEAD ou OPTIONS, menos o /webhook da Meta (servidor para servidor, conferido pela
-assinatura). A regra é a mesma do CrossOriginProtection do Go 1.25:
+para todo método que não seja GET, HEAD ou OPTIONS, menos os webhooks da Meta (/webhook e /webhooks/whatsapp: servidor
+para servidor, conferidos pela assinatura). A regra é a mesma do CrossOriginProtection do Go 1.25:
 - com Sec-Fetch-Site (todo navegador atual manda), só "same-origin" ou "none" (a própria pessoa abrindo o endereço);
 - sem ele, um Origin com o mesmo host do pedido;
 - sem nenhum dos dois não é navegador (curl, testes, servidores): passa, porque sem navegador não vai junto o cookie
@@ -23,9 +23,11 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
-EXEMPT_PREFIXES = ("/webhook",)
+EXEMPT_PREFIXES = ("/webhook", "/webhooks")
 SAME_ORIGIN_SITES = frozenset({"same-origin", "none"})
-CROSS_ORIGIN = "Por segurança, só aceito pedidos feitos pelo próprio app da Mira. Recarregue a página e tente de novo."
+CROSS_ORIGIN = (
+    "Por segurança, só aceito pedidos feitos pelo próprio app da Luvela. Recarregue a página e tente de novo."
+)
 _DEFAULT_PORTS = {"http": 80, "https": 443}
 
 

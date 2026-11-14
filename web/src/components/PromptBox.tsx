@@ -2,11 +2,14 @@ import { ArrowUp, Link2, Mic, Plug, Plus, Receipt } from 'lucide-react'
 import { AnimatePresence, MotionGlobalConfig, motion, useReducedMotion } from 'motion/react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { openDocumentUpload } from '../lib/events'
+import { composerNotice, composerPaused, voicePaused } from '../lib/meter'
+import { menuMotion } from '../lib/motion'
 import { useStore } from '../lib/store'
 import type { MessageVia, Transcription } from '../lib/types'
 import { canRecord, formatClock, registerComposer, useVoice, voiceCopy, WARN_BEFORE_END_SECONDS } from '../lib/voice'
+import { MoonGauge } from './MoonGauge'
 
 const placeholders = [
   'Me peça para cobrar quem está com a mensalidade atrasada…',
@@ -18,12 +21,6 @@ const DOCUMENTS_NOT_READY = 'Ainda não consigo receber notas por aqui.'
 
 // No celular, focar sozinho abre o teclado por cima da tela; só focamos onde há mouse.
 const hasMouse = () => window.matchMedia?.('(hover: hover) and (pointer: fine)').matches ?? false
-
-const menuMotion = {
-  initial: { opacity: 0, y: 6, scale: 0.98 },
-  animate: { opacity: 1, y: 0, scale: 1 },
-  exit: { opacity: 0, y: 4, scale: 0.98, transition: { duration: 0.15 } },
-}
 
 /** O que vai junto do texto: `via: 'voice'` quando ele veio de um áudio do dono (a mensagem fica marcada "por voz"). */
 export interface PromptSubmitOptions {
@@ -45,14 +42,14 @@ interface Props {
    * Um áudio que virou texto chega com `{ via: 'voice' }`; quem não usa o segundo argumento recebe só o texto.
    */
   onSubmit: (text: string, options?: PromptSubmitOptions) => boolean | void
-  /** A Mira ainda está respondendo: dá para escrever, mas o envio espera ela terminar. */
+  /** A Luvela ainda está respondendo: dá para escrever, mas o envio espera ela terminar. */
   busy?: boolean
   autoFocus?: boolean
   compact?: boolean
   /** Um pedido para pôr na caixa, sem enviar. */
   fill?: PromptFill | null
   /**
-   * A caixa está à vista. Quando ela sai (o painel da Mira fechou ou foi para trás de outra tela), uma gravação em curso
+   * A caixa está à vista. Quando ela sai (o painel da Luvela fechou ou foi para trás de outra tela), uma gravação em curso
    * para na hora e nada é enviado: o microfone nunca fica ligado escondido.
    */
   active?: boolean
@@ -65,12 +62,12 @@ const READ_SITE = 'Leia meu site: '
 
 export function PromptBox({ onSubmit, busy = false, autoFocus, compact, fill = null, active = true }: Props) {
   const navigate = useNavigate()
-  const { me } = useStore()
+  const { me, meter, refreshMeter } = useStore()
   const reduceMotion = Boolean(useReducedMotion()) || MotionGlobalConfig.skipAnimations
   const [text, setText] = useState('')
   const [ph, setPh] = useState(0)
   const [menu, setMenu] = useState(false)
-  // Uma frase curta da Mira sobre a caixa: "Confira o que eu entendi", "Ainda não consigo receber notas por aqui"...
+  // Uma frase curta da Luvela sobre a caixa: "Confira o que eu entendi", "Ainda não consigo receber notas por aqui"...
   const [hint, setHint] = useState('')
   // O texto que um áudio pôs na caixa para conferir: enviado sem mudar, a mensagem ainda é "por voz".
   const [voiceDraft, setVoiceDraft] = useState<string | null>(null)
@@ -100,10 +97,12 @@ export function PromptBox({ onSubmit, busy = false, autoFocus, compact, fill = n
 
   const onText = useCallback(
     ({ text: said, confident }: Transcription) => {
+      // O áudio conta no uso do mês (Áudios): a lua é buscada de novo.
+      void refreshMeter()
       const value = said.trim()
       if (!value) return
       const { onSubmit: submitNow, busy: answering } = latest.current
-      // Como um áudio do WhatsApp: vai direto. Duvidoso, ou com a Mira ainda respondendo, o texto espera na caixa.
+      // Como um áudio do WhatsApp: vai direto. Duvidoso, ou com a Luvela ainda respondendo, o texto espera na caixa.
       if (confident && !answering && submitNow(value, { via: 'voice' }) !== false) {
         setHint('')
         return
@@ -111,7 +110,7 @@ export function PromptBox({ onSubmit, busy = false, autoFocus, compact, fill = n
       setVoiceDraft(value)
       putInBox(value, answering ? voiceCopy.waitBusy : voiceCopy.check)
     },
-    [putInBox],
+    [putInBox, refreshMeter],
   )
 
   const voice = useVoice({
@@ -123,6 +122,11 @@ export function PromptBox({ onSubmit, busy = false, autoFocus, compact, fill = n
   const { phase } = voice
   const capturing = phase === 'starting' || phase === 'recording' || phase === 'full' || phase === 'sending'
   const pressed = phase === 'starting' || phase === 'recording' || phase === 'full'
+  // O mês encheu (lib/meter.ts): fora da demonstração, o campo vira o aviso com a data de volta, e o "+" e o microfone
+  // saem (uma gravação em curso termina antes). O que a pessoa escreveu fica guardado aqui e volta com a lua nova. Na
+  // demonstração, a conversa nunca é pausada pela lua: só o microfone sai.
+  const stopped = composerPaused(meter) && !capturing && phase !== 'intro'
+  const showMic = voiceOn && (!voicePaused(meter) || capturing)
 
   // O pedido pronto entra depois do que já está na caixa (e não entra duas vezes); o foco vai para a caixa onde há mouse.
   useEffect(() => {
@@ -144,7 +148,7 @@ export function PromptBox({ onSubmit, busy = false, autoFocus, compact, fill = n
     if (!el) return
     el.style.height = 'auto'
     el.style.height = `${Math.min(el.scrollHeight, 200)}px`
-  }, [text, capturing])
+  }, [text, capturing, stopped])
 
   // "Corrigir" num balão por voz: o texto volta para esta caixa (a da mesma conversa).
   useEffect(
@@ -180,12 +184,12 @@ export function PromptBox({ onSubmit, busy = false, autoFocus, compact, fill = n
     }
   }, [menu])
 
-  // Gravando, Esc cancela (o mesmo que "Cancelar").
+  // Gravando, Esc cancela (o mesmo que "Cancelar"). Um Esc que já fechou outra coisa (o detalhe da lua) não cancela.
   const { cancel } = voice
   useEffect(() => {
     if (!capturing) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') cancel()
+      if (e.key === 'Escape' && !e.defaultPrevented) cancel()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -211,7 +215,7 @@ export function PromptBox({ onSubmit, busy = false, autoFocus, compact, fill = n
 
   const submit = () => {
     const value = text.trim()
-    if (!value || busy) return
+    if (!value || busy || stopped) return
     const options: PromptSubmitOptions | undefined = voiceDraft !== null && value === voiceDraft ? { via: 'voice' } : undefined
     // O texto só sai da caixa quando o envio foi aceito; senão a pessoa não perde o que escreveu.
     if ((options ? onSubmit(value, options) : onSubmit(value)) !== false) {
@@ -228,17 +232,35 @@ export function PromptBox({ onSubmit, busy = false, autoFocus, compact, fill = n
   }
 
   const remaining = Math.max(0, Math.ceil(maxSeconds - voice.seconds))
+  const notice = stopped && meter ? composerNotice(meter) : null
 
   return (
     <div
       ref={box}
       // data-composer: a Íris não deixa o balão de primeira vez em cima de uma caixa. data-capturing: com uma gravação
-      // em curso, o primeiro Esc é dela (cancela), não do painel em volta.
+      // em curso, o primeiro Esc é dela (cancela), não do painel em volta. A caixa mede a própria largura (a lua encurta
+      // o rótulo numa caixa estreita) e fica por cima do que vem depois enquanto o detalhe da lua está aberto.
       data-composer=""
       data-capturing={capturing ? '' : undefined}
-      className="relative w-full rounded-[28px] bg-white p-3 shadow-float ring-1 ring-black/5 transition-shadow duration-200 focus-within:ring-2 focus-within:ring-mira-blue"
+      className="relative w-full rounded-[28px] bg-white p-3 shadow-float ring-1 ring-black/5 transition-shadow duration-200 [container-type:inline-size] focus-within:ring-2 focus-within:ring-mira-blue has-[[data-moon-open]]:z-10"
     >
-      {phase === 'intro' ? (
+      {notice ? (
+        // O mês encheu: o aviso no lugar do campo (texto normal, não erro), com a mesma altura dele.
+        <p
+          data-testid="composer-paused"
+          className={`px-2 text-[15px] leading-relaxed text-mira-ink ${compact ? 'min-h-11 py-[9px]' : 'min-h-[58px] pt-1.5'}`}
+        >
+          {notice.text}
+          {notice.link && (
+            <>
+              {' '}
+              <Link to={notice.link.to} className="font-semibold text-mira-blue hover:underline">
+                {notice.link.label}
+              </Link>
+            </>
+          )}
+        </p>
+      ) : phase === 'intro' ? (
         <div className="px-2 pt-1.5">
           <p className="text-[15px] leading-relaxed text-mira-ink">{voiceCopy.intro}</p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -283,7 +305,7 @@ export function PromptBox({ onSubmit, busy = false, autoFocus, compact, fill = n
             </span>
           )}
           {phase === 'recording' && remaining <= WARN_BEFORE_END_SECONDS && (
-            <span aria-hidden="true" className="text-xs font-medium text-amber-800">
+            <span aria-hidden="true" className="text-xs font-medium text-luvela-atencao-texto">
               Faltam {remaining} s
             </span>
           )}
@@ -304,8 +326,8 @@ export function PromptBox({ onSubmit, busy = false, autoFocus, compact, fill = n
               submit()
             }
           }}
-          placeholder={compact ? 'Escreva para a Mira…' : placeholders[ph]}
-          aria-label="Mensagem para a Mira"
+          placeholder={compact ? 'Escreva para a Luvela…' : placeholders[ph]}
+          aria-label="Mensagem para a Luvela"
           // Compacta, a caixa de uma linha ainda tem 44 px de altura para o dedo (a linha fica no meio).
           className={`w-full resize-none bg-transparent px-2 text-[16px] leading-relaxed text-mira-ink placeholder:text-slate-400 focus:outline-none ${
             compact ? 'min-h-11 py-[9px]' : 'pt-1.5'
@@ -318,8 +340,8 @@ export function PromptBox({ onSubmit, busy = false, autoFocus, compact, fill = n
           {voiceCopy.fullHint(maxSeconds)}
         </p>
       )}
-      {!capturing && phase !== 'intro' && voice.problem && (
-        <div role="alert" className="flex flex-wrap items-center gap-x-3 px-2 pt-1 text-sm text-amber-800">
+      {!capturing && !stopped && phase !== 'intro' && voice.problem && (
+        <div role="alert" className="flex flex-wrap items-center gap-x-3 px-2 pt-1 text-sm text-luvela-atencao-texto">
           <span>{voice.problem.message}</span>
           {voice.problem.retry && (
             <>
@@ -333,7 +355,7 @@ export function PromptBox({ onSubmit, busy = false, autoFocus, compact, fill = n
           )}
         </div>
       )}
-      {!capturing && phase !== 'intro' && !voice.problem && hint && (
+      {!capturing && !stopped && phase !== 'intro' && !voice.problem && hint && (
         <p role="status" className="px-2 pt-1 text-xs text-mira-muted">
           {hint}
         </p>
@@ -349,7 +371,7 @@ export function PromptBox({ onSubmit, busy = false, autoFocus, compact, fill = n
             >
               Cancelar
             </button>
-          ) : (
+          ) : stopped ? null : (
             <>
               <button
                 ref={add}
@@ -400,8 +422,10 @@ export function PromptBox({ onSubmit, busy = false, autoFocus, compact, fill = n
             </>
           )}
         </div>
-        <div className="flex items-center gap-1.5">
-          {voiceOn && (
+        {/* Lua · microfone · enviar. O detalhe da lua se posiciona por este grupo (a borda direita com a da caixa). */}
+        <div className="relative flex items-center gap-1.5">
+          <MoonGauge compact={capturing} active={active} />
+          {showMic && (
             <button
               ref={mic}
               type="button"
@@ -415,18 +439,15 @@ export function PromptBox({ onSubmit, busy = false, autoFocus, compact, fill = n
             >
               {pressed && (
                 <>
-                  {/* A aurora da Mira cresce com o volume da voz (parada para quem prefere menos movimento). */}
+                  {/* O halo anil-noite cresce com o volume da voz (parado para quem prefere menos movimento). */}
                   <span
                     ref={level}
                     aria-hidden="true"
                     className="brand-gradient absolute -inset-1 rounded-full opacity-40 transition-transform duration-100 ease-out motion-reduce:transition-none"
                     style={{ transform: 'scale(calc(1 + var(--voice-level, 0) * 0.35))' }}
                   />
-                  {/* Os tons fundos da marca (os do texto em degradê): o ícone branco passa no contraste. */}
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-0 rounded-full bg-[linear-gradient(135deg,#1D4ED8,#0F766E,#047857)]"
-                  />
+                  {/* O microfone gravando: noite liso, com o ícone branco por cima (17:1). */}
+                  <span aria-hidden="true" className="absolute inset-0 rounded-full bg-mira-ink" />
                 </>
               )}
               <Mic size={20} className="relative" aria-hidden="true" />
@@ -435,7 +456,7 @@ export function PromptBox({ onSubmit, busy = false, autoFocus, compact, fill = n
           <button
             type="button"
             onClick={capturing ? voice.send : submit}
-            disabled={capturing ? phase === 'starting' || phase === 'sending' : !text.trim() || busy}
+            disabled={capturing ? phase === 'starting' || phase === 'sending' : !text.trim() || busy || stopped}
             aria-label="Enviar"
             className={capturing ? 'btn-primary h-11 px-5 text-sm' : 'btn-primary h-11 w-11'}
           >
@@ -465,7 +486,7 @@ function MenuItem({ icon, label, onClick }: { icon: ReactNode; label: string; on
       onClick={onClick}
       className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition-colors hover:bg-slate-50"
     >
-      <span className="text-mira-blue">{icon}</span>
+      <span className="text-mira-ink">{icon}</span>
       {label}
     </button>
   )

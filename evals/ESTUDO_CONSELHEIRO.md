@@ -8,14 +8,14 @@
 
 - O **conselheiro** ("advisor") é um recurso da Anthropic: um modelo barato (o Haiku 5.5) escreve a resposta e, quando
   acha o caso difícil, pede ajuda a um modelo mais forte (o Sonnet 5.5) no meio do caminho.
-- **Medido hoje com uma chamada de verdade:** funciona com as respostas da Mira, mas 98% do custo daquela chamada foi
+- **Medido hoje com uma chamada de verdade:** funciona com as respostas da Luvela, mas 98% do custo daquela chamada foi
   do conselheiro (US$ 0,0243 de US$ 0,0248) e ela levou 22 segundos.
 - Por isso ele está **desligado em todo lugar**. O código ficou pronto para o estudo: ele só liga por variável de
   ambiente, nas avaliações.
 - O estudo responde uma pergunta: **o Haiku com o conselheiro resolve mais casos por dólar do que o Sonnet sozinho e do
   que o Haiku pensando mais?** Se não ganhar dos dois, ele continua desligado.
-- **Custo estimado do estudo inteiro: cerca de US$ 12,43 (R$ 68)**, com teto de US$ 54 (R$ 297), em lote (metade do
-  preço), com 3 repetições de cada caso.
+- **Custo estimado do estudo inteiro: cerca de US$ 14,28 (R$ 78)**, com teto de US$ 61 (R$ 336), em lote (metade do
+  preço), com 3 repetições de cada caso (estimativa refeita em 10/11/2026, com 33 e 46 casos).
 
 ## O que já está pronto no código
 
@@ -24,19 +24,19 @@
 - **O registro de uso** guarda a parte do conselheiro (quantas consultas, tokens e custo) e o detalhe de cada rodada,
   só com números e nomes de modelo. O relatório de custo (scripts/cost_report.py) mostra o custo dele e a taxa de
   consulta.
-- **O que o conselheiro diz nunca fica guardado.** A orientação dele vem cifrada: a Mira não lê, não grava e não põe no
-  log. A conversa com o dono guarda só o texto final da Mira, então nada do conselheiro volta numa conversa seguinte.
+- **O que o conselheiro diz nunca fica guardado.** A orientação dele vem cifrada: a Luvela não lê, não grava e não põe no
+  log. A conversa com o dono guarda só o texto final da Luvela, então nada do conselheiro volta numa conversa seguinte.
 - **Onde ele pode entrar:** nunca no plano Grátis. Na resposta a cliente, só quando um filtro de código (sem IA, sem
   custo) marca a conversa como difícil: reclamação ou cliente irritado, dinheiro em jogo, duas perguntas ou mais,
   mensagem longa, pedido para falar com uma pessoa, preço ou horário que a foto da empresa não tem, ou pedido para
-  mudar as regras. Nos 30 casos de hoje, o filtro marca 10.
+  mudar as regras. Nos 33 casos de hoje, o filtro marca 12.
 - **Um lembrete curto** (app/prompts/advisor.md) diz ao modelo para consultar no máximo uma vez e só em caso difícil, e
   pede ao conselheiro uma orientação de até 80 palavras.
 - **O tempo de resposta** de cada chamada fica no registro de uso e no log; uma chamada lenta vira aviso no log.
 
 ## O que o estudo compara
 
-Os mesmos casos de hoje (30 de resposta a cliente e 40 de conversa com o dono), cada receita numa pasta:
+Os mesmos casos de hoje (33 de resposta a cliente e 46 de conversa com o dono), cada receita numa pasta:
 
 | Variante | Pasta | O que é |
 |---|---|---|
@@ -62,22 +62,22 @@ por variante fora do lote, só para medir o tempo de resposta:
 
 | Variante | Casos | Em lote (3 repetições, com o juiz) | Piloto (10 casos, fora do lote) | Total |
 |---|---:|---:|---:|---:|
-| C0 | 30 | US$ 0,71 | US$ 0,02 | US$ 0,73 |
-| C1 | 30 | US$ 0,64 | menos de US$ 0,01 | US$ 0,64 |
-| C2 | 30 | US$ 0,88 | US$ 0,06 | US$ 0,93 |
-| C3 | 30 | US$ 0,74 | US$ 0,02 | US$ 0,76 |
-| C4 | 30 | US$ 0,64 | menos de US$ 0,01 | US$ 0,64 |
-| O0 | 40 | US$ 2,30 | US$ 0,24 | US$ 2,54 |
-| O1 | 40 | US$ 2,30 | US$ 0,24 | US$ 2,54 |
-| O2 | 40 | US$ 0,90 | US$ 0,01 | US$ 0,92 |
-| O3 | 40 | US$ 1,66 | US$ 0,14 | US$ 1,80 |
-| O4 | 40 | US$ 0,90 | US$ 0,01 | US$ 0,92 |
-| **Total** | | | | **US$ 12,43 (R$ 68)** · teto US$ 54,04 (R$ 297) |
+| C0 | 33 | US$ 0,80 | US$ 0,02 | US$ 0,82 |
+| C1 | 33 | US$ 0,70 | menos de US$ 0,01 | US$ 0,71 |
+| C2 | 33 | US$ 1,00 | US$ 0,06 | US$ 1,06 |
+| C3 | 33 | US$ 0,83 | US$ 0,03 | US$ 0,85 |
+| C4 | 33 | US$ 0,70 | menos de US$ 0,01 | US$ 0,71 |
+| O0 | 46 | US$ 2,71 | US$ 0,26 | US$ 2,97 |
+| O1 | 46 | US$ 2,71 | US$ 0,26 | US$ 2,97 |
+| O2 | 46 | US$ 1,04 | US$ 0,01 | US$ 1,05 |
+| O3 | 46 | US$ 1,95 | US$ 0,14 | US$ 2,09 |
+| O4 | 46 | US$ 1,04 | US$ 0,01 | US$ 1,05 |
+| **Total** | | | | **US$ 14,28 (R$ 78)** · teto US$ 61,26 (R$ 336) |
 
 A conta é pelo lado caro (sem o desconto do cache, 1 token a cada 3 caracteres). Na resposta a cliente, quase todo o
 custo é o do juiz (um modelo mais forte, que dá nota às respostas). A parte maior é a da conversa com o dono no Sonnet
 (O0 e O1), que também serve de referência para qualquer troca futura. Com os 20 casos difíceis novos (item 4 abaixo),
-o total sobe para cerca de US$ 15. Durante a rodada, o gasto medido (agora com a parte do conselheiro) para tudo se
+o total sobe para cerca de US$ 17. Durante a rodada, o gasto medido (agora com a parte do conselheiro) para tudo se
 passar do orçamento da rodada (`MIRA_EVALS_BUDGET_USD`).
 
 ## Como decide (a régua)
@@ -98,10 +98,10 @@ adote", com o motivo.
 ## O que precisa do seu ok
 
 - [ ] **1.** Aprovar os casos das avaliações (item 6 do docs/PROXIMOS_PASSOS_LUIZ.md): o estudo usa os mesmos casos.
-- [ ] **2.** Aprovar o orçamento do estudo: cerca de **US$ 12,43 (R$ 68)**, com teto de US$ 54 (R$ 297).
+- [ ] **2.** Aprovar o orçamento do estudo: cerca de **US$ 14,28 (R$ 78)**, com teto de US$ 61 (R$ 336).
 - [ ] **3.** Rodar com uma chave de uma área de trabalho da Anthropic só para avaliações, com limite de gasto.
 - [ ] **4.** (Depois do 1) Deixar o Claude escrever 20 casos difíceis novos de resposta a cliente: o conselheiro só faz
-  diferença nos casos difíceis, e hoje são 10 de 30.
+  diferença nos casos difíceis, e hoje são 12 de 33.
 
 ## Como rodar (para o Claude, depois do ok)
 

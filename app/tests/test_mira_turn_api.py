@@ -368,7 +368,7 @@ def test_history_turns_old_messages_into_a_stable_summary() -> None:
     assert len(paged) == 15
     summary, first_kept = paged[0]["content"]
     assert summary["text"].startswith(conversation.SUMMARY_HEADER)
-    assert "Dono: mensagem 0" in summary["text"] and "Mira: mensagem 29" in summary["text"]
+    assert "Dono: mensagem 0" in summary["text"] and "Luvela: mensagem 29" in summary["text"]
     assert first_kept == {"type": "text", "text": "mensagem 30"}
     assert paged[1] == {"role": "assistant", "content": "mensagem 31\n\n[Sistema: Feito: algo]"}
     # A mesma página dá sempre o mesmo resumo (o prefixo não muda de um turno para o outro).

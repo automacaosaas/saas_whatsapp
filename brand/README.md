@@ -1,6 +1,6 @@
 # Marca Luvela
 
-Identidade visual da Luvela, versão 1 (09/11/2026), **para aprovação do Luiz**. Abra `board.html` no navegador para
+Identidade visual da Luvela, versão 1 (09/11/2026), **aprovada pelo Luiz em 09/11/2026**. Abra `board.html` no navegador para
 ver tudo numa página. O resumo em linguagem simples está em `docs/LUVELA_MARCA.md`.
 
 **A ideia:** a lua deitada segura uma luz acesa. Lua + vela, as duas luzes da noite, e "velar": cuidar, ficar de
@@ -17,7 +17,8 @@ olho. São só três círculos (lua de raio 50; corte de raio 40 a 20 do centro,
   (`symbol-small-black.svg` etc.).
 - Assinatura horizontal com menos de 30 px de altura (o menu do site tem 22 px, a assinatura de e-mail também é
   pequena): use `lockup-horizontal-small`. Em uma cor, a luz do corte mestre gruda na lua nesse tamanho; a do corte
-  pequeno não. No menu do site, todas as partes em noite (uma luz por tela: a urucum fica com o robô).
+  pequeno não. No menu do site, todas as partes em noite (uma luz por tela: no site ela fica com o conteúdo; veja
+  `persona/README.md`).
 
 ## Arquivos
 
@@ -70,7 +71,7 @@ O viewBox encosta na tinta em cima, embaixo e dos lados. Nos símbolos, a largur
 ### `persona/`
 
 O rosto da assistente no estilo da marca (variante cheia, pontos, escuro e piscadinha), `estados.png`,
-`lua-de-pontos.svg` e `README.md` com a especificação para a integração no app e no site.
+`lua-de-pontos.svg` e `README.md` com a especificação do rosto, já integrada no app e no site.
 
 ### `inpi/`
 

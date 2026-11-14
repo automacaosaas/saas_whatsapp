@@ -22,6 +22,7 @@ from app.api.deps import get_current_account
 from app.core.config import settings
 from app.core.database import get_db
 from app.models.account import Account
+from app.services.business import plans, spend
 from app.services.voice import transcription
 from app.services.voice.stt import AUDIO_TYPES, SpeechToText, TranscriptionError, UnreadableAudio
 
@@ -38,7 +39,6 @@ NO_SPEECH = "Não ouvi nada. Tenta de novo, mais perto do microfone?"
 BAD_SECONDS = "Não entendi quanto tempo tem esse áudio. Tenta gravar de novo?"
 TOO_MANY = "Você mandou muitos áudios seguidos. Me dá um minutinho e tenta de novo?"
 BUSY = "Ainda estou ouvindo o seu outro áudio. Espere ele terminar e mande de novo."
-QUOTA_OVER = "Seus minutos de voz deste mês acabaram. Eles voltam no dia 1º; até lá, é só escrever pra mim."
 FAILED = "Não consegui entender o áudio agora. Tenta de novo ou escreve pra mim?"
 
 
@@ -55,8 +55,9 @@ def too_long() -> str:
 
 
 def quota_over(remaining: int) -> str:
+    """O 429 do trilho de voz (uso justo: a lua do mês para antes dele, menos num abuso)."""
     if remaining <= 0:
-        return QUOTA_OVER
+        return plans.fair_use_message()
     left = "1 segundo" if remaining == 1 else f"{remaining} segundos"
     return f"Sobrou só {left} de voz este mês, e esse áudio passa disso. Manda um mais curto ou escreve pra mim?"
 
@@ -149,6 +150,10 @@ def create_transcription(
             declared_seconds=audio.seconds,
             provider=provider,
         )
+    except transcription.VoicePaused as exc:  # a lua do mês encheu: o microfone some até o dia 1º
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS, str(exc), headers={spend.USAGE_STATE_HEADER: "paused"}
+        ) from exc
     except transcription.VoiceQuotaExhausted as exc:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, quota_over(exc.remaining)) from exc
     except transcription.VoiceBusy as exc:

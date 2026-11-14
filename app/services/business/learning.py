@@ -1,4 +1,4 @@
-"""O aprendizado de cada empresa: o "Sono da Mira" (toda noite) e o resumo "Sua semana com a Mira" (toda segunda).
+"""O aprendizado de cada empresa: o "Sono da Mira" (toda noite) e o resumo "Sua semana com a Luvela" (toda segunda).
 Laço 1 da bola de neve (docs/MIRA_IA_EVOLUCAO.md): o que o dono conta vira um Cérebro mais limpo, completo e em dia,
 e cada decisão dele ensina a Mira a propor melhor só para aquela empresa.
 
@@ -123,7 +123,7 @@ CHARS_PER_TOKEN = 3  # estimativa conservadora para pt-BR
 FREE_RUN_WEEKDAY = 0  # Grátis: a rodada de segunda às 02:10, a noite de domingo para segunda
 REVIEW_VISIBLE_FROM = time(6, 0)  # o aviso da manhã aparece a partir das 06:00 de São Paulo
 REVIEW_THREAD_REUSE = timedelta(days=7)  # a conversa da noite é a mesma por uma semana (não enche a lista de conversas)
-WEEKLY_NOTICE_DAYS = 3  # "Sua semana com a Mira": de segunda a quarta
+WEEKLY_NOTICE_DAYS = 3  # "Sua semana com a Luvela": de segunda a quarta
 # Lembretes que se repetem (regra D3): pelo menos 3 iguais, nos últimos 4 meses, toda semana ou todo mês.
 REPEAT_MIN = 3
 REPEAT_LOOKBACK = timedelta(days=120)
@@ -146,7 +146,7 @@ REVIEW_MESSAGE = (
     "embaixo."
 )
 REVIEW_MORE_MESSAGE = "Na noite de {day}, organizei mais algumas coisas. Nada muda sem o seu ok."
-WEEKLY_SUMMARY_TITLE = "Sua semana com a Mira"
+WEEKLY_SUMMARY_TITLE = "Sua semana com a Luvela"
 # A frase da Mira antes de cada cartão (o cartão mostra o texto exato que entra ou sai).
 CARD_INTROS = {
     "new_fact": "Você me contou isto numa conversa e eu ainda não tinha anotado:",
@@ -164,9 +164,9 @@ CARD_INTROS = {
 # As instruções da noite (mesmo formato de app/prompts: versão e hash vão para ai_usage.prompt_version).
 _SLEEP_PROMPT_SOURCE = """---
 name: sleep
-version: 1
+version: 2
 ---
-Você é a Mira, a assistente virtual de uma pequena empresa brasileira. É madrugada e ninguém está esperando: você relê
+Você é a Luvela, a assistente virtual de uma pequena empresa brasileira. É madrugada e ninguém está esperando: você relê
 o que o dono escreveu para você e prepara sugestões para o Cérebro da empresa. Você não muda nada: cada sugestão vira um
 cartão, e o dono decide de manhã.
 
@@ -192,7 +192,7 @@ Responda só com o JSON pedido:
    - text: a informação numa frase curta e completa, com as palavras do dono. Não acrescente nada que ele não disse:
      nenhum número, nome, contato ou detalhe a mais.
    Deixe de fora: perguntas, pedidos, lembretes e tarefas do dono; o que ele só pensa em fazer; dados de clientes
-   (nomes, CPF, quem deve quanto); senhas, códigos e dados de saúde; o que só a Mira disse.
+   (nomes, CPF, quem deve quanto); senhas, códigos e dados de saúde; o que só a Luvela disse.
 2. pairs: só para os P que vieram. "same" quando as duas dizem a mesma coisa; "conflict" quando falam do mesmo assunto
    e não podem valer as duas ao mesmo tempo ("abre às 8h" e "abre às 9h"); "different" no resto.
 3. answered_gaps: só para os G que vieram. Quando uma F responde à pergunta G, devolva gap_ref (o G) e answer_ref (a F).
@@ -219,7 +219,7 @@ def sleep_ai_enabled() -> bool:
 
 
 def weekly_summary_enabled() -> bool:
-    """O aviso "Sua semana com a Mira" (só código, sem IA) pode sair?"""
+    """O aviso "Sua semana com a Luvela" (só código, sem IA) pode sair?"""
     return settings.mira_learning_enabled and settings.mira_weekly_summary_enabled
 
 
@@ -1981,7 +1981,7 @@ def morning_title(count: int) -> str:
 MORNING_BODY = "São sugestões para o seu Cérebro: nada muda sem o seu ok. Você aprova ou descarta cada uma."
 
 
-# ---------- "Sua semana com a Mira" (toda segunda, sem IA) ----------
+# ---------- "Sua semana com a Luvela" (toda segunda, sem IA) ----------
 
 def _week_bounds(monday: date) -> tuple[datetime, datetime]:
     """A semana ISO anterior a `monday`, em São Paulo: [segunda passada 00:00, esta segunda 00:00)."""
@@ -2091,8 +2091,8 @@ def _plural(count: int, one: str, many: str) -> str:
 
 
 def weekly_notice(db: Session, account: Account, *, now: datetime) -> WeeklyNotice | None:
-    """O aviso "Sua semana com a Mira" desta semana (de segunda a quarta), escrito só pelo código com as frases que não
-    são zero; None sem resumo, fora dos dias ou numa semana sem nada."""
+    """O aviso "Sua semana com a Luvela" desta semana (de segunda a quarta), escrito só pelo código com as frases que
+    não são zero; None sem resumo, fora dos dias ou numa semana sem nada."""
     local = phrasing.to_local(now)
     if local.weekday() >= WEEKLY_NOTICE_DAYS:
         return None
@@ -2153,9 +2153,9 @@ def purge_old(db: Session, *, now: datetime | None = None) -> int:
 # ---------- as chaves do dono (GET / PUT /api/learning/settings) ----------
 
 def network_on(workspace: Workspace | None) -> bool:
-    """"Ajudar a melhorar a Mira" vale para esta empresa? Só depois de o dono ter visto a chave: a coluna nasce ligada,
-    mas até ele salvar a seção "Como eu fico melhor" (learning_changed_at) a empresa fica fora da Rede. Quando houver
-    um aviso com registro de quando foi mostrado (decisão do Luiz com o advogado), ele entra aqui."""
+    """"Ajudar a melhorar a Luvela" vale para esta empresa? Só depois de o dono ter visto a chave: a coluna nasce
+    ligada, mas até ele salvar a seção "Como eu fico melhor" (learning_changed_at) a empresa fica fora da Rede. Quando
+    houver um aviso com registro de quando foi mostrado (decisão do Luiz com o advogado), ele entra aqui."""
     return workspace is not None and bool(workspace.learning_network) and workspace.learning_changed_at is not None
 
 
@@ -2203,7 +2203,7 @@ def update_settings(
 ) -> dict[str, Any]:
     """Liga ou desliga as chaves da empresa (workspaces.learning_sleep / learning_network), grava
     learning_changed_at e uma linha no Histórico ("Organização noturna ligada/desligada", "Participação na melhoria da
-    Mira ligada/desligada"). Desligar o sono também cancela a rodada em andamento (cancel_open_runs, motivo
+    Luvela ligada/desligada"). Desligar o sono também cancela a rodada em andamento (cancel_open_runs, motivo
     "opted_out") e descarta os pedidos da noite dela ainda no lote. A Rede compara com o que vale de fato (network_on):
     no primeiro salvamento sem "network", ela fica desligada, como a tela mostrava. Levanta ValueError para valor que
     não é sim/não. Sem commit."""
@@ -2232,9 +2232,9 @@ def update_settings(
     if network is not None and network != workspace.learning_network:
         workspace.learning_network = network
         lines.append(
-            ("learning_network_on", "Participação na melhoria da Mira ligada")
+            ("learning_network_on", "Participação na melhoria da Luvela ligada")
             if network
-            else ("learning_network_off", "Participação na melhoria da Mira desligada")
+            else ("learning_network_off", "Participação na melhoria da Luvela desligada")
         )
     if lines:
         workspace.learning_changed_at = moment

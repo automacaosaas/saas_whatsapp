@@ -258,7 +258,7 @@ def test_night_actions_are_always_cards_and_remember_their_run(db) -> None:
     with pytest.raises(ValueError):
         actions.register(
             db, wid, thread_id=None, message_id=None, type="remember_fact", payload=payload, level="N2",
-            idempotency_key="k-bad", origin="whatsapp",
+            idempotency_key="k-bad", origin="cron",  # "whatsapp" virou origem válida na 0027
         )
     chat = actions.register(
         db, wid, thread_id=None, message_id=None, type="create_reminder", payload={"title": "Pagar"}, level="N3",

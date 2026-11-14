@@ -43,7 +43,7 @@ export function Connectors() {
   const connectedTitle = useId()
   const availableTitle = useId()
   const isPro = hasPlan(me?.plan, 'pro')
-  // Com a folha de uma ferramenta aberta, a Mira sabe qual é (o servidor confere o id).
+  // Com a folha de uma ferramenta aberta, a Luvela sabe qual é (o servidor confere o id).
   useMiraScreen(sheetOpen && selected ? { screen: 'conexoes', entityType: 'connector', entityId: selected.id } : 'conexoes')
 
   // Depois de conectar, salvar ou desconectar, o foco vai para o recibo, no cartão (que pode ter mudado de grupo).

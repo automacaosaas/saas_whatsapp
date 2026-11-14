@@ -27,8 +27,8 @@ const user = (id: string, text: string, via: ChatMessage['via'] = 'text'): ChatM
 const mira = (id: string, text: string): ChatMessage => ({ id, role: 'assistant', text, proposal: null, via: 'text' })
 const thread = (id: string, ...messages: ChatMessage[]): Thread => ({ id, title: messages[0]?.text ?? 'Conversa', messages })
 
-const log = () => screen.getByRole('log', { name: 'Conversa com a Mira' })
-const box = () => screen.getByRole('textbox', { name: 'Mensagem para a Mira' })
+const log = () => screen.getByRole('log', { name: 'Conversa com a Luvela' })
+const box = () => screen.getByRole('textbox', { name: 'Mensagem para a Luvela' })
 
 function renderWithStore(ui: ReactElement) {
   return render(

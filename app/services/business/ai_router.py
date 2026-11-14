@@ -24,6 +24,12 @@ depois.
 A IA que evolui (docs/MIRA_IA_EVOLUCAO.md, anexo): o conselheiro ("advisor", desligado; só as variantes do estudo
 ligam), o cache de 1 hora nas camadas comuns, o custo de verdade de cada rodada (pricing.call_cost), o freio do
 orçamento do mês antes de cada chamada (ai_budget) e as duas pontas do caminho dos lotes (Batch API) entram por aqui.
+
+A lua do mês de cada empresa (spend.py) também: depois do freio da conta inteira, a admissão atômica com reserva
+(`_spend_gate`) decide entre o normal, o modo econômico (a conversa do dono no Haiku, sem segundo degrau) e a pausa
+(AIUsagePaused, sem chamar a API); o gasto medido de cada chamada vai para o contador da empresa na mesma transação da
+linha de ai_usage. A chamada que falhou (recusa, saída inválida ou cortada, resposta que não serviu) fica por nossa
+conta só até a cortesia do mês da empresa (5% do incluído); depois disso conta na lua (spend.add_call_cost).
 """
 
 import copy
@@ -46,8 +52,8 @@ from sqlalchemy.orm import Session
 from app import prompts
 from app.core.config import settings
 from app.models.account import PLANS
-from app.models.ai_usage import AI_ORIGINS, AIUsage
-from app.services.business import ai_budget, pricing, untrusted
+from app.models.ai_usage import AI_ORIGINS, SPEND_CATEGORIES, AIUsage
+from app.services.business import ai_budget, pricing, spend, untrusted
 from app.utils.datetime_utils import now_utc
 
 logger = logging.getLogger(__name__)
@@ -111,6 +117,9 @@ ESCALATIONS: dict[str, RouteSpec] = {
     "customer_reply": RouteSpec("reply", "reply", 2_000),  # Sonnet 5.5
     "doc_extract": RouteSpec("reply", "reply", 2_000),
 }
+# O modo econômico da lua (spend.py, de 100% a 115% no Pro e no Studio): a conversa do dono vai para a rota do Grátis
+# (Haiku 5.5, esforço baixo). As outras tarefas já começam no Haiku e só perdem o segundo degrau (a admissão recusa).
+ECONOMY_ROUTES: dict[str, RouteSpec] = {"owner_chat": FREE_ROUTES["owner_chat"]}
 TASK_TIERS: dict[str, Tier] = {task: spec.tier for task, spec in ROUTES.items()}
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -199,6 +208,22 @@ class AIBudgetExceeded(AIUnavailable):
     charged = False
 
 
+class AIUsagePaused(AIUnavailable):
+    """A lua do mês da empresa (spend.py) barrou a chamada antes de gerar: o mês encheu (`reason` "stop") ou a tarefa
+    pausa no modo econômico ("economy"). Não custou nada, e o trilho volta (como "serviço fora"). A mensagem já vem
+    pronta (spend.stop_message / spend.economy_message); `usage_state` é o valor do cabeçalho X-Usage-State."""
+
+    charged = False
+
+    def __init__(self, message: str | None = None, *, reason: str = "stop") -> None:
+        super().__init__(message)
+        self.reason = reason
+
+    @property
+    def usage_state(self) -> str:
+        return spend.header_state(self.reason)
+
+
 @dataclass(frozen=True)
 class Route:
     task: str
@@ -228,7 +253,7 @@ def _effort_setting(tier: Tier) -> str:
     }[tier]
 
 
-def _spec(task: str, plan: str | None, escalated: bool) -> RouteSpec:
+def _spec(task: str, plan: str | None, escalated: bool, economy: bool = False) -> RouteSpec:
     if task not in ROUTES:
         raise ValueError(f"tarefa de IA desconhecida: {task!r}")
     if plan is not None and plan not in PLANS:
@@ -239,12 +264,15 @@ def _spec(task: str, plan: str | None, escalated: bool) -> RouteSpec:
         return ESCALATIONS[task]
     if plan == "free" and task in FREE_ROUTES:
         return FREE_ROUTES[task]
+    if economy and task in ECONOMY_ROUTES:
+        return ECONOMY_ROUTES[task]
     return ROUTES[task]
 
 
-def route(task: str, *, plan: str | None = None, escalated: bool = False) -> Route:
-    """Modelo, esforço e teto da tarefa no plano da empresa. Sem plano, vale o dos planos pagos."""
-    spec = _spec(task, plan, escalated)
+def route(task: str, *, plan: str | None = None, escalated: bool = False, economy: bool = False) -> Route:
+    """Modelo, esforço e teto da tarefa no plano da empresa. Sem plano, vale o dos planos pagos. `economy`: a rota do
+    modo econômico da lua (ECONOMY_ROUTES), quando a tarefa tem uma. Só tabela: nenhuma regra de negócio aqui."""
+    spec = _spec(task, plan, escalated, economy)
     return Route(
         task=task,
         tier=spec.tier,
@@ -435,12 +463,16 @@ def advisor_seen(response: Any) -> AdvisorSeen:
 class Billing:
     """A empresa da sessão, para as chamadas de IA deste pedido: o plano escolhe o modelo e o uso é registrado nela.
     `bind` é o banco de quem chama (o registro de uso é gravado nele, numa sessão própria). `origin` diz quem está
-    esperando: "request" (uma pessoa), "background" (trabalho agendado) ou "eval" (avaliação)."""
+    esperando: "request" (uma pessoa), "background" (trabalho agendado) ou "eval" (avaliação). `category` (opcional)
+    diz para onde vai o gasto na lua da empresa (spend.category_for): "system" na primeira leitura do site, por
+    exemplo. "system" numa tarefa que enche a lua quer dizer "por nossa conta se der certo": a tentativa que falha
+    segue a regra de toda chamada que falha (cortesia do mês, depois a lua; spend.failure_category)."""
 
     workspace_id: int | None
     plan: str | None
     bind: Any
     origin: str = "request"
+    category: str | None = None
 
 
 _billing: ContextVar[Billing | None] = ContextVar("mira_ai_billing", default=None)
@@ -452,20 +484,31 @@ def _checked_origin(origin: str) -> str:
     return origin
 
 
-def bill_to(db: Session, *, workspace_id: int, plan: str, origin: str = "request") -> None:
+def _checked_category(category: str | None) -> str | None:
+    if category is not None and category not in SPEND_CATEGORIES:
+        raise ValueError(f"categoria de gasto inválida: {category!r}")
+    return category
+
+
+def bill_to(
+    db: Session, *, workspace_id: int, plan: str, origin: str = "request", category: str | None = None
+) -> None:
     """As chamadas de IA que este pedido fizer daqui em diante são desta empresa.
 
     Vale só dentro do pedido: cada rota síncrona do FastAPI roda numa cópia própria do contexto, então nada passa
     para o pedido seguinte. As rotas chamam isto ao gastar a franquia (app/api/usage.py, `charge`). Quem passa
     `workspace_id`, `plan` e `db` direto para `run_structured` não depende disto."""
-    _billing.set(Billing(workspace_id, plan, db.get_bind(), _checked_origin(origin)))
+    _billing.set(Billing(workspace_id, plan, db.get_bind(), _checked_origin(origin), _checked_category(category)))
 
 
 @contextmanager
-def billing(db: Session, *, workspace_id: int, plan: str, origin: str = "request") -> Iterator[None]:
+def billing(
+    db: Session, *, workspace_id: int, plan: str, origin: str = "request", category: str | None = None
+) -> Iterator[None]:
     """O mesmo que `bill_to`, só dentro do bloco (para trabalhos fora de um pedido, como scripts e tarefas agendadas,
     que passam origin="background")."""
-    token = _billing.set(Billing(workspace_id, plan, db.get_bind(), _checked_origin(origin)))
+    scope = Billing(workspace_id, plan, db.get_bind(), _checked_origin(origin), _checked_category(category))
+    token = _billing.set(scope)
     try:
         yield
     finally:
@@ -669,6 +712,9 @@ def run_structured(
     on_downgrade: Callable[[str], None] | None = None,
     origin: str | None = None,
     advisor: bool = True,
+    category: str | None = None,
+    economy: bool | None = None,
+    outcome_of: Callable[[M], str | None] | None = None,
 ) -> M:
     """Faz a chamada com saída estruturada (JSON Schema estrito) e devolve o objeto já validado.
 
@@ -679,22 +725,127 @@ def run_structured(
     modelo criativo foi recusado e o pedido seguiu no modelo `deep` (para quem chama não prometer o que não houve).
     `origin` (AI_ORIGINS) vai para o registro de uso; sem ele, vale o da sessão, e sem sessão, "request".
     `advisor=False` tira o conselheiro deste pedido mesmo com a tarefa em AI_ADVISOR_TASKS (quem chama sabe que o caso
-    é simples, como na resposta a cliente sem nenhum `assist.risk_flags`). No plano Grátis ele nunca entra."""
+    é simples, como na resposta a cliente sem nenhum `assist.risk_flags`). No plano Grátis ele nunca entra.
+
+    A lua da empresa: `category` (SPEND_CATEGORIES; sem ela, a da sessão ou a da tarefa) diz para onde vai o gasto.
+    Depois do freio da conta inteira, a admissão (`_spend_gate`) reserva o que a chamada pode custar e escolhe o modo:
+    `economy=None` deixa a admissão escolher; True/False dizem que quem chama já montou o pedido para o modelo do modo
+    econômico ou do normal (a conversa do dono: o histórico depende do modelo). No modo econômico o conselheiro nunca
+    entra. Mês cheio: AIUsagePaused, sem chamar a API. A reserva sai no fim, dê certo ou não.
+
+    `outcome_of(resposta)` deixa quem chama dizer que uma resposta válida não serviu (a leitura que não conseguiu ler
+    o site: "unreadable"): o texto vai para ai_usage.outcome e a chamada é medida como falha (spend.add_call_cost: por
+    nossa conta até a cortesia do mês, depois conta na lua). None ou "ok": deu certo. A resposta volta do mesmo jeito."""
     scope = _billing.get()
     if plan is None and scope is not None:
         plan = scope.plan
     if origin is None:
         origin = scope.origin if scope is not None else "request"
-    r = route(task, plan=plan, escalated=escalated)
-    meter = _Meter(
-        bind=db.get_bind() if db is not None else (scope.bind if scope is not None else None),
-        workspace_id=workspace_id if workspace_id is not None else (scope.workspace_id if scope is not None else None),
-        prompt_version=prompt_version,
-        playbook_version=playbook_version,
-        origin=_checked_origin(origin),
+    route(task, plan=plan, escalated=escalated)  # tarefa, plano e degrau conferidos antes de qualquer freio
+    payer = workspace_id if workspace_id is not None else (scope.workspace_id if scope is not None else None)
+    if category is None and scope is not None and scope.workspace_id == payer:
+        category = scope.category
+    origin = _checked_origin(origin)
+    explicit = _checked_category(category)  # a pedida: a falha de uma chamada "por nossa conta se der certo" conta
+    category = spend.category_for(task, origin, explicit=explicit)
+    bind = db.get_bind() if db is not None else (scope.bind if scope is not None else None)
+    _budget_gate(bind, task=task, plan=plan, origin=origin)
+    ticket = _spend_gate(
+        bind, task=task, plan=plan, workspace_id=payer, origin=origin, category=category, escalated=escalated,
+        economy=economy,
     )
-    _budget_gate(meter.bind, task=task, plan=plan, origin=meter.origin)
-    advisor_allowed = advisor and plan != "free"
+    economy_mode = ticket.mode == "economy" if ticket is not None else bool(economy)
+    try:
+        r = route(task, plan=plan, escalated=escalated, economy=economy_mode)
+        meter = _Meter(
+            bind=bind,
+            workspace_id=payer,
+            prompt_version=prompt_version,
+            playbook_version=playbook_version,
+            origin=origin,
+            category=explicit,
+            plan=plan,
+            spend_period=ticket.period if ticket is not None else None,
+            unpriced_floor_micro=ticket.hold_micro if ticket is not None else 0,
+        )
+        return _call(
+            r, meter, model_cls, advisor=advisor and plan != "free" and not economy_mode, on_downgrade=on_downgrade,
+            system_fixed=system_fixed, context=context, messages=messages, schema=schema, tools=tools,
+            playbook=playbook, snapshot=snapshot, outcome_of=outcome_of,
+        )
+    finally:
+        if ticket is not None:
+            spend.release(bind, ticket)
+
+
+def _spend_gate(
+    bind: Any,
+    *,
+    task: str,
+    plan: str | None,
+    workspace_id: int | None,
+    origin: str,
+    category: str,
+    escalated: bool,
+    economy: bool | None,
+) -> spend.Ticket | None:
+    """A admissão na lua da empresa (spend.admit), depois do freio da conta inteira. Pula (None) sem banco, empresa ou
+    plano, fora de um pedido de alguém (segundo plano, avaliação), com categoria que não enche a lua ou com
+    USAGE_METER_ENFORCED=false. Mês cheio ou tarefa pausada no modo econômico: AIUsagePaused (nada reservado, nada
+    chamado). Só as reservas de outras chamadas em curso seguram: AIUnavailable(BUSY), também sem chamar nada. Banco
+    ilegível: quem espera segue no normal, sem reserva (como o freio da conta)."""
+    if bind is None or workspace_id is None or plan is None or origin != "request":
+        return None
+    if not spend.counts(category) or not settings.usage_meter_enforced:
+        return None
+    normal = route(task, plan=plan, escalated=escalated)
+    cheap = route(task, plan=plan, escalated=escalated, economy=True)
+    prefer = "auto" if economy is None else ("economy" if economy else "normal")
+    try:
+        return spend.admit(
+            bind,
+            workspace_id=workspace_id,
+            plan=plan,
+            task=task,
+            escalated=escalated,
+            normal_hold=spend.hold_micro(task, normal.model, normal.max_tokens),
+            economy_hold=spend.hold_micro(task, cheap.model, cheap.max_tokens),
+            prefer=prefer,
+        )
+    except spend.UsagePaused as exc:
+        logger.info(
+            "ai usage paused task=%s workspace_id=%s plan=%s reason=%s", task, workspace_id, plan, exc.reason
+        )
+        raise AIUsagePaused(exc.message, reason=exc.reason) from exc
+    except spend.UsageBusy as exc:
+        # Só as reservas de outras chamadas em curso da empresa seguram o espaço: passa em segundos. Nunca é "o mês
+        # acabou" (a lua não mudou): vai como "muitos pedidos agora", nada foi gerado e o trilho volta.
+        logger.info("ai usage busy task=%s workspace_id=%s plan=%s", task, workspace_id, plan)
+        raise AIUnavailable(BUSY) from exc
+    except SQLAlchemyError:
+        logger.error("ai spend admission unreadable task=%s workspace_id=%s", task, workspace_id)
+        return None
+
+
+def _call(
+    r: Route,
+    meter: "_Meter",
+    model_cls: type[M],
+    *,
+    advisor: bool,
+    on_downgrade: Callable[[str], None] | None,
+    system_fixed: str,
+    context: str | None,
+    messages: list[dict[str, Any]],
+    schema: dict[str, Any],
+    tools: list[dict[str, Any]] | None,
+    playbook: str | None,
+    snapshot: str | None,
+    outcome_of: Callable[[M], str | None] | None = None,
+) -> M:
+    """A chamada em si (e a volta do modelo criativo para o `deep`), com os erros da API já amigáveis."""
+    task = r.task
+    advisor_allowed = advisor
 
     def attempt(current: Route) -> M:
         spec = advisor_spec(current.task, current.model) if advisor_allowed else None
@@ -709,7 +860,7 @@ def run_structured(
             snapshot=snapshot,
             advisor=spec,
         )
-        return _run(current, kwargs, model_cls, meter, spec)
+        return _run(current, kwargs, model_cls, meter, spec, outcome_of)
 
     try:
         try:
@@ -802,7 +953,12 @@ def _elapsed_ms(started: float) -> int:
 
 
 def _run(
-    r: Route, kwargs: dict[str, Any], model_cls: type[M], meter: "_Meter", advisor: AdvisorSpec | None = None
+    r: Route,
+    kwargs: dict[str, Any],
+    model_cls: type[M],
+    meter: "_Meter",
+    advisor: AdvisorSpec | None = None,
+    outcome_of: Callable[[M], str | None] | None = None,
 ) -> M:
     client = _client_for(r, advisor)
     billed = False  # uma rodada deste pedido já foi cobrada (o servidor pausou e nós continuamos)
@@ -834,7 +990,9 @@ def _run(
             outcome = "truncated" if response.stop_reason == "max_tokens" else "invalid"
             meter.record(r, response, latency, outcome, measured)
             raise
-        meter.record(r, response, latency, "ok", measured)
+        # Quem chama pode dizer que a resposta, mesmo válida, não serviu (o site que não deu para ler): é uma falha.
+        outcome = (outcome_of(result) if outcome_of is not None else None) or "ok"
+        meter.record(r, response, latency, outcome[:20], measured)
         return result
     logger.error("ai gave up after pause_turn task=%s rounds=%s", r.task, MAX_ROUNDS)
     raise AIInvalidOutput()
@@ -1011,26 +1169,44 @@ def _advisor_columns(measured: _Measured | None, attached: str | None = None) ->
 
 @dataclass(frozen=True)
 class _Meter:
-    """Grava uma linha em ai_usage por chamada à API. Sem banco conhecido, só o log fica."""
+    """Grava uma linha em ai_usage por chamada à API e, na mesma transação, o gasto medido na lua da empresa
+    (spend.add_cost). Sem banco conhecido, só o log fica.
+
+    `category`: a categoria pedida (spend.add_call_cost decide a final, pelo resultado: a chamada que falhou fica por
+    nossa conta só até a cortesia do mês da empresa); `plan`: o plano de quem paga (a cortesia é 5% do incluído
+    dele); `spend_period`: o mês em que a chamada foi admitida (uma chamada que atravessa a meia-noite do dia 1º conta
+    nele); `unpriced_floor_micro`: o mínimo que uma resposta de modelo sem preço enche (a reserva dela)."""
 
     bind: Any
     workspace_id: int | None
     prompt_version: str | None
     playbook_version: str | None
     origin: str = "request"
+    category: str | None = None
+    plan: str | None = None
+    spend_period: str | None = None
+    unpriced_floor_micro: int = 0
 
     def measure(self, r: Route, response: Any, advisor: AdvisorSpec | None = None) -> _Measured:
         return measure(response, requested=r.model, advisor=advisor)
 
     def record(self, r: Route, response: Any, latency_ms: int, outcome: str, measured: _Measured) -> None:
         tokens = pricing.usage_from_api(response.usage)
+        batch = getattr(response.usage, "service_tier", None) == "batch"
+        cost = measured.cost.total_micro
+        served = getattr(response, "model", None)
+        model = pricing.priced_model(served if isinstance(served, str) else None) or pricing.priced_model(r.model)
+        metered = spend.metered_micro(r.task, model, tokens, cost, batch=batch)
+        if measured.cost.unpriced_models:
+            metered = max(metered, self.unpriced_floor_micro)  # sem preço, nunca de graça: vale a reserva
         self._write(
             r,
             model_served=_short(response.model, 60),
             request_id=_short(getattr(response, "_request_id", None), 100),
             tokens=tokens,
-            batch=getattr(response.usage, "service_tier", None) == "batch",
-            cost=measured.cost.total_micro,
+            batch=batch,
+            cost=cost,
+            metered=metered,
             stop_reason=_short(response.stop_reason, 30),
             outcome=outcome,
             latency_ms=latency_ms,
@@ -1046,6 +1222,7 @@ class _Meter:
             tokens=pricing.TokenUsage(),
             batch=False,
             cost=0,
+            metered=0,
             stop_reason=None,
             outcome=_failure_outcome(exc),
             latency_ms=latency_ms,
@@ -1092,6 +1269,21 @@ class _Meter:
                 session.add(row)
                 # O gasto do mês da conta inteira, na mesma transação da linha (o freio de ai_budget lê daqui).
                 ai_budget.add_spend(session, micro_usd=cost, origin=self.origin, now=row.created_at)
+                if self.workspace_id is not None:
+                    # E a lua da empresa, também na mesma transação: as duas ficam, ou nenhuma.
+                    spend.add_call_cost(
+                        session,
+                        workspace_id=self.workspace_id,
+                        period=self.spend_period or spend.period_for(row.created_at),
+                        task=r.task,
+                        origin=self.origin,
+                        outcome=values["outcome"],
+                        micro_usd=int(values["metered"]),
+                        real_micro_usd=cost,
+                        category=self.category,
+                        plan=self.plan,
+                        now=row.created_at,
+                    )
                 session.commit()
         except SQLAlchemyError:
             # Conta apagada no meio da chamada, banco ocupado...: o registro se perde, a resposta segue. O dinheiro foi
@@ -1214,8 +1406,9 @@ def record_batch_usage(
     um resultado de lote: batch=True, origin="background", custo por pricing.call_cost(batch=True) com todas as rodadas
     de `usage.iterations` (executor, conselheiro, fallback), request_id = id da mensagem e `workspace_id` None quando a
     empresa foi apagada no meio do caminho (o dinheiro foi gasto). Soma o custo em ai_spend_counters
-    (ai_budget.add_spend). `message` None (errored, expired, canceled: a Anthropic não cobra) grava a linha com custo
-    zero e outcome batch_errored / batch_expired / batch_canceled. Devolve o custo em micro-dólares."""
+    (ai_budget.add_spend) e, com empresa, na coluna `system` do contador do mês dela (nunca na lua). `message` None
+    (errored, expired, canceled: a Anthropic não cobra) grava a linha com custo zero e outcome batch_errored /
+    batch_expired / batch_canceled. Devolve o custo em micro-dólares."""
     if task not in ROUTES:
         raise ValueError(f"tarefa de IA desconhecida: {task!r}")
     measured: _Measured | None = None
@@ -1261,4 +1454,9 @@ def record_batch_usage(
     )
     if total > 0:
         ai_budget.add_spend(db, micro_usd=total, origin="background", now=now)
+        if workspace_id is not None:
+            # O lote é trabalho da Luvela (o Sono, as revisões): vai para o custo da empresa, nunca para a lua.
+            spend.add_cost(
+                db, workspace_id=workspace_id, period=spend.period_for(now), category="system", micro_usd=total, now=now
+            )
     return total

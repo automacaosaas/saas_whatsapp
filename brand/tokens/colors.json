@@ -1,6 +1,6 @@
 {
   "descricao": "Paleta da marca Luvela. Valores em hexadecimal (sRGB). Contraste WCAG 2.2 calculado por luminância relativa.",
-  "versao": "1.0 (09/11/2026, para aprovação)",
+  "versao": "1.0 (09/11/2026, aprovada pelo Luiz)",
   "regras": [
     "Uma luz por composição: o ponto quente aparece uma vez só em cada peça (no símbolo, ou na antena do robô).",
     "No claro a luz é urucum; no escuro ela acende e vira chama.",

@@ -5,7 +5,7 @@ import { SLIDE_H, SLIDE_W } from './SlideCanvas'
 const size = { width: SLIDE_W, height: SLIDE_H, canvasWidth: SLIDE_W, canvasHeight: SLIDE_H, pixelRatio: 1 }
 
 /**
- * A parte do app que gera as imagens não chegou: sem internet, ou uma versão nova da Mira entrou no ar com esta página
+ * A parte do app que gera as imagens não chegou: sem internet, ou uma versão nova da Luvela entrou no ar com esta página
  * ainda aberta (a parte antiga saiu do cache). Atualizar a página resolve.
  */
 export class ExportUnavailable extends Error {}

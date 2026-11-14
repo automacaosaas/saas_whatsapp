@@ -1,208 +1,102 @@
 /**
- * O plano de cada transformação (docs/MIRA_SITE.md, seção 5.3): de onde cada ponto sai, para onde vai, com que
- * tamanho, opacidade, atraso e efeito. Um `Float32Array` intercalado que o WebGL sobe de uma vez e o Canvas 2D lê na
- * CPU. Feito só no começo de cada transformação (≈2 ms); durante os quadros, só os uniforms mudam. Frente HERO.
+ * O plano da história (spec v2, 1.4 e 1.7): de onde cada partícula sai (o céu de dados), para onde vai (o planeta),
+ * com que tamanho, opacidade, atraso e dígito. Um `Float32Array` intercalado que o WebGL sobe de uma vez e o Canvas 2D
+ * lê na CPU. Feito uma vez, no começo; durante os quadros, só o progresso e o tempo mudam.
  */
 import { PARTICLE_CLASSES } from '../brand'
-import type { ParticleClass } from '../brand'
-import { F1, FX } from './formations'
-import { curveSide, easeMorph, particleProgress, pathPoint } from './motion'
-import { CLASS_IDS, f1Point, mapTargets, stackedAlpha } from './sampler'
-import type { Target, TargetsByClass } from './sampler'
+import { PARTICLES } from '../hero/config'
+import type { System } from '../hero/system'
+import { CLASS_IDS, skyPoint } from './formations'
+import type { SkyPoint, Target, TargetsByClass } from './formations'
+import { ARC, driftRamp, easeMorph, fract, glyphMix, particleProgress, twinkle } from './motion'
+import { mapTargets, stackedAlpha } from './sampler'
 
-/** Floats por ponto no plano (a ordem é a dos atributos do shader). */
-export const STRIDE = 17
+/** Floats por partícula no plano (quatro atributos `vec4` do shader, nesta ordem). */
+export const STRIDE = 16
 export const O = {
   fromX: 0,
   fromY: 1,
   toX: 2,
   toY: 3,
-  sizeFromPx: 4,
-  sizeFromU: 5,
-  sizeToPx: 6,
-  sizeToU: 7,
+  /** Raio do ponto no céu (px), raio no planeta em px e em px do palco, e o dígito (0, 1; −1 = nunca é dígito). */
+  sizeFrom: 4,
+  sizeToPx: 5,
+  sizeToU: 6,
+  glyph: 7,
   alphaFrom: 8,
   alphaTo: 9,
+  /** Atraso como fração da transformação. */
   delay: 10,
   seed: 11,
-  fx: 12,
-  fxParam: 13,
-  r: 14,
-  g: 15,
-  b: 16,
+  /** Quando o dígito troca 0 ↔ 1 (s), ou −1. */
+  flipAt: 12,
+  r: 13,
+  g: 14,
+  b: 15,
 } as const
-
-/** A lâmpada apagada: 35% da opacidade e 75% do tamanho (shader e CPU). */
-export const LAMP_DIM = { alpha: 0.35, size: 0.75 } as const
 
 export interface ParticleSet {
   readonly n: number
-  /** Índice global de cada ponto (o mesmo da F1 e do cartaz). */
-  readonly index: Int32Array
-  /** Classe de cor (posição em `CLASS_IDS`). */
+  /** Classe de cor de cada partícula (posição em `CLASS_IDS`). */
   readonly cls: Uint8Array
-  /** 0..1 por ponto. */
-  readonly seed: Float32Array
-  /** F1 por ponto: x, y (unidades), raio px, alfa. */
-  readonly f1: Float32Array
-  /** Pontos que ainda contam (o "um ponto sim, um não" do aparelho lento apaga os outros na próxima transformação). */
-  readonly active: Uint8Array
+  /** O céu de dados: uma entrada por partícula. A luz (chama) é sempre a última: desenhada por cima. */
+  readonly sky: readonly SkyPoint[]
 }
 
-/** Os pontos de `indices` (sempre os mesmos para a mesma semente). Pelo menos 2 pontos de destaque. */
-export function makeParticles(indices: readonly number[], seed: number): ParticleSet {
-  const n = indices.length
-  const set: ParticleSet = {
-    n,
-    index: Int32Array.from(indices),
-    cls: new Uint8Array(n),
-    seed: new Float32Array(n),
-    f1: new Float32Array(n * 4),
-    active: new Uint8Array(n).fill(1),
-  }
-  for (let k = 0; k < n; k += 1) {
-    const p = f1Point(indices[k], seed)
-    set.cls[k] = CLASS_IDS.indexOf(p.cls)
-    set.seed[k] = p.seed
-    set.f1.set([p.x, p.y, p.px, p.a], k * 4)
-  }
-  // Conjuntos pequenos (testes, aparelho muito fraco) ainda mostram a luz: no mínimo 2 pontos de destaque.
-  const accent = CLASS_IDS.indexOf('accent')
-  const def = PARTICLE_CLASSES[accent]
-  let missing = ('min' in def ? def.min : 0) - set.cls.filter((c) => c === accent).length
-  for (let k = n - 1; k >= 0 && missing > 0 && n >= 8; k -= 1) {
-    if (set.cls[k] === 0) {
-      set.cls[k] = accent
-      missing -= 1
-    }
-  }
-  return set
+/** As partículas de `indices` (sempre as mesmas para a mesma semente), com a luz por último. */
+export function makeParticles(indices: readonly number[], seed: number, system: System): ParticleSet {
+  const sky = indices.map((i) => skyPoint(i, seed, system))
+  const ordered = [...sky.filter((p) => p.cls !== 'chama'), ...sky.filter((p) => p.cls === 'chama')]
+  return { n: ordered.length, cls: Uint8Array.from(ordered, (p) => CLASS_IDS.indexOf(p.cls)), sky: ordered }
 }
 
-/** Um ponto sim, um não (o aparelho que passou de 22 ms por quadro): vale a partir da próxima transformação. */
-export function thinOut(set: ParticleSet): void {
-  let k = 0
-  for (let i = 0; i < set.n; i += 1) {
-    if (!set.active[i]) continue
-    if (k % 2 === 1) set.active[i] = 0
-    k += 1
-  }
+/** Quantas partículas de cada classe comum o conjunto tem (o planeta é amostrado para caber nelas). */
+export function classCounts(set: ParticleSet): { luar: number; apagado: number } {
+  const count = (id: string) => set.sky.filter((p) => p.cls === id).length
+  return { luar: count('luar'), apagado: count('apagado') }
 }
 
 export interface Plan {
   readonly n: number
   readonly data: Float32Array
-  /** Classe de cada ponto (o Canvas 2D escolhe o sprite por ela). */
+  /** Classe de cada partícula (o Canvas 2D escolhe o sprite por ela). */
   readonly cls: Uint8Array
-  /** Fração da transformação que é atraso (cada ponto anda `1 − isto`). */
+  /** Fração da transformação que é atraso (cada partícula anda `1 − isto`). */
   readonly maxDelay: number
 }
 
-const RGB: readonly (readonly [number, number, number])[] = PARTICLE_CLASSES.map((c) => hexRgb(c.color))
-
-function hexRgb(hex: string): [number, number, number] {
-  const v = Number.parseInt(hex.slice(1), 16)
-  return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255]
-}
-
-function writeCommon(data: Float32Array, k: number, set: ParticleSet, i: number): void {
-  const o = k * STRIDE
-  data[o + O.seed] = set.seed[i]
-  const [r, g, b] = RGB[set.cls[i]]
-  data[o + O.r] = r
-  data[o + O.g] = g
-  data[o + O.b] = b
-}
-
-/** O plano parado da F1 (P1): cada ponto no seu lugar sorteado. */
-export function holdF1(set: ParticleSet): Plan {
-  const data = new Float32Array(set.n * STRIDE)
-  for (let i = 0; i < set.n; i += 1) {
-    const o = i * STRIDE
-    const [x, y, px, a] = [set.f1[i * 4], set.f1[i * 4 + 1], set.f1[i * 4 + 2], set.f1[i * 4 + 3]]
-    const alpha = set.active[i] ? a : 0
-    data.set([x, y, x, y, px, 0, px, 0, alpha, alpha, 0], o)
-    writeCommon(data, i, set, i)
-  }
-  return { n: set.n, data, cls: set.cls.slice(), maxDelay: 0 }
-}
-
-/** O estado visível de cada ponto (sem flutuar nem ponteiro): x, y (unidades), raio px, raio unidades, alfa. */
-export const MIRROR_STRIDE = 5
-
-export interface MirrorEffects {
-  /** Giro da F1 (rad) em volta de `F1.spinCenter`. */
-  readonly spin: number
-  readonly hubScale: number
-  readonly lamp: number
-}
-
-const NO_EFFECTS: MirrorEffects = { spin: 0, hubScale: 1, lamp: 1 }
-
-/**
- * Onde cada ponto do plano está com o progresso `progress` (a mesma conta do shader, sem o flutuar, o ponteiro e o
- * anel do toque). É o ponto de partida da transformação seguinte, mesmo quando uma é interrompida (a pulada).
- */
-export function mirror(plan: Plan, progress: number, effects: MirrorEffects = NO_EFFECTS, out?: Float32Array): Float32Array {
-  const result = out ?? new Float32Array(plan.n * MIRROR_STRIDE)
-  const span = 1 - plan.maxDelay
-  const cos = Math.cos(effects.spin)
-  const sin = Math.sin(effects.spin)
-  const { x: sx, y: sy } = F1.spinCenter
-  for (let i = 0; i < plan.n; i += 1) {
-    const o = i * STRIDE
-    const d = plan.data
-    const e = easeMorph(particleProgress(progress, d[o + O.delay], span))
-    let { x, y } = pathPoint(d[o + O.fromX], d[o + O.fromY], d[o + O.toX], d[o + O.toY], e, curveSide(d[o + O.seed]))
-    if (effects.spin !== 0) {
-      const dx = x - sx
-      const dy = y - sy
-      x = sx + dx * cos - dy * sin
-      y = sy + dx * sin + dy * cos
-    }
-    const fx = d[o + O.fx]
-    if (fx === FX.hub && effects.hubScale !== 1) {
-      const k = 1 + (effects.hubScale - 1) * e
-      x = 60 + (x - 60) * k
-      y = 60 + (y - 60) * k
-    }
-    let sPx = d[o + O.sizeFromPx] + (d[o + O.sizeToPx] - d[o + O.sizeFromPx]) * e
-    let sU = d[o + O.sizeFromU] + (d[o + O.sizeToU] - d[o + O.sizeFromU]) * e
-    let a = d[o + O.alphaFrom] + (d[o + O.alphaTo] - d[o + O.alphaFrom]) * e
-    if (fx === FX.lamp) {
-      const lit = effects.lamp
-      a *= LAMP_DIM.alpha + (1 - LAMP_DIM.alpha) * lit
-      const k = LAMP_DIM.size + (1 - LAMP_DIM.size) * lit
-      sPx *= k
-      sU *= k
-    }
-    result.set([x, y, sPx, sU, a], i * MIRROR_STRIDE)
-  }
-  return result
-}
+const RGB: readonly (readonly [number, number, number])[] = PARTICLE_CLASSES.map((c) => {
+  const v = Number.parseInt(c.color.slice(1), 16)
+  return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255] as const
+})
 
 export interface PlanOptions {
   /** Atraso máximo como fração da transformação. */
   readonly maxDelay: number
   readonly seed: number
+  /** O centro do planeta (px do palco de referência): origens e alvos são ligados pelo ângulo em volta dele. */
+  readonly center: { readonly x: number; readonly y: number }
 }
 
 /**
- * O plano de uma transformação: de `from` (o espelho do quadro atual) para os alvos, classe por classe. Pontos que
- * dividem um alvo ficam com a opacidade que, empilhada, dá a do alvo. Pontos sem alvo (ou desligados) apagam onde
- * estão.
+ * O plano: do céu para os alvos do planeta, classe por classe. Partículas que dividem um alvo ficam com a opacidade
+ * que, empilhada, dá a do alvo. Partículas sem alvo apagam onde estão.
  */
-export function buildPlan(set: ParticleSet, from: Float32Array, targets: TargetsByClass, options: PlanOptions): Plan {
+export function buildPlan(set: ParticleSet, targets: TargetsByClass, options: PlanOptions): Plan {
   const data = new Float32Array(set.n * STRIDE)
-  const chosen: (Target | null)[] = new Array(set.n).fill(null)
+  const chosen: (Target | null)[] = new Array<Target | null>(set.n).fill(null)
   const stack = new Map<Target, number>()
 
-  CLASS_IDS.forEach((cls: ParticleClass, c) => {
+  CLASS_IDS.forEach((cls, c) => {
     const ids: number[] = []
-    for (let i = 0; i < set.n; i += 1) if (set.cls[i] === c && set.active[i]) ids.push(i)
+    for (let i = 0; i < set.n; i += 1) if (set.cls[i] === c) ids.push(i)
     const list = targets[cls]
-    const origins = ids.map((i) => ({ x: from[i * MIRROR_STRIDE], y: from[i * MIRROR_STRIDE + 1] }))
-    const map = mapTargets(origins, list, options.seed + c * 7919)
+    const map = mapTargets(
+      ids.map((i) => set.sky[i]),
+      list,
+      options.seed + c * 7919,
+      options.center,
+    )
     ids.forEach((i, k) => {
       const t = map[k] >= 0 ? list[map[k]] : null
       chosen[i] = t
@@ -212,32 +106,94 @@ export function buildPlan(set: ParticleSet, from: Float32Array, targets: Targets
 
   for (let i = 0; i < set.n; i += 1) {
     const o = i * STRIDE
-    const m = i * MIRROR_STRIDE
+    const from = set.sky[i]
     const t = chosen[i]
-    const fx = from[m]
-    const fy = from[m + 1]
-    data[o + O.fromX] = fx
-    data[o + O.fromY] = fy
-    data[o + O.sizeFromPx] = from[m + 2]
-    data[o + O.sizeFromU] = from[m + 3]
-    data[o + O.alphaFrom] = from[m + 4]
+    data[o + O.fromX] = from.x
+    data[o + O.fromY] = from.y
+    data[o + O.sizeFrom] = from.px
+    data[o + O.glyph] = from.glyph
+    data[o + O.alphaFrom] = from.a
+    data[o + O.seed] = from.seed
+    data[o + O.flipAt] = from.flipAt < 0 ? -1 : from.flipAt / 1000
     if (t) {
       data[o + O.toX] = t.x
       data[o + O.toY] = t.y
-      data[o + O.sizeToPx] = t.px
-      data[o + O.sizeToU] = t.r
+      data[o + O.sizeToPx] = t.r
+      data[o + O.sizeToU] = t.ru
       data[o + O.alphaTo] = stackedAlpha(t.a, stack.get(t) ?? 1)
       data[o + O.delay] = t.d * options.maxDelay
-      data[o + O.fx] = t.fx
-      data[o + O.fxParam] = t.fp
     } else {
-      data[o + O.toX] = fx
-      data[o + O.toY] = fy
-      data[o + O.sizeToPx] = from[m + 2]
-      data[o + O.sizeToU] = from[m + 3]
+      data[o + O.toX] = from.x
+      data[o + O.toY] = from.y
+      data[o + O.sizeToPx] = from.px
+      data[o + O.sizeToU] = 0
       data[o + O.alphaTo] = 0
+      data[o + O.delay] = 0
     }
-    writeCommon(data, i, set, i)
+    const [r, g, b] = RGB[set.cls[i]]
+    data[o + O.r] = r
+    data[o + O.g] = g
+    data[o + O.b] = b
   }
   return { n: set.n, data, cls: set.cls.slice(), maxDelay: options.maxDelay }
+}
+
+/** O que se vê de uma partícula num quadro (px de CSS). */
+export interface ParticleState {
+  x: number
+  y: number
+  /** Raio do ponto (px de CSS). */
+  radius: number
+  alpha: number
+  /** Quanto do dígito ainda aparece (1 = só o dígito, 0 = só o ponto). */
+  glyph: number
+  /** Qual dígito (0 ou 1), já com a troca. */
+  digit: number
+}
+
+/**
+ * A partícula `i` com a transformação em `progress` (0..1) e o relógio em `timeS` (s), no palco em escala `scale`.
+ * A MESMA conta do shader de engine-webgl.ts: é o que o Canvas 2D desenha e o que os testes conferem. Escreve em
+ * `out` (sem alocar por quadro).
+ */
+export function particleState(plan: Plan, i: number, progress: number, timeS: number, scale: number, out: ParticleState): ParticleState {
+  const d = plan.data
+  const o = i * STRIDE
+  const t = particleProgress(progress, d[o + O.delay], 1 - plan.maxDelay)
+  const e = easeMorph(t)
+  const still = 1 - e
+  const seed = d[o + O.seed]
+  const fromX = d[o + O.fromX]
+  const fromY = d[o + O.fromY]
+  const dx = d[o + O.toX] - fromX
+  const dy = d[o + O.toY] - fromY
+  const len = Math.hypot(dx, dy)
+  let x = fromX + dx * e
+  let y = fromY + dy * e
+  if (len > 1e-3) {
+    const bend = ARC * len * Math.sin(Math.PI * e) * (seed < 0.5 ? -1 : 1)
+    x += (-dy / len) * bend
+    y += (dx / len) * bend
+  }
+  x *= scale
+  y *= scale
+  const amp = PARTICLES.driftPx * still * driftRamp(timeS)
+  if (amp > 0) {
+    const w1 = (2 * Math.PI) / (1.6 + fract(seed * 13.7))
+    const w2 = (2 * Math.PI) / (1.6 + fract(seed * 29.3))
+    const p1 = seed * 43.1
+    const p2 = seed * 71.7
+    x += amp * (Math.sin(timeS * w1 + p1) - Math.sin(p1))
+    y += amp * (Math.sin(timeS * w2 + p2) - Math.sin(p2))
+  }
+  const glyph = d[o + O.glyph]
+  const flipAt = d[o + O.flipAt]
+  out.x = x
+  out.y = y
+  // A luz (a única que nunca é dígito) só cresce no fim do caminho: chega pequena ao colo da lua e acende ali.
+  out.radius = d[o + O.sizeFrom] + (d[o + O.sizeToPx] + d[o + O.sizeToU] * scale - d[o + O.sizeFrom]) * (glyph < 0 ? e * e * e : e)
+  out.alpha = (d[o + O.alphaFrom] + (d[o + O.alphaTo] - d[o + O.alphaFrom]) * e) * (1 - (1 - twinkle(seed, timeS)) * still)
+  out.glyph = glyph < 0 ? 0 : glyphMix(t)
+  out.digit = glyph < 0 ? 0 : flipAt >= 0 && timeS >= flipAt ? 1 - glyph : glyph
+  return out
 }

@@ -74,7 +74,7 @@ export function DocumentsMonth() {
     setDownloadError(null)
     try {
       const blob = await documentsApi.accountantPackage(shown.month)
-      saveFile(blob, `mira-notas-${shown.month}.zip`)
+      saveFile(blob, `luvela-notas-${shown.month}.zip`)
     } catch (err) {
       setDownloadError(asApiError(err))
     } finally {
@@ -115,7 +115,7 @@ export function DocumentsMonth() {
 
       {loadError && (
         <div className="mt-2">
-          <p role="alert" className={`text-sm ${isRateLimited(loadError) ? 'text-amber-800' : 'text-red-700'}`}>
+          <p role="alert" className={`text-sm ${isRateLimited(loadError) ? 'text-luvela-atencao-texto' : 'text-red-700'}`}>
             {loadError.status === 0 ? loadError.message : 'Não consegui abrir as notas agora.'}
           </p>
           <button
@@ -181,7 +181,7 @@ export function DocumentsMonth() {
                 : 'Vão os arquivos das notas que você conferiu e guardou, com uma planilha para o contador.'}
             </p>
             {downloadError && (
-              <p role="alert" className={`text-sm ${isRateLimited(downloadError) ? 'text-amber-800' : 'text-red-700'}`}>
+              <p role="alert" className={`text-sm ${isRateLimited(downloadError) ? 'text-luvela-atencao-texto' : 'text-red-700'}`}>
                 {downloadError.message}
               </p>
             )}
@@ -221,7 +221,7 @@ function DocumentRow({ doc }: { doc: FiscalDocument }) {
       <span className="flex shrink-0 flex-col items-end gap-0.5">
         {doc.totalCents != null && <span className="text-sm font-medium tabular-nums">{formatMoney(doc.totalCents)}</span>}
         {review && (
-          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900">Para conferir</span>
+          <span className="rounded-full bg-luvela-atencao-fundo px-2 py-0.5 text-[11px] font-semibold text-luvela-atencao-texto">Para conferir</span>
         )}
       </span>
     </button>

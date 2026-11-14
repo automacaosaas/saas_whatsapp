@@ -71,7 +71,7 @@ describe('a mesma lista do servidor (app/services/business/screens.py)', () => {
   })
 })
 
-describe('o contexto de onde o dono chamou a Mira', () => {
+describe('o contexto de onde o dono chamou a Luvela', () => {
   it('só aceita o que a tela abre, com tipo e id juntos (o resto nem compila)', () => {
     const fine: MiraContext[] = [
       { screen: 'inicio' },

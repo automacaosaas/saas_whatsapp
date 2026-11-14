@@ -165,12 +165,12 @@ def test_at_the_end_of_the_month_a_long_audio_takes_only_what_is_left(client: Te
     signup(client)
     with session_factory() as db:
         workspace_id = db.scalar(select(Account.workspace_id))
-        quota.consume(db, workspace_id, "voice_seconds", 590, plan="free")
+        quota.consume(db, workspace_id, "voice_seconds", 890, plan="free")  # o trilho do Grátis: 15 minutos
         db.commit()
     voice_on.duration_seconds = 15.0  # declarou 2 s; o transcritor mediu 15, e só sobravam 10 no mês
 
     assert send(client, WEBM + b"\x00" * 9_000, seconds="2").status_code == 200
-    assert voice_used(session_factory) == 600  # conta o que cabia: o mês fica cheio, nunca passa do teto
+    assert voice_used(session_factory) == 900  # conta o que cabia: o mês fica cheio, nunca passa do teto
 
 
 def test_the_service_refuses_the_wrong_bytes_before_spending_anything(client: TestClient, session_factory, caplog) -> None:

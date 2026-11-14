@@ -77,7 +77,7 @@ describe('Cérebro', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe(limit)
-    expect(alert.className).toContain('bg-amber-50')
+    expect(alert.className).toContain('bg-luvela-atencao-fundo')
   })
 
   it('o campo do link usa 16 px (sem zoom no iPhone) e o botão tem 44 px', () => {
@@ -175,7 +175,7 @@ describe('Cérebro: corrigir', () => {
 
     const alert = await within(sheet).findByRole('alert')
     expect(alert).toHaveTextContent('Eu já sei disso')
-    expect(alert.className).toContain('bg-amber-50')
+    expect(alert.className).toContain('bg-luvela-atencao-fundo')
     expect(box).toHaveValue('Atende até 18h e sábado')
     await waitFor(() => expect(box).toHaveFocus())
   })
@@ -225,7 +225,7 @@ describe('Cérebro: apagar', () => {
   })
 })
 
-describe('Cérebro: ensinar a Mira', () => {
+describe('Cérebro: ensinar a Luvela', () => {
   it('cada camada do que eu sei tem "Ensinar", menos Rotinas', () => {
     renderAt(<Brain />, '/cerebro')
 
@@ -248,7 +248,7 @@ describe('Cérebro: ensinar a Mira', () => {
     renderAt(<Brain />, '/cerebro')
 
     await userEvent.click(screen.getByRole('button', { name: 'Ensinar algo sobre Clientes' }))
-    const sheet = await screen.findByRole('dialog', { name: 'Ensinar a Mira' })
+    const sheet = await screen.findByRole('dialog', { name: 'Ensinar a Luvela' })
     expect(within(sheet).getByText('Clientes')).toBeInTheDocument()
     const box = within(sheet).getByRole('textbox', { name: 'O que eu devo saber sobre seus clientes?' })
     await waitFor(() => expect(box).toHaveFocus())
@@ -261,7 +261,7 @@ describe('Cérebro: ensinar a Mira', () => {
     expect(await within(sheet).findByText('Aprendi! Pode me contar mais, se quiser.')).toBeInTheDocument()
     expect(box).toHaveValue('')
     expect(box).toHaveFocus()
-    expect(screen.getByRole('dialog', { name: 'Ensinar a Mira' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Ensinar a Luvela' })).toBeInTheDocument()
   })
 
   it('o que eu já sei aparece em tom calmo, e o texto fica para você ajustar', async () => {
@@ -269,14 +269,14 @@ describe('Cérebro: ensinar a Mira', () => {
     renderAt(<Brain />, '/cerebro')
 
     await userEvent.click(screen.getByRole('button', { name: 'Ensinar algo sobre Financeiro' }))
-    const sheet = await screen.findByRole('dialog', { name: 'Ensinar a Mira' })
+    const sheet = await screen.findByRole('dialog', { name: 'Ensinar a Luvela' })
     const box = within(sheet).getByRole('textbox', { name: 'O que eu devo saber sobre preços e pagamentos?' })
     await userEvent.type(box, 'aceitamos pix')
     await userEvent.click(within(sheet).getByRole('button', { name: 'Guardar' }))
 
     const alert = await within(sheet).findByRole('alert')
     expect(alert).toHaveTextContent('Eu já sei disso')
-    expect(alert.className).toContain('bg-amber-50')
+    expect(alert.className).toContain('bg-luvela-atencao-fundo')
     expect(box).toHaveValue('aceitamos pix')
     expect(within(sheet).queryByText(/Aprendi!/)).not.toBeInTheDocument()
   })
@@ -285,7 +285,7 @@ describe('Cérebro: ensinar a Mira', () => {
     renderAt(<Brain />, '/cerebro')
 
     await userEvent.click(screen.getByRole('button', { name: 'Ensinar algo sobre Identidade' }))
-    const sheet = await screen.findByRole('dialog', { name: 'Ensinar a Mira' })
+    const sheet = await screen.findByRole('dialog', { name: 'Ensinar a Luvela' })
     const box = within(sheet).getByRole('textbox', { name: 'O que eu devo saber sobre a empresa?' })
 
     expect(box).toHaveClass('text-[16px]')

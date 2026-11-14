@@ -43,15 +43,41 @@ describe('SlideCanvas', () => {
     expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Fio dental', 'Água'])
   })
 
-  it('o estilo Mira usa os tons fundos da marca, para o texto branco ficar legível', () => {
+  it('o estilo Luar (o padrão, id "mira") é o luar liso com tinta noite e o texto apagado', () => {
     const { container } = renderSlide(slides[0], 0, 'mira')
     const canvas = container.firstElementChild as HTMLElement
 
-    const style = canvas.getAttribute('style') ?? ''
-    expect(style).toMatch(/#1D4ED8|rgb\(29, 78, 216\)/i)
-    expect(style).toMatch(/#047857|rgb\(4, 120, 87\)/i)
-    expect(style).not.toMatch(/#14B8A6|rgb\(20, 184, 166\)/i)
-    expect(screen.getByText('Três hábitos simples.')).toHaveClass('text-white/90')
+    expect(canvas.style.background).toMatch(/#F6EDD8|rgb\(246, 237, 216\)/i)
+    expect(canvas).toHaveClass('text-mira-ink')
+    expect(screen.getByText('Três hábitos simples.')).toHaveClass('text-luvela-apagado')
+  })
+
+  it.each(styles)('o estilo %s é liso: sem degradê, brilho, sombra no texto nem os anéis antigos do canto', (style) => {
+    slides.forEach((slide, i) => {
+      const { container, unmount } = renderSlide(slide, i, style)
+      const canvas = container.firstElementChild as HTMLElement
+
+      expect(canvas.getAttribute('style') ?? '').not.toMatch(/gradient/i)
+      expect(container.innerHTML).not.toMatch(/gradient\(|text-shadow|shadow-\[|border-\[6px\]/)
+      unmount()
+    })
+  })
+
+  it.each([
+    ['light', /#FFFFFF|rgb\(255, 255, 255\)/i, 'text-mira-ink'],
+    ['night', /#0B1530|rgb\(11, 21, 48\)/i, 'text-luvela-luar'],
+  ] as const)('o estilo %s tem o fundo e a tinta da marca', (style, background, text) => {
+    const { container } = renderSlide(slides[0], 0, style)
+    const canvas = container.firstElementChild as HTMLElement
+
+    expect(canvas.style.background).toMatch(background)
+    expect(canvas).toHaveClass(text)
+  })
+
+  it('sem o nome da empresa, a inicial do rodapé é "E" (de empresa)', () => {
+    render(<SlideCanvas slide={slides[0]} index={0} total={5} style="mira" company="  " />)
+
+    expect(screen.getByText('E')).toBeInTheDocument()
   })
 
   it('na imagem final, item em branco e texto vazio não aparecem e nada é editável', () => {

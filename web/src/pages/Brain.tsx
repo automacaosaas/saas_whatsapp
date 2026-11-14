@@ -29,6 +29,7 @@ import { Stagger, StaggerItem } from '../components/Stagger'
 import { Alert, ErrorAlert, PageHeader } from '../components/ui'
 import { api, ApiError, isRateLimited } from '../lib/api'
 import { gapLine, gapQuestion, useBrainGaps, useCompanyProfile, workspaceVersion } from '../lib/company'
+import { siteReadLine } from '../lib/meter'
 import { transition } from '../lib/motion'
 import { useStore } from '../lib/store'
 import { useMiraScreen } from '../lib/useMiraScreen'
@@ -47,7 +48,7 @@ const layerStyle: Record<LayerId, { icon: typeof Users; color: string }> = {
   identity: { icon: Building2, color: 'bg-blue-50 text-mira-blue' },
   channels: { icon: Waypoints, color: 'bg-emerald-50 text-emerald-600' },
   customers: { icon: Users, color: 'bg-sky-50 text-sky-600' },
-  finance: { icon: CircleDollarSign, color: 'bg-amber-50 text-amber-600' },
+  finance: { icon: CircleDollarSign, color: 'bg-violet-50 text-violet-700' },
   routines: { icon: Repeat, color: 'bg-teal-50 text-teal-600' },
 }
 
@@ -150,7 +151,7 @@ const field =
 
 const chip = 'rounded-lg bg-mira-bg px-2.5 py-1 text-sm text-slate-700 ring-1 ring-black/5 [overflow-wrap:anywhere]'
 const proposalChip =
-  'rounded-lg border border-dashed border-amber-500 bg-amber-50 px-2.5 py-1 text-sm text-amber-900 [overflow-wrap:anywhere]'
+  'rounded-lg border border-dashed border-luvela-atencao-grafico bg-luvela-atencao-fundo px-2.5 py-1 text-sm text-luvela-atencao-texto [overflow-wrap:anywhere]'
 
 /** A informação aberta na folha. O texto acompanha a correção: corrigir cria um fato novo, com outro id. */
 interface Picked {
@@ -166,7 +167,7 @@ interface Picked {
 type Teaching = { layer: BrainLayer; gap?: BrainGap }
 
 export function Brain() {
-  const { me, brain, readSite, readingSite, reloadWorkspace } = useStore()
+  const { me, meter, brain, readSite, readingSite, reloadWorkspace } = useStore()
   const [url, setUrl] = useState(me?.company.site ?? '')
   const [reading, setReading] = useState(false)
   const [done, setDone] = useState<string | null>(null)
@@ -186,9 +187,11 @@ export function Brain() {
   const { profile, setSegment } = useCompanyProfile(version, me?.user.email)
   const { report } = useBrainGaps(`${version}|${profile?.segment ?? ''}`)
   const busy = reading || readingSite
+  // Quanto ler o site usa do mês (a primeira leitura não conta; reler é do Pro), a partir da lua.
+  const siteLine = meter ? siteReadLine(meter) : null
   const askedKey = search.get('contar')
   const topGap = report?.gaps[0] ?? null
-  // Chamada daqui, a Mira sabe qual informação está aberta (o servidor confere que ela é desta empresa).
+  // Chamada daqui, a Luvela sabe qual informação está aberta (o servidor confere que ela é desta empresa).
   useMiraScreen(factOpen && picked ? { screen: 'cerebro', entityType: 'fact', entityId: picked.id } : 'cerebro')
 
   const openLayer = picked && brain.find((l) => l.id === picked.layerId)
@@ -290,7 +293,8 @@ export function Brain() {
           action={
             report && (
               <div className="text-right">
-                <p className="brand-text text-3xl font-bold">{report.percent}%</p>
+                {/* O número grande na voz da marca (Newsreader). */}
+                <p className="font-serif text-4xl font-normal tabular-nums text-mira-ink">{report.percent}%</p>
                 <p className="text-xs text-mira-muted">do essencial</p>
               </div>
             )
@@ -307,7 +311,7 @@ export function Brain() {
               aria-label={`Tipo de negócio: ${profile.segmentLabel ?? 'ainda não escolhido'}. ${profile.segment ? 'Mudar' : 'Escolher'}`}
               className="group flex min-h-11 items-center focus-visible:outline-none"
             >
-              <span className="rounded-full bg-white px-3 py-1 font-medium ring-1 ring-slate-200 transition-colors duration-200 ease-mira group-hover:ring-mira-blue/40 group-focus-visible:ring-2 group-focus-visible:ring-mira-blue">
+              <span className="rounded-full bg-white px-3 py-1 font-medium ring-1 ring-slate-200 transition-colors duration-200 ease-mira group-hover:ring-mira-ink/25 group-focus-visible:ring-2 group-focus-visible:ring-mira-blue">
                 {profile.segmentLabel ?? 'Ainda não escolhido'}
                 <span className="text-mira-blue"> · {profile.segment ? 'Mudar' : 'Escolher'}</span>
               </span>
@@ -322,7 +326,7 @@ export function Brain() {
             className="mb-6 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl bg-white px-4 py-2.5 ring-1 ring-black/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-mira-blue"
           >
             <p className="flex min-h-11 items-center gap-2 text-[15px]">
-              <Sparkles size={16} aria-hidden="true" className="shrink-0 text-mira-blue" />
+              <Sparkles size={16} aria-hidden="true" className="shrink-0 text-mira-ink" />
               {topGap ? gapLine(topGap) : `Já sei o essencial da ${me?.company.name ?? 'empresa'}. Quando quiser, me conte mais.`}
             </p>
             {topGap && (
@@ -360,6 +364,19 @@ export function Brain() {
             {busy ? 'Lendo…' : 'Ler e aprender'}
           </button>
         </div>
+        {siteLine && (
+          <p data-testid="site-read-line" className="-mt-4 mb-6 px-1 text-sm text-mira-muted">
+            {siteLine.text}
+            {siteLine.link && (
+              <>
+                {' '}
+                <Link to={siteLine.link.to} className="inline-flex min-h-11 items-center font-semibold text-mira-blue hover:underline">
+                  {siteLine.link.label}
+                </Link>
+              </>
+            )}
+          </p>
+        )}
 
         {done && (
           <p role="status" className="-mt-3 mb-6 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
@@ -445,10 +462,10 @@ export function Brain() {
       <Sheet
         open={teachOpen}
         onClose={() => setTeachOpen(false)}
-        title="Ensinar a Mira"
+        title="Ensinar a Luvela"
         heading={
           <div>
-            <h2 className="text-lg font-semibold tracking-tight">Ensinar a Mira</h2>
+            <h2 className="text-lg font-semibold tracking-tight">Ensinar a Luvela</h2>
             {teaching && <p className="text-sm text-mira-muted">{teaching.layer.title}</p>}
           </div>
         }
@@ -530,7 +547,7 @@ function LayerFacts({
                     className="group flex min-h-11 max-w-full items-center text-left focus-visible:outline-none"
                   >
                     <span
-                      className={`${chip} transition-colors duration-200 ease-mira group-hover:bg-white group-hover:ring-mira-blue/30 group-focus-visible:ring-2 group-focus-visible:ring-mira-blue`}
+                      className={`${chip} transition-colors duration-200 ease-mira group-hover:bg-white group-hover:ring-mira-ink/25 group-focus-visible:ring-2 group-focus-visible:ring-mira-blue`}
                     >
                       {item.text}
                     </span>
@@ -554,7 +571,7 @@ function LayerFacts({
                     className="group flex min-h-11 max-w-full items-center text-left focus-visible:outline-none"
                   >
                     <span
-                      className={`${proposalChip} transition-colors duration-200 ease-mira group-hover:bg-amber-100 group-focus-visible:ring-2 group-focus-visible:ring-mira-blue`}
+                      className={`${proposalChip} transition-colors duration-200 ease-mira group-hover:ring-1 group-hover:ring-luvela-atencao-grafico group-focus-visible:ring-2 group-focus-visible:ring-mira-blue`}
                     >
                       {item.text}
                     </span>
@@ -845,7 +862,7 @@ function ProposalDetails({
     <div>
       <p className="mt-3 text-lg font-semibold leading-snug tracking-tight [overflow-wrap:anywhere]">{item.text}</p>
       <FactOrigin item={item} />
-      <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+      <p className="mt-3 rounded-xl bg-luvela-atencao-fundo px-3 py-2 text-sm text-luvela-atencao-texto">
         Ainda não uso isso nas minhas respostas. Está certo?
       </p>
       {error && <FactError error={error} />}
@@ -1004,14 +1021,14 @@ function SegmentPicker({
                 onClick={() => pick(option.id)}
                 disabled={busy !== null}
                 className={`flex min-h-11 w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left ring-1 transition duration-200 ease-mira disabled:opacity-60 ${
-                  selected ? 'bg-blue-50 ring-mira-blue' : 'bg-white ring-slate-200 hover:ring-mira-blue/40'
+                  selected ? 'bg-mira-ink/5 ring-mira-ink' : 'bg-white ring-slate-200 hover:ring-mira-ink/25'
                 }`}
               >
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold">{busy === option.id ? 'Salvando…' : option.label}</span>
                   <span className="block text-xs text-mira-muted">{option.hint}</span>
                 </span>
-                {selected && <Check size={18} aria-hidden="true" className="shrink-0 text-mira-blue" />}
+                {selected && <Check size={18} aria-hidden="true" className="shrink-0 text-mira-ink" />}
               </button>
             </li>
           )

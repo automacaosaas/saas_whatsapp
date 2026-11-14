@@ -8,7 +8,12 @@
     <link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
     <link rel="stylesheet" href="/src/site/site.css" />
-    <noscript><style>[data-js-only]{display:none!important}</style></noscript>
+    <!--
+      Sem JavaScript: nenhum controle que dependa dele, e o herói já mostra o sistema pronto (sem o céu de dados). No
+      celular, os dois aparelhos de "A Luvela em ação" ficam empilhados em vez do baralho (o mesmo que o CSS faz com
+      `@media (scripting: none)`, para os navegadores que ainda não conhecem essa consulta).
+    -->
+    <noscript><style>[data-js-only],.hero__sky{display:none!important}.hero__svg,.hero__card{animation:none!important}@media (max-width:767.98px){[data-phone]{position:static!important;margin-left:0!important;transform:none!important}[data-phone]>div{transform:none!important}[data-phone="dono"]{margin-top:40px}[data-phone]>p{display:block!important}[data-acao-stage]>div:first-child{height:auto!important}[data-deck] .lv-phone__body::after{content:none!important}}</style></noscript>
     <script type="module" src="/src/site/main.ts"></script>
   </head>
   <body>

@@ -22,7 +22,7 @@ interface Props {
 
 /**
  * O pedido do carrossel: o tema numa caixa só e o objetivo à vista. O número de lâminas já vem com o padrão e muda num
- * toque; o estilo se escolhe depois, no editor, com as lâminas prontas (o carrossel nasce no estilo Mira).
+ * toque; o estilo se escolhe depois, no editor, com as lâminas prontas (o carrossel nasce no estilo Luar).
  */
 export function CarouselForm({ busy, onSubmit, premium }: Props) {
   const topicId = useId()
@@ -57,7 +57,7 @@ export function CarouselForm({ busy, onSubmit, premium }: Props) {
         <label htmlFor={topicId} className="text-sm font-semibold">
           Sobre o que é o carrossel?
         </label>
-        {/* A mesma cara da caixa de mensagem do Início: pedir um carrossel é como pedir qualquer coisa para a Mira. */}
+        {/* A mesma cara da caixa de mensagem do Início: pedir um carrossel é como pedir qualquer coisa para a Luvela. */}
         <div
           className={`mt-2 rounded-[28px] bg-white p-3 shadow-float ring-1 transition-shadow duration-200 focus-within:ring-2 focus-within:ring-mira-blue ${
             invalid ? 'ring-red-300' : 'ring-black/5'
@@ -152,7 +152,7 @@ function PremiumChoice({ allowance, checked, onChange, disabled }: PremiumChoice
         disabled={disabled || exhausted}
         aria-labelledby={titleId}
         aria-describedby={hintId}
-        className="mt-0.5 h-5 w-5 shrink-0 accent-mira-blue disabled:opacity-60"
+        className="mt-0.5 h-5 w-5 shrink-0 accent-mira-ink disabled:opacity-60"
       />
       <span className="min-w-0">
         <span id={titleId} className={`block text-sm font-semibold ${exhausted ? 'text-mira-muted' : ''}`}>

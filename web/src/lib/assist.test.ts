@@ -27,7 +27,7 @@ describe('quem espera resposta', () => {
 
   it('"Precisa de você" é só a conversa com você em que o cliente espera', () => {
     expect(needsOwner(conversation())).toBe(true)
-    // Com a Mira no controle, quem responde é ela.
+    // Com a Luvela no controle, quem responde é ela.
     expect(needsOwner(conversation({ control: 'agent' }))).toBe(false)
     // Você já respondeu: ninguém espera.
     expect(needsOwner(conversation({ messages: [message('customer'), message('human')] }))).toBe(false)
@@ -40,7 +40,7 @@ describe('quem espera resposta', () => {
 })
 
 describe('contadores do menu', () => {
-  it('contam conversas que esperam por você, nunca as mensagens que a Mira já respondeu', () => {
+  it('contam conversas que esperam por você, nunca as mensagens que a Luvela já respondeu', () => {
     const conversations = [
       conversation({ id: 'a' }),
       conversation({ id: 'b', messages: [message('customer', 'm1'), message('customer', 'm2')], unread: 2 }),

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import type { MiraContext } from './screens'
 import { useMiraContext, useMiraScreen } from './useMiraScreen'
 
-/** Mostra o contexto que o painel da Mira veria agora. */
+/** Mostra o contexto que o painel da Luvela veria agora. */
 function Probe() {
   const context = useMiraContext()
   return <output data-testid="context">{JSON.stringify(context)}</output>
@@ -31,7 +31,7 @@ function renderAt(path: string, element: ReactNode = null) {
   )
 }
 
-describe('de onde o dono chama a Mira', () => {
+describe('de onde o dono chama a Luvela', () => {
   it('sem a tela declarar nada, vale a tela do endereço', () => {
     renderAt('/rotinas')
 

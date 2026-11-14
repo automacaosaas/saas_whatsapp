@@ -28,11 +28,11 @@ export function homeConnectors(connectors: Connector[], limit = HOME_TAB_LIMIT):
  */
 export function conversationState(c: Conversation, writing: boolean): string {
   if (needsOwner(c)) return 'Precisa de você'
-  if (c.control === 'agent') return writing ? 'Mira respondendo…' : 'Mira cuidando'
+  if (c.control === 'agent') return writing ? 'Luvela respondendo…' : 'Luvela cuidando'
   return c.messages.at(-1)?.from === 'human' ? 'Você respondeu' : 'Com você'
 }
 
-/** "Domingo, 8 de novembro": a linha do dia, enquanto o resumo da Mira não chega. */
+/** "Domingo, 8 de novembro": a linha do dia, enquanto o resumo da Luvela não chega. */
 export function dayLine(date: Date): string {
   const text = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(date)
   return text.charAt(0).toUpperCase() + text.slice(1)

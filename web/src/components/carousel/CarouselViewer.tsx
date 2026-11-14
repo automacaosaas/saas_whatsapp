@@ -15,7 +15,7 @@ const DRAG_TURN = 0.15
 const SETTLE_MS = 450
 
 const arrow =
-  'h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-mira-ink shadow-soft ring-1 ring-black/5 transition hover:text-mira-blue disabled:opacity-40 disabled:shadow-none'
+  'h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-mira-ink shadow-soft ring-1 ring-black/5 transition hover:ring-mira-ink/25 disabled:opacity-40 disabled:shadow-none'
 
 interface Props {
   /** Nome do carrossel para leitores de tela. */
@@ -344,7 +344,7 @@ const Thumb = memo(function Thumb({ slide, index, total, style, company, current
       onClick={() => onPick(index)}
       // 36 px de largura na tela e 44 px de área de toque (o ::before invisível cobre o espaço até a vizinha).
       className={`relative block w-9 shrink-0 rounded-[7px] transition-shadow duration-200 ease-mira before:absolute before:-inset-x-1 before:inset-y-0 before:content-[''] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-mira-ink focus-visible:ring-offset-2 ${
-        current ? 'ring-2 ring-mira-blue ring-offset-2' : 'ring-1 ring-black/10 hover:ring-mira-blue/50'
+        current ? 'ring-2 ring-mira-ink ring-offset-2' : 'ring-1 ring-black/10 hover:ring-mira-ink/30'
       }`}
     >
       <span aria-hidden="true" className="block overflow-hidden rounded-[7px]">

@@ -144,7 +144,7 @@ describe('Cérebro: o que falta', () => {
     renderAt(<Brain />, '/cerebro')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Me contar' }))
-    const sheet = await screen.findByRole('dialog', { name: 'Ensinar a Mira' })
+    const sheet = await screen.findByRole('dialog', { name: 'Ensinar a Luvela' })
     const box = within(sheet).getByRole('textbox', { name: hoursGap.question })
     await waitFor(() => expect(box).toHaveFocus())
     await userEvent.type(box, 'Segunda a sábado, das 9h às 18h{Enter}')
@@ -181,7 +181,7 @@ describe('Cérebro: o que falta', () => {
       '/cerebro?contar=hours.week',
     )
 
-    const sheet = await screen.findByRole('dialog', { name: 'Ensinar a Mira' })
+    const sheet = await screen.findByRole('dialog', { name: 'Ensinar a Luvela' })
     expect(within(sheet).getByRole('textbox', { name: hoursGap.question })).toBeInTheDocument()
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/cerebro$/))
   })
@@ -204,7 +204,7 @@ describe('Cérebro: o que falta', () => {
     state.brain = makeBrain()
     rerender(page())
 
-    expect(await screen.findByRole('dialog', { name: 'Ensinar a Mira' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Ensinar a Luvela' })).toBeInTheDocument()
   })
 
   it('se o lugar pedido já está no Cérebro, avisa que já sabe e não abre nada', async () => {

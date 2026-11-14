@@ -52,7 +52,7 @@ describe('menos movimento', () => {
       </StoreProvider>,
     )
 
-    expect(await within(screen.getByRole('log', { name: 'Conversa com a Mira' })).findByText('Oi! Em que posso ajudar?')).toBeInTheDocument()
+    expect(await within(screen.getByRole('log', { name: 'Conversa com a Luvela' })).findByText('Oi! Em que posso ajudar?')).toBeInTheDocument()
     expect(scroll).toHaveBeenCalled()
     for (const [options] of scroll.mock.calls) expect(options).toEqual({ behavior: 'auto' })
   })

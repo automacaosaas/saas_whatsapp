@@ -347,15 +347,18 @@ def step7_plans_and_this_month_usage(client: TestClient) -> None:
     catalog = ok(client.get("/api/plans"))
     plans = {plan["id"]: plan for plan in catalog["plans"]}
     assert [plans[p]["monthlyCents"] for p in ("free", "pro", "studio")] == [0, 9700, 19700]
-    assert [plans[p]["limits"]["owner_requests"] for p in ("free", "pro", "studio")] == [30, 300, 600]
+    # O limite do mês é a lua (por uso); os pedidos viraram um trilho de uso justo, escondido da tela.
+    assert [plans[p]["limits"]["owner_requests"] for p in ("free", "pro", "studio")] == [400, 3_000, 5_000]
+    assert [plans[p]["usageVsPrevious"] for p in ("free", "pro", "studio")] == [None, None, 1.75]
     assert catalog["subscriptionOpen"] is False and catalog["annualMonthsFree"] == 2
 
     usage = ok(client.get("/api/usage"))
     assert usage["plan"] == "pro" and usage["demo"] is True
-    assert usage["meters"] == ["customer_replies", "owner_requests", "carousels"]
+    assert usage["meters"] == ["carousels"]
+    assert usage["meter"]["plan"] == "pro" and usage["meter"]["demo"] is True
     items = {item["metric"]: item for item in usage["items"]}
     # No modo demonstração nada conta na franquia; atendimentos só contam com o WhatsApp de verdade.
-    assert items["owner_requests"]["used"] == 0 and items["owner_requests"]["limit"] == 300
+    assert items["owner_requests"]["used"] == 0 and items["owner_requests"]["limit"] == 3_000
     assert items["customer_replies"]["state"] == "soon"
 
 

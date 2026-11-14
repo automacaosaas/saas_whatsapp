@@ -18,9 +18,9 @@ from app.api.deps import (
     set_session_cookie,
     trusted_device,
 )
-from app.api.usage import charge as spend_franchise  # franquia do mês das rotas de IA (F1.1)
+from app.api.usage import charge as spend_franchise  # a lua e os trilhos do mês das rotas de IA (F1.1)
+from app.api.usage import check_usage, paused_cause, refund_if_nothing_ran, usage_paused
 from app.api.usage import refund as refund_franchise
-from app.api.usage import refund_if_nothing_ran
 from app.core import access_log, rate_limit
 from app.core.config import settings
 from app.core.database import get_db, valid_id
@@ -49,7 +49,7 @@ from app.schemas.business import (
     SiteIn,
 )
 from app.services.business import agent_service as agent
-from app.services.business import plans, watch
+from app.services.business import plans, quota, spend, watch
 from app.services.business import workspace_state as ws
 from app.services.business.activity import log_activity
 from app.services.business.ai_router import TIER_LABELS
@@ -75,10 +75,17 @@ SIGNUPS_PER_HOUR = 10  # por IP
 # Conversa com o dono e leitura de site usam o nível de IA mais caro (deep): limites por conta, em todos os planos.
 OWNER_CHAT_PER_HOUR = 40
 SITE_READS_PER_DAY = 10  # pela tela Cérebro ou aprovando uma proposta de leitura do site
+# Leituras que não deram certo e custaram (site fora do ar, endereço errado, resposta que não serviu), por empresa, em
+# 24 horas. A primeira leitura só gasta a leitura grátis quando dá certo: sem este teto, tentar de novo seria de graça.
+SITE_READ_FAILURES_PER_DAY = 3
 OWNER_CHAT_LIMIT = "Conversamos bastante na última hora! Me dá um tempinho e a gente continua daqui a pouco."
 SITE_READ_LIMIT = (
     f"Já li sites {SITE_READS_PER_DAY} vezes nas últimas 24 horas, que é o limite por enquanto. "
     "Mais tarde eu leio de novo."
+)
+SITE_READ_FAILED_LIMIT = (
+    f"Já tentei ler o site {SITE_READ_FAILURES_PER_DAY} vezes nas últimas 24 horas e não consegui. "
+    "Confira se o endereço está certo e tente de novo amanhã."
 )
 ROUTINES_NEED_PRO = "Rotinas automáticas fazem parte do plano Pro."
 
@@ -93,11 +100,55 @@ def _limit_site_reads(account: Account) -> None:
     limits.enforce(key, SITE_READS_PER_DAY, 86400, SITE_READ_LIMIT)
 
 
+def _limit_failed_site_reads(account: Account) -> None:
+    """Só confere (não conta): depois de SITE_READ_FAILURES_PER_DAY leituras que não deram certo em 24 horas, a
+    próxima nem chama a IA. Quem conta é `_site_read_failed`, e só a tentativa que custou."""
+    if not settings.agent_ai_enabled:
+        return
+    key = limits.account_key(limits.SITE_READ_FAILED, account.id)
+    if rate_limit.full(key, SITE_READ_FAILURES_PER_DAY, 86400):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, SITE_READ_FAILED_LIMIT)
+
+
 def _give_back_site_read(db: Session, account_id: int, spent) -> None:
     """A decisão não chegou a ler o site (link inválido, proposta já decidida por outro toque): a leitura do mês e a
     do dia voltam."""
     refund_franchise(db, spent)
     rate_limit.refund(limits.account_key(limits.SITE_READ, account_id))
+
+
+def _site_read_category(db: Session, account: Account) -> str:
+    """Para onde vai o gasto da leitura do site: a primeira que dá certo na vida da conta (a do cadastro) é por nossa
+    conta e não enche a lua ("system"); as seguintes são releituras ("site"). Com a IA ligada, reler o site é do Pro:
+    no Grátis, 402 antes de gastar qualquer coisa. A tentativa que falha não gasta a leitura grátis
+    (`_site_read_failed` devolve a leitura do mês), então a próxima continua sendo a primeira."""
+    welcome = quota.lifetime_used(db, account.workspace_id, "site_reads") == 0
+    if settings.agent_ai_enabled and not welcome and not plans.includes(account.plan, "pro"):
+        raise HTTPException(status.HTTP_402_PAYMENT_REQUIRED, plans.SITE_REREAD_PRO_ONLY)
+    return "system" if welcome else "site"
+
+
+def _site_read_failed(
+    db: Session, account_id: int, spent, exc: agent.SiteReadError, *, category: str | None = None
+) -> HTTPException:
+    """A leitura não deu certo: o que nada custou volta. Se foi a lua que encheu no meio do caminho, 429 com o estado
+    (e a leitura do dia volta também); senão, 502.
+
+    A tentativa que custou (a IA trabalhou e o site não deu para ler, a resposta não serviu, demorou demais) conta no
+    teto de falhas do dia. Quando era a primeira leitura da conta (`category` "system"), a leitura do mês volta: a
+    leitura grátis só é gasta por uma leitura que dá certo, em qualquer plano. O custo dessa tentativa segue a regra
+    de toda chamada que falha (a cortesia do mês e, depois dela, a lua: spend.add_call_cost)."""
+    # A IA nem chegou a ler (fora do ar, sem conexão, lua cheia): a leitura volta.
+    nothing_ran = refund_if_nothing_ran(db, spent, exc)
+    paused = paused_cause(exc)
+    if paused is not None:
+        rate_limit.refund(limits.account_key(limits.SITE_READ, account_id))
+        return usage_paused(str(exc), paused.usage_state)
+    if spent is not None and not nothing_ran:
+        rate_limit.hit(limits.account_key(limits.SITE_READ_FAILED, account_id), SITE_READ_FAILURES_PER_DAY, 86400)
+        if category == "system":
+            refund_franchise(db, spent)
+    return HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc))
 
 
 # ---------- conta ----------
@@ -112,6 +163,8 @@ def _me(db: Session, account: Account) -> dict:
         "ai": dict(TIER_LABELS),
         "canSwitchPlan": settings.allow_plan_switch_without_payment and not settings.is_production,
         "voice": voice_status(),  # sem a chave do transcritor, o painel nem mostra o microfone
+        # A lua do mês (só porcentagens, estado e datas): aparece ao abrir e muda na hora depois de trocar de plano.
+        "meter": spend.meter(db, account),
     }
 
 
@@ -257,18 +310,21 @@ def brain(account: Account = Depends(get_current_account), db: Session = Depends
 
 @router.post("/brain/site")
 def brain_site(body: SiteIn, account: Account = Depends(get_current_account), db: Session = Depends(get_db)) -> dict:
-    workspace_id = account.workspace_id
-    spent = None
+    workspace_id, account_id = account.workspace_id, account.id
+    spent = category = None
     try:
         agent.normalize_site_url(body.url)  # link inválido nem gasta uma das leituras do dia
+        category = _site_read_category(db, account)  # Grátis relendo: 402
+        check_usage(db, account, task="site_read", category=category)  # um 429 da lua não gasta uma leitura do dia
+        _limit_failed_site_reads(account)  # 3 leituras que não deram certo hoje: confira o endereço (429)
         _limit_site_reads(account)
-        spent = spend_franchise(db, account, "site_reads")  # leituras do mês, só com a IA (402/429 amigáveis)
+        # Leituras do mês, só com a IA (402/429 amigáveis); a primeira da conta não enche a lua.
+        spent = spend_franchise(db, account, "site_reads", task="site_read", category=category)
         read = agent.read_site_for(db, account, body.url)
     except agent.InvalidSiteUrl as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
     except agent.SiteReadError as exc:
-        refund_if_nothing_ran(db, spent, exc)  # a IA nem chegou a ler (fora do ar, sem conexão): a leitura volta
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
+        raise _site_read_failed(db, account_id, spent, exc, category=category) from exc
     # `segment`: o palpite de ramo da leitura (null quando não deu para saber ou o ramo já foi confirmado).
     return {"layers": ws.brain_layers(db, workspace_id), "note": read.note, "segment": read.segment}
 
@@ -411,11 +467,13 @@ def new_thread(
     _limit_owner_chat(account)  # antes de gravar: no 429 nenhuma conversa nem mensagem fica salva
     voice_messages.expect_owner_message(db, body.via)
     _check_context(db, account, body)  # a coisa aberta na tela é de outra empresa: 404 sem gastar a franquia
-    spent = spend_franchise(db, account, "owner_requests")  # pedidos à Mira do mês, só com a IA; no 429 nada fica salvo
+    # A lua e o trilho do mês, só com a IA; no 429 (mês cheio ou uso justo) nada fica salvo.
+    spent = spend_franchise(db, account, "owner_requests", task="owner_chat")
     created = agent.create_thread(
         db, account, body.text.strip(), body.context, via=body.via, on_unbilled=lambda: refund_franchise(db, spent)
     )
-    return voice_messages.with_via(db, agent.thread_out(created))
+    # A lua depois do turno: a caixa anda sem outra ida ao servidor.
+    return {**voice_messages.with_via(db, agent.thread_out(created)), "meter": spend.meter(db, account)}
 
 
 @router.post("/threads/{thread_id}/messages")
@@ -430,7 +488,7 @@ def send_message(
     try:
         agent.get_thread(db, account, thread_id)  # conversa de outra empresa ou inexistente: 404 sem gastar a franquia
         _check_context(db, account, body)
-        spent = spend_franchise(db, account, "owner_requests")
+        spent = spend_franchise(db, account, "owner_requests", task="owner_chat")
         # A IA nem chegou a responder (fora do ar, sem conexão): o pedido do mês volta.
         sent = agent.post_message(
             db,
@@ -441,7 +499,7 @@ def send_message(
             via=body.via,
             on_unbilled=lambda: refund_franchise(db, spent),
         )
-        return voice_messages.with_via(db, agent.thread_out(sent))
+        return {**voice_messages.with_via(db, agent.thread_out(sent)), "meter": spend.meter(db, account)}
     except agent.NotFound as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversa não encontrada.") from exc
 
@@ -465,7 +523,7 @@ def decide_proposal(
     account: Account = Depends(get_current_account),
     db: Session = Depends(get_db),
 ) -> dict:
-    spent = None
+    spent = category = None
     reading = False  # gastou a leitura do dia (e a do mês, com a IA)
     account_id = account.id
     try:
@@ -473,9 +531,12 @@ def decide_proposal(
         # antes: um link que não dá para ler nem gasta a leitura.
         if body.decision == "accept" and agent.pending_kind(db, account, thread_id, message_id) == "brain":
             agent.check_site_proposal(db, account, thread_id, message_id)
+            category = _site_read_category(db, account)  # Grátis relendo: 402
+            check_usage(db, account, task="site_read", category=category)  # o 429 da lua não gasta a leitura do dia
+            _limit_failed_site_reads(account)  # 3 leituras que não deram certo hoje: confira o endereço (429)
             _limit_site_reads(account)
             reading = True
-            spent = spend_franchise(db, account, "site_reads")
+            spent = spend_franchise(db, account, "site_reads", task="site_read", category=category)
         message, note = agent.decide(db, account, thread_id, message_id, body.decision, body.reason)
     except agent.NotFound as exc:
         if reading:
@@ -495,6 +556,5 @@ def decide_proposal(
             _give_back_site_read(db, account_id, spent)
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
     except agent.SiteReadError as exc:
-        refund_if_nothing_ran(db, spent, exc)
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
+        raise _site_read_failed(db, account_id, spent, exc, category=category) from exc
     return {"message": agent.message_out(message), "note": note}

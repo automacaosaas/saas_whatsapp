@@ -29,7 +29,7 @@ export function Conversations() {
     if (selected && selected.unread > 0) markRead(selected.id)
   }, [selected, markRead])
 
-  // Cliente que já estava esperando numa conversa da Mira recebe resposta quando as conversas abrem (uma vez só).
+  // Cliente que já estava esperando numa conversa da Luvela recebe resposta quando as conversas abrem (uma vez só).
   useEffect(() => {
     for (const c of conversations) answerWaiting(c)
   }, [conversations, answerWaiting])
@@ -61,7 +61,7 @@ export function Conversations() {
             {forYou > 0 && (
               <>
                 {' '}
-                <span className="rounded-full bg-amber-700 px-1.5 text-[11px] font-semibold leading-[18px] text-white">{forYou}</span>
+                <span className="rounded-full bg-luvela-atencao-texto px-1.5 text-[11px] font-semibold leading-[18px] text-white">{forYou}</span>
               </>
             )}
           </FilterButton>
@@ -87,7 +87,7 @@ export function Conversations() {
                   onClick={() => setParams({ c: c.id })}
                   aria-current={c.id === selectedId ? 'true' : undefined}
                   className={`flex w-full gap-3 rounded-2xl p-3 text-left transition-colors ${
-                    c.id === selectedId ? 'bg-mira-blue/5' : 'hover:bg-slate-50'
+                    c.id === selectedId ? 'bg-mira-ink/5' : 'hover:bg-slate-50'
                   }`}
                 >
                   <Avatar name={c.name} color={c.color} />
@@ -114,7 +114,7 @@ export function Conversations() {
         <PhoneView key={selected.id} conversation={selected} onBack={() => setParams({})} />
       ) : (
         <div className="hidden flex-1 flex-col items-center justify-center gap-3 text-center md:flex">
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-mira-blue/10 text-mira-blue" aria-hidden="true">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-mira-ink/[.06] text-mira-ink" aria-hidden="true">
             <MessagesSquare size={26} />
           </span>
           <p className="text-[15px] font-semibold">Escolha uma conversa</p>
@@ -147,17 +147,17 @@ function FilterButton({ active, onClick, children }: { active: boolean; onClick:
 }
 
 /**
- * Um estado por conversa, em palavras. Só "Precisa de você" chama a atenção (ponto e texto âmbar); o assunto vem
+ * Um estado por conversa, em palavras. Só "Precisa de você" chama a atenção (ponto e texto no ocre de atenção); o assunto vem
  * depois, apagado.
  */
 function RowStatus({ conversation: c, typing }: { conversation: Conversation; typing: boolean }) {
   const forYou = needsOwner(c)
   const writing = typing && c.control === 'agent'
-  const tone = forYou ? 'font-semibold text-amber-700' : writing ? 'font-medium text-emerald-700' : 'text-mira-muted'
+  const tone = forYou ? 'font-semibold text-luvela-atencao-texto' : writing ? 'font-medium text-emerald-700' : 'text-mira-muted'
 
   return (
     <span className="mt-1 flex min-w-0 items-center gap-1.5 text-xs">
-      {forYou && <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-amber-600" />}
+      {forYou && <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-luvela-atencao-grafico" />}
       <span className={`shrink-0 ${tone}`}>{statusLabel(c, writing)}</span>
       {/* O assunto também é prévia: cortado com reticências quando a linha não cabe. */}
       <span data-truncate="preview" className="min-w-0 truncate text-mira-muted">
@@ -170,12 +170,12 @@ function RowStatus({ conversation: c, typing }: { conversation: Conversation; ty
 
 function statusLabel(c: Conversation, writing: boolean): string {
   if (needsOwner(c)) return 'Precisa de você'
-  if (c.control === 'agent') return writing ? 'Mira respondendo…' : 'Mira cuidando'
+  if (c.control === 'agent') return writing ? 'Luvela respondendo…' : 'Luvela cuidando'
   // Com você e ninguém esperando: só diz "Você respondeu" quando foi mesmo você o último a responder.
   return c.messages.at(-1)?.from === 'human' ? 'Você respondeu' : 'Com você'
 }
 
-/** Três pontinhos de "digitando", no ritmo do chat com a Mira (com menos movimento, só piscam). */
+/** Três pontinhos de "digitando", no ritmo do chat com a Luvela (com menos movimento, só piscam). */
 function Dots({ className }: { className: string }) {
   return (
     <span className="flex items-center gap-1" aria-hidden="true">
@@ -206,7 +206,7 @@ function Bubble({ message: m }: { message: PhoneMessage }) {
           }`}
         >
           {m.from === 'agent' ? <Sparkles size={10} aria-hidden="true" /> : <Hand size={10} aria-hidden="true" />}
-          {m.from === 'agent' ? 'Mira' : 'Você'}
+          {m.from === 'agent' ? 'Luvela' : 'Você'}
         </span>
       )}
       {m.text}
@@ -219,7 +219,7 @@ function Bubble({ message: m }: { message: PhoneMessage }) {
 function EventLine({ event }: { event: ControlEvent }) {
   return (
     <p className="mx-auto my-1 rounded-md bg-white/90 px-2 py-0.5 text-center text-[11px] text-slate-600 shadow-sm motion-safe:animate-fade-up">
-      {event.control === 'human' ? 'Você assumiu a conversa' : 'A Mira voltou a responder'} · {event.time}
+      {event.control === 'human' ? 'Você assumiu a conversa' : 'A Luvela voltou a responder'} · {event.time}
     </p>
   )
 }
@@ -235,7 +235,7 @@ function PhoneView({ conversation: c, onBack }: { conversation: Conversation; on
   const input = useRef<HTMLInputElement>(null)
   const reduceMotion = useReducedMotion()
   const isAgent = c.control === 'agent'
-  // Se você assumiu enquanto a Mira escrevia, ela não envia: os pontinhos somem junto.
+  // Se você assumiu enquanto a Luvela escrevia, ela não envia: os pontinhos somem junto.
   const typing = isAgent && Boolean(replying[c.id])
   const waiting = waitingMessage(c)
   const quick = aiLabel(me, 'reply')
@@ -244,7 +244,7 @@ function PhoneView({ conversation: c, onBack }: { conversation: Conversation; on
   const suggested =
     waiting && suggestion?.messageId === waiting.id && suggestion.round === round ? suggestion.text : null
 
-  // Com você no controle, a Mira sugere a resposta para o cliente que está esperando. O pedido sai uma vez por
+  // Com você no controle, a Luvela sugere a resposta para o cliente que está esperando. O pedido sai uma vez por
   // mensagem, e de novo a cada "Outra".
   useEffect(() => {
     if (isAgent || !waiting) return
@@ -316,7 +316,7 @@ function PhoneView({ conversation: c, onBack }: { conversation: Conversation; on
           </span>
         </div>
 
-        {/* Quem responde: um estado e uma ação, com as mesmas palavras da lista (Mira ou Você). */}
+        {/* Quem responde: um estado e uma ação, com as mesmas palavras da lista (Luvela ou Você). */}
         <div className="flex items-center gap-2 py-2 pl-4 pr-2 md:rounded-full md:bg-white md:py-1.5 md:pr-1.5 md:shadow-soft md:ring-1 md:ring-black/5">
           <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-medium">
             {isAgent ? (
@@ -324,14 +324,14 @@ function PhoneView({ conversation: c, onBack }: { conversation: Conversation; on
             ) : (
               <Hand size={15} aria-hidden="true" className="shrink-0" />
             )}
-            {isAgent ? 'A Mira está respondendo' : 'Você está respondendo'}
+            {isAgent ? 'A Luvela está respondendo' : 'Você está respondendo'}
           </span>
           <button
             type="button"
             onClick={() => setControl(c.id, isAgent ? 'human' : 'agent')}
             className={`${isAgent ? 'btn-primary' : 'btn-secondary'} min-h-11 shrink-0 px-3.5 text-sm`}
           >
-            {isAgent ? 'Assumir' : 'Devolver para a Mira'}
+            {isAgent ? 'Assumir' : 'Devolver para a Luvela'}
           </button>
         </div>
       </header>
@@ -368,10 +368,10 @@ function PhoneView({ conversation: c, onBack }: { conversation: Conversation; on
             {typing && (
               <div role="status" className="self-end rounded-lg rounded-tr-none bg-[#d9fdd3] px-2.5 pb-2 pt-1.5 shadow-sm motion-safe:animate-fade-up">
                 <span className="mb-1 flex items-center gap-1 text-[11px] font-medium text-emerald-700">
-                  <Sparkles size={10} aria-hidden="true" /> Mira · {quick}
+                  <Sparkles size={10} aria-hidden="true" /> Luvela · {quick}
                 </span>
                 <Dots className="bg-emerald-600" />
-                <span className="sr-only">A Mira está escrevendo</span>
+                <span className="sr-only">A Luvela está escrevendo</span>
               </div>
             )}
           </div>
@@ -384,7 +384,7 @@ function PhoneView({ conversation: c, onBack }: { conversation: Conversation; on
                   {suggested ? (
                     <div className="mb-2 rounded-xl bg-white px-3 pb-0.5 pt-2 ring-1 ring-black/5 motion-safe:animate-fade-up">
                       <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-                        <Sparkles size={13} aria-hidden="true" /> Sugestão da Mira
+                        <Sparkles size={13} aria-hidden="true" /> Sugestão da Luvela
                       </p>
                       <p className="mt-1 text-[14px] leading-snug text-mira-ink">{suggested}</p>
                       <div className="flex gap-1">
@@ -446,7 +446,7 @@ function PhoneView({ conversation: c, onBack }: { conversation: Conversation; on
         </div>
       </div>
 
-      {/* Fora da conversa e só no exemplo: um teste de como a Mira atende, que nunca vai para cliente de verdade. */}
+      {/* Fora da conversa e só no exemplo: um teste de como a Luvela atende, que nunca vai para cliente de verdade. */}
       {c.demo && (
         <button
           type="button"

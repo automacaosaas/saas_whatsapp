@@ -1,99 +1,123 @@
 /**
- * Os números do herói (docs/MIRA_SITE.md, seção 5): tamanhos do palco, quantidade de pontos, linha do tempo e ponteiro.
- * O motor (particles/), o realce (hero/heroClient.ts) e os testes leem daqui. Frente HERO.
+ * Os números do herói da v2 (spec, seções 1.2, 1.4 e 1.7): quebras do palco, a poeira de dados, a quantidade de
+ * partículas e a linha do tempo da história "o céu vira o planeta". O palco e os cartões (hero/system.ts), a poeira
+ * (hero/dust.ts), o realce (hero/heroClient.ts), o motor (particles/) e os testes leem daqui. Sem dependências.
  */
-import { MOTION } from '../brand'
-
-/** Palco por largura de referência (px): 375, 768 e 1280. A partir de 1024 px, duas colunas (palco à direita). */
-export const STAGE_SIZES = {
-  phone: { width: 343, height: 300 },
-  tablet: { width: 704, height: 380 },
-  /** 1024 a 1279 px: a mesma coluna da direita, um pouco mais baixa. */
-  laptop: { width: 460, height: 440 },
-  desktop: { width: 560, height: 520 },
-} as const
+export { INTRO_SEEN_KEY } from './seen'
 
 /** Larguras da janela (px) em que o palco muda de tamanho. */
 export const STAGE_BREAKPOINTS = { tablet: 768, laptop: 1024, desktop: 1280 } as const
 
-/** A semente dos geradores (cartaz do servidor e motor no navegador: os mesmos pontos). */
+/** A semente dos geradores (o cartaz do servidor, a poeira de dados e o motor no navegador: os mesmos pontos). */
 export const SEED = 20261109
 
-export const PARTICLES = {
-  count: { desktop: 1400, tablet: 900, phone: 520 },
-  /** Aparelho fraco (memória < 4 GB, menos de 4 núcleos) ou saveData: metade (um ponto sim, um não). */
-  lowFactor: 0.5,
-  canvas2dCap: { desktop: 600, phone: 360 },
-  dprMax: 2,
-  dprLow: 1.5,
-  /** Se a mediana do quadro passar disso em `probeFrames` quadros, desenha um ponto sim, um não. */
-  slowFrameMs: 22,
-  probeFrames: 45,
-  /** O cartaz do servidor leva 1 a cada `posterEvery` pontos da F1 do celular (520 pontos: 130 no cartaz). */
-  posterEvery: 4,
-  posterBase: 520,
-  /** Grade dos pontos nas formas (px CSS). */
-  gridPx: { desktop: 6, phone: 5 },
-  /** Raio dos pontos das formas como fração do passo da grade. */
-  dotRatio: 0.3,
-  /** O flutuar de cada formação (px): F1 vivo; as outras quase paradas; o rosto parado (a troca para o SVG é exata). */
-  driftPx: { f1: 3, f2: 0.5, f3: 0.8, f4: 0 },
+/**
+ * A poeira de dados (spec 1.2 e 4.7): 0s e 1s parados no céu do herói, um `<text>` por largura. Mono do sistema 12 px,
+ * luar a 12% (40% debaixo da lanterna do ponteiro). Uma grade de 64 px, cada dígito deslocado até ±14 px.
+ */
+export const DUST = {
+  gridPx: 64,
+  jitterPx: 14,
+  fontPx: 12,
+  opacity: 0.12,
+  lanternOpacity: 0.4,
+  /** O raio da lanterna que segue o ponteiro (≥ 1024 px, ponteiro fino). */
+  lanternPx: 140,
+  /** As bordas do herói apagam a poeira nesta distância. */
+  edgeFadePx: 80,
+  /** Nada a menos de tantos raios do centro do planeta. */
+  planetClearR: 2.4,
 } as const
 
-export type StepId = 'pontos' | 'empresa' | 'nexo' | 'rosto'
+export const PARTICLES = {
+  /** No máximo, por largura (spec 1.7). */
+  count: { desktop: 900, tablet: 700, phone: 320 },
+  /** Aparelho fraco (memória < 4 GB, menos de 4 núcleos): metade (um ponto sim, um não). */
+  lowFactor: 0.5,
+  /** Abaixo de 768 px o motor desenha em Canvas 2D. */
+  canvas2dBelow: 768,
+  dprMax: 2,
+  /** O cartaz do servidor leva 1 a cada `posterEvery` partículas. */
+  posterEvery: 4,
+  /** O dígito: mono do sistema 12 px (hero/digits.ts) num quadrado de 16 px (o sprite). */
+  glyphPx: 12,
+  glyphCellPx: 16,
+  /** A nuvem em volta do centro do planeta no céu: 40% das partículas, sigma em raios do planeta. */
+  cloudShare: 0.4,
+  cloudSigmaR: 1.6,
+  /** A estrela quente do céu: para cima e para a esquerda de onde o planeta vai ficar (em raios), e o raio dela em px. */
+  star: { dxR: -1.9, dyR: -1.1, px: 2.6 },
+  /**
+   * O flutuar (px) e o brilho no céu de dados; 1 em cada `flipEvery` dígitos troca 0 ↔ 1 uma vez. O flutuar só começa
+   * depois que o cartaz saiu (entre os dois instantes de `driftRampS`, em s): canvas e cartaz nunca se desencontram.
+   */
+  driftPx: 2,
+  driftRampS: [0.35, 0.75],
+  twinkle: [0.8, 1],
+  flipEvery: 10,
+  /** A troca acontece entre estes instantes (ms). */
+  flipWindow: [120, 560],
+  /** O dígito vira ponto nos primeiros 40% do caminho de cada partícula. */
+  glyphFadeUntil: 0.4,
+  /**
+   * Passo da grade do crescente (px): 5 (4 no celular); abre mais se as partículas não bastarem. Os pontos da malha
+   * (a cada 7 px) e das órbitas (a cada 7,5) estão em hero/system.ts (`LATTICE`, `ORBIT_DOTS`): o SVG usa os mesmos.
+   */
+  gridPx: { crescent: 5, crescentPhone: 4 },
+  /** O crescente fica com no máximo esta parte das partículas luar (o resto desenha as órbitas). */
+  crescentShare: 0.72,
+} as const
 
-/** A linha do tempo (ms desde o começo do motor), seção 5.4. */
+/** A linha do tempo (ms de relógio de parede desde o primeiro quadro do motor), spec 1.4. Roda uma vez e para. */
 export const TIMELINE = {
   canvasFadeIn: 300,
-  p1: { from: 0, to: 1800 },
-  m1: { from: 1800, to: 3400, maxDelay: 450 },
-  /** A lâmpada acende em +400 ms (400 ms); depois, um brilho corre pelo toldo (600 ms). */
-  p2: { from: 3400, to: 5600, lampAt: 400, lampMs: 400, shimmerAt: 900, shimmerMs: 600 },
-  /** As ligações se desenham do centro para fora nos últimos `linksMs` do M2. */
-  m2: { from: 5600, to: 7100, maxDelay: 350, linksMs: 500 },
+  posterHideAt: 350,
+  /** Céu de dados. */
+  ceu: [0, 600],
+  /** Os dados viram o planeta: atraso de 0 a `maxDelay` pela distância ao centro, arco perpendicular de 12%. */
+  morph: { from: 600, to: 2200, maxDelay: 300, arc: 0.12 },
+  /** Os cartões pousam, um por um (`at` na ordem nota, pix, mensagem, agenda, aprovacao), 26° atrás na órbita. */
+  cards: { at: [2000, 2140, 2280, 2420, 2560], ms: 700, behindDeg: 26, scaleFrom: 0.9 },
+  /** Canvas → SVG nítido; o brilho quente acende em `glowMs`. */
+  crossfade: [2200, 2600],
+  glowMs: 600,
+  /** Fim: motor destruído, GPU devolvida, `data-phase="done"`. */
+  stop: 3400,
   /**
-   * Três sinais satélite → centro (900 ms cada, começando a cada 300 ms); o centro respira 1 → 1,15 → 1 quando eles
-   * chegam; os nomes aparecem (a partir de 768 px), 80 ms um depois do outro.
+   * O prazo: o tempo visível máximo da história, com qualquer taxa de quadros. O motor nem chega nele: um temporizador
+   * solta o fim em `stop` (particles/core.ts). Os testes conferem que `stop` ≤ `deadline` ≤ 3,7 s (a aceitação).
    */
-  p3: {
-    from: 7100,
-    to: 9500,
-    signalsAt: 200,
-    signalMs: 900,
-    signalGap: 300,
-    signals: 3,
-    breatheAt: 1000,
-    breatheMs: 800,
-    breatheScale: 1.15,
-    labelsStagger: 80,
-  },
-  m3: {
-    from: 9500,
-    to: 11100,
-    /** Atraso de cada parte do rosto (ms desde o começo do M3). */
-    partDelay: { head: [0, 300], ears: 350, stem: 350, eyes: 450, mouth: 600, tip: 700 },
-    /** As ligações do nexo somem no começo do M3. */
-    linesFadeMs: 400,
-  },
-  p4: { at: 11100, crossfadeAfter: 300, crossfadeMs: 350, winkAfter: 600, bubbleAfter: 900 },
-  /** Pulada para o rosto quando a pessoa rola 40% do herói antes do fim. */
-  jumpMs: 600,
-  jumpScrollFraction: 0.4,
+  deadline: 3600,
+  /** O brilho que corre a borda do botão (só no build do app), no fim da história. */
+  glintMs: 900,
 } as const
 
-export const POINTER = {
-  radiusPx: 72,
-  pushPx: 9,
-  springMs: 300,
-  /** Força durante as transformações. */
-  morphStrength: 0.4,
-  /** Na loja (F2), no máximo isto: a fachada continua legível. */
-  storefrontMaxPx: 4,
-  touchRing: { radiusPx: 160, durationMs: 500, pushPx: 6 },
+/**
+ * As deixas da história, na ordem: o que o motor avisa ao realce (hero/heroClient.ts), que troca os atributos do
+ * palco. `sky` é o primeiro quadro desenhado (o relógio começa ali).
+ */
+export const CUES = [
+  { id: 'sky', at: 0 },
+  { id: 'poster', at: TIMELINE.posterHideAt },
+  { id: 'cards', at: TIMELINE.cards.at[0] },
+  { id: 'crossfade', at: TIMELINE.crossfade[0] },
+  { id: 'done', at: TIMELINE.stop },
+] as const
+
+export type CueId = (typeof CUES)[number]['id']
+
+/** Quando a história começa, pausa e pula (spec 1.4). */
+export const STORY = {
+  /** Começa (e só anda) com pelo menos 35% do palco à vista. */
+  startVisible: 0.35,
+  /** Se o fim do palco sobe acima de 30% da janela antes do fim, pula para o fim. */
+  skipAboveViewport: 0.3,
+  /** Sem o motor (script que não rodou): o CSS mostra o sistema pronto depois disso. */
+  failSafeMs: 6000,
 } as const
 
-/** Chave da segunda visita na mesma aba: o rosto aparece direto (seção 5.5). */
-export const INTRO_SEEN_KEY = 'site:intro'
+/** Depois do fim, só a pessoa mexe: a rolagem leva `--p` de 0 a 1 em 80% da altura do herói. */
+export const SCRUB = { range: 0.8, orbitDeg: 16, risePx: 28 } as const
 
-/** O balão do robô: ms por letra e a pausa depois de pontuação (seção 6.4). */
-export const BUBBLE = { charMs: MOTION.robotCharMs, punctuationMs: MOTION.typing.punctuationMs } as const
+/** O ponteiro (≥ 1024 px, ponteiro fino): os cartões de trás e os da frente se deslocam em sentidos opostos. */
+export const POINTER = { back: [-6, -4], front: [10, 6], ms: 900, minWidth: 1024 } as const

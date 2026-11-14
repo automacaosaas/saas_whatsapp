@@ -1,13 +1,13 @@
 import { createContext } from 'react'
 
 /**
- * As ilhas React do site (docs/MIRA_SITE.md, anexo A.1.2): só as cenas. O resto da página é HTML do servidor com
- * realces sem React (`enhance/`). Frente PLAT.
+ * As ilhas React do site (spec v2, D7 e 5.1): só uma, "A Luvela em ação". O resto da página é HTML do servidor com
+ * realces sem React (`enhance/`).
  *
- * - `comoFunciona`: os cinco capítulos do 03 com as cenas S1–S5 (`mock/Chapters.tsx`).
- * - `confianca`: a cena S6 com os quatro passos (`mock/S6Confianca.tsx`).
+ * - `acao`: o seletor de situações e os dois celulares (`sections/acao/AcaoStage.tsx`). O HTML do servidor é a cena
+ *   `horario` no estado `final`.
  */
-export const ISLAND_NAMES = ['comoFunciona', 'confianca'] as const
+export const ISLAND_NAMES = ['acao'] as const
 export type IslandName = (typeof ISLAND_NAMES)[number]
 
 /**

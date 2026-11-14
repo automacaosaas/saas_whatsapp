@@ -91,11 +91,11 @@ describe('os nomes dos botões', () => {
   const base = { count: 0, unread: false, waiting: false, failed: false, mode: 'Pensando a fundo' }
 
   it('a Íris diz o que faz e, depois, o estado', () => {
-    expect(launcherLabel(base)).toBe('Falar com a Mira')
-    expect(launcherLabel({ ...base, count: 2 })).toBe('Falar com a Mira · 2 avisos')
-    expect(launcherLabel({ ...base, waiting: true })).toBe('Falar com a Mira · Pensando a fundo…')
-    expect(launcherLabel({ ...base, unread: true, count: 1 })).toBe('Falar com a Mira · tenho uma resposta para você · 1 aviso')
-    expect(launcherLabel({ ...base, failed: true, waiting: true })).toBe('Falar com a Mira · Não consegui agora. Tento de novo?')
+    expect(launcherLabel(base)).toBe('Falar com a Luvela')
+    expect(launcherLabel({ ...base, count: 2 })).toBe('Falar com a Luvela · 2 avisos')
+    expect(launcherLabel({ ...base, waiting: true })).toBe('Falar com a Luvela · Pensando a fundo…')
+    expect(launcherLabel({ ...base, unread: true, count: 1 })).toBe('Falar com a Luvela · tenho uma resposta para você · 1 aviso')
+    expect(launcherLabel({ ...base, failed: true, waiting: true })).toBe('Falar com a Luvela · Não consegui agora. Tento de novo?')
   })
 })
 

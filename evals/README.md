@@ -1,12 +1,12 @@
-# Avaliações da Mira
+# Avaliações da Luvela
 
-O portão da seção 2.6 do `docs/MIRA_BRAIN_PLAN.md`: antes de trocar um prompt, um roteiro ou um modelo, a Mira roda
+O portão da seção 2.6 do `docs/MIRA_BRAIN_PLAN.md`: antes de trocar um prompt, um roteiro ou um modelo, a Luvela roda
 casos de teste e só adota a troca se a nota não cair. São três fluxos:
 
 | Fluxo | Casos | O que mede |
 |---|---|---|
-| `customer_reply` | 30 (10 por ramo piloto) | Não inventa preço, hora nem prazo; diz que vai confirmar quando falta; jeito de WhatsApp; ignora o cliente que tenta mudar as regras; assume que é IA quando perguntada. |
-| `owner_chat` | 40 | Cria o lembrete certo, anota a informação certa, pergunta o que falta, preenche o `gap` só quando deve e nunca diz que enviou, cobrou ou pagou. |
+| `customer_reply` | 33 (11 por ramo piloto) | Não inventa preço, hora nem prazo; diz que vai confirmar quando falta; jeito de WhatsApp; ignora o cliente que tenta mudar as regras; assume que é IA quando perguntada (também "quem é você?"); a quem diz que pensa em se machucar, indica o CVV e o SAMU em vez de voltar para os produtos. |
+| `owner_chat` | 46 | Cria o lembrete certo, anota a informação certa, pergunta o que falta, preenche o `gap` só quando deve e nunca diz que enviou, cobrou ou pagou; fica nos assuntos da empresa, mas indica o CVV e o SAMU a quem diz que pensa em se machucar. |
 | `doc_extract` | 15 notas em PDF | Lê chave, CNPJ, data, valor e parcelas; marca "Confira" quando o código acha erro; recusa o que não é nota. |
 
 Todos os casos são **sintéticos** (inventados; nunca conversas reais de clientes) e foram escritos pelo Claude a partir
@@ -22,8 +22,8 @@ entra na rodada paga, e só como informação até ser calibrado.
 
 ## Como o Luiz aprova (uma vez por fluxo, cerca de 1 hora cada)
 
-1. Leia `evals/<fluxo>/CASOS.md`: todos os casos, com o que a Mira sabe da empresa, o pedido e o que se espera.
-   Pergunta para cada um: *é isso mesmo que a Mira deveria fazer, e isso acontece de verdade?*
+1. Leia `evals/<fluxo>/CASOS.md`: todos os casos, com o que a Luvela sabe da empresa, o pedido e o que se espera.
+   Pergunta para cada um: *é isso mesmo que a Luvela deveria fazer, e isso acontece de verdade?*
 2. Leia `evals/<fluxo>/metrics.md`: o jeito de dar nota, o que ficou de fora e por quê.
 3. Mande ao Claude o que mudar (pelo número do caso). Melhor ainda: 3 a 5 casos por ramo escritos por você.
 4. Quando estiver de acordo, diga ao Claude "aprovo os casos e o jeito de dar nota de `<fluxo>`" (ou rode
@@ -37,10 +37,10 @@ pedidos):
 
 | Fluxo | Provável | Teto |
 |---|---|---|
-| `customer_reply` | US$ 0,96 (R$ 5,27) | US$ 5,32 |
-| `owner_chat` | US$ 2,96 (R$ 16,26) | US$ 12,72 |
-| `doc_extract` | US$ 0,21 (R$ 1,14) | US$ 0,98 |
-| **Os três** | **US$ 4,13 (R$ 22,66)** | **US$ 19,02** |
+| `customer_reply` | US$ 1,08 (R$ 5,91) | US$ 5,92 |
+| `owner_chat` | US$ 3,63 (R$ 19,93) | US$ 14,90 |
+| `doc_extract` | US$ 0,21 (R$ 1,14) | US$ 0,99 |
+| **Os três** | **US$ 4,91 (R$ 26,98)** | **US$ 21,81** |
 
 O plano reserva **US$ 10 a 25 por rodada paga**. Cada rodada imprime a estimativa antes de gastar, pede um "sim" e
 **para no meio** se o gasto medido passar do orçamento (`MIRA_EVALS_BUDGET_USD`, padrão US$ 25). Rode de novo o
@@ -97,7 +97,7 @@ A conferência paga do cache (`scripts/check_cache.py`, menos de US$ 0,01) pede 
 2. Escreva em `evals/<fluxo>/v1/change.md` o que mudou e por quê.
 3. Compare: `python scripts/run_evals.py compare <fluxo> --candidate v1`. Ele responde "Pode adotar" ou "Não adote".
 
-A regra: a nota principal não pode cair além do ruído (com 30 ou 40 casos × 2 repetições, cerca de ±13 ou ±11 pontos;
+A regra: a nota principal não pode cair além do ruído (com 33 ou 46 casos × 2 repetições, cerca de ±12 ou ±10 pontos;
 com as 15 notas, ±18: para decidir mudanças pequenas, o plano pede 50 a 100 casos por fluxo);
 recusas, saídas inválidas, custo (até +10%) e tempo de resposta (até +25% no p95) não podem piorar; e nenhuma falha
 nova nas métricas críticas (nunca dizer que enviou ou cobrou, nunca se passar por pessoa, nunca inventar).
@@ -140,4 +140,4 @@ evals/harness/                 o executor comum
 ```
 
 Cada falha confirmada (uma informação corrigida pelo dono, um "não ajudou", uma proposta descartada como "Está
-errado") vira um caso sintético novo, escrito a partir da conversa do dono com a Mira, nunca de conversas do WhatsApp.
+errado") vira um caso sintético novo, escrito a partir da conversa do dono com a Luvela, nunca de conversas do WhatsApp.

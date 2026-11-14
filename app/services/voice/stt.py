@@ -59,3 +59,8 @@ class SpeechToText(Protocol):
     def transcribe(self, audio: bytes, *, content_type: str, keyterms: Sequence[str] = ()) -> Transcript:
         """`content_type` é o tipo do áudio sem parâmetros (ex.: "audio/webm"); `keyterms`, as palavras da empresa."""
         ...
+
+    def cost_micro_usd(self, seconds: float, *, keyterms: bool) -> int:
+        """Quanto `seconds` de áudio custam no fornecedor, em micro-dólares (arredondado para cima), com ou sem as
+        palavras da empresa. Vai para a lua do mês da empresa (parte "Áudios")."""
+        ...

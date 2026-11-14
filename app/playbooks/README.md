@@ -5,7 +5,7 @@ com a mesma versão. O formato está em `app/services/business/playbooks.py` e e
 
 ## De onde vêm as mudanças
 
-Toda semana a Rede Mira (`app/services/business/rede.py`) soma sinais de uso entre as empresas, sempre com 5 empresas
+Toda semana a Rede Luvela (`app/services/business/rede.py`) soma sinais de uso entre as empresas, sempre com 5 empresas
 ou mais por contagem e sem texto, nome, valor ou mensagem de nenhuma delas. Uma análise em lote lê só essas contagens e
 escreve **sugestões** na fila da equipe (`playbook_proposals`). Nenhuma IA muda um roteiro: quem muda é a equipe.
 
@@ -26,5 +26,5 @@ passos), `routine_idea` (rotina para propor) e `demote_place` (baixar a importâ
    O código confere que o roteiro do ramo está nessa versão, que ela é mais nova que a da sugestão e, num lugar novo,
    que a chave já existe no roteiro.
 
-As rotinas dos roteiros 0.1.0 ainda não têm `id`: a Rede usa um id tirado do título (`rede.routine_id`, por exemplo
+As rotinas dos roteiros 0.1.x ainda não têm `id`: a Rede usa um id tirado do título (`rede.routine_id`, por exemplo
 "pedir_avaliacao_no_google"). Ao dar `id` às rotinas numa versão nova, use o mesmo valor para não perder o histórico.

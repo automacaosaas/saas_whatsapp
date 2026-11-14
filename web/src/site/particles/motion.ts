@@ -1,11 +1,14 @@
 /**
- * A conta do movimento de cada ponto (docs/MIRA_SITE.md, seção 5.1), igual na GPU (o shader de engine-webgl.ts), na
- * CPU (engine-2d.ts) e nos testes. Frente HERO.
+ * A conta do movimento de cada partícula (spec v2, 1.4 e 1.7), igual na GPU (o shader de engine-webgl.ts), na CPU
+ * (engine-2d.ts) e nos testes.
  *
- * Posição = mix(de, para, e) + uma curvinha perpendicular (±0,15 · distância · sin(π·e)), com
+ * Posição = mix(de, para, e) + um arco perpendicular (±12% da distância · sin(π·e)), com
  * e = curva((progresso − atraso) / (1 − atrasoMáximo)). A curva é a das transformações, `cubic-bezier(.65, 0, .35, 1)`.
+ * O dígito de cada partícula vira ponto nos primeiros 40% do caminho DELA (`glyphMix`). Aqui ficam as peças; a conta
+ * inteira de uma partícula é `particleState` (plan.ts).
  */
 import { MOTION } from '../brand'
+import { PARTICLES, TIMELINE } from '../hero/config'
 
 const [X1, Y1, X2, Y2] = MOTION.morph
 
@@ -33,74 +36,39 @@ export function easeMorph(x: number): number {
   return bez(Y1, Y2, s)
 }
 
-/** Quanto da curvinha perpendicular (fração da distância percorrida). */
-export const CURVE = 0.15
+/** Quanto do arco perpendicular (fração da distância percorrida): 12%. */
+export const ARC = TIMELINE.morph.arc
 
-/** O progresso próprio de um ponto: começa no seu atraso e anda o resto da transformação. */
+/** O progresso próprio de uma partícula (0..1): começa no atraso dela e anda o resto da transformação. */
 export function particleProgress(progress: number, delay: number, span: number): number {
   if (span <= 0) return progress >= delay ? 1 : 0
   return Math.min(1, Math.max(0, (progress - delay) / span))
 }
 
 /**
- * Onde o ponto está (em unidades do quadro) com progresso próprio `e` já com a curva: no meio do caminho, a curvinha
- * para um dos lados (`side` = −1 ou 1).
+ * Quanto do DÍGITO ainda aparece (1 = só o dígito, 0 = só o ponto) com o progresso próprio `t` da partícula, sem a
+ * curva: cai em linha reta de 1 a 0 nos primeiros 40% do caminho.
  */
-export function pathPoint(
-  fromX: number,
-  fromY: number,
-  toX: number,
-  toY: number,
-  e: number,
-  side: number,
-): { x: number; y: number } {
-  const dx = toX - fromX
-  const dy = toY - fromY
-  const len = Math.hypot(dx, dy)
-  let x = fromX + dx * e
-  let y = fromY + dy * e
-  if (len > 1e-3) {
-    const bend = CURVE * len * Math.sin(Math.PI * e) * side
-    x += (-dy / len) * bend
-    y += (dx / len) * bend
-  }
-  return { x, y }
-}
-
-/** O lado da curvinha a partir da semente do ponto (0..1). */
-export const curveSide = (seed: number) => (seed < 0.5 ? -1 : 1)
-
-/**
- * O flutuar (px): duas senoides lentas por ponto (períodos de 6 a 10 s), zeradas no instante 0 (o canvas nasce
- * exatamente em cima do cartaz). Mesmos números no shader.
- */
-export function drift(seed: number, timeS: number, amplitude: number): { x: number; y: number } {
-  if (amplitude === 0) return { x: 0, y: 0 }
-  const w1 = (2 * Math.PI) / (6 + 4 * fract(seed * 13.7))
-  const w2 = (2 * Math.PI) / (6 + 4 * fract(seed * 29.3))
-  const p1 = seed * 43.1
-  const p2 = seed * 71.7
-  return {
-    x: amplitude * (Math.sin(timeS * w1 + p1) - Math.sin(p1)),
-    y: amplitude * (Math.sin(timeS * w2 + p2) - Math.sin(p2)),
-  }
+export function glyphMix(t: number): number {
+  return Math.min(1, Math.max(0, 1 - t / PARTICLES.glyphFadeUntil))
 }
 
 export const fract = (v: number) => v - Math.floor(v)
 
 /**
- * O empurrão do ponteiro (px) num ponto a `dist` px dele: até `push` px colado ao ponteiro, zero a partir de `radius`.
- * Mesma forma no shader.
+ * Quanto do flutuar já vale em `timeS` (s): 0 enquanto o cartaz ainda aparece, 1 a partir de 0,75 s. O flutuar em si
+ * (duas senoides calmas por partícula, períodos de 1,6 a 2,6 s, zeradas no instante 0) está em `particleState`
+ * (plan.ts) e no shader, com os mesmos números.
  */
-export function pointerPush(dist: number, radius: number, push: number): number {
-  if (radius <= 0 || dist >= radius) return 0
-  const f = 1 - dist / radius
-  return push * f * f
+export function driftRamp(timeS: number): number {
+  const [from, to] = PARTICLES.driftRampS
+  const t = Math.min(1, Math.max(0, (timeS - from) / (to - from)))
+  return t * t * (3 - 2 * t)
 }
 
-/** O anel do toque: empurra os pontos perto da frente do anel (largura ~14 px). Mesma forma no shader. */
-export function ringPush(dist: number, ringRadius: number, push: number): number {
-  if (push <= 0) return 0
-  const d = (dist - ringRadius) / 14
-  return push * Math.exp(-d * d)
+/** O brilho no céu de dados: entre 80% e 100% (1 no instante 0, igual ao cartaz). Mesmos números no shader. */
+export function twinkle(seed: number, timeS: number): number {
+  const [low, high] = PARTICLES.twinkle
+  const w = (2 * Math.PI) / (0.9 + fract(seed * 7.3))
+  return high - (high - low) * 0.5 * (1 - Math.cos(timeS * w))
 }

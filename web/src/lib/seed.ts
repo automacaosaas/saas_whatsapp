@@ -2,10 +2,10 @@ import type { Conversation } from './types'
 
 const t = (h: number, m: number) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
 
-// Conversas de exemplo (marcadas com `demo`). A Mira daqui segue a regra de verdade: não inventa horário, valor nem
+// Conversas de exemplo (marcadas com `demo`). A Luvela daqui segue a regra de verdade: não inventa horário, valor nem
 // forma de pagamento que não estejam no cérebro; quando não sabe, diz que vai confirmar com a equipe. Também não manda
 // lembrete nem cobrança por conta própria (as rotinas ainda não rodam): toda conversa começa pelo cliente.
-// Uma de cada estado: a Mira já respondeu (c1), o cliente espera a Mira (c2) e o cliente espera você (c3).
+// Uma de cada estado: a Luvela já respondeu (c1), o cliente espera a Luvela (c2) e o cliente espera você (c3).
 export const seedConversations: Conversation[] = [
   {
     id: 'c1',
@@ -48,7 +48,7 @@ export const seedConversations: Conversation[] = [
     id: 'c3',
     name: 'Ana Beatriz',
     phone: '+55 31 97654-3388',
-    color: 'bg-amber-700',
+    color: 'bg-emerald-700',
     tag: 'Dúvida',
     control: 'human',
     unread: 1,

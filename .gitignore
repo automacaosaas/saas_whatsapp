@@ -62,3 +62,6 @@ Thumbs.db
 .vscode/*
 !.vscode/tasks.json
 .idea/
+
+# The public showcase build of the site (npm --prefix web run build:vitrine): a static folder, rebuilt on demand.
+/web/dist-vitrine/

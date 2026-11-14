@@ -260,7 +260,7 @@ def test_twenty_carousels_per_month_in_the_studio(client: TestClient, session_fa
     blocked = client.post(URL, json={"topic": TOPIC, "goal": "teach", "slides": 3})
     assert blocked.status_code == 429
     assert blocked.json()["detail"] == (
-        "Já criei os 20 carrosséis deste mês. A franquia renova no dia 1º, e os que você já tem continuam aqui para "
+        "Já criei os 20 carrosséis deste mês. Seu mês renova no dia 1º, e os que você já tem continuam aqui para "
         "ver e editar."
     )
     assert messages.calls == []

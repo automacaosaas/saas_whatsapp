@@ -22,7 +22,7 @@ const replies = (byCustomer: Record<string, string>) => (body: unknown) => ({
   body: { reply: byCustomer[(body as AssistBody).customerName] ?? 'Oi! Já te respondo.' },
 })
 
-/** Pedidos de resposta para um cliente (a Mira também responde quem já estava esperando nas outras conversas). */
+/** Pedidos de resposta para um cliente (a Luvela também responde quem já estava esperando nas outras conversas). */
 const assistCalls = (api: ReturnType<typeof mockApi>, customerName: string) =>
   api
     .called('POST', '/api/assist/reply')
@@ -72,14 +72,14 @@ describe('Conversas: a lista', () => {
     mockApi({ ...workspaceRoutes(), 'POST /api/assist/reply': replies({ 'Carlos Lima': 'Vou confirmar com a equipe e já te falo!' }) })
     renderList()
 
-    expect(within(row('Ana Beatriz')).getByText('Precisa de você')).toHaveClass('text-amber-700')
+    expect(within(row('Ana Beatriz')).getByText('Precisa de você')).toHaveClass('text-luvela-atencao-texto')
     expect(within(row('Ana Beatriz')).getByText('· Dúvida')).toBeInTheDocument()
-    expect(within(row('Mariana Souza')).getByText('Mira cuidando')).toHaveClass('text-mira-muted')
-    // Carlos chegou esperando numa conversa da Mira: ela responde assim que as conversas abrem.
-    expect(within(row('Carlos Lima')).getByText('Mira respondendo…')).toBeInTheDocument()
-    expect(await within(row('Carlos Lima')).findByText('Mira cuidando')).toBeInTheDocument()
+    expect(within(row('Mariana Souza')).getByText('Luvela cuidando')).toHaveClass('text-mira-muted')
+    // Carlos chegou esperando numa conversa da Luvela: ela responde assim que as conversas abrem.
+    expect(within(row('Carlos Lima')).getByText('Luvela respondendo…')).toBeInTheDocument()
+    expect(await within(row('Carlos Lima')).findByText('Luvela cuidando')).toBeInTheDocument()
     expect(within(row('Carlos Lima')).getByText('Vou confirmar com a equipe e já te falo!')).toBeInTheDocument()
-    // Sem contador de não lidas nas linhas: o que a Mira já respondeu não chama você.
+    // Sem contador de não lidas nas linhas: o que a Luvela já respondeu não chama você.
     expect(within(row('Mariana Souza')).queryByText('2')).not.toBeInTheDocument()
   })
 
@@ -154,8 +154,8 @@ describe('Conversas: quem responde', () => {
     renderPhone('c1')
     const log = screen.getByRole('log', { name: 'Conversa com Mariana Souza' })
 
-    expect(screen.getByText('A Mira está respondendo')).toBeInTheDocument()
-    // Com a Mira respondendo, não há caixa de mensagem nem os controles antigos.
+    expect(screen.getByText('A Luvela está respondendo')).toBeInTheDocument()
+    // Com a Luvela respondendo, não há caixa de mensagem nem os controles antigos.
     expect(screen.queryByRole('textbox', { name: 'Mensagem para o cliente' })).not.toBeInTheDocument()
     expect(screen.queryByText(/Manual/)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Assumir conversa' })).not.toBeInTheDocument()
@@ -168,14 +168,14 @@ describe('Conversas: quem responde', () => {
     expect(screen.getByRole('textbox', { name: 'Mensagem para o cliente' })).toBeInTheDocument()
     expect(log.lastElementChild?.textContent).toMatch(/^Você assumiu a conversa · \d{2}:\d{2}$/)
     // O mesmo botão agora devolve: um controle só.
-    expect(screen.getAllByRole('button', { name: /^(Assumir|Devolver para a Mira)$/ })).toEqual([control])
-    expect(control).toHaveTextContent('Devolver para a Mira')
+    expect(screen.getAllByRole('button', { name: /^(Assumir|Devolver para a Luvela)$/ })).toEqual([control])
+    expect(control).toHaveTextContent('Devolver para a Luvela')
 
     await userEvent.click(control)
 
-    expect(screen.getByText('A Mira está respondendo')).toBeInTheDocument()
+    expect(screen.getByText('A Luvela está respondendo')).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: 'Mensagem para o cliente' })).not.toBeInTheDocument()
-    expect(log.lastElementChild?.textContent).toMatch(/^A Mira voltou a responder · \d{2}:\d{2}$/)
+    expect(log.lastElementChild?.textContent).toMatch(/^A Luvela voltou a responder · \d{2}:\d{2}$/)
     expect(phone('Mariana Souza').getAllByText(/ · \d{2}:\d{2}$/)).toHaveLength(2)
   })
 
@@ -206,7 +206,7 @@ describe('Conversas: quem responde', () => {
     expect(current!.conversations.find((c) => c.id === 'c1')?.messages).toEqual(seedConversations[0].messages)
   })
 
-  it('assumir enquanto a Mira escreve: ela não envia, e manda a mesma resposta se a conversa voltar para ela', async () => {
+  it('assumir enquanto a Luvela escreve: ela não envia, e manda a mesma resposta se a conversa voltar para ela', async () => {
     const reply = deferred<Reply>()
     const api = mockApi({
       ...workspaceRoutes(),
@@ -214,9 +214,9 @@ describe('Conversas: quem responde', () => {
     })
     renderPhone('c2')
 
-    expect(phone('Carlos Lima').getByRole('status')).toHaveTextContent('A Mira está escrevendo')
+    expect(phone('Carlos Lima').getByRole('status')).toHaveTextContent('A Luvela está escrevendo')
     await userEvent.click(screen.getByRole('button', { name: 'Assumir' }))
-    // Os pontinhos somem: com você no controle, a Mira não envia nada.
+    // Os pontinhos somem: com você no controle, a Luvela não envia nada.
     expect(phone('Carlos Lima').queryByRole('status')).not.toBeInTheDocument()
 
     reply.resolve({ body: { reply: 'Pode sim, Carlos! Vou confirmar a chave com a equipe.' } })
@@ -225,7 +225,7 @@ describe('Conversas: quem responde', () => {
     await act(() => sleep(800))
     expect(phone('Carlos Lima').queryByText('Pode sim, Carlos! Vou confirmar a chave com a equipe.')).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Devolver para a Mira' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Devolver para a Luvela' }))
 
     expect(await phone('Carlos Lima').findByText('Pode sim, Carlos! Vou confirmar a chave com a equipe.')).toBeInTheDocument()
     expect(assistCalls(api, 'Carlos Lima')).toHaveLength(1)
@@ -246,8 +246,8 @@ describe('Conversas: quem responde', () => {
   })
 })
 
-describe('Conversas: a Mira responde', () => {
-  it('conversa da Mira que já termina com o cliente esperando: ela responde uma vez ao abrir, mesmo no StrictMode', async () => {
+describe('Conversas: a Luvela responde', () => {
+  it('conversa da Luvela que já termina com o cliente esperando: ela responde uma vez ao abrir, mesmo no StrictMode', async () => {
     const api = mockApi({
       ...workspaceRoutes(),
       'POST /api/assist/reply': replies({ 'Carlos Lima': 'Vou confirmar com a equipe as formas de pagamento!' }),
@@ -255,7 +255,7 @@ describe('Conversas: a Mira responde', () => {
     renderPhone('c2', { strict: true })
 
     expect(phone('Carlos Lima').getByText('Oi! Posso pagar a mensalidade no Pix?')).toBeInTheDocument()
-    expect(phone('Carlos Lima').getByRole('status')).toHaveTextContent('A Mira está escrevendo')
+    expect(phone('Carlos Lima').getByRole('status')).toHaveTextContent('A Luvela está escrevendo')
     expect(await phone('Carlos Lima').findByText('Vou confirmar com a equipe as formas de pagamento!')).toBeInTheDocument()
 
     // Tempo de uma segunda resposta aparecer, se houvesse.
@@ -266,15 +266,19 @@ describe('Conversas: a Mira responde', () => {
     ])
   })
 
-  it('com a Mira no controle, ela responde o cliente mesmo com o servidor fora', async () => {
+  it('com a Luvela no controle, ela responde o cliente mesmo com o servidor fora', async () => {
     const api = mockApi({ ...workspaceRoutes(), 'POST /api/assist/reply': offline })
     renderPhone('c1')
+    // Ao abrir, a Luvela responde o Carlos, que já esperava, e o id dessa resposta também sai do Math.random. Ela
+    // assenta antes do sorteio fixo abaixo: senão, numa máquina carregada, a resposta dele levava o 0 e a mensagem
+    // simulada saía outra.
+    expect(await within(row('Carlos Lima')).findByText('Luvela cuidando')).toBeInTheDocument()
 
     vi.spyOn(Math, 'random').mockReturnValueOnce(0) // a primeira mensagem de exemplo: "Qual o valor da limpeza?"
     await userEvent.click(screen.getByRole('button', { name: 'Testar: simular mensagem do cliente' }))
 
     expect(phone('Mariana Souza').getByText('Qual o valor da limpeza?')).toBeInTheDocument()
-    expect(phone('Mariana Souza').getByText(/Mira · Resposta rápida/)).toBeInTheDocument()
+    expect(phone('Mariana Souza').getByText(/Luvela · Resposta rápida/)).toBeInTheDocument()
     expect(await phone('Mariana Souza').findByText('Vou confirmar o valor com a equipe e já te falo 🙂')).toBeInTheDocument()
     expect(assistCalls(api, 'Mariana Souza')).toHaveLength(1)
     expect(assistCalls(api, 'Mariana Souza')[0]).toMatchObject({
@@ -317,8 +321,8 @@ describe('Conversas: a Mira responde', () => {
       </StoreProvider>,
       '/conversas?c=c2',
     )
-    // A conversa só aparece depois que a conta abre; aí a Mira já está escrevendo para o Carlos.
-    expect(await screen.findByRole('status')).toHaveTextContent('A Mira está escrevendo')
+    // A conversa só aparece depois que a conta abre; aí a Luvela já está escrevendo para o Carlos.
+    expect(await screen.findByRole('status')).toHaveTextContent('A Luvela está escrevendo')
     expect(phone('Carlos Lima').getByRole('status')).toBeInTheDocument()
 
     await act(() => current!.signOut())
@@ -332,13 +336,13 @@ describe('Conversas: a Mira responde', () => {
   })
 })
 
-describe('Conversas: a sugestão da Mira', () => {
+describe('Conversas: a sugestão da Luvela', () => {
   it('vem do servidor com um pedido só; "Usar" põe o texto na caixa e quem envia é você', async () => {
     const api = mockApi({ ...workspaceRoutes(), 'POST /api/assist/reply': replies({ 'Ana Beatriz': 'Aceitamos sim, Ana! 💳' }) })
     renderPhone('c3')
 
     expect(await screen.findByText('Aceitamos sim, Ana! 💳')).toBeInTheDocument()
-    expect(screen.getByText('Sugestão da Mira')).toBeInTheDocument()
+    expect(screen.getByText('Sugestão da Luvela')).toBeInTheDocument()
     // No modo demonstração a sugestão segue regras fixas: pedir outra traria a mesma.
     expect(screen.queryByRole('button', { name: 'Outra' })).not.toBeInTheDocument()
 
@@ -350,7 +354,7 @@ describe('Conversas: a sugestão da Mira', () => {
     expect(box).toHaveValue('Aceitamos sim, Ana! 💳')
     expect(box).toHaveFocus()
     expect(box.selectionStart).toBe('Aceitamos sim, Ana! 💳'.length)
-    expect(screen.queryByText('Sugestão da Mira')).not.toBeInTheDocument()
+    expect(screen.queryByText('Sugestão da Luvela')).not.toBeInTheDocument()
     // Nada saiu ainda: só você envia.
     expect(phone('Ana Beatriz').queryByText('Aceitamos sim, Ana! 💳')).not.toBeInTheDocument()
 
@@ -370,7 +374,7 @@ describe('Conversas: a sugestão da Mira', () => {
     expect(await screen.findByText(/Vou confirmar com a equipe as condições no cartão e já te falo/)).toBeInTheDocument()
   })
 
-  it('"Outra" pede uma nova (com a IA ligada), e é ela que a Mira envia se a conversa voltar para ela', async () => {
+  it('"Outra" pede uma nova (com a IA ligada), e é ela que a Luvela envia se a conversa voltar para ela', async () => {
     let round = 0
     const api = mockApi({
       ...workspaceRoutes(makeMe({ agentMode: 'ai' })),
@@ -388,10 +392,10 @@ describe('Conversas: a sugestão da Mira', () => {
     expect(await screen.findByText('Segunda sugestão')).toBeInTheDocument()
     expect(screen.queryByText('Primeira sugestão')).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Devolver para a Mira' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Devolver para a Luvela' }))
 
     expect(await phone('Ana Beatriz').findByText('Segunda sugestão')).toBeInTheDocument()
-    expect(phone('Ana Beatriz').getByText(/^A Mira voltou a responder · \d{2}:\d{2}$/)).toBeInTheDocument()
+    expect(phone('Ana Beatriz').getByText(/^A Luvela voltou a responder · \d{2}:\d{2}$/)).toBeInTheDocument()
     expect(assistCalls(api, 'Ana Beatriz')).toHaveLength(2)
     // A linha da troca é só para o dono: nunca vai para o servidor.
     expect(JSON.stringify(api.calls)).not.toMatch(/assumiu|voltou a responder/)

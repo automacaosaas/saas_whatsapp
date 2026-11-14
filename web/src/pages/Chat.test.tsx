@@ -61,7 +61,7 @@ function renderChat(path = '/chat/abc') {
   }
 }
 
-const box = () => screen.getByRole('textbox', { name: 'Mensagem para a Mira' })
+const box = () => screen.getByRole('textbox', { name: 'Mensagem para a Luvela' })
 
 beforeEach(() => {
   store.me = makeMe({ agentMode: 'demo' })
@@ -74,7 +74,7 @@ beforeEach(() => {
   store.decide.mockReset()
 })
 
-describe('Chat esperando a Mira', () => {
+describe('Chat esperando a Luvela', () => {
   it('com a IA ligada, mostra o modo de trabalho ao lado dos pontinhos', async () => {
     store.me = makeMe({ plan: 'pro', agentMode: 'ai', ai: { deep: 'Pensando a fundo', reply: 'x', fast: 'x', creative: 'x' } })
     renderChat()
@@ -107,13 +107,13 @@ describe('Chat esperando a Mira', () => {
   it('a conversa é um registro, mas abrir não lê o histórico em voz alta (só a resposta nova é dita)', () => {
     renderChat()
 
-    const log = screen.getByRole('log', { name: 'Conversa com a Mira' })
+    const log = screen.getByRole('log', { name: 'Conversa com a Luvela' })
     expect(log).toHaveAttribute('aria-live', 'off')
     expect(within(log).getByText('Oi! Em que posso ajudar?')).toBeInTheDocument()
     expect(screen.getByTestId('mira-reply-said')).toHaveTextContent('')
   })
 
-  it('uma segunda mensagem enquanto a Mira responde fica na caixa, sem sumir', async () => {
+  it('uma segunda mensagem enquanto a Luvela responde fica na caixa, sem sumir', async () => {
     renderChat()
 
     await userEvent.type(box(), 'primeira{Enter}')
@@ -132,7 +132,7 @@ describe('Chat esperando a Mira', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain('Você pediu muitas vezes seguidas. Tente de novo daqui a pouco.')
-    expect(alert.className).toContain('bg-amber-50')
+    expect(alert.className).toContain('bg-luvela-atencao-fundo')
     expect(screen.getByText('Me ajuda com a agenda')).toBeInTheDocument()
 
     store.sendMessage.mockImplementationOnce(never)
@@ -277,7 +277,7 @@ const siteRead = (overrides: Partial<Proposal> = {}) =>
     ...overrides,
   })
 
-// O cartão guarda o que está vivendo (a decisão a caminho, a nota da Mira) pelo id da mensagem enquanto o app está
+// O cartão guarda o que está vivendo (a decisão a caminho, a nota da Luvela) pelo id da mensagem enquanto o app está
 // aberto, e o módulo do chat vale para o arquivo inteiro: cada teste usa um id novo para não herdar o de outro.
 let lastId = 0
 function withProposal(p: Proposal) {
@@ -310,7 +310,7 @@ describe('Propostas no chat', () => {
     const whatsapp: Connector = {
       id: 'whatsapp',
       name: 'WhatsApp Business',
-      description: 'Em breve, a Mira vai atender pelo número oficial.',
+      description: 'Em breve, a Luvela vai atender pelo número oficial.',
       feeds: 'Canais e Clientes',
       connected: false,
       permission: 'approve',
@@ -325,7 +325,7 @@ describe('Propostas no chat', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Conectar WhatsApp Business' }))
 
     expect(screen.getByRole('dialog', { name: 'Conectar WhatsApp Business' })).toBeInTheDocument()
-    expect(screen.getByRole('log', { name: 'Conversa com a Mira' })).toBeInTheDocument()
+    expect(screen.getByRole('log', { name: 'Conversa com a Luvela' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Ir para Conexões' })).not.toBeInTheDocument()
     expect(store.decide).not.toHaveBeenCalled()
   })
@@ -467,7 +467,7 @@ describe('Proposta decidida vira um recibo', () => {
     expect(screen.queryByRole('link', { name: /^Ver / })).not.toBeInTheDocument()
   })
 
-  it('ao aprovar, a Mira diz a tarefa; quando o servidor responde, os passos se recolhem e fica o recibo com a nota', async () => {
+  it('ao aprovar, a Luvela diz a tarefa; quando o servidor responde, os passos se recolhem e fica o recibo com a nota', async () => {
     store.me = makeMe({ agentMode: 'ai' })
     const id = withProposal(siteRead())
     const reading = deferred<string | null>()
@@ -483,7 +483,7 @@ describe('Proposta decidida vira um recibo', () => {
     expect(screen.queryByRole('button', { name: 'Pode fazer' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Agora não' })).not.toBeInTheDocument()
 
-    // A loja já trocou o status, mas o pedido ainda não voltou: a Mira continua trabalhando, sem recibo pela metade.
+    // A loja já trocou o status, mas o pedido ainda não voltou: a Luvela continua trabalhando, sem recibo pela metade.
     setStatus(id, 'accepted')
     view.rerender()
     expect(screen.getByRole('status').textContent).toBe('Lendo seu site…')
@@ -500,7 +500,7 @@ describe('Proposta decidida vira um recibo', () => {
     expect(receipt).toHaveFocus()
   })
 
-  it('quem foi escrever na caixa enquanto a Mira trabalhava continua na caixa quando o recibo chega', async () => {
+  it('quem foi escrever na caixa enquanto a Luvela trabalhava continua na caixa quando o recibo chega', async () => {
     store.me = makeMe({ agentMode: 'ai' })
     const id = withProposal(siteRead())
     const reading = deferred<string | null>()
@@ -533,7 +533,7 @@ describe('Proposta decidida vira um recibo', () => {
   })
 })
 
-describe('A Mira trabalhando numa proposta', () => {
+describe('A Luvela trabalhando numa proposta', () => {
   it.each([
     { kind: 'leitura do site', p: siteRead(), me: { agentMode: 'ai' }, button: 'Pode fazer', label: 'Lendo seu site…' },
     {
@@ -574,7 +574,7 @@ describe('A Mira trabalhando numa proposta', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
-  it('quem sai da conversa e volta continua vendo a Mira trabalhar, e não os botões de novo', async () => {
+  it('quem sai da conversa e volta continua vendo a Luvela trabalhar, e não os botões de novo', async () => {
     store.me = makeMe({ agentMode: 'ai' })
     withProposal(siteRead())
     store.decide.mockImplementation(never)
@@ -604,7 +604,7 @@ describe('A Mira trabalhando numa proposta', () => {
   })
 })
 
-describe('O tempo passando enquanto a Mira trabalha', () => {
+describe('O tempo passando enquanto a Luvela trabalha', () => {
   // Relógio falso só para a hora e o contador (setInterval). O setTimeout continua de verdade: a Testing Library espera
   // por ele entre um gesto e outro, e as animações seguem o quadro de verdade.
   beforeEach(() => {

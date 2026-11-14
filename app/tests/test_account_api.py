@@ -102,7 +102,7 @@ def test_export_has_everything_but_the_password(client: TestClient) -> None:
 
     response = client.get("/api/account/export")
     assert response.status_code == 200
-    assert response.headers["content-disposition"] == 'attachment; filename="mira-dados.json"'
+    assert response.headers["content-disposition"] == 'attachment; filename="luvela-dados.json"'
     assert response.headers["cache-control"] == "no-store"
     assert response.headers["content-type"] == "application/json"
     raw = response.text
@@ -117,6 +117,10 @@ def test_export_has_everything_but_the_password(client: TestClient) -> None:
         "notices", "watchBrief",
         # A IA que evolui (migração 0025): conferidas em test_mira_ai_evolution_account.py.
         "learningRuns", "aiBatchItems",
+        # A lua de cada mês (migração 0026).
+        "spend",
+        # O WhatsApp da empresa (migração 0027): conferido em test_whatsapp_account_data.py.
+        "whatsapp",
     }
     assert set(data["account"]) == {"name", "email", "plan", "createdAt"}
     assert (data["account"]["email"], data["account"]["plan"]) == (EMAIL, "studio")
@@ -130,7 +134,7 @@ def test_export_has_everything_but_the_password(client: TestClient) -> None:
         "learningNetwork": False,
         "learningChangedAt": None,
         "learningPausedUntil": None,
-        "aiBackgroundDailyCapMicroUsd": None,
+        # Sem dinheiro interno: nem o teto de IA em segundo plano nem o valor incluído da empresa (micro-dólares).
         "internal": False,
     }
     assert {"layer": "identity", "text": "Nome: Clínica Sorriso"}.items() <= data["brain"][0].items()
@@ -357,7 +361,8 @@ def test_deleting_the_account_clears_its_usage_limits(client: TestClient, sessio
     client.post("/api/brain/site", json={"url": "sorriso.com.br"})
     change_password(client, "chute")
     # Áudios e notas só contam com a voz ligada e uma nota de verdade: aqui a contagem é marcada direto no limitador.
-    for kind in (limits.VOICE, limits.DOCUMENTS):
+    # (E a leitura do site que não deu certo só conta com a IA ligada.)
+    for kind in (limits.VOICE, limits.DOCUMENTS, limits.SITE_READ_FAILED):
         rate_limit.hit(limits.account_key(kind, account_id), 100, 3600)
     keys = {limits.account_key(kind, account_id) for kind in limits.ACCOUNT_LIMITS}
     assert keys <= set(rate_limit._buckets)

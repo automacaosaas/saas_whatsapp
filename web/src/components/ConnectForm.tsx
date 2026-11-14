@@ -32,7 +32,7 @@ const noteFor = (c: Connector) =>
     ? 'Por enquanto eu só guardo a permissão. Para eu ler o seu site, me passe o link no Cérebro.'
     : `Por enquanto eu só guardo a permissão. A ligação de verdade com ${c.name} vem depois.`
 
-/** Escolher o que a Mira pode fazer numa ferramenta e conectar (ou salvar a permissão nova). */
+/** Escolher o que a Luvela pode fazer numa ferramenta e conectar (ou salvar a permissão nova). */
 export function ConnectForm({ connector, onSaved, onDisconnect }: FormProps) {
   const { setConnection } = useStore()
   const group = useId()
@@ -63,7 +63,7 @@ export function ConnectForm({ connector, onSaved, onDisconnect }: FormProps) {
           <label
             key={l}
             className={`flex cursor-pointer gap-3 rounded-2xl p-3 ring-1 transition ${
-              level === l ? 'bg-mira-blue/5 ring-2 ring-mira-blue' : 'ring-slate-200 hover:bg-slate-50'
+              level === l ? 'bg-mira-ink/5 ring-2 ring-mira-ink' : 'ring-slate-200 hover:bg-slate-50'
             }`}
           >
             <input
@@ -71,7 +71,7 @@ export function ConnectForm({ connector, onSaved, onDisconnect }: FormProps) {
               name={group}
               checked={level === l}
               onChange={() => setLevel(l)}
-              className="mt-1 accent-mira-blue"
+              className="mt-1 accent-mira-ink"
             />
             <span>
               <span className="block text-sm font-semibold">{permissionLabels[l].label}</span>

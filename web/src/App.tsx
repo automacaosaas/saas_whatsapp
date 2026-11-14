@@ -46,15 +46,16 @@ export function AppRoutes() {
   if (booting) {
     return (
       <main className="flex h-full items-center justify-center">
-        {/* Para quem pede menos movimento, o logo fica parado (o pulso é infinito). */}
+        {/* A abertura do app: o símbolo em cores, com a luz acesa. Para quem pede menos movimento, ele fica parado (o
+            pulso é infinito). */}
         <motion.span
           animate={reduceMotion ? undefined : { scale: [1, 1.08, 1], opacity: [0.7, 1, 0.7] }}
           transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
         >
-          <Logo size={40} withName={false} />
+          <Logo kind="symbol" size={40} tone="color" label={null} />
         </motion.span>
         <span role="status" className="sr-only">
-          Abrindo a Mira…
+          Abrindo a Luvela…
         </span>
       </main>
     )
@@ -65,7 +66,7 @@ export function AppRoutes() {
     const offline = bootError.status === 0
     return (
       <main className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-mira-blue/10 text-mira-blue" aria-hidden="true">
+        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-mira-ink/[.06] text-mira-ink" aria-hidden="true">
           <WifiOff size={26} />
         </span>
         <h1 className="text-xl font-bold tracking-tight">{offline ? 'Sem conexão agora' : 'Não consegui abrir agora'}</h1>

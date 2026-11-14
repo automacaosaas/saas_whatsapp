@@ -2,16 +2,17 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Automation, Connector, Me, Reminder, Watch } from '../lib/types'
+import type { Automation, Connector, Me, Reminder, UsageMeter, Watch } from '../lib/types'
 import { mockApi } from '../test/api'
 import type { Reply } from '../test/api'
-import { makeMe } from '../test/fixtures'
+import { makeMe, makeMeter } from '../test/fixtures'
 import { iso, makeReminder, sp } from '../test/reminders'
 import { renderAt } from '../test/utils'
 import { Automations } from './Automations'
 
 const state = vi.hoisted(() => ({
   me: null as Me | null,
+  meter: null as UsageMeter | null,
   automations: [] as Automation[],
   connectors: [] as Connector[],
   toggleAutomation: vi.fn(),
@@ -82,6 +83,7 @@ const row = (title: string) => screen.getByText(title).closest('div.rounded-2xl'
 
 beforeEach(() => {
   state.me = makeMe({ plan: 'pro' })
+  state.meter = null
   state.automations = [routine()]
   state.connectors = [whatsapp()]
   state.toggleAutomation = vi.fn()
@@ -220,6 +222,27 @@ describe('Rotinas vazias', () => {
     })
   })
 
+  it('com o mês cheio (a caixa virou o aviso), as ideias de um toque saem: nenhum atalho leva a um pedido sem resposta', async () => {
+    state.meter = makeMeter({ percent: 100, state: 'paused', paused: ['chat', 'voice', 'documents', 'site'] })
+    renderRoutines()
+
+    expect(screen.getByText('Nenhuma rotina ainda')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Ideias de rotina' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Toque numa ideia/)).not.toBeInTheDocument()
+    // O exemplo de lembrete fica como texto, não como botão que abre um pedido no chat.
+    expect(await screen.findByText('“Me lembre de pagar o freelancer sexta às 9h”')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Me lembre de pagar o freelancer/ })).not.toBeInTheDocument()
+    // A caixa diz por quê e quando volta.
+    expect(screen.getByTestId('composer-paused')).toHaveTextContent('Seu mês encheu. Eu volto a responder aqui em 1º de dezembro.')
+  })
+
+  it('na demonstração a conversa nunca é pausada: mesmo com a lua cheia, as ideias continuam', () => {
+    state.meter = makeMeter({ percent: 100, state: 'paused', demo: true })
+    renderRoutines()
+
+    expect(within(screen.getByRole('list', { name: 'Ideias de rotina' })).getAllByRole('button')).toHaveLength(3)
+  })
+
   it('as ideias somem quando já existe uma rotina', () => {
     state.automations = [routine()]
     renderRoutines()
@@ -280,7 +303,7 @@ describe('Seus lembretes', () => {
       'Conta a pagar: Pagar o aluguel',
     ])
 
-    expect(within(reminderRow('Pagar o freelancer')).getByText('Atrasado: era para hoje às 9h')).toHaveClass('text-amber-800')
+    expect(within(reminderRow('Pagar o freelancer')).getByText('Atrasado: era para hoje às 9h')).toHaveClass('text-luvela-atencao-texto')
     expect(within(reminderRow('Ligar para o contador')).getByText('Adiado para amanhã às 9h')).toBeInTheDocument()
     expect(within(reminderRow('Pagar o aluguel')).getByText(/^Sáb\., 5 dez às 9h/)).toHaveTextContent(
       'Sáb., 5 dez às 9h · todo dia 5 · R$ 1.200,00 · para Imobiliária Sol',
@@ -434,7 +457,7 @@ describe('Seus lembretes', () => {
     const view = renderRoutines()
     await screen.findByText('Nenhum lembrete por enquanto')
 
-    server.open = [late] // a Mira marcou um lembrete pelo chat (no painel da Íris)
+    server.open = [late] // a Luvela marcou um lembrete pelo chat (no painel da Íris)
     state.watch = { brief: '', checkedAt: new Date(Date.now() + 60_000), notices: [] }
     view.rerender(
       <MemoryRouter initialEntries={['/rotinas']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>

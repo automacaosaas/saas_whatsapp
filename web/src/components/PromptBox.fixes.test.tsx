@@ -34,14 +34,14 @@ function renderBox(ui: ReactElement, me = makeMe()) {
   return server
 }
 
-const box = () => screen.getByRole('textbox', { name: 'Mensagem para a Mira' })
+const box = () => screen.getByRole('textbox', { name: 'Mensagem para a Luvela' })
 
 afterEach(() => {
   removeMedia()
   vi.unstubAllGlobals()
 })
 
-/** A caixa dentro de algo que aparece e some (como o painel da Mira). */
+/** A caixa dentro de algo que aparece e some (como o painel da Luvela). */
 function Toggled() {
   const [active, setActive] = useState(true)
   return (
@@ -129,18 +129,18 @@ describe('o menu "+" (W9)', () => {
 
   it('"Pedir para ler meu site" com algo já escrito põe o pedido numa linha nova, sem perder o texto', async () => {
     renderBox(<PromptBox onSubmit={() => undefined} />)
-    await userEvent.type(box(), 'oi Mira')
+    await userEvent.type(box(), 'oi Luvela')
 
     await userEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
     await userEvent.click(screen.getByRole('button', { name: 'Pedir para ler meu site' }))
 
-    expect(box()).toHaveValue('oi Mira\nLeia meu site: ')
+    expect(box()).toHaveValue('oi Luvela\nLeia meu site: ')
     expect(box()).toHaveFocus()
 
     // De novo: o pedido já está lá, nada muda.
     await userEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
     await userEvent.click(screen.getByRole('button', { name: 'Pedir para ler meu site' }))
-    expect(box()).toHaveValue('oi Mira\nLeia meu site: ')
+    expect(box()).toHaveValue('oi Luvela\nLeia meu site: ')
   })
 
   it('com a caixa vazia, o pedido começa a frase', async () => {

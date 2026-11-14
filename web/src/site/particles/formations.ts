@@ -1,198 +1,277 @@
 /**
- * As formações do herói em números (docs/MIRA_SITE.md, seção 5.3), no mesmo quadro 120 × 120 do robô
- * (components/robot/geometry.ts). A F4 (o rosto) é `ROBOT_PARTS` da geometria, sem cópia aqui. Frente HERO.
+ * As duas formações do herói (spec v2, 1.4 e 1.7), em px do palco de referência (`computeSystem`, hero/system.ts):
  *
- * O sampler (`sampler.ts`) transforma estas formas em alvos por classe de cor, numa grade de pontos.
+ * - `ceu`: o céu de dados. Cada partícula é um dígito (0 ou 1): 40% numa nuvem solta em volta de onde o planeta vai
+ *   ficar (sigma = 1,6 R), o resto espalhado pelo palco, e uma estrela quente (chama) acima e à esquerda.
+ * - `planeta`: o crescente numa grade hexagonal, a malha pontilhada do lado da noite, os pontos das duas órbitas e a
+ *   luz. Os pontos das órbitas e da malha caem exatamente em cima dos pontos do SVG (o mesmo passo, a partir do mesmo
+ *   começo): a troca do canvas pelo desenho nítido não treme.
+ *
+ * Cada partícula tem o próprio sorteio (`hashSeed(semente, índice)`): a partícula `i` cai no mesmo lugar com qualquer
+ * quantidade, então o cartaz do servidor (1 a cada 4) e o motor batem. As espalhadas são sorteadas em fração do palco
+ * (`u`, `v`): o mesmo cartaz serve às quatro larguras. Sem DOM.
  */
-import { STAGE_PADDING } from '../../components/robot/geometry'
-import type { Point } from '../../components/robot/geometry'
+import { PARTICLE_CLASSES } from '../brand'
 import type { ParticleClass } from '../brand'
+import { PARTICLES } from '../hero/config'
+import { LATTICE, ORBIT_DOTS } from '../hero/system'
+import type { System } from '../hero/system'
+import { fract } from './motion'
+import { gaussian, hashSeed, mulberry32 } from './random'
 
-export type FormationId = 'f1' | 'f2' | 'f3' | 'f4'
+export const CLASS_IDS: readonly ParticleClass[] = PARTICLE_CLASSES.map((c) => c.id)
 
-/** O centro do palco no quadro (as origens e os alvos são ordenados pelo ângulo em volta dele). */
-export const FRAME_CENTER: Point = { x: 60, y: 60 }
+const classDef = (cls: ParticleClass) => PARTICLE_CLASSES[CLASS_IDS.indexOf(cls)]
+
+/** A partícula 0 é a luz (exatamente uma, em qualquer quantidade e com "um ponto sim, um não"). */
+export const CHAMA_INDEX = 0
+
+const COMMON = PARTICLE_CLASSES.filter((c) => c.share > 0)
+const CUMULATIVE = COMMON.reduce<number[]>((acc, c) => [...acc, (acc.at(-1) ?? 0) + c.share], [])
 
 /**
- * Efeitos de cada alvo, lidos pelo shader (e pelo Canvas 2D): a lâmpada que acende (F2), o brilho do toldo (F2), o
- * centro do nexo que respira (F3) e os pontos das ligações (F3).
+ * A classe de cor da partícula `index`. Uma sequência de baixa discrepância (razão áurea): as partes (88% luar, 12%
+ * apagado) valem para qualquer começo da lista e também para "um ponto sim, um não".
  */
-export const FX = { none: 0, lamp: 1, awning: 2, hub: 3, link: 4 } as const
-
-/** F1 · pontos soltos: três nuvens gaussianas e poeira. */
-export const F1 = {
-  blobs: [
-    { x: 52, y: 54 },
-    { x: 70, y: 62 },
-    { x: 60, y: 74 },
-  ] as readonly Point[],
-  /** Peso de cada nuvem (somam 1). */
-  blobWeights: [0.36, 0.34, 0.3] as readonly number[],
-  /**
-   * σ como fração do menor lado do palco. A spec sugeria 0,18; com 0,1 as três nuvens ainda se fundem, mas o
-   * aglomerado ganha miolo, lóbulos e borda (com 0,18 virava uma bola uniforme que enchia o palco).
-   */
-  sigmaFraction: 0.1,
-  /** Parte dos pontos espalhada pelo palco inteiro. */
-  dustShare: 0.15,
-  /**
-   * Onde a poeira pode cair, em unidades do quadro: largo o bastante para o palco de 704 × 380 (em 768 px o palco é
-   * largo e a poeira vai até as bordas). Num palco mais estreito, o que sobra fica fora e é cortado.
-   */
-  dustBox: { x0: -72, x1: 192, y0: -12, y1: 132 },
-  /** Parte da poeira concentrada em volta das nuvens (o resto, uniforme na caixa). */
-  dustNearShare: 0.6,
-  dustNearSigma: { x: 58, y: 38 },
-  driftPx: 3,
-  driftPeriodS: [6, 10],
-  spinRadPerS: 0.02,
-  /** O aglomerado gira em volta deste ponto (o meio das três nuvens). */
-  spinCenter: { x: 60.67, y: 63.33 },
-} as const
-
-/** σ das nuvens em unidades do quadro: 0,18 · menor lado do palco, que mede 120 / (1 − 2 · folga) unidades. */
-export const F1_SIGMA_UNITS = (F1.sigmaFraction * 120) / (1 - 2 * STAGE_PADDING)
-
-export type Shape =
-  | {
-      readonly kind: 'line'
-      readonly from: Point
-      readonly to: Point
-      readonly cls: ParticleClass
-      readonly alpha?: number
-    }
-  | {
-      readonly kind: 'rect'
-      readonly x0: number
-      readonly x1: number
-      readonly y0: number
-      readonly y1: number
-      readonly cls: ParticleClass
-      /** Cheio (true) ou só o contorno (false). */
-      readonly fill: boolean
-    }
-  | {
-      readonly kind: 'stripes'
-      readonly x0: number
-      readonly x1: number
-      readonly y0: number
-      readonly y1: number
-      readonly width: number
-      readonly classes: readonly ParticleClass[]
-    }
-  | {
-      readonly kind: 'scallops'
-      readonly x0: number
-      readonly x1: number
-      readonly y: number
-      readonly r: number
-      readonly step: number
-      readonly classes: readonly ParticleClass[]
-    }
-  | { readonly kind: 'blob'; readonly c: Point; readonly r: number; readonly cls: ParticleClass }
-  | { readonly kind: 'dot'; readonly c: Point; readonly r: number; readonly cls: ParticleClass }
-
-/** F2 · sua empresa: a fachada de um comércio de bairro, de frente. */
-export const F2_STOREFRONT: readonly Shape[] = [
-  { kind: 'line', from: { x: 6, y: 100 }, to: { x: 114, y: 100 }, cls: 'ink', alpha: 0.45 },
-  { kind: 'line', from: { x: 16, y: 26 }, to: { x: 16, y: 100 }, cls: 'ink' },
-  { kind: 'line', from: { x: 104, y: 26 }, to: { x: 104, y: 100 }, cls: 'ink' },
-  { kind: 'line', from: { x: 12, y: 26 }, to: { x: 108, y: 26 }, cls: 'ink' },
-  { kind: 'rect', x0: 30, x1: 90, y0: 32, y1: 44, cls: 'ink', fill: false },
-  { kind: 'line', from: { x: 38, y: 36.5 }, to: { x: 74, y: 36.5 }, cls: 'ink' },
-  { kind: 'line', from: { x: 42, y: 40 }, to: { x: 66, y: 40 }, cls: 'ink' },
-  { kind: 'stripes', x0: 10, x1: 110, y0: 50, y1: 60, width: 8, classes: ['blue', 'ink'] },
-  { kind: 'scallops', x0: 10, x1: 110, y: 60, r: 4, step: 8, classes: ['blue', 'ink'] },
-  { kind: 'rect', x0: 24, x1: 58, y0: 66, y1: 88, cls: 'ink', fill: false },
-  { kind: 'line', from: { x: 41, y: 66 }, to: { x: 41, y: 88 }, cls: 'ink' },
-  { kind: 'line', from: { x: 24, y: 77 }, to: { x: 58, y: 77 }, cls: 'ink' },
-  { kind: 'rect', x0: 70, x1: 92, y0: 66, y1: 100, cls: 'ink', fill: false },
-  { kind: 'rect', x0: 73, x1: 89, y0: 72, y1: 77, cls: 'green', fill: true },
-  { kind: 'dot', c: { x: 88, y: 86 }, r: 1.35, cls: 'accent' },
-  { kind: 'blob', c: { x: 22, y: 96 }, r: 3, cls: 'green' },
-  { kind: 'blob', c: { x: 60, y: 96 }, r: 3, cls: 'green' },
-  { kind: 'blob', c: { x: 96, y: 94 }, r: 3.5, cls: 'green' },
-]
-
-export interface NexoNode extends Point {
-  readonly r: number
-  readonly cls: Extract<ParticleClass, 'blue' | 'green'>
-  /** O nome que aparece a partir de 768 px (pílula HTML por cima, `aria-hidden`). */
-  readonly label?: string
-  /** "Em breve": poucos pontos, alfa 0,35, pílula tracejada. */
-  readonly soon?: boolean
+export function classOf(index: number): ParticleClass {
+  if (index === CHAMA_INDEX) return 'chama'
+  const u = fract(index * 0.6180339887498949 + 0.31)
+  for (let k = 0; k < CUMULATIVE.length; k += 1) if (u < CUMULATIVE[k]) return COMMON[k].id
+  return COMMON[COMMON.length - 1].id
 }
 
-/** F3 · tudo conectado: o centro (a empresa), oito satélites e as ligações pontilhadas. */
-export const F3_NEXO = {
-  hub: { x: 60, y: 60, r: 8, label: 'Sua empresa' },
-  /** O miolo de destaque: depois sobe e vira a luz da antena (M3). */
-  core: { x: 60, y: 60, r: 2.5 },
-  satellites: [
-    { x: 18, y: 36, r: 3, cls: 'blue' },
-    { x: 36, y: 28, r: 3.5, cls: 'green', label: 'Conversa' },
-    { x: 88, y: 30, r: 3.5, cls: 'blue', label: 'Áudio' },
-    { x: 106, y: 42, r: 3, cls: 'green', label: 'Seu site' },
-    { x: 108, y: 78, r: 3.5, cls: 'blue', label: 'Notas fiscais' },
-    { x: 84, y: 92, r: 3, cls: 'green' },
-    { x: 30, y: 90, r: 3.5, cls: 'blue', label: 'Lembretes' },
-    { x: 12, y: 70, r: 2.5, cls: 'green', label: 'WhatsApp · em breve', soon: true },
-  ] as readonly NexoNode[],
-  /** Ligações da borda, por índice dos satélites (além do centro com cada um). */
-  rimLinks: [
-    [0, 1],
-    [2, 3],
-    [4, 5],
-    [6, 7],
-  ] as readonly (readonly [number, number])[],
-  linkAlpha: 0.35,
-  /** A ligação do "em breve" fica mais apagada. */
-  soonAlpha: 0.35,
-  soonLinkAlpha: 0.18,
-  /** Um ponto a cada tantas unidades nas ligações. */
-  linkStep: 3,
-  /** Os três sinais do P3 correm destes satélites até o centro (os com nome, prontos). */
-  signalFrom: [1, 2, 4] as readonly number[],
-} as const
+// ---------- o céu de dados ----------
 
-/** Uma ligação do nexo: de borda a borda (do centro ou de um satélite até o outro), em unidades. */
-export interface NexoLink {
-  readonly from: Point
-  readonly to: Point
-  readonly soon: boolean
+const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t))
+
+/**
+ * As bordas do palco apagam os dígitos (em fração do palco: 5% dos lados, 16% do alto, onde fica o botão, e 10% de
+ * baixo): nenhum dígito cortado pela borda do canvas, nenhum colado no texto.
+ */
+export function edgeFade(u: number, v: number): number {
+  return Math.min(smooth(u / 0.05), smooth((1 - u) / 0.05), smooth(v / 0.16), smooth((1 - v) / 0.1))
 }
 
-/** As ligações do nexo (centro → cada satélite e as quatro da borda), já cortadas nas bordas dos discos. */
-export function nexoLinks(): NexoLink[] {
-  const { hub, satellites, rimLinks } = F3_NEXO
-  const edge = (a: Point & { r: number }, b: Point & { r: number }, gapA: number, gapB: number): NexoLink => {
-    const dx = b.x - a.x
-    const dy = b.y - a.y
-    const len = Math.hypot(dx, dy) || 1
-    const ux = dx / len
-    const uy = dy / len
-    return {
-      from: { x: a.x + ux * (a.r + gapA), y: a.y + uy * (a.r + gapA) },
-      to: { x: b.x - ux * (b.r + gapB), y: b.y - uy * (b.r + gapB) },
-      soon: false,
+export interface SkyPoint {
+  readonly index: number
+  readonly cls: ParticleClass
+  readonly kind: 'star' | 'scatter' | 'cloud'
+  /** Fração do palco (0..1). */
+  readonly u: number
+  readonly v: number
+  /** Px do palco de referência. */
+  readonly x: number
+  readonly y: number
+  /** O raio (px de CSS) do ponto em que o dígito se desfaz. */
+  readonly px: number
+  /** Opacidade (já com as bordas). */
+  readonly a: number
+  /** 0..1: o flutuar, o brilho e o lado do arco. */
+  readonly seed: number
+  /** O dígito: 0 ou 1; −1 na luz (que nunca é dígito). */
+  readonly glyph: -1 | 0 | 1
+  /** Quando o dígito troca 0 ↔ 1 (ms), ou −1 se não troca. */
+  readonly flipAt: number
+}
+
+const round2 = (value: number) => {
+  const r = Math.round(value * 100) / 100
+  return Object.is(r, -0) ? 0 : r
+}
+
+/** A parte das partículas que não vão para o cartaz e ficam na nuvem (para a nuvem ter 40% do total). */
+const CLOUD_PICK = PARTICLES.cloudShare / (1 - 1 / PARTICLES.posterEvery)
+
+/** A partícula `index` do céu, sempre a mesma para a mesma semente. */
+export function skyPoint(index: number, seed: number, system: System): SkyPoint {
+  const random = mulberry32(hashSeed(seed, index))
+  const cls = classOf(index)
+  if (cls === 'chama') {
+    const x = system.cx + PARTICLES.star.dxR * system.R
+    const y = system.cy + PARTICLES.star.dyR * system.R
+    return { index, cls, kind: 'star', u: x / system.w, v: y / system.h, x: round2(x), y: round2(y), px: PARTICLES.star.px, a: 1, seed: random(), glyph: -1, flipAt: -1 }
+  }
+  // Os sorteios fixos primeiro, sempre na mesma ordem (o cartaz não depende da largura).
+  const pick = random()
+  let u = 0.015 + 0.97 * random()
+  let v = 0.03 + 0.94 * random()
+  const def = classDef(cls)
+  const px = def.radius[0] + (def.radius[1] - def.radius[0]) * random()
+  const alpha = def.alpha[0] + (def.alpha[1] - def.alpha[0]) * random()
+  const own = random()
+  const glyph = random() < 0.5 ? 0 : 1
+  const flips = random() < 1 / PARTICLES.flipEvery
+  const flipAt = PARTICLES.flipWindow[0] + (PARTICLES.flipWindow[1] - PARTICLES.flipWindow[0]) * random()
+  // As do cartaz (1 a cada 4) são sempre espalhadas; das outras, o bastante para a nuvem ter 40% do total.
+  let kind: SkyPoint['kind'] = 'scatter'
+  if (index % PARTICLES.posterEvery !== 0 && pick < CLOUD_PICK) {
+    const sigma = PARTICLES.cloudSigmaR * system.R
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const cu = (system.cx + gaussian(random) * sigma) / system.w
+      const cv = (system.cy + gaussian(random) * sigma) / system.h
+      if (cu > 0.02 && cu < 0.98 && cv > 0.04 && cv < 0.96) {
+        u = cu
+        v = cv
+        kind = 'cloud'
+        break
+      }
     }
   }
-  const spokes = satellites.map((s) => ({ ...edge(hub, s, 1.8, 1.4), soon: Boolean(s.soon) }))
-  const rims = rimLinks.map(([i, j]) => {
-    const a = satellites[i]
-    const b = satellites[j]
-    return { ...edge(a, b, 1.4, 1.4), soon: Boolean(a.soon || b.soon) }
-  })
-  return [...spokes, ...rims]
+  return {
+    index,
+    cls,
+    kind,
+    u,
+    v,
+    x: round2(u * system.w),
+    y: round2(v * system.h),
+    px: round2(px),
+    a: round2(alpha * edgeFade(u, v)),
+    seed: own,
+    glyph,
+    flipAt: flips ? Math.round(flipAt) : -1,
+  }
 }
 
-/** F4 · o rosto: os olhos de pontos deixam vazios o anel e a pupila (o branco do SVG entra exatamente ali). */
-export const F4_EYE = {
-  /** Folga extra em volta do anel e da pupila (unidades). */
-  carveMargin: 0.35,
-  /** Raio dos pontos do olho como fração do passo da grade. */
-  dotRatio: 0.42,
-  alpha: 0.95,
-  /** Até onde (0..1, do alto à esquerda para baixo à direita) o olho é azul; depois, verde (como a aurora). */
-  blueUntil: 0.56,
-} as const
+// ---------- o planeta ----------
+
+/** Um alvo: posição (px do palco de referência), tamanho, opacidade e a ordem de chegada. */
+export interface Target {
+  readonly x: number
+  readonly y: number
+  /** Raio em px de CSS (não muda com a largura do palco) e em px do palco (cresce com ele). Na tela: `r + ru · escala`. */
+  readonly r: number
+  readonly ru: number
+  readonly a: number
+  /** Ordem de chegada (0..1): do centro para fora. Vira o atraso de cada partícula. */
+  readonly d: number
+}
+
+export type TargetsByClass = Record<ParticleClass, Target[]>
+
+/** O crescente: dentro do disco do planeta e fora do círculo do lado da noite. */
+function crescentGrid(system: System, step: number): { x: number; y: number }[] {
+  const { cx, cy, R, night } = system
+  const margin = 0.36 * step
+  const rowStep = (step * Math.sqrt(3)) / 2
+  const out: { x: number; y: number }[] = []
+  const rows = Math.ceil(R / rowStep)
+  for (let j = -rows; j <= rows; j += 1) {
+    const y = cy + j * rowStep
+    const shift = j % 2 === 0 ? 0 : step / 2
+    const cols = Math.ceil(R / step) + 1
+    for (let i = -cols; i <= cols; i += 1) {
+      const x = cx + i * step + shift
+      if (Math.hypot(x - cx, y - cy) > R - margin) continue
+      if (Math.hypot(x - night.x, y - night.y) < night.r + margin) continue
+      out.push({ x, y })
+    }
+  }
+  return out
+}
+
+/**
+ * Pontos a cada `step` ao longo de uma elipse, medidos pelo comprimento do arco a partir do ângulo `fromRad`, no
+ * sentido horário da tela (o mesmo de um `<ellipse>` e dos arcos do SVG), por `sweepRad`.
+ */
+function alongEllipse(cx: number, cy: number, rx: number, ry: number, step: number, fromRad = 0, sweepRad = 2 * Math.PI): { x: number; y: number }[] {
+  const out: { x: number; y: number }[] = []
+  if (rx <= 0 || ry <= 0 || step <= 0) return out
+  const parts = 720
+  let prevX = cx + rx * Math.cos(fromRad)
+  let prevY = cy + ry * Math.sin(fromRad)
+  out.push({ x: prevX, y: prevY })
+  let walked = 0
+  let next = step
+  for (let k = 1; k <= parts; k += 1) {
+    const t = fromRad + (sweepRad * k) / parts
+    const x = cx + rx * Math.cos(t)
+    const y = cy + ry * Math.sin(t)
+    const seg = Math.hypot(x - prevX, y - prevY)
+    while (walked + seg >= next) {
+      const f = (next - walked) / seg
+      out.push({ x: prevX + (x - prevX) * f, y: prevY + (y - prevY) * f })
+      next += step
+    }
+    walked += seg
+    prevX = x
+    prevY = y
+  }
+  return out
+}
+
+const rotate = (p: { x: number; y: number }, cx: number, cy: number, deg: number) => {
+  const t = (deg * Math.PI) / 180
+  const dx = p.x - cx
+  const dy = p.y - cy
+  return { x: cx + dx * Math.cos(t) - dy * Math.sin(t), y: cy + dx * Math.sin(t) + dy * Math.cos(t) }
+}
+
+/** Um a cada `k` (o passo dobra, triplica…): os que ficam continuam em cima dos pontos do SVG. */
+const everyNth = <T,>(list: readonly T[], k: number): T[] => (k <= 1 ? [...list] : list.filter((_, i) => i % k === 0))
+
+/** Os pontos das duas órbitas fora do disco do planeta (o desenho nítido põe a órbita por cima do crescente em noite). */
+export function orbitDots(system: System, scale: number): { inner: { x: number; y: number }[]; outer: { x: number; y: number }[] } {
+  // O traço do SVG não escala (`non-scaling-stroke`): 7,5 px de tela são 7,5 / escala no palco de referência.
+  const step = ORBIT_DOTS.dash / Math.max(scale, 0.01)
+  const half = (orbit: 'inner' | 'outer') => {
+    const { rx, ry } = system[orbit]
+    // A metade da frente sai da direita e passa por baixo; a de trás sai da esquerda e passa por cima.
+    const front = alongEllipse(system.cx, system.cy, rx, ry, step, 0, Math.PI)
+    const back = alongEllipse(system.cx, system.cy, rx, ry, step, Math.PI, Math.PI)
+    return [...front, ...back].filter((p) => Math.hypot(p.x - system.cx, p.y - system.cy) > system.R + 2)
+  }
+  return { inner: half('inner'), outer: half('outer') }
+}
+
+/** Os pontos da malha do lado da noite: seis latitudes e um meridiano, girados −22°, só dentro do corte da lua. */
+export function latticeDots(system: System): { x: number; y: number }[] {
+  const { cx, cy, R, night } = system
+  const step = system.size === 'phone' ? LATTICE.dashPhone : LATTICE.dash
+  const rings = LATTICE.latitudes.map((deg) => {
+    const p = (deg * Math.PI) / 180
+    return alongEllipse(cx, cy + R * Math.sin(p), R * Math.cos(p), R * Math.cos(p) * LATTICE.squash, step)
+  })
+  rings.push(alongEllipse(cx, cy, R * LATTICE.meridian, R, step))
+  return rings
+    .flat()
+    .map((p) => rotate(p, cx, cy, LATTICE.tiltDeg))
+    .filter((p) => Math.hypot(p.x - cx, p.y - cy) < R - 1 && Math.hypot(p.x - night.x, p.y - night.y) < night.r - 1)
+}
+
+/**
+ * Os alvos do planeta para `counts` partículas de cada classe, com o palco na escala `scale` (largura ÷ largura de
+ * referência). O crescente fica com no máximo 72% das luar (a grade abre até caber); as órbitas, com o resto (um
+ * ponto a cada `k`); a malha, com as apagadas; a luz, com a chama.
+ */
+export function planetTargets(system: System, counts: { luar: number; apagado: number }, scale = 1): TargetsByClass {
+  const { cx, cy, R, light } = system
+  const far = system.outer.rx
+  const order = (p: { x: number; y: number }) => Math.min(1, Math.hypot(p.x - cx, p.y - cy) / far)
+
+  let step: number = system.size === 'phone' ? PARTICLES.gridPx.crescentPhone : PARTICLES.gridPx.crescent
+  let crescent = crescentGrid(system, step)
+  const cap = Math.max(1, Math.floor(counts.luar * PARTICLES.crescentShare))
+  while (crescent.length > cap && step < R) {
+    step += 0.5
+    crescent = crescentGrid(system, step)
+  }
+  const luar: Target[] = crescent.map((p) => ({ x: round2(p.x), y: round2(p.y), r: 0, ru: round2(0.36 * step), a: 0.92, d: order(p) }))
+
+  const orbits = orbitDots(system, scale)
+  const left = Math.max(0, counts.luar - luar.length)
+  const total = orbits.inner.length + orbits.outer.length
+  const k = left > 0 ? Math.max(1, Math.ceil(total / left)) : 0
+  if (k > 0) {
+    const radius = ORBIT_DOTS.width / 2
+    for (const p of everyNth(orbits.inner, k)) luar.push({ x: round2(p.x), y: round2(p.y), r: radius, ru: 0, a: ORBIT_DOTS.inner, d: order(p) })
+    for (const p of everyNth(orbits.outer, k)) luar.push({ x: round2(p.x), y: round2(p.y), r: radius, ru: 0, a: ORBIT_DOTS.outer, d: order(p) })
+  }
+
+  const lattice = latticeDots(system)
+  const kl = counts.apagado > 0 ? Math.max(1, Math.ceil(lattice.length / counts.apagado)) : 0
+  const width = system.size === 'phone' ? LATTICE.widthPhone : LATTICE.width
+  const apagado: Target[] = kl > 0 ? everyNth(lattice, kl).map((p) => ({ x: round2(p.x), y: round2(p.y), r: 0, ru: width / 2, a: LATTICE.particleAlpha, d: order(p) })) : []
+
+  return { luar, apagado, chama: [{ x: light.x, y: light.y, r: 0, ru: light.r, a: 1, d: 0 }] }
+}

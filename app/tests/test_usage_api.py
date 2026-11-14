@@ -51,12 +51,12 @@ def test_plans_are_public_and_the_single_source_of_prices_and_limits(client: Tes
     data = response.json()
     assert data["currency"] == "BRL" and data["annualMonthsFree"] == 2 and data["founderMonths"] == 12
     assert data["subscriptionOpen"] is False  # a assinatura pelo app ainda não existe
-    assert data["meters"] == ["customer_replies", "owner_requests", "carousels"]
+    assert data["meters"] == ["carousels"]  # o limite do mês é a lua; só os carrosséis contam em números
     assert "customer_replies" not in data["liveMetrics"]  # atendimento só com o WhatsApp de verdade
-    assert [(p["id"], p["name"], p["monthlyCents"], p["annualCents"]) for p in data["plans"]] == [
-        ("free", "Grátis", 0, 0),
-        ("pro", "Pro", 9_700, 97_000),
-        ("studio", "Studio", 19_700, 197_000),
+    assert [(p["id"], p["name"], p["monthlyCents"], p["annualCents"], p["usageVsPrevious"]) for p in data["plans"]] == [
+        ("free", "Grátis", 0, 0, None),
+        ("pro", "Pro", 9_700, 97_000, None),
+        ("studio", "Studio", 19_700, 197_000, 1.75),
     ]
     assert {p["id"]: p["limits"] for p in data["plans"]} == quota.PLAN_LIMITS
 
@@ -75,12 +75,13 @@ def test_usage_of_a_new_free_company(client: TestClient) -> None:
     data = client.get("/api/usage").json()
     assert data["plan"] == "free" and data["period"] == quota.period_for()
     assert data["resetsOn"] == plans.resets_on(data["period"]).isoformat()
-    assert data["meters"] == ["customer_replies", "owner_requests", "carousels"]
+    assert data["meters"] == ["carousels"]
     assert data["demo"] is True  # sem a chave, nada é descontado
+    assert data["meter"]["percent"] == 0 and data["meter"]["state"] == "ok"
     items = {item["metric"]: item for item in data["items"]}
     assert list(items) == list(quota.METRICS)
     assert items["owner_requests"] == {
-        "metric": "owner_requests", "used": 0, "limit": 30, "remaining": 30, "percent": 0,
+        "metric": "owner_requests", "used": 0, "limit": 400, "remaining": 400, "percent": 0,
         "period": data["period"], "state": "ok", "includedIn": "free",
     }
     assert (items["customer_replies"]["state"], items["customer_replies"]["includedIn"]) == ("soon", "pro")
@@ -91,10 +92,10 @@ def test_usage_of_a_new_free_company(client: TestClient) -> None:
 def test_usage_states_follow_the_month(client: TestClient, session_factory, monkeypatch) -> None:
     signup(client)
     monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
-    spend(session_factory, "owner_requests", 24, plan="free")
+    spend(session_factory, "owner_requests", 320, plan="free")
     items = {item["metric"]: item for item in client.get("/api/usage").json()["items"]}
     assert (items["owner_requests"]["percent"], items["owner_requests"]["state"]) == (80, "warning")
-    spend(session_factory, "owner_requests", 6, plan="free")
+    spend(session_factory, "owner_requests", 80, plan="free")
     data = client.get("/api/usage").json()
     assert data["demo"] is False
     items = {item["metric"]: item for item in data["items"]}
@@ -138,23 +139,22 @@ def test_paid_plans_chat_on_sonnet(client: TestClient, monkeypatch) -> None:
     assert (call["model"], call["output_config"]["effort"], call["max_tokens"]) == ("claude-sonnet-5-5", "medium", 8000)
 
 
-def test_owner_chat_stops_at_the_monthly_limit_and_saves_nothing(client: TestClient, session_factory, monkeypatch) -> None:
+def test_owner_chat_stops_at_the_fair_use_rail_and_saves_nothing(client: TestClient, session_factory, monkeypatch) -> None:
     signup(client)
     thread_id = client.post("/api/threads", json={"text": "Oi"}).json()["id"]  # no modo demonstração: não gasta
     assert used(session_factory, "owner_requests") == 0
     monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
     messages = fake_ai(monkeypatch, ai_response({"reply": "Oi!"}))
-    spend(session_factory, "owner_requests", 30, plan="free")
+    spend(session_factory, "owner_requests", 400, plan="free")  # o trilho escondido (a lua para antes, menos num abuso)
 
     for response in (
         client.post("/api/threads", json={"text": "Mais uma"}),
         client.post(f"/api/threads/{thread_id}/messages", json={"text": "Mais uma"}),
     ):
         assert response.status_code == 429
-        assert response.json()["detail"] == (
-            "Já atendi os 30 pedidos deste mês no plano Grátis. A franquia renova no dia 1º; no Pro, são 300 pedidos "
-            "por mês."
-        )
+        assert response.json()["detail"] == plans.fair_use_message(quota.period_for())
+        assert response.json()["detail"].startswith("Chegamos ao limite de uso justo deste mês. Volta ao normal no dia 1º")
+        assert "X-Usage-State" not in response.headers  # não é a lua
     assert messages.calls == []
     with session_factory() as db:
         assert db.scalar(select(func.count()).select_from(AgentThread)) == 1
@@ -176,19 +176,31 @@ def test_a_conversation_of_another_company_answers_404_without_spending(
 
 def test_site_reads_have_a_monthly_limit(client: TestClient, session_factory, monkeypatch) -> None:
     signup(client)
+    set_plan(client, "pro")
     monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
     messages = fake_ai(monkeypatch, ai_response({"readable": False, "summary": "Fora do ar", "identity": [],
                                                  "channels": [], "finance": []}))
-    spend(session_factory, "site_reads", 1, plan="free")
+    spend(session_factory, "site_reads", 4, plan="pro")
     response = client.post("/api/brain/site", json={"url": "https://www.sorriso.com.br"})
     assert response.status_code == 429
     assert response.json()["detail"] == (
-        "Já li o site 1 vez este mês, que é o que o plano Grátis inclui. No dia 1º eu leio de novo; no Pro, são 4 "
+        "Já li o site 4 vezes este mês, que é o que o plano Pro inclui. No dia 1º eu leio de novo; no Studio, são 6 "
         "leituras por mês."
     )
     assert messages.calls == []
     # Link inválido não gasta nada (422 antes da franquia).
     assert client.post("/api/brain/site", json={"url": "localhost"}).status_code == 422
+
+
+def test_free_plan_rereading_the_site_is_pro_only(client: TestClient, session_factory, monkeypatch) -> None:
+    signup(client)
+    monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
+    messages = fake_ai(monkeypatch, ai_response({"readable": True, "summary": "Clínica", "identity": [],
+                                                 "channels": [], "finance": []}))
+    spend(session_factory, "site_reads", 1, plan="free")  # a leitura do cadastro já aconteceu
+    response = client.post("/api/brain/site", json={"url": "https://www.sorriso.com.br"})
+    assert (response.status_code, response.json()["detail"]) == (402, "Ler o site de novo faz parte do plano Pro.")
+    assert messages.calls == []
 
 
 def test_a_site_read_spends_one_read(client: TestClient, session_factory, monkeypatch) -> None:
@@ -202,21 +214,57 @@ def test_a_site_read_spends_one_read(client: TestClient, session_factory, monkey
     assert messages.calls[0]["model"] == "claude-opus-5-5"  # nos pagos, a leitura que monta o cérebro é no Opus
 
 
+UNREADABLE = {"readable": False, "summary": "Fora do ar", "identity": [], "channels": [], "finance": []}
+
+
 @pytest.mark.parametrize(
     ("outcome", "kept"),
     [
         (api_error(anthropic.InternalServerError, 529), 0),  # serviço fora: a IA nem leu, a leitura volta
         (connection_error(), 0),
         (timeout_error(), 1),  # demorou: a leitura pode ter ido até o fim do outro lado
-        (ai_response({"readable": False, "summary": "Fora do ar", "identity": [], "channels": [], "finance": []}), 1),
+        (ai_response(UNREADABLE), 1),
     ],
 )
-def test_a_site_read_that_never_ran_gives_the_read_back(client: TestClient, session_factory, monkeypatch, outcome, kept) -> None:
-    signup(client)  # o Grátis tem 1 leitura por mês: perder a única por um serviço fora seria injusto
+def test_a_site_reread_that_never_ran_gives_the_read_back(client: TestClient, session_factory, monkeypatch, outcome, kept) -> None:
+    """Nos planos pagos, relendo o site: a leitura do mês só volta quando a IA nem chegou a trabalhar. A que custou
+    (demorou, o site não deu para ler) fica gasta, como sempre."""
+    signup(client)
+    set_plan(client, "pro")
+    spend(session_factory, "site_reads", 1, plan="pro", now=sp(2026, 10, 5))  # a leitura do cadastro já aconteceu
     monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
     fake_ai(monkeypatch, outcome)
     assert client.post("/api/brain/site", json={"url": "https://www.sorriso.com.br"}).status_code == 502
     assert used(session_factory, "site_reads") == kept
+
+
+@pytest.mark.parametrize(
+    "outcome",
+    [
+        api_error(anthropic.InternalServerError, 529),
+        connection_error(),
+        timeout_error(),
+        ai_response(UNREADABLE),
+        ai_response("não é json"),
+        ai_response("", stop_reason="refusal"),
+    ],
+)
+@pytest.mark.parametrize("plan", ["free", "pro", "studio"])
+def test_a_failed_first_site_read_never_spends_the_free_read(
+    client: TestClient, session_factory, monkeypatch, outcome, plan
+) -> None:
+    """A primeira leitura (a do cadastro, por nossa conta) só é gasta por uma leitura que DÁ CERTO, em qualquer plano.
+    Antes, no Grátis, uma tentativa que falhasse (endereço errado, site fora do ar) gastava a única leitura da vida
+    da conta, e a seguinte respondia 402 "faz parte do plano Pro" para sempre."""
+    signup(client)
+    if plan != "free":
+        set_plan(client, plan)
+    monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
+    fake_ai(monkeypatch, outcome)
+    assert client.post("/api/brain/site", json={"url": "https://www.sorriso.com.br"}).status_code == 502
+    assert used(session_factory, "site_reads") == 0
+    with session_factory() as db:
+        assert quota.lifetime_used(db, workspace_of(session_factory), "site_reads") == 0  # continua sendo a primeira
 
 
 def test_charge_is_all_or_nothing_even_at_the_same_time(session_factory, monkeypatch) -> None:
@@ -275,22 +323,26 @@ def test_charge_spends_nothing_in_demo_mode(session_factory) -> None:
 
 # ---------- textos e avisos ----------
 
+FAIR_USE = "Chegamos ao limite de uso justo deste mês. Volta ao normal no dia 1º de dezembro."
+
+
 @pytest.mark.parametrize(
     ("metric", "plan", "text"),
     [
-        ("owner_requests", "studio", "Já atendi os 600 pedidos deste mês no plano Studio. A franquia renova no dia 1º."),
-        ("customer_replies", "pro",
-         "Já fiz os 400 atendimentos deste mês no plano Pro. A franquia renova no dia 1º; no Studio, são 800 "
-         "atendimentos por mês."),
-        ("documents", "pro", "Já li as 100 notas deste mês no plano Pro. No dia 1º eu leio mais; no Studio, são 200 "
-         "notas por mês."),
-        ("voice_seconds", "free", "Já ouvi os 10 minutos de áudio deste mês. Até o dia 1º, me escreve que eu respondo."),
+        ("owner_requests", "studio", FAIR_USE),
+        # O WhatsApp da Fase 2 ainda não tem número prometido: a frase não diz "400" nem "800 atendimentos".
+        ("customer_replies", "pro", FAIR_USE),
+        ("documents", "pro", FAIR_USE),
+        ("voice_seconds", "free", FAIR_USE),
+        ("carousels", "studio", "Já criei os 20 carrosséis deste mês. Seu mês renova no dia 1º, e os que você já tem "
+         "continuam aqui para ver e editar."),
         ("site_reads", "studio", "Já li o site 6 vezes este mês, que é o que o plano Studio inclui. No dia 1º eu leio de "
          "novo."),
     ],
 )
-def test_limit_messages_speak_as_mira(metric: str, plan: str, text: str) -> None:
-    assert plans.limit_message(metric, plan) == text
+def test_limit_messages_speak_as_luvela(metric: str, plan: str, text: str) -> None:
+    assert plans.limit_message(metric, plan, period="2026-11") == text
+    assert "franquia" not in text and "pedidos à" not in text and "atendimentos" not in text
 
 
 def test_not_included_messages() -> None:
@@ -311,36 +363,44 @@ def db(session_factory):
 
 
 def test_usage_alerts_at_80_and_100_percent(db) -> None:
-    wid = make_company(db, plan="free").workspace_id
+    wid = make_company(db, plan="studio").workspace_id
     db.commit()
-    assert plans.usage_alerts(db, wid, "free", now=NOW) == []
-    quota.consume(db, wid, "owner_requests", 23, plan="free", now=NOW)
-    assert plans.usage_alerts(db, wid, "free", now=NOW) == []  # 76%: ainda não
+    assert plans.usage_alerts(db, wid, "studio", now=NOW) == []
+    quota.consume(db, wid, "carousels", 15, plan="studio", now=NOW)
+    assert plans.usage_alerts(db, wid, "studio", now=NOW) == []  # 75%: ainda não
 
-    quota.consume(db, wid, "owner_requests", 1, plan="free", now=NOW)
-    [warning] = plans.usage_alerts(db, wid, "free", now=NOW)
+    quota.consume(db, wid, "carousels", 1, plan="studio", now=NOW)
+    [warning] = plans.usage_alerts(db, wid, "studio", now=NOW)
     assert warning == plans.UsageAlert(
-        key="usage_warning:owner_requests",
+        key="usage_warning:carousels",
         kind="usage_warning",
         severity="tip",
-        title="Já usei 80% dos pedidos do mês",
-        body="Foram 24 de 30 pedidos em novembro. A franquia renova no dia 1º; no Pro, são 300 pedidos por mês.",
+        title="Já usei 80% dos carrosséis do mês",
+        body="Foram 16 de 20 carrosséis em novembro. Seu mês renova no dia 1º.",
         action_label="Ver planos",
         action_href="/planos",
-        metric="owner_requests",
+        metric="carousels",
         percent=80,
         phrase="dar uma olhada no uso do mês",
     )
 
-    quota.consume(db, wid, "owner_requests", 6, plan="free", now=NOW)
-    [limit] = plans.usage_alerts(db, wid, "free", now=NOW)
+    quota.consume(db, wid, "carousels", 4, plan="studio", now=NOW)
+    [limit] = plans.usage_alerts(db, wid, "studio", now=NOW)
     # Outra chave: um "dispensar" do aviso de 80% não esconde o de 100%.
-    assert (limit.key, limit.kind, limit.severity) == ("usage_limit:owner_requests", "usage_limit", "warning")
-    assert limit.title == "Os pedidos do mês acabaram"
-    assert limit.body == "Usei os 30 pedidos de novembro. A franquia renova no dia 1º; no Pro, são 300 pedidos por mês."
+    assert (limit.key, limit.kind, limit.severity) == ("usage_limit:carousels", "usage_limit", "warning")
+    assert limit.title == "Os carrosséis do mês acabaram"
 
     # O mês virou: a condição some (e o aviso se resolve sozinho no vigia).
-    assert plans.usage_alerts(db, wid, "free", now=sp(2026, 12, 1, 9)) == []
+    assert plans.usage_alerts(db, wid, "studio", now=sp(2026, 12, 1, 9)) == []
+
+
+def test_the_hidden_rails_never_become_notices(db) -> None:
+    # Pedidos, notas e áudio são trilhos de uso justo: quem avisa é a lua (spend.alerts), nunca uma contagem.
+    wid = make_company(db, plan="free").workspace_id
+    db.commit()
+    quota.consume(db, wid, "owner_requests", 400, plan="free", now=NOW)
+    quota.consume(db, wid, "voice_seconds", 900, plan="free", now=NOW)
+    assert plans.usage_alerts(db, wid, "free", now=NOW) == []
 
 
 def test_usage_alerts_skip_what_does_not_count_yet_or_is_outside_the_plan(db) -> None:
@@ -353,7 +413,7 @@ def test_usage_alerts_skip_what_does_not_count_yet_or_is_outside_the_plan(db) ->
     quota.consume(db, studio, "carousels", 16, plan="studio", now=NOW)
     [alert] = plans.usage_alerts(db, studio, "studio", now=NOW)
     assert (alert.key, alert.title) == ("usage_warning:carousels", "Já usei 80% dos carrosséis do mês")
-    assert alert.body == "Foram 16 de 20 carrosséis em novembro. A franquia renova no dia 1º."
+    assert alert.body == "Foram 16 de 20 carrosséis em novembro. Seu mês renova no dia 1º."
     quota.consume(db, studio, "carousels", 4, plan="studio", now=NOW)
     [alert] = plans.usage_alerts(db, studio, "studio", now=NOW)
     assert alert.body == (

@@ -1,15 +1,16 @@
-// O Início montado com os cartões da Fase 1: "Primeiros passos" (IN3) e "Seu uso este mês". Enquanto o cartão de
-// primeiros passos aparece, o Início fica calmo: saem a pílula do topo, as sugestões e as abas, os avisos de primeiro
-// uso saem da lista e nenhum aviso tem o botão escuro. A loja é a de verdade; o servidor, de mentira.
+// O Início montado com o cartão da Fase 1: "Primeiros passos" (IN3). Enquanto ele aparece, o Início fica calmo: saem a
+// pílula do topo, as sugestões e as abas, os avisos de primeiro uso saem da lista e nenhum aviso tem o botão escuro. O
+// uso do mês não mora mais aqui: ele é a lua da caixa de mensagem (e "Seu uso deste mês" fica em Planos). A loja é a de
+// verdade; o servidor, de mentira.
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { dayLine } from '../lib/home'
 import { StoreProvider } from '../lib/store'
-import type { CompanyProfile, FirstStep, MonthUsage, Notice } from '../lib/types'
+import type { CompanyProfile, FirstStep, Notice } from '../lib/types'
 import { mockApi } from '../test/api'
-import { makeMe, makeNotice, workspaceRoutes } from '../test/fixtures'
+import { makeMe, makeMeter, makeNotice, workspaceRoutes } from '../test/fixtures'
 import { Home } from './Home'
 
 const brainThin = makeNotice({
@@ -25,7 +26,7 @@ const planTip = makeNotice({
   id: '8',
   kind: 'plan_upgrade',
   severity: 'tip',
-  title: 'Deixe a Mira cuidar de mais coisas',
+  title: 'Deixe a Luvela cuidar de mais coisas',
   body: 'No Pro, eu atendo pelo WhatsApp quando ele chegar.',
   actionLabel: 'Ver planos',
   actionHref: '/planos',
@@ -72,18 +73,19 @@ const halfway = company([
   }),
 ])
 
-const usage: MonthUsage = {
+/** A lua do mês do Grátis no começo do mês (demonstração): ela vem com a conta e mora na caixa de mensagem. */
+const meter = makeMeter({
   plan: 'free',
-  period: '2026-11',
-  resetsOn: '2026-12-01',
-  meters: ['customer_replies', 'owner_requests', 'carousels'],
+  percent: 0,
   demo: true,
-  items: [
-    { metric: 'customer_replies', used: 0, limit: 0, remaining: 0, percent: 100, period: '2026-11', state: 'soon', includedIn: 'pro' },
-    { metric: 'owner_requests', used: 0, limit: 30, remaining: 30, percent: 0, period: '2026-11', state: 'ok', includedIn: 'free' },
-    { metric: 'carousels', used: 0, limit: 0, remaining: 0, percent: 100, period: '2026-11', state: 'not_included', includedIn: 'studio' },
+  parts: [
+    { key: 'chat', percent: 0, tiny: false },
+    { key: 'voice', percent: 0, tiny: false },
+    { key: 'documents', percent: null, tiny: false },
+    { key: 'site', percent: null, tiny: false },
   ],
-}
+  siteRead: { firstIsFree: true, inPlan: true, percent: null },
+})
 
 function Where() {
   const location = useLocation()
@@ -111,15 +113,15 @@ function renderHome() {
 
 function server(profile: CompanyProfile, notices: Notice[], brief?: string) {
   return mockApi({
-    ...workspaceRoutes(makeMe()),
+    ...workspaceRoutes(makeMe({ meter })),
     'GET /api/notices': overview(notices, brief),
     'GET /api/company': { body: profile },
-    'GET /api/usage': { body: usage },
+    'GET /api/usage/meter': { body: meter },
   })
 }
 
 const card = () => screen.findByRole('region', { name: 'Vamos começar, Luiz' })
-const feed = () => screen.getByRole('group', { name: 'A Mira está de olho' })
+const feed = () => screen.getByRole('group', { name: 'A Luvela está de olho' })
 
 beforeEach(() => localStorage.clear())
 
@@ -129,8 +131,8 @@ afterEach(() => {
 })
 
 describe('o Início com os Primeiros passos', () => {
-  it('fica só a saudação, a caixa, o cartão, os avisos que não repetem o cartão e o uso do mês', async () => {
-    server(halfway, [brainThin, planTip])
+  it('fica só a saudação, a caixa (com a lua do mês), o cartão e os avisos que não repetem o cartão', async () => {
+    const api = server(halfway, [brainThin, planTip])
     renderHome()
 
     expect(await card()).toBeInTheDocument()
@@ -141,14 +143,14 @@ describe('o Início com os Primeiros passos', () => {
 
     // "Ainda sei pouco" pede o mesmo que o cartão: sai da lista. O outro aviso fica, sem o botão escuro (o forte é o do
     // passo da vez).
-    await waitFor(() => expect(within(feed()).getByText('Deixe a Mira cuidar de mais coisas')).toBeInTheDocument())
+    await waitFor(() => expect(within(feed()).getByText('Deixe a Luvela cuidar de mais coisas')).toBeInTheDocument())
     expect(within(feed()).queryByText('Ainda sei pouco sobre a empresa')).not.toBeInTheDocument()
     expect(within(feed()).getByRole('link', { name: 'Ver planos' })).not.toHaveClass('btn-primary')
 
-    // O uso do mês fica embaixo dos avisos, calmo (só um link).
-    const meters = await screen.findByRole('region', { name: 'Seu uso este mês' })
-    expect(await within(meters).findByText('No modo demonstração, nada conta na franquia.')).toBeInTheDocument()
-    expect(within(meters).queryAllByRole('button')).toHaveLength(0)
+    // O uso do mês é a lua, ao lado do microfone da caixa; o cartão de uso saiu do Início (ele mora em Planos).
+    expect(screen.getByRole('button', { name: 'Uso do mês: 0%' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: /Seu uso/ })).not.toBeInTheDocument()
+    expect(api.called('GET', '/api/usage')).toHaveLength(0)
   })
 
   it('"Agora não" devolve o Início de sempre, com os avisos todos', async () => {
@@ -171,7 +173,7 @@ describe('o Início com os Primeiros passos', () => {
 
     await userEvent.click(within(await card()).getByRole('button', { name: 'Escrever o pedido' }))
 
-    expect(screen.getByRole('textbox', { name: 'Mensagem para a Mira' })).toHaveValue('Me lembre de pagar o contador todo dia 10')
+    expect(screen.getByRole('textbox', { name: 'Mensagem para a Luvela' })).toHaveValue('Me lembre de pagar o contador todo dia 10')
     expect(screen.getByTestId('where').textContent).toBe('/')
   })
 

@@ -2,18 +2,17 @@ import { ArrowRight, Check, Clock, Zap } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Aurora } from '../components/Aurora'
 import { FirstSteps } from '../components/FirstSteps'
 import { NoticeFeed } from '../components/NoticeFeed'
 import { PromptBox } from '../components/PromptBox'
 import type { PromptFill, PromptSubmitOptions } from '../components/PromptBox'
 import { Stagger, StaggerItem } from '../components/Stagger'
 import { Avatar, ConnectorIcon } from '../components/ui'
-import { UsageCard } from '../components/UsageCard'
 import { needsOwner } from '../lib/assist'
 import { FIRST_USE_NOTICES, useFirstStepsCard } from '../lib/firstSteps'
 import { NOTICES_FOCUS, conversationState, dayLine, homeConnectors, homeConversations, homeRoutines } from '../lib/home'
 import type { HomeState } from '../lib/home'
+import { composerPaused } from '../lib/meter'
 import { EASE } from '../lib/motion'
 import { NEW_CHAT_PATH, newChatState } from '../lib/newChat'
 import { useStore } from '../lib/store'
@@ -44,11 +43,11 @@ const card =
 const emptyCard = 'rounded-2xl border border-dashed border-slate-300 p-4 sm:col-span-2 lg:col-span-3'
 
 /**
- * O Início: a saudação com o resumo da Mira, a caixa de mensagem, os avisos e, embaixo, até 3 itens por aba. Nada de
+ * O Início: a saudação com o resumo da Luvela, a caixa de mensagem, os avisos e, embaixo, até 3 itens por aba. Nada de
  * cliente de exemplo como se fosse real: as conversas de exemplo ficam na tela Conversas, e aqui o vazio explica.
  */
 export function Home() {
-  const { me, connectors, automations, conversations, replying, watch } = useStore()
+  const { me, meter, connectors, automations, conversations, replying, watch } = useStore()
   const navigate = useNavigate()
   const location = useLocation()
   const reduceMotion = useReducedMotion()
@@ -58,6 +57,9 @@ export function Home() {
   const notices = useRef<HTMLDivElement>(null)
   const today = useMemo(() => dayLine(new Date()), [])
   const firstSteps = useFirstStepsCard()
+  // O mês encheu e a caixa virou o aviso com a data de volta: os atalhos de um toque (as sugestões, as ideias de
+  // rotina) levariam a um pedido que eu não posso responder agora, então saem junto. Voltam com a lua nova.
+  const paused = composerPaused(meter)
   useMiraScreen('inicio')
 
   const firstName = me?.user.name.trim().split(' ')[0]
@@ -68,7 +70,7 @@ export function Home() {
   const shownConnectors = homeConnectors(connectors)
   const ideas = pickRoutineSuggestions(connectors, ROUTINE_IDEAS)
   // Com o cartão na tela, o aviso mais importante pode ser um dos que ele cobre (e saíram da lista): aí o resumo da
-  // Mira falaria de algo que não aparece, então fica a linha do dia.
+  // Luvela falaria de algo que não aparece, então fica a linha do dia.
   const briefHidden = firstSteps && FIRST_USE_NOTICES.has(watch?.notices[0]?.kind ?? '')
   const subtitle = (!briefHidden && watch?.brief) || today
 
@@ -89,7 +91,6 @@ export function Home() {
 
   return (
     <div className="relative h-full overflow-hidden">
-      <Aurora />
       <div className="scrollbar-thin relative flex h-full flex-col overflow-y-auto">
         <Stagger className="flex flex-1 flex-col items-center px-4 pb-16 pt-8 sm:pt-12">
           {/* Com os "Primeiros passos" na tela, o cartão já pede o que esta pílula pede (IN3). */}
@@ -113,10 +114,11 @@ export function Home() {
           )}
 
           <StaggerItem className={`${firstSteps ? 'mt-6 sm:mt-10' : 'mt-12 sm:mt-16'} text-center`}>
-            <h1 className="text-[32px] font-bold leading-tight tracking-tight sm:text-[42px]">
+            {/* A saudação na voz da marca (Newsreader). */}
+            <h1 className="font-serif text-[36px] font-normal leading-[1.05] tracking-[-0.02em] sm:text-[48px]">
               Oi{firstName ? `, ${firstName}` : ''}! Como posso ajudar?
             </h1>
-            {/* O resumo da Mira em uma frase (o aviso mais importante primeiro); enquanto ele não chega, a linha do dia. */}
+            {/* O resumo da Luvela em uma frase (o aviso mais importante primeiro); enquanto ele não chega, a linha do dia. */}
             <p className="mx-auto mt-2 max-w-xl text-[15px] text-slate-700 sm:text-base">{subtitle}</p>
           </StaggerItem>
 
@@ -124,14 +126,14 @@ export function Home() {
             <PromptBox onSubmit={start} autoFocus fill={fill} />
           </StaggerItem>
 
-          {!firstSteps && (
+          {!firstSteps && !paused && (
             <StaggerItem className="mt-4 flex max-w-2xl flex-wrap justify-center gap-2">
               {suggestions.map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => start(s)}
-                  className="min-h-11 rounded-full bg-white/60 px-3.5 py-2 text-sm text-mira-ink ring-1 ring-white/70 backdrop-blur transition duration-200 ease-mira hover:bg-white/90 motion-safe:hover:-translate-y-0.5"
+                  className="min-h-11 rounded-full bg-mira-bg px-3.5 py-2 text-sm text-mira-ink ring-1 ring-black/5 transition duration-200 ease-mira hover:bg-white hover:ring-mira-ink/25 motion-safe:hover:-translate-y-0.5"
                 >
                   {s}
                 </button>
@@ -156,9 +158,7 @@ export function Home() {
           >
             <NoticeFeed firstSteps={firstSteps} />
           </div>
-
-          {/* "Seu uso este mês": os 3 medidores do plano, sem botão forte (o forte é o da caixa ou o do passo da vez). */}
-          <UsageCard className="mt-4 w-full max-w-2xl" voiceCounts={me?.voice?.enabled === true} />
+          {/* O uso do mês mora na lua, ao lado do microfone da caixa; o detalhe e a página ficam em Planos. */}
         </Stagger>
 
         {!firstSteps && (
@@ -223,9 +223,11 @@ export function Home() {
                   (automations.length === 0 ? (
                     <StaggerItem className={emptyCard}>
                       <p className="text-sm text-slate-700">
-                        Nenhuma rotina ainda. Toque numa ideia: eu monto a rotina no chat e só guardo depois do seu ok.
+                        {paused
+                          ? 'Nenhuma rotina ainda.'
+                          : 'Nenhuma rotina ainda. Toque numa ideia: eu monto a rotina no chat e só guardo depois do seu ok.'}
                       </p>
-                      {ideas.length > 0 && <RoutineIdeas ideas={ideas} onPick={start} />}
+                      {ideas.length > 0 && !paused && <RoutineIdeas ideas={ideas} onPick={start} />}
                     </StaggerItem>
                   ) : (
                     shownRoutines.map((a) => (
@@ -270,7 +272,7 @@ export function Home() {
 function ConversationCard({ conversation: c, writing }: { conversation: Conversation; writing: boolean }) {
   const forYou = needsOwner(c)
   const mira = writing && c.control === 'agent'
-  const tone = forYou ? 'font-semibold text-amber-700' : mira ? 'font-medium text-emerald-700' : 'text-mira-muted'
+  const tone = forYou ? 'font-semibold text-luvela-atencao-texto' : mira ? 'font-medium text-emerald-700' : 'text-mira-muted'
   return (
     <Link to={`/conversas?c=${c.id}`} className={card}>
       <Avatar name={c.name} color={c.color} />
@@ -278,7 +280,7 @@ function ConversationCard({ conversation: c, writing }: { conversation: Conversa
         <span className="block truncate text-sm font-semibold">{c.name}</span>
         <span className="mt-0.5 block truncate text-sm text-mira-muted">{c.messages.at(-1)?.text}</span>
         <span className="mt-1 flex min-w-0 items-center gap-1.5 text-xs">
-          {forYou && <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-amber-600" />}
+          {forYou && <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-luvela-atencao-grafico" />}
           <span className={`shrink-0 ${tone}`}>{conversationState(c, mira)}</span>
           <span className="min-w-0 truncate text-mira-muted">· {c.tag}</span>
         </span>
@@ -296,7 +298,7 @@ function RoutineIdeas({ ideas, onPick }: { ideas: RoutineSuggestion[]; onPick: (
           <button
             type="button"
             onClick={() => onPick(idea.prompt)}
-            className="group flex h-full min-h-11 w-full items-center gap-3 rounded-2xl bg-white p-3.5 text-left ring-1 ring-black/10 transition duration-200 ease-mira hover:shadow-soft hover:ring-mira-blue/30 motion-safe:hover:-translate-y-0.5"
+            className="group flex h-full min-h-11 w-full items-center gap-3 rounded-2xl bg-white p-3.5 text-left ring-1 ring-black/10 transition duration-200 ease-mira hover:shadow-soft hover:ring-mira-ink/25 motion-safe:hover:-translate-y-0.5"
           >
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold">{idea.title}</span>
@@ -309,7 +311,7 @@ function RoutineIdeas({ ideas, onPick }: { ideas: RoutineSuggestion[]; onPick: (
             <ArrowRight
               size={16}
               aria-hidden="true"
-              className="shrink-0 text-mira-blue transition-transform motion-safe:group-hover:translate-x-0.5"
+              className="shrink-0 text-mira-ink transition-transform motion-safe:group-hover:translate-x-0.5"
             />
           </button>
         </li>

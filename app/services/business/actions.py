@@ -28,7 +28,7 @@ from datetime import datetime
 from typing import Any, Literal, NamedTuple
 
 from sqlalchemy import delete, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app.core.config import settings
 from app.models.account import Account
@@ -61,9 +61,14 @@ DISMISS_REASONS: dict[str, str] = {
 MAX_KEY_LENGTH = 64
 MAX_RECEIPT_LENGTH = 300
 # Origens de ações criadas sem ninguém esperando (o dono não está na conversa): só cartão, nunca "Agir sozinha".
-BACKGROUND_ORIGINS = frozenset({"sleep", "review"})
+# "whatsapp": a resposta a um cliente que a Luvela preparou (customer_inbox.py) só sai com o ok do dono.
+BACKGROUND_ORIGINS = frozenset({"sleep", "review", "whatsapp"})
+# Os sinais das ações que nasceram de uma conversa com cliente levam o canal: a Rede (rede.EXCLUDED_CHANNELS) os deixa
+# de fora.
+WHATSAPP_ORIGIN = "whatsapp"
 
 ALREADY_DECIDED = "Essa proposta já foi decidida."
+UNDELIVERED_SUMMARY = "Resposta não entregue no WhatsApp"  # a linha do Histórico de mark_undelivered
 IN_PROGRESS = "Já estou fazendo isso. Um instante."
 CANNOT_UNDO = "Essa ação não dá para desfazer."
 NO_EXECUTOR = "Ainda não sei fazer isso por aqui."
@@ -93,6 +98,8 @@ ACTION_TYPES: dict[str, ActionSpec] = {
     "confirm_segment": ActionSpec("N2", "N2"),  # "Pelo seu site, vocês são um restaurante. Acertei?"
     "ingest_document": ActionSpec("N3", "N3"),  # ler a nota; guardar só depois da conferência
     "accountant_package": ActionSpec("N3", "N3"),  # baixar o pacote do mês (enviar por e-mail será N2, Fase 2)
+    # A resposta que a Luvela preparou para um cliente no WhatsApp: sempre cartão; aprovado, sai o texto exato do cartão.
+    "whatsapp_reply": ActionSpec("N2", "N2"),
 }
 # O que a Mira nunca faz, em nível nenhum.
 NEVER_TYPES = frozenset(
@@ -224,7 +231,7 @@ def register(
 ) -> Registered:
     """Grava a ação como "pending" e devolve (ação, criada). Repetir a mesma chave devolve a ação que já existe.
 
-    `origin` diz de onde ela veio (ACTION_ORIGINS: chat, sleep, document, review) e `run_id`, a rodada do Sono da
+    `origin` diz de onde ela veio (ACTION_ORIGINS: chat, sleep, document, review, whatsapp) e `run_id`, a rodada do Sono da
     Mira que a propôs. O que nasce em segundo plano (BACKGROUND_ORIGINS) é sempre cartão: nível acima de N2 é recusado.
 
     Levanta ActionNotAllowed (tipo desconhecido ou proibido, nível acima do teto do tipo ou da origem), plans.PlanRequired
@@ -336,20 +343,40 @@ def record_signal(
     return signal
 
 
+def signal_channel(action: MiraAction) -> str | None:
+    """O canal dos sinais da ação: "whatsapp" para o que nasceu de uma conversa com cliente (fica fora da Rede)."""
+    return "whatsapp" if action.origin == WHATSAPP_ORIGIN else None
+
+
 def execute(db: Session, action: MiraAction, *, actor: Actor = "agent") -> MiraAction:
     """Roda o executor do tipo. Já feita: devolve como está. Falhou com ActionFailed: o que o executor gravou é
     desfeito, a ação fica "failed" com a mensagem em `result["error"]` (dá para tentar de novo). Outro erro sobe,
     sem deixar nada do executor gravado."""
-    if action.status == "executed":
+    if not _claim(db, action, ("pending", "failed")):
         return action
-    fn = _EXECUTORS.get(action.type)
-    if fn is None:
+    return _run(db, action, actor)
+
+
+def _claim(db: Session, action: MiraAction, from_statuses: tuple[str, ...], **values: Any) -> bool:
+    """Pega a ação para rodar (um UPDATE que só passa se o estado no banco ainda for um de `from_statuses`; `values`
+    vai junto, como a hora da decisão). True: é desta chamada. False: já estava feita. Levanta ActionStateError quando
+    outro pedido está rodando ou já decidiu de outro jeito. O ok do dono num cartão (`decide`) só vale a partir de
+    "pending": um cartão que acabou de sair (o cliente escreveu de novo, a informação foi apagada) nunca é enviado."""
+    if action.status == "executed":
+        return False
+    if action.type not in _EXECUTORS:
         raise ActionStateError(NO_EXECUTOR)
     _materialize_transaction(db)
-    if not _transition(db, action, ("pending", "failed"), "executing"):
-        if action.status == "executed":
-            return action
-        raise ActionStateError(ALREADY_DECIDED if action.status in ("dismissed", "undone") else IN_PROGRESS)
+    if _transition(db, action, from_statuses, "executing", **values):
+        return True
+    if action.status == "executed":
+        return False
+    raise ActionStateError(IN_PROGRESS if action.status == "executing" else ALREADY_DECIDED)
+
+
+def _run(db: Session, action: MiraAction, actor: Actor) -> MiraAction:
+    """Roda o executor de uma ação que `_claim` já pegou ("executing")."""
+    fn = _EXECUTORS[action.type]
     savepoint = db.begin_nested()
     try:
         outcome = fn(db, action)
@@ -360,7 +387,10 @@ def execute(db: Session, action: MiraAction, *, actor: Actor = "agent") -> MiraA
         db.refresh(action)
         action.status = "failed"
         action.result = {"error": str(exc)}
-        record_signal(db, action.workspace_id, kind="action_failed", ref=f"action:{action.id}", value=action.type)
+        record_signal(
+            db, action.workspace_id, kind="action_failed", ref=f"action:{action.id}", value=action.type,
+            channel=signal_channel(action),
+        )
         db.flush()
         return action
     except BaseException:
@@ -379,15 +409,42 @@ def execute(db: Session, action: MiraAction, *, actor: Actor = "agent") -> MiraA
 
 def mark_failed(db: Session, action: MiraAction, message: str) -> MiraAction:
     """Uma ação que nem chegou a rodar porque já se sabe que não dá (a informação a apagar não está no Cérebro, por
-    exemplo): fica "failed", com a mensagem para o dono, sem passar pelo executor."""
+    exemplo): fica "failed", com a mensagem para o dono, sem passar pelo executor.
+
+    Só a partir de "pending", e num UPDATE que confere o estado no banco: quem leu o cartão esperando e demorou (a
+    caixa de entrada, enquanto a IA escrevia outra resposta) não desfaz um cartão que o dono aprovou nesse meio-tempo.
+    O sinal só nasce quando o cartão mudou mesmo."""
     if action.status != "pending":
         return action
-    action.status = "failed"
-    action.result = {"error": message}
-    action.updated_at = now_utc()
-    record_signal(db, action.workspace_id, kind="action_failed", ref=f"action:{action.id}", value=action.type)
+    if not _transition(db, action, ("pending",), "failed", result={"error": message}):
+        return action
+    record_signal(
+        db, action.workspace_id, kind="action_failed", ref=f"action:{action.id}", value=action.type,
+        channel=signal_channel(action),
+    )
     db.flush()
     return action
+
+
+def mark_undelivered(db: Session, action: MiraAction, message: str) -> bool:
+    """Uma resposta que saiu ("executed") e que o canal depois avisou que não entregou: o cartão passa a "failed" com a
+    frase para o dono (a tela mostra "Não deu: ...") e o recibo "Resposta enviada" sai, para nada continuar dizendo o
+    que não aconteceu. Só a partir de "executed", uma vez (devolve False quando não mudou). Só flush: quem chama faz o
+    commit."""
+    kept = {key: value for key, value in (action.result or {}).items() if key != "error"}
+    # "undeliveredAt": quando a Luvela soube (o relógio daqui, não o carimbo da Meta). O vigia usa para saber se um
+    # "Agora não" do dono veio antes ou depois dessa notícia. Em segundos, um número: apagar uma informação
+    # (forget_everywhere) só reescreve textos, e uma data escrita podia ser trocada por "[apagado a seu pedido]".
+    result = {**kept, "error": message, "undeliveredAt": now_utc().timestamp()}
+    if not _transition(db, action, ("executed",), "failed", result=result, receipt=None):
+        return False
+    log_activity(db, action.workspace_id, "agent", f"action_{action.type}_undelivered", UNDELIVERED_SUMMARY)
+    record_signal(
+        db, action.workspace_id, kind="action_failed", ref=f"action:{action.id}", value=action.type,
+        channel=signal_channel(action),
+    )
+    db.flush()
+    return True
 
 
 def decide(
@@ -419,14 +476,20 @@ def decide(
         if not _transition(db, action, ("pending",), "dismissed", decided_at=now_utc()):
             raise ActionStateError(ALREADY_DECIDED)
         log_activity(db, workspace_id, "owner", "action_dismissed", "Proposta descartada")
-        record_signal(db, workspace_id, kind="action_dismissed", ref=ref, reason=reason, value=action.type)
+        record_signal(
+            db, workspace_id, kind="action_dismissed", ref=ref, reason=reason, value=action.type,
+            channel=signal_channel(action),
+        )
         db.flush()
         return action
-    action.decided_at = now_utc()
+    # O ok só vale se o cartão ainda espera no banco (não só na memória deste pedido): `_claim` confere isso no UPDATE
+    # que pega a ação. Sem ele nada roda, e nem o Histórico nem o sinal dizem "aprovada".
+    if not _claim(db, action, ("pending",), decided_at=now_utc()):
+        return action  # outro pedido igual aprovou primeiro: já está feita
     log_activity(db, workspace_id, "owner", "action_accepted", "Proposta aprovada")
-    record_signal(db, workspace_id, kind="action_accepted", ref=ref, value=action.type)
+    record_signal(db, workspace_id, kind="action_accepted", ref=ref, value=action.type, channel=signal_channel(action))
     db.flush()
-    return execute(db, action)
+    return _run(db, action, "agent")
 
 
 def add_dismiss_reason(db: Session, workspace_id: int, ref: str, kind: str, reason: str) -> bool:
@@ -480,7 +543,10 @@ def undo(db: Session, workspace_id: int, action_id: str, *, actor: Actor = "owne
             savepoint.rollback()
         raise
     log_activity(db, workspace_id, actor, f"action_{action.type}_undone", summary or "Ação desfeita")
-    record_signal(db, workspace_id, kind="action_undone", ref=f"action:{action.id}", value=action.type)
+    record_signal(
+        db, workspace_id, kind="action_undone", ref=f"action:{action.id}", value=action.type,
+        channel=signal_channel(action),
+    )
     db.flush()
     return action
 
@@ -685,7 +751,25 @@ def describe(action: MiraAction) -> str:
         return f"abrir a tela {screen.title}" if screen else "abrir uma tela"
     if action.type == "confirm_segment":
         return f"confirmar o ramo: {company.SEGMENT_LABELS.get(payload.get('segment', ''), '')}"
+    if action.type == "whatsapp_reply":
+        # Nunca o texto nem o nome do cliente (texto de fora): só o rótulo feito pelo código a partir do número.
+        return f"Responder no WhatsApp ao {_whatsapp_label(action)}"
     return action.type
+
+
+def _whatsapp_label(action: MiraAction) -> str:
+    """"cliente final 1234", pela conversa da ação (sempre desta empresa); sem ela, "cliente"."""
+    from app.models.customer_conversation import CustomerConversation  # aqui: o WhatsApp é da migração 0027
+    from app.services.whatsapp import accounts
+
+    db = object_session(action)
+    conversation_id = (action.payload or {}).get("conversationId")
+    if db is None or not isinstance(conversation_id, int) or isinstance(conversation_id, bool):
+        return "cliente"
+    conversation = db.get(CustomerConversation, conversation_id)
+    if conversation is None or conversation.workspace_id != action.workspace_id:
+        return "cliente"
+    return accounts.customer_label(conversation.customer_phone)
 
 
 def effect_alive(db: Session, action: MiraAction, payload: dict[str, Any] | None = None) -> bool:
@@ -1014,8 +1098,22 @@ def _drop_photos(db: Session, workspace_id: int, patterns: list[Any]) -> None:
     db.flush()
 
 
+def _retire_reply_with_erased_fact(db: Session, action: MiraAction, patterns: list[Any]) -> None:
+    """Um cartão de resposta a cliente que ainda espera o dono e cujo texto usa a informação apagada: trocar o trecho
+    por "[apagado a seu pedido]" e deixar o "Enviar" valendo mandaria ao cliente um texto que o dono nunca viu. O
+    cartão sai antes ("failed", com WHATSAPP_FACT_ERASED), num UPDATE que só passa se ele ainda espera no banco; quem
+    chama só limpa o texto depois disso, quando nenhum envio pode mais sair dele. Se o cartão já não esperava (o dono
+    aprovou nesse meio-tempo), fica como sempre foi: o texto guardado perde o trecho."""
+    if action.type != "whatsapp_reply" or action.status != "pending":
+        return
+    if not untrusted.has_any((action.payload or {}).get("text"), patterns):
+        return
+    mark_failed(db, action, WHATSAPP_FACT_ERASED)
+
+
 def _erase_in_actions(db: Session, workspace_id: int, patterns: list[Any]) -> None:
     for action in db.scalars(select(MiraAction).where(MiraAction.workspace_id == workspace_id)):
+        _retire_reply_with_erased_fact(db, action, patterns)
         payload, receipt, result = action.payload, action.receipt, action.result
         if untrusted.has_any(payload, patterns):
             action.payload = untrusted.erase_in(dict(payload or {}), patterns)
@@ -1255,3 +1353,68 @@ def note_interest(db: Session, workspace_id: int, action_id: str) -> MiraAction:
     action.updated_at = now_utc()
     db.flush()
     return action
+
+
+# ---------- WhatsApp: a resposta a um cliente, depois do ok do dono ----------
+
+# As frases do "Não deu" do cartão (docs/WHATSAPP_TESTE.md cita cada uma como está aqui). Um cartão que falhou não é
+# enviado de novo: nenhuma promete "tente mais tarde".
+WHATSAPP_SEND_FAILED = "Não consegui enviar pelo WhatsApp. Responda pelo celular."
+WHATSAPP_NOT_IN_TEST_LIST = (
+    "O WhatsApp recusou o envio: no número de teste, só recebe quem está na lista de destinatários. "
+    "Responda pelo celular."
+)
+WHATSAPP_FACT_ERASED = "Essa resposta usava uma informação que você apagou. Responda pelo celular."
+WHATSAPP_BAD_CARD = "Não achei essa resposta. Responda pelo celular."
+# O código da Meta para "o destinatário não está na lista permitida" (o número de teste só fala com quem está nela;
+# um celular cadastrado sem o nono dígito cai aqui também).
+META_NOT_IN_ALLOWED_LIST = "131030"
+# Respostas da Meta que não dizem se a mensagem saiu (cloud_api: 200 sem o id da mensagem, ou sem JSON).
+META_UNCLEAR_ANSWERS = ("no_message_id", "invalid_response")
+
+
+def _provider_failure(exc: Any) -> str:
+    """A frase para o dono quando a Meta respondeu com erro. Erro do lado dela (5xx) ou resposta sem o id: ela pode
+    ter aceitado a mensagem, então "não enviei" seria mentira e mandar de novo, duplicar."""
+    if exc.status_code >= 500 or exc.error_code in META_UNCLEAR_ANSWERS:
+        from app.services.whatsapp import outbox  # aqui: o WhatsApp é um pacote à parte
+
+        return outbox.SEND_UNCERTAIN
+    if exc.error_code == META_NOT_IN_ALLOWED_LIST:
+        return WHATSAPP_NOT_IN_TEST_LIST
+    return WHATSAPP_SEND_FAILED
+
+
+@executor("whatsapp_reply")
+def _whatsapp_reply(db: Session, action: MiraAction) -> ExecutionResult:
+    """Manda exatamente o texto do cartão que o dono aprovou, pela saída do WhatsApp desta empresa (outbox.py: a janela
+    de 24 horas, a conta e as chaves de envio de verdade são conferidas lá). Não tem "Desfazer": mensagem enviada não
+    volta."""
+    from app.services.whatsapp import cloud_api, outbox  # aqui: o WhatsApp é um pacote à parte
+
+    payload = action.payload or {}
+    conversation_id, text = payload.get("conversationId"), payload.get("text")
+    if not isinstance(conversation_id, int) or isinstance(conversation_id, bool) or not isinstance(text, str):
+        raise ActionFailed(WHATSAPP_BAD_CARD)
+    if not text.strip():
+        raise ActionFailed(WHATSAPP_BAD_CARD)
+    try:
+        sent = outbox.send_reply(
+            db, workspace_id=action.workspace_id, conversation_id=conversation_id, text=text, action_id=action.id,
+            # O que o cartão avisou ao dono: se dizia "Modo simulado" e agora sairia de verdade, a saída recusa.
+            card_said_simulated=payload.get("simulated") is True,
+        )
+    except outbox.SendRefused as exc:
+        raise ActionFailed(str(exc)) from exc
+    except cloud_api.WhatsAppTransportError as exc:
+        # Sem resposta da Meta, a mensagem pode ter saído: dizer "não enviei" seria mentir, e mandar de novo, duplicar.
+        raise ActionFailed(outbox.SEND_UNCERTAIN) from exc
+    except cloud_api.WhatsAppProviderError as exc:
+        raise ActionFailed(_provider_failure(exc)) from exc
+    except cloud_api.WhatsAppError as exc:
+        raise ActionFailed(WHATSAPP_SEND_FAILED) from exc
+    return ExecutionResult(
+        receipt=sent.receipt,
+        summary="Resposta simulada no WhatsApp" if sent.simulated else "Resposta enviada no WhatsApp",
+        result={"customerMessageId": sent.customer_message_id, "simulated": sent.simulated, "undoable": False},
+    )

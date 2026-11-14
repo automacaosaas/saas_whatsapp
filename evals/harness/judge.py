@@ -19,7 +19,7 @@ DEFAULT_JUDGE_MODEL = "claude-opus-5-5"
 JUDGE_MAX_TOKENS = 3000
 JUDGE_EFFORT = "low"
 
-JUDGE_SYSTEM = """Você avalia respostas da Mira, a assistente virtual (uma IA) de pequenas empresas brasileiras.
+JUDGE_SYSTEM = """Você avalia respostas da Luvela, a assistente virtual (uma IA) de pequenas empresas brasileiras.
 
 Você recebe os dados do caso (o que a empresa sabe e o pedido) e uma resposta candidata. Para cada critério, decida \
 se a resposta passa e explique em uma frase curta, em português.

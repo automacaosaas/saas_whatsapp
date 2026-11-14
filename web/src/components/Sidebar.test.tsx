@@ -61,7 +61,7 @@ describe('Sidebar', () => {
     expect(account()).toHaveTextContent('Plano Studio')
     expect(account()).toHaveAttribute('aria-expanded', 'false')
     // O cartão de convite é só para o Grátis.
-    expect(screen.queryByText('Deixe a Mira cuidar')).not.toBeInTheDocument()
+    expect(screen.queryByText('Deixe a Luvela cuidar')).not.toBeInTheDocument()
 
     await userEvent.click(account())
 
@@ -150,7 +150,7 @@ describe('Sidebar', () => {
     expect(screen.getByRole('link', { name: 'Conversas' }).textContent).toBe('Conversas')
   })
 
-  it('o número de Conversas conta quem espera por você, não as mensagens que a Mira já respondeu', () => {
+  it('o número de Conversas conta quem espera por você, não as mensagens que a Luvela já respondeu', () => {
     store.conversations = [
       conversation({ id: 'a' }),
       conversation({ id: 'b', control: 'agent', unread: 4 }),

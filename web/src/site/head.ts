@@ -1,21 +1,36 @@
-import { BRAND, COLORS, fill } from './brand'
+import { BRAND, COLORS, SITE_MODE, brandFor, fill } from './brand'
 import type { Brand } from './brand'
 import plansData from './data/plans.json'
 
 /**
- * O `<head>` da página (docs/MIRA_SITE.md, seção 14): título, descrição, Open Graph, o JSON-LD e, quando o domínio
- * existir, o canonical e o mapa do site. Tudo com o nome de `BRAND`. Frente PLAT.
+ * O `<head>` da página (spec v2, 6.3): título, descrição, Open Graph, o JSON-LD e, com o endereço público, o
+ * canonical, o `og:url` e a imagem das redes. Tudo com o nome de `BRAND`.
  *
- * Sem data, sorteio ou ambiente no que sai daqui: o HTML do build é sempre o mesmo para o mesmo código.
+ * - Build do app: `BRAND.siteUrl` é nulo até o domínio do app existir, então não há canonical, `og:url` nem
+ *   `og:image` (uma imagem sem endereço absoluto não serve às redes).
+ * - Vitrine (`brandFor('vitrine')`): o endereço é https://luvela.com.br/ e a descrição não diz "Comece grátis.".
+ *
+ * Sem data, sorteio ou ambiente no que sai daqui: o HTML do build é sempre o mesmo para o mesmo código e o mesmo modo.
  */
 
-export const SITE_TITLE = '{nome} · a IA que aprende a sua empresa'
+export const SITE_TITLE = '{nome} · a IA no centro da sua empresa'
 
 /**
- * A imagem das redes (1200 × 630, em `public/`), que ainda não existe: sai do SVG do robô quando houver domínio
- * (seção 15, item 6). Só entra no HTML com o domínio e com este caminho preenchidos.
+ * A imagem das redes: uma cópia de `brand/social/og-image.png` (1200 × 630), que o build da vitrine grava ao lado do
+ * `index.html`. Só entra no HTML quando há endereço público.
  */
-export const OG_IMAGE: { path: string; width: number; height: number; alt: string } | null = null
+export const OG_IMAGE: { path: string; width: number; height: number; alt: string } | null = {
+  path: '/og-image.png',
+  width: 1200,
+  height: 630,
+  alt: 'O logo da {nome}, uma lua deitada que segura uma luz acesa, e a frase: A IA que aprende a sua empresa.',
+}
+
+/** A cor da barra do navegador: a noite do herói. */
+export const THEME_COLOR = COLORS.noite
+
+/** O robots.txt da vitrine (a linha do mapa do site entra por `robotsWithSitemap`). */
+export const VITRINE_ROBOTS = 'User-agent: *\nAllow: /\n'
 
 /** O que o JSON-LD lê de `plans.json` (gerado de plans.py pelo scripts/site_metrics.py). */
 interface PlansLike {
@@ -82,7 +97,7 @@ export function scriptJson(data: unknown): string {
   return JSON.stringify(data).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026')
 }
 
-export function headHtml(brand: Brand = BRAND, catalog: PlansLike = plansData): string {
+export function headHtml(brand: Brand = brandFor(SITE_MODE), catalog: PlansLike = plansData): string {
   const title = fill(SITE_TITLE, brand)
   const description = fill(brand.description, brand)
   const url = siteUrl(brand)
@@ -91,7 +106,7 @@ export function headHtml(brand: Brand = BRAND, catalog: PlansLike = plansData): 
     `<title>${escapeHtml(title)}</title>`,
     `<meta name="description" content="${escapeHtml(description)}" />`,
     url ? `<link rel="canonical" href="${escapeHtml(url)}" />` : '',
-    `<meta name="theme-color" content="${COLORS.canvas}" />`,
+    `<meta name="theme-color" content="${THEME_COLOR}" />`,
     `<meta name="apple-mobile-web-app-title" content="${escapeHtml(brand.name)}" />`,
     `<meta property="og:type" content="website" />`,
     `<meta property="og:locale" content="pt_BR" />`,
@@ -110,7 +125,7 @@ export function headHtml(brand: Brand = BRAND, catalog: PlansLike = plansData): 
   return tags.filter(Boolean).join('\n    ')
 }
 
-/** O mapa do site (só com o domínio): uma página só, a de apresentação. `lastmod` é a data do build (AAAA-MM-DD). */
+/** O mapa do site (só com o endereço público): uma página só. `lastmod` é a data do build (AAAA-MM-DD). */
 export function sitemapXml(url: string, lastmod: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(lastmod)) throw new Error(`sitemapXml: data inválida ${lastmod}`)
   return [

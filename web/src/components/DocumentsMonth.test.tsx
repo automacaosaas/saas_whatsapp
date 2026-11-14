@@ -118,7 +118,7 @@ describe('Notas do mês', () => {
     await userEvent.click(within(section).getByRole('button', { name: 'Baixar para o contador' }))
 
     await waitFor(() => expect(saveFile).toHaveBeenCalledOnce())
-    expect(saveFile.mock.calls[0][1]).toBe('mira-notas-2026-11.zip')
+    expect(saveFile.mock.calls[0][1]).toBe('luvela-notas-2026-11.zip')
     expect(vi.mocked(fetch).mock.calls.at(-1)?.[0]).toBe('/api/documents/export?month=2026-11')
   })
 

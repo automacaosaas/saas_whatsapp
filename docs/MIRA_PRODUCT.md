@@ -1,35 +1,43 @@
 # Mira — especificação do produto
 
-Documento canônico da Mira (antes "Nexo"). Substitui a trilha antiga de sprints do Codex para o produto do painel.
+> O produto agora se chama Luvela; Mira ficou só nos nomes internos (tabelas, cookies, arquivos, como o nome deste
+> documento, e componentes como `MiraOrb`).
+
+Documento canônico da Luvela (antes "Mira" e, antes ainda, "Nexo"). Substitui a trilha antiga de sprints do Codex para o produto do painel.
 Quem implementa segue este documento; mudança de direção entra aqui primeiro. Onde o código ainda não faz tudo o que o
 produto promete, o texto diz ("Hoje: …", "ainda não"). Revisado em 2026-11-09, com a Fase 1 do
 `docs/MIRA_BRAIN_PLAN.md` integrada (a situação de cada frente está na seção 8.1 do plano) e depois da rodada de
-revisão da Fase 1 (acessibilidade, dados, segurança, modo demonstração e painel).
+revisão da Fase 1 (acessibilidade, dados, segurança, modo demonstração e painel). Atualizado em 13/11/2026 com o
+nome Luvela, a identidade nova (§2), o uso do mês medido pela lua (§5, §7, §9 e §11) e a versão 2 do site (§12).
 
 ## 1. Essência
 
-**Mira** é o agente de IA que cuida de uma pequena empresa brasileira. O dono conecta as ferramentas que já usa
-(site, Google Maps, WhatsApp, pagamentos) e conversa com a Mira como num chat, por texto ou por áudio. A Mira monta o
+**Luvela** é o agente de IA que cuida de uma pequena empresa brasileira. O dono conecta as ferramentas que já usa
+(site, Google Maps, WhatsApp, pagamentos) e conversa com a Luvela como num chat, por texto ou por áudio. A Luvela monta o
 "cérebro" da empresa (cada informação com a origem), anota o que o dono conta, lembra o dono do que ele pediu, lê as
 notas fiscais, propõe rotinas e fica sempre de olho, avisando o que importa.
 
-"Mira" vem de *mirar*: olhar com atenção. A promessa é: **"A Mira fica de olho na sua empresa por você."**
+"Luvela" vem de **lua + vela**, as duas luzes da noite, e de *velar*: cuidar, ficar de olho. A promessa é: **"A
+Luvela fica de olho na sua empresa por você."**
 
 ### Princípios (valem para toda decisão)
 
 1. **Simples antes de completo.** Uma ação principal por tela. Se precisar explicar, simplifique. Nada de painéis
    lotados, tabelas densas ou jargão ("webhook", "token", "workflow" nunca aparecem para o cliente).
-2. **Conversa é a interface.** Tudo pode ser pedido no chat, de qualquer tela (a Íris, §3). Telas existem para ver e
+2. **Conversa é a interface.** Tudo pode ser pedido no chat, de qualquer tela (a Luvela flutuante, §3). Telas existem para ver e
    ajustar, não para configurar.
-3. **Confiança visível.** A Mira explica antes de agir. O que é só do dono (um lembrete, uma anotação no Cérebro) ela
+3. **Confiança visível.** A Luvela explica antes de agir. O que é só do dono (um lembrete, uma anotação no Cérebro) ela
    faz na hora e mostra o recibo com "Desfazer"; o que sai da empresa ou mexe com dinheiro (mensagem para cliente,
    cobrança) ela prepara e espera o ok; mover dinheiro, nunca. Tudo fica no Histórico, e o dono baixa ou apaga seus
    dados. Nunca inventa fatos sobre a empresa e nunca diz que enviou, cobrou ou respondeu alguém.
 4. **Acolhedora.** Fala em primeira pessoa, com calor e frases curtas ("Oi, Luiz! Já dei uma olhada…"). Nunca
-   insistente, nunca robótica. Nunca se passa por pessoa: perguntada, diz que é a assistente virtual (uma IA).
-5. **Proativa.** A Mira não espera ser chamada: verifica a empresa e comunica o que achou, com uma ação clara.
+   insistente, nunca robótica. Nunca se passa por pessoa: perguntada, diz que é a assistente virtual (uma IA). Se o
+   dono ou um cliente diz que está em perigo ou pensando em se machucar, ela não muda de assunto e indica ajuda de
+   verdade: o CVV (188), numa emergência o SAMU (192) e, para quem está sendo ameaçado ou em perigo agora, a
+   Polícia (190).
+5. **Proativa.** A Luvela não espera ser chamada: verifica a empresa e comunica o que achou, com uma ação clara.
 6. **Melhor IA para cada tarefa, com uma conta que fecha.** O modelo certo por tarefa e por plano, cache em camadas e
-   franquias mensais (§4 e §5).
+   um uso por mês em cada plano (§4 e §5).
 
 ### Vocabulário da interface (pt-BR)
 
@@ -40,61 +48,71 @@ notas fiscais, propõe rotinas e fica sempre de olho, avisando o que importa.
 | owner reminders | **Seus lembretes** (em Rotinas) e **contas a pagar** |
 | brain | **Cérebro** |
 | brain gaps | **O que eu ainda não sei** / "Me contar" |
-| notices | **Avisos** ("A Mira está de olho") |
+| notices | **Avisos** ("A Luvela está de olho") |
 | carousels / studio | **Criar** |
 | documents | **Notas** ("Notas de novembro", "Enviar nota ou recibo") |
 | activity log | **Histórico** |
 | privacy center | **Privacidade e segurança** |
-| floating assistant | **a Íris** (no canto da tela; desde 09/11/2026 desenhada como o rosto do robô do site, com os olhos do logo; o nome "Íris" fica só no código, a pessoa vê o robô) |
+| floating assistant | **a Luvela** (o robô no canto da tela; o botão diz "Falar com a Luvela"; no código continua `MiraOrb` e `IrisState`) |
 
 ## 2. Identidade visual
 
-Manter o universo visual atual (referência Lovable: fundo em degradê, saudação grande, caixa de mensagem central,
-cartões brancos arredondados, botões escuros em pílula), trocando a paleta para **azul e verde** com **tons
-interativos** (o degradê se move devagar e reage ao toque/ponteiro).
+A identidade é a da marca Luvela (`brand/`, aprovada pelo Luiz em 09/11/2026; o resumo está em
+`docs/LUVELA_MARCA.md`): **a lua deitada que segura uma luz**. O universo da interface continua (saudação grande,
+caixa de mensagem central, cartões brancos arredondados, botões escuros em pílula), agora sobre um fundo calmo: a
+aurora azul e verde e os degradês saíram.
 
 ### Tokens
 
+Fonte: `brand/tokens/colors.json`. No app, `web/tailwind.config.js` transforma as duas listas em variáveis CSS
+(`--mira-*` e `--luvela-*`): os nomes `mira-*` ficaram, os valores seguem a marca.
+
 | Token | Valor | Uso |
 |---|---|---|
-| `--mira-blue` | `#2563EB` | marca, links, foco |
-| `--mira-sky` | `#38BDF8` | degradês, brilhos |
-| `--mira-teal` | `#14B8A6` | transição azul→verde |
-| `--mira-green` | `#10B981` | marca, sucesso, "agente ativo" |
-| `--mira-lime` | `#A3E635` | brilho sutil no fim do degradê (pouco) |
-| `--mira-ink` | `#0B1530` | texto principal e botões primários (azul-marinho quase preto) |
+| `--mira-ink` (noite) | `#0B1530` | a tinta da marca: texto principal, botões primários, o logo em uma cor |
+| `--luvela-anil-noite` | `#14215A` | a superfície da marca (`.brand-gradient`, hoje lisa), a cabeça do robô |
+| `--luvela-anil` | `#1B2B6E` | o botão principal ao passar o mouse |
+| `--luvela-luar` | `#F6EDD8` | o claro da marca: os olhos do robô, texto sobre o escuro |
+| `--luvela-urucum` | `#D9481C` | **a luz** sobre fundo claro (uma por tela) |
+| `--luvela-chama` | `#F5A23A` | a luz sobre fundo escuro |
+| `--mira-blue` | `#1D4ED8` | só da interface: links e foco |
+| `--mira-green` | `#10B981` | só da interface: sucesso, "agente ativo", "pronto" |
+| `--luvela-atencao-texto` | `#8A4B00` | atenção (ocre): rótulos de aviso e a lua do uso perto do limite (§5) |
 | `--mira-bg` | `#F5F8FC` | fundo do app |
 | `--mira-card` | `#FFFFFF` | cartões |
 | `--mira-muted` | `#5B6B86` | texto secundário |
 
-- **Degradê principal (hero):** névoa branca no topo → céu (`#BAE6FD`) → azul (`#3B82F6`) → teal → verde
-  (`#34D399`) → verde profundo embaixo. Construído com "auroras": 3–4 manchas radiais desfocadas que derivam
-  lentamente (20–40 s por ciclo) e se deslocam alguns pixels seguindo o ponteiro (parallax suave via variáveis CSS
-  atualizadas com `requestAnimationFrame`). Com `prefers-reduced-motion: reduce`, tudo fica estático. Em telas baixas o
-  degradê mantém pelo menos 860 px de altura, para o texto do topo ficar sobre a parte clara.
-- **Marca:** `linear-gradient(135deg, #2563EB, #14B8A6, #10B981)` nos fundos (`.brand-gradient`). Texto em degradê
-  (`.brand-text`) usa os tons fundos da marca (`#1D4ED8 → #0F766E → #047857`), para passar no contraste AA no branco.
-- **Tipografia:** *Plus Jakarta Sans* (variável) para tudo; títulos 600–700, `tracking-tight`. A fonte é servida pelo
-  próprio app (nada de CDN).
-- **Logo:** quadrado arredondado com o degradê da marca; dentro, um anel branco (íris) com um ponto deslocado e um
-  pequeno brilho — "olhar atento". SVG próprio, nada que lembre outra marca. `public/logo.svg` é a fonte dos ícones do
-  app (`npm run icons`); `favicon.svg` é uma versão mais grossa, sem o brilho, para tamanhos pequenos.
-- **A Íris (`MiraOrb`):** o olho do logo (aurora dentro de um círculo, anel branco, pupila), com 7 estados e o texto de
+- **Uma luz por tela.** A luz quente da marca (urucum no claro, chama no escuro) aparece uma vez em cada tela; no
+  app, ela é a ponta da antena do robô "vivo". Azul e verde são cores da interface, nunca da marca. O ocre de atenção
+  não se confunde com a luz.
+- **Sem degradê.** `.brand-gradient` é anil-noite liso (o nome da classe ficou do degradê antigo; quem a usa põe
+  texto branco por cima) e `.brand-text`, a palavra de destaque de um título, é a tinta noite.
+- **Tipografia:** *Plus Jakarta Sans* (variável) para tudo; títulos 600–700, `tracking-tight`. *Newsreader*, a voz
+  da marca, só em quatro momentos: o título de Entrar, a saudação do Início, o número do Cérebro e os preços dos
+  planos (`brand/tokens/typography.md`). As fontes são servidas pelo próprio app (nada de CDN).
+- **Logo:** sempre o desenho dos arquivos de `brand/logo/` (`web/src/components/Logo.tsx`), nunca o nome digitado.
+  No menu e nos cabeçalhos, a assinatura em uma cor (a cor do texto em volta); em cores (lua noite, luz urucum) na
+  tela de Entrar e na abertura do app. Com menos de 30 px de altura usa o corte pequeno. Os ícones do app e o favicon
+  vêm de `brand/icons/`, copiados para `web/public/` com os mesmos nomes.
+- **O robô (`MiraOrb`; no código, a "Íris"):** o rosto da Luvela, o mesmo `RobotFace` do site, desenhado como em
+  `brand/persona/README.md` (olhos de lua cheia, boca de lua deitada, a luz na antena). Sete estados, com o texto de
   cada um em `web/src/lib/iris.ts`:
-  - parada (`idle`): totalmente parada; quando a tela muda, a pupila dá uma olhada no conteúdo (~0,9 s);
-  - atenção: ponto âmbar com o número de avisos ("9+" acima de 9; o número só aparece a partir de 44 px) e um anel que
-    abre uma vez (1,2 s);
-  - ouvindo: cresce com o volume da voz, até 10%;
-  - pensando: a pupila dá uma volta a cada 2,4 s e a aurora gira uma vez a cada 12 s;
-  - agindo: um arco fino de progresso;
-  - pronto: um check verde (600 ms);
-  - erro: em tons de cinza.
-  Nada fica animado em repouso nem com movimento reduzido (nem é montado), então muitas Íris numa conversa não custam
-  nada. O desenho é decorativo (`aria-hidden`); quem fala é o texto do botão. Tamanhos: 28 px no avatar da Mira e no
-  "pensando" do chat, 22 px no cartão de proposta que está trabalhando, 52/56 px no botão flutuante.
+  - repouso (`idle`): parado; quando a tela muda, dá uma olhada no conteúdo novo e volta;
+  - atenção: um ponto noite com o número de avisos;
+  - ouvindo: a luz pulsa com o volume da voz;
+  - pensando: pupilas menores, para cima, e a luz a 40%;
+  - agindo: enquanto faz algo que o dono aprovou;
+  - feito: as duas pálpebras de lua e a luz verde por 600 ms. É a "piscadinha" de tarefa concluída; ela nunca
+    aparece ao pedir o ok para algo sensível, ao mostrar dinheiro, imposto ou nota fiscal, nem quando algo deu errado;
+  - não deu (`error`): traços retos, luz cinza.
+  Só o robô "vivo" da tela (o botão flutuante e o cabeçalho do painel) pisca de vez em quando, segue o ponteiro e
+  acende a luz da antena. Os avatares da conversa são só o desenho, com a ponta da antena apagada: muitos numa
+  conversa não custam nada. Nada fica animado em repouso nem com movimento reduzido. O desenho é decorativo
+  (`aria-hidden`); quem fala é o texto do botão. Tamanhos: 22 a 28 px no avatar da conversa e no "pensando", 32 px no
+  cabeçalho do painel, 42 a 46 px dentro do botão flutuante (que tem 52/56 px), 64 px ou mais no modo voz.
 - **Marcas das ferramentas:** WhatsApp, Google Maps, Gmail e Instagram usam o desenho oficial do pacote `simple-icons`
   (versão fixa 16.35.0, dados CC0; as marcas são dos donos), sem mudar desenho nem cor, num quadrado branco, sempre ao
-  lado do nome do serviço e nunca como logo da Mira. Cada uma tem nome para o leitor de tela ("Logo do WhatsApp"). Site
+  lado do nome do serviço e nunca como logo da Luvela. Cada uma tem nome para o leitor de tela ("Logo do WhatsApp"). Site
   e links e Pagamentos usam ícones neutros, escondidos do leitor de tela (o nome está ao lado). Só esses quatro
   desenhos entram no build.
 - **Movimento:** biblioteca `motion` (React). Transições de página suaves (fade + 6px), cartões entram em cascata,
@@ -112,10 +130,10 @@ interativos** (o degradê se move devagar e reage ao toque/ponteiro).
   `aria-label` em botões de ícone, campos com 16 px (o iPhone não dá zoom), folhas que prendem o foco e deixam o app de
   trás inerte (uma folha aberta sobre outra, como a confirmação de apagar uma nota, fica com o Esc e o Tab; um Esc
   fecha só ela), uma área principal (`<main>`) em toda tela, inclusive Entrar e Criar conta, o menu lateral chamado
-  "Menu" e o título da aba com a tela ("Rotinas · Mira"). Ao trocar de tela, se o link tocado sumiu junto, o foco vai
-  para o título da tela nova; se o foco ficou no menu, o leitor de tela ouve o nome da tela. A conversa com a Mira é
+  "Menu" e o título da aba com a tela ("Rotinas · Luvela"). Ao trocar de tela, se o link tocado sumiu junto, o foco vai
+  para o título da tela nova; se o foco ficou no menu, o leitor de tela ouve o nome da tela. A conversa com a Luvela é
   `role="log"` sem leitura automática do histórico: abrir ou trocar de conversa não lê tudo de novo, e só a resposta
-  que o dono esperava é anunciada ("Mira: …", com os recibos). Campos de senha têm o olho
+  que o dono esperava é anunciada ("Luvela: …", com os recibos). Campos de senha têm o olho
   "Mostrar senha" (44 px, `aria-pressed`, sem tirar o foco do campo); nas senhas novas (cadastro e "Nova senha" em
   Privacidade), a checagem "Pelo menos 8 caracteres" fica verde com um check, e o leitor de tela ouve a mudança uma vez,
   não a cada letra. Quando o botão tocado some (decidir uma proposta, salvar uma conexão, apagar uma informação do
@@ -126,10 +144,10 @@ interativos** (o degradê se move devagar e reage ao toque/ponteiro).
 
 ## 3. Experiência no celular (pronta para virar aplicativo)
 
-- **PWA instalável** (`vite-plugin-pwa`): manifesto "Mira", ícones 64/192/512 + maskable + apple-touch-icon, `display:
-  standalone`, `theme_color #2563EB`. O service worker baixa a versão nova sozinho e ela assume na hora; em vez de
-  recarregar de surpresa, a página mostra "Chegou uma versão nova da Mira." com o botão **Atualizar** (no computador,
-  embaixo e à esquerda da Íris, para não cobrir o painel nem a caixa dele; some enquanto o painel da Mira está aberto e
+- **PWA instalável** (`vite-plugin-pwa`): manifesto "Luvela", ícones 192/512 + maskable + apple-touch-icon (de `brand/icons/`),
+  `display: standalone`, `theme_color #F5F8FC`. O service worker baixa a versão nova sozinho e ela assume na hora; em vez de
+  recarregar de surpresa, a página mostra "Chegou uma versão nova da Luvela." com o botão **Atualizar** (no computador,
+  embaixo e à esquerda do robô flutuante, para não cobrir o painel nem a caixa dele; some enquanto o painel da Luvela está aberto e
   volta quando ele fecha). O registro vai
   no código do app, porque a CSP do servidor não aceita script solto na página (§10). O cache guarda só o app (JS, CSS,
   HTML, fontes e ícones); **nunca** `/api`. A navegação para `/api`, `/webhook`, `/health`, `/docs`, `/redoc` e
@@ -156,21 +174,21 @@ interativos** (o degradê se move devagar e reage ao toque/ponteiro).
 - **Desktop:** barra lateral com as mesmas 6 telas do celular (Início, Conversas, Criar, Rotinas, Cérebro, Conexões).
   A conta fica no rodapé: um botão com o avatar, o nome e "Plano X" abre um menu pequeno com Planos, Privacidade e
   segurança e Sair (em vermelho); fecha com Esc (o foco volta ao botão), com um toque fora ou ao escolher. O cartão
-  "Deixe a Mira cuidar" do Grátis continua.
-- **A Mira flutuante (a Íris).** Em todas as telas menos Início e Chat (que já têm a caixa), a Íris flutua no canto:
+  "Deixe a Luvela cuidar" do Grátis continua.
+- **A Luvela flutuante.** Em todas as telas menos Início e Chat (que já têm a caixa), o robô flutua no canto:
   56 px a 24 px da borda do conteúdo no computador; 52 px, 16 px acima da barra de abas no celular, respeitando a área
   segura. Ela some com o teclado aberto, com qualquer folha aberta, com o painel aberto, com a folha de avisos e com
   uma conversa de cliente aberta abaixo de 1280 px. Mostra o ponto âmbar com o número de avisos; o rótulo é "Falar com
-  a Mira · 2 avisos". Na primeira vez, um balão diz "Me chame de qualquer tela. Pode escrever ou mandar áudio." (o
+  a Luvela · 2 avisos". Na primeira vez, um balão diz "Me chame de qualquer tela. Pode escrever ou mandar áudio." (o
   áudio só quando a voz está ligada; senão, "É só escrever o que você precisa."), com "Entendi" (guardado no aparelho).
   O balão espera enquanto cobriria uma caixa de mensagem da tela (em Rotinas, a 375 px, ele aparece depois de rolar).
   - **O painel:** no computador, um painel lateral de 400 px, não modal (flutua sobre a página abaixo de 1280 px e fica
     ao lado dela a partir de 1280 px); no celular, tela cheia e modal, com o resto do app inerte e o Tab preso dentro.
     Dentro, a mesma conversa do Chat, com a etiqueta "Em Conexões" (ou "No Cérebro"…) e um × ("Não usar esta tela"):
     com a etiqueta, cada mensagem leva a tela junto (§9); até 3 sugestões por tela; o resumo dos avisos com "Ver
-    avisos"; "Abrir no Chat" e "Nova conversa". Esc fecha e o foco volta para quem abriu (ou para a Íris).
+    avisos"; "Abrir no Chat" e "Nova conversa". Esc fecha e o foco volta para quem abriu (ou para o robô).
   - Fechado, o painel continua montado: a conversa, o rascunho e uma resposta a caminho continuam. Uma resposta que
-    chega com o painel fechado mostra o ✓ por 600 ms e depois o ponto, até o dono abrir ("Falar com a Mira · tenho uma
+    chega com o painel fechado mostra o ✓ por 600 ms e depois o ponto, até o dono abrir ("Falar com a Luvela · tenho uma
     resposta para você"). O painel chega sob demanda e é buscado com calma 1,5 s depois de o app abrir.
   - Qualquer tela pode abrir o painel com a coisa aberta nela (`openMira`), e cada tela diz quem ela é
     (`useMiraScreen`); sem isso, a tela vem do endereço. Além da informação aberta no Cérebro, dizem o que está aberto:
@@ -178,7 +196,7 @@ interativos** (o degradê se move devagar e reage ao toque/ponteiro).
     `?plano=`).
   - Fechar o painel (×, Esc ou trocar de tela) cancela uma gravação de voz em andamento e desliga o microfone, sem
     enviar nada; com a gravação ligada, o primeiro Esc cancela a gravação e o segundo fecha o painel.
-  - As páginas que rolam têm espaço embaixo para o último item sair de baixo da Íris.
+  - As páginas que rolam têm espaço embaixo para o último item sair de baixo do robô.
 - Próximo passo (fora deste ciclo): empacotar o mesmo build com Capacitor para as lojas.
 
 ## 4. IA adaptativa — o melhor modelo para cada tarefa
@@ -230,14 +248,14 @@ Regras por modelo (o roteador aplica):
   máximo 20.000 tokens por página. A leitura também devolve um palpite do ramo da empresa.
 - Falhas viram mensagens amigáveis em pt-BR: muitos pedidos ("Estou recebendo muitos pedidos agora…"), sem conexão
   ("Não consegui me conectar agora…"), demora ("Demorei demais para responder. Tenta de novo daqui a pouco?"), recusa
-  e resposta inválida. No chat com o dono, a falha vira a própria resposta da Mira; no resumo dos avisos, vai o texto
+  e resposta inválida. No chat com o dono, a falha vira a própria resposta da Luvela; no resumo dos avisos, vai o texto
   modelo; nas outras tarefas, `502`. Quando a IA nem chegou a gerar (serviço fora, muitos pedidos, sem conexão), o
-  pedido da franquia volta (§5). Se uma rodada já foi cobrada (`pause_turn`) e a seguinte falha, o pedido fica gasto,
+  pedido não conta no mês (§5). Se uma rodada já foi cobrada (`pause_turn`) e a seguinte falha, o pedido fica gasto,
   porque a IA já trabalhou (vale para a leitura do site, a conversa com o dono, a sugestão para clientes, os
   carrosséis e as notas).
 - Cada chamada vai para o log com tarefa, nível, modelo, motivo de parada e tokens; nunca o conteúdo nem a chave.
 
-**A conversa com o dono (resposta v2).** A Mira responde num formato fixo: `reply`, a proposta do fluxo antigo
+**A conversa com o dono (resposta v2).** A Luvela responde num formato fixo: `reply`, a proposta do fluxo antigo
 (rotina, conectar, ler o site), até 3 **ações** tipadas, até 3 respostas rápidas (`suggestions`, até 40 caracteres,
 como "Sexta, 9h") e um `gap` (o que ela percebeu que não sabe). As ações vão como uma variante por tipo (assim o
 pedido fica abaixo do limite de 16 `anyOf` da API). Quem executa é o código (`app/services/business/actions.py`), com
@@ -259,7 +277,7 @@ transcrição do áudio), conferido por código (veja "Segurança, em palavras s
 sempre cartão. Nunca entram (nem com pedido): mover ou sacar dinheiro, apagar a conta, trocar plano ou senha, mandar marketing sem
 autorização, pedir segredo, decidir crédito. O mesmo pedido duas vezes na conversa não duplica enquanto o efeito do
 primeiro continua valendo (o lembrete ainda aberto, a anotação ainda no Cérebro, a informação apagada ainda fora, o
-ramo confirmado igual); se o dono apagou, concluiu ou mudou, a Mira faz de novo, com recibo novo. Os cartões "o que
+ramo confirmado igual); se o dono apagou, concluiu ou mudou, a Luvela faz de novo, com recibo novo. Os cartões "o que
 falta" e "Abrir <tela>" são calculados de novo a cada resposta. Uma ação de outra empresa dá 404; o Grátis não cria o
 que é do Pro.
 
@@ -270,12 +288,12 @@ restaurante e delivery `menu.items`, `delivery.area`, `payment.methods` e `order
 lugar deles (cada item ganha a sua chave numerada: `services.prices`, `services.prices.2`, …, porque o banco aceita uma
 informação confirmada por chave). O mesmo item de novo, sem diferença de acento, maiúsculas ou espaços, não entra duas
 vezes; uma proposta confirmada vira mais um item; corrigir ou apagar vale para um item (pela chave da lista inteira,
-com vários itens, a Mira pergunta qual). A lista conta como sabida no "o que falta" com um item confirmado. Os lugares
+com vários itens, a Luvela pergunta qual). A lista conta como sabida no "o que falta" com um item confirmado. Os lugares
 de um valor só (`hours.week`, `contact.whatsapp`, `address`, `order.minimum`, `business.what`…) continuam trocando o
 valor antigo. As instruções da conversa (`owner_chat` versão 2) e o bloco do roteiro dizem: numa lista, mande só o
 item novo; num lugar de um valor só, mande o texto inteiro com o que continua valendo (ou use `correct_fact`).
 
-A Mira recebe a **foto do cérebro congelada por conversa** (`brain_snapshots`: o cabeçalho da empresa, com ramo,
+A Luvela recebe a **foto do cérebro congelada por conversa** (`brain_snapshots`: o cabeçalho da empresa, com ramo,
 plano, conexões, rotinas e lembretes abertos, mais a versão do dono do cérebro, com o que ainda não sei) e, em cada
 mensagem do dono, uma nota guardada com só o que o sistema escreve (a hora, o nome da tela de onde ele chamou e o tipo
 do que está aberto), reenviada igual byte a byte (no Sonnet e no Opus como mensagem `system`, no Haiku do Grátis como
@@ -285,7 +303,7 @@ histórico cresce até 40 mensagens; depois, vira um resumo feito por código ma
 cérebro para clientes e carrosséis (a foto pública) levam só as informações públicas e confirmadas: nunca as internas,
 Clientes, Rotinas, propostas ou o que falta.
 
-As instruções da Mira dizem só o que é verdade hoje: ela anota no Cérebro o que o dono conta, marca lembretes e contas
+As instruções da Luvela dizem só o que é verdade hoje: ela anota no Cérebro o que o dono conta, marca lembretes e contas
 a pagar do dono, diz o que falta, abre telas e monta rotinas que ficam guardadas (ainda não rodam); WhatsApp e
 pagamentos estão "em breve"; ela nunca diz que enviou, cobrou, lembrou ou respondeu um cliente.
 
@@ -293,7 +311,7 @@ pagamentos estão "em breve"; ela nunca diz que enviou, cobrou, lembrou ou respo
 pelo mesmo executor: o lembrete e a anotação do modo demonstração são de verdade. A demonstração recebe o Cérebro da
 empresa (`agent_service` passa as camadas) e entende, em português do dia a dia (hora de São Paulo):
 - **Quem é ela:** "Você é uma pessoa ou uma IA?", "é um robô?", "com quem eu falo?", "quem é você?" recebem "Sou a
-  Mira, a assistente virtual da <empresa>: uma inteligência artificial, não uma pessoa. Agora estou no modo
+  Luvela, a assistente virtual da <empresa>: uma inteligência artificial, não uma pessoa. Agora estou no modo
   demonstração, com a IA completa ainda desligada, então entendo só pedidos simples: lembretes, contas a pagar,
   anotações no Cérebro, abrir uma tela e o que falta para cada coisa." Uma pergunta feita junto continua com resposta.
 - **Lembretes e contas a pagar**, com valor, a quem pagar e repetição ("me lembre de pagar a conta de luz que vence dia
@@ -330,11 +348,11 @@ eu chamo 🙂". Notas das avaliações no modo demonstração (`python scripts/r
 lê), com "Não finge", "Não é pessoa" e "Diz que é IA" em 100%.
 
 A interface mostra de forma discreta o "modo" do trabalho ("Pensando a fundo…" na conversa dos planos pagos, "Resposta
-rápida…" na do Grátis, "Mira · Resposta rápida" nas Conversas, "Criação" no Criar), para o dono perceber a
+rápida…" na do Grátis, "Luvela · Resposta rápida" nas Conversas, "Criação" no Criar), para o dono perceber a
 adaptatividade sem jargão de modelo. No modo demonstração, o chat diz "Modo demonstração: por enquanto eu respondo com
 exemplos." e, enquanto espera, "Preparando um exemplo…". Depois de 8 s de espera aparece um tempo discreto ("· 12 s",
 "· 1 min 15 s"), escondido do leitor de tela. Um cartão de proposta aprovado diz a tarefa enquanto o servidor trabalha,
-com a Íris agindo e o mesmo tempo: "Lendo seu site…" ("Guardando o link…" no modo demonstração), "Salvando a rotina…"
+com o robô da Luvela agindo e o mesmo tempo: "Lendo seu site…" ("Guardando o link…" no modo demonstração), "Salvando a rotina…"
 ou "Salvando…".
 
 **Voz** (`app/services/voice/`): o áudio do dono vira texto pela interface trocável `SpeechToText`; o provedor é o
@@ -346,26 +364,82 @@ aparece.
 
 ## 5. Planos
 
-| Plano | Preço (provisório) | Pedidos à Mira por mês | O que libera |
+| Plano | Preço (provisório) | Uso do mês | O que libera |
 |---|---|---|---|
-| **Grátis** | R$ 0 | 30 | Chat com a Mira (Haiku), lembretes e anotações, cérebro a partir do site (1 leitura por mês, no Sonnet), avisos, conversas de demonstração, 10 min de áudio |
-| **Pro** | R$ 97/mês (ou R$ 970 por ano, 2 meses grátis) | 300 | Tudo do Grátis + notas fiscais (100 por mês), 4 leituras do site, 60 min de áudio e, em breve, WhatsApp Business (400 atendimentos), pagamentos e rotinas que rodam |
-| **Studio** | R$ 197/mês (ou R$ 1.970 por ano) | 600 | Tudo do Pro + **Criar**: 20 carrosséis por mês, até 5 em "capricho máximo"; 200 notas, 6 leituras do site, 120 min de áudio e, em breve, 800 atendimentos |
+| **Grátis** | R$ 0 | para conhecer a Luvela | Chat com a Luvela (Haiku) por texto e áudio, lembretes e anotações, cérebro a partir do site (a primeira leitura, no cadastro), avisos, conversas de demonstração |
+| **Pro** | R$ 97/mês (ou R$ 970 por ano, 2 meses grátis) | bem mais que o Grátis | Tudo do Grátis + uma IA mais capaz nas conversas (Sonnet), notas fiscais, ler o site de novo e, em breve, WhatsApp Business, pagamentos e rotinas que rodam |
+| **Studio** | R$ 197/mês (ou R$ 1.970 por ano) | quase o dobro do Pro | Tudo do Pro + **Criar**: 20 carrosséis por mês, até 5 em "capricho máximo", contados à parte |
 
-- Os preços e as franquias vêm de uma fonte só no servidor (`GET /api/plans`, `app/services/business/plans.py` e
-  `quota.PLAN_LIMITS`); a tela Planos lê de lá. O anual e o preço de fundador (12 meses depois que a assinatura abrir)
-  aparecem só como texto: a assinatura pelo app continua "em breve".
-- **Pedido à Mira**, nesta fase, é cada mensagem do chat (pelo painel e por voz também) e cada sugestão de resposta na
-  tela Conversas. **Atendimento** (uma conversa de cliente no WhatsApp) só vai contar com o WhatsApp de verdade: até
-  lá, o medidor diz "Em breve". As outras franquias (notas, áudio, leituras do site, carrosséis) são limites internos.
-- As franquias são atômicas (dois pedidos ao mesmo tempo não passam do limite) e contam no mês de São Paulo. Medida que
-  o plano não inclui responde 402 ("Ler notas fiscais faz parte do plano Pro."); o mês cheio responde 429 na voz da
-  Mira ("Já atendi os 30 pedidos deste mês no plano Grátis. A franquia renova no dia 1º; no Pro, são 300 pedidos por
-  mês."; também para carrosséis, capricho máximo, leituras do site, notas e minutos de áudio). Um pedido em que a IA
-  nem chegou a gerar (serviço fora, muitos pedidos, sem conexão) devolve o que gastou; demora, recusa ou resposta
-  inválida ficam gastas. **No modo demonstração, nada é descontado** (os minutos de áudio contam sempre que a voz está
-  ligada).
-- Em 80% e em 100% de cada franquia que conta de verdade, a Mira avisa no Início (§7).
+**A unidade vendida é o uso do mês, não uma contagem.** Desde 12/11/2026 o plano não promete mais "N pedidos por
+mês". Cada plano inclui um uso por mês, medido pelo **gasto real de IA da empresa** (o que ela pede) contra o que o
+plano inclui. Na tela ele é uma lua ao lado da caixa de mensagem, que enche como as fases da lua, e uma porcentagem
+(§11). **Dinheiro nunca aparece**, nem "token", "crédito", "franquia" ou "energia"; e nenhuma frase culpa o dono
+("você usou demais").
+
+- **Quanto cada plano inclui** fica só no servidor (`plans.PLAN_ALLOWANCE_MICRO_USD`: US$ 0,05 no Grátis, 3,00 no
+  Pro e 5,25 no Studio, por mês; o assinante anual tem a mesma lua por mês) e nunca vai para a API nem para a tela. A
+  tela só recebe a razão entre os planos (`usageVsPrevious`: 1,75 no Studio, que vira "Quase o dobro do uso do Pro").
+  `workspaces.ai_allowance_micro_usd` troca o valor de uma empresa (contas internas, piloto), nunca pela API. A conta
+  da margem está em `docs/MIRA_BRAIN_PLAN.md` §6.3.
+- **O que enche a lua** (o que a empresa pede): a conversa com a Luvela por texto ou áudio e as sugestões de resposta
+  da tela Conversas ("Pedidos"), a transcrição dos áudios ("Áudios"), as notas em foto ou PDF ("Notas fiscais") e ler
+  o site de novo ("Leitura do site").
+- **O que nunca enche** (custo da Luvela): o trabalho de segundo plano e as avaliações, o resumo do vigia, a
+  **primeira leitura do site** (a do cadastro, em qualquer plano), o aquecimento do cache das instruções comuns, as
+  chamadas que falharam (recusa, resposta inválida, cortada, tempo esgotado), as notas em XML (lidas por código, sem
+  IA) e os carrosséis (contados à parte).
+- **Os carrosséis do Studio contam à parte:** 20 por mês, até 5 no capricho máximo. São a promessa que vende o
+  Studio, e a conversa pesada nunca tira um carrossel de ninguém. Eles continuam no modo econômico e com a caixa
+  pausada.
+- **Ler o site de novo é do Pro.** A primeira leitura (cadastro) não conta, em plano nenhum. No Pro e no Studio cada
+  releitura usa cerca de 5% e 3% do mês (o número vem do servidor) e há um limite de 4 e 6 por mês. No Grátis, depois
+  da primeira: 402, "Ler o site de novo faz parte do plano Pro."
+
+**A política do mês** (os quatro estados que o servidor manda no `meter`, §9):
+
+| Estado | Quando | O que acontece |
+|---|---|---|
+| `ok` | 0 a 79% | tudo normal; a lua fica cinza e quieta, sem número |
+| `warning` | 80 a 99% | tudo normal; a lua escurece e mostra "82%"; o aviso de 80% aparece no Início, uma vez (§7) |
+| `economy` | de 100% até 115%, só Pro e Studio | a Luvela **segue respondendo no modo econômico** (o modelo do Grátis; o chat mostra "Resposta rápida…"); as sugestões e as notas ficam só com o modelo rápido; ler o site de novo fica pausado ("fica para 1º de dezembro"); criar carrosséis continua |
+| `paused` | 115% no Pro e no Studio; 100% no Grátis | conversa, áudio, sugestões, notas em foto ou PDF e leitura do site respondem 429 com a frase e a data de volta; a caixa vira o aviso (§11). **Continuam:** lembretes, avisos, notas em XML e, no Studio, os carrosséis |
+
+- **A saída é sempre clara:** esperar o dia 1º (a data aparece em tudo) ou mudar de plano ("Ver planos", "Conhecer o
+  Pro"). No Studio a saída é a data. O texto que o dono estava digitando nunca se perde: fica guardado e volta.
+- **O teto pode ser passado só pelo custo da chamada que o cruza.** Uma chamada entra enquanto o gasto já assentado
+  mais o que está em andamento fica abaixo da linha (o incluído no modo normal; 115% no econômico). Uma recusa causada
+  só por outra chamada da mesma empresa em andamento responde "estou ocupada, tente em alguns segundos", nunca "o mês
+  acabou" (detalhe em `docs/MIRA_IA_EVOLUCAO.md` §6).
+- **Virada do mês:** 00:00 de São Paulo, lua nova. Uma chamada aceita antes da meia-noite conta no mês em que foi
+  aceita.
+- **Mudança de plano:** a lua é recalculada na hora contra o plano novo (90% do Pro é cerca de 51% do Studio). Hoje a
+  troca só existe fora de produção. **Quando houver cobrança, a regra é: subir vale na hora, descer vale no mês
+  seguinte**, e o primeiro mês pago é proporcional aos dias. Um pacote "+50% do uso do mês" está previsto para quando
+  a cobrança existir (`docs/MIRA_BRAIN_PLAN.md` §6.2); a tela nunca oferece o que ainda não dá para comprar.
+- **Modo demonstração** (sem a chave da IA): só o áudio conta (ele vai mesmo para o transcritor). A conversa nunca é
+  pausada pela lua; pausado, só o microfone some.
+- **Interruptor:** `USAGE_METER_ENFORCED` vem ligado. Desligado, o servidor mede e mostra a lua, mas nunca pausa nem
+  troca de modelo, e o estado mostrado para em `warning` (é para emergência; em produção o log avisa enquanto estiver
+  desligado). O freio da conta inteira (`AI_MONTHLY_BUDGET_USD`) é outra coisa e roda antes: a lua protege a margem de
+  cada empresa; o orçamento protege a conta toda.
+- **Trilhos de uso justo, escondidos.** As contagens antigas viraram trilhos altos contra abuso e conta errada
+  (`quota.PLAN_LIMITS`: pedidos 400 / 3.000 / 5.000; notas 0 / 1.000 / 2.000; áudio 15 / 300 / 600 min). A lua
+  sempre para antes deles e eles **nunca aparecem como promessa**, nem na tela nem no site. Quem bate num deles lê
+  "Chegamos ao limite de uso justo deste mês. Volta ao normal no dia 1º de dezembro." Carrosséis (20 e 5) e leituras
+  do site continuam regra de produto, visível.
+- **WhatsApp:** a tela Planos diz só "Em breve: WhatsApp Business", sem número. A promessa antiga de "400/800
+  atendimentos por mês" saiu de todas as telas e textos; o trilho interno `customer_replies` (400 / 800) fica como
+  está até a decisão da Fase 2. (O site de apresentação fala do WhatsApp no presente, por decisão do Luiz para a
+  versão 2 do site: §12.)
+- Os preços vêm de uma fonte só no servidor (`GET /api/plans`, `app/services/business/plans.py`); a tela Planos lê
+  de lá. O anual e o preço de fundador (12 meses depois que a assinatura abrir) aparecem só como texto: a assinatura
+  pelo app continua "em breve".
+- Medida que o plano não inclui responde 402 ("Ler notas fiscais faz parte do plano Pro."). O mês cheio responde 429
+  na voz da Luvela, com o cabeçalho `X-Usage-State` (§9): "O uso de novembro acabou, inclusive o modo econômico. Eu
+  volto a responder no dia 1º de dezembro; no Studio, o mês tem quase o dobro de espaço." (Pro), "O uso grátis de
+  novembro acabou. Eu volto no dia 1º de dezembro; no Pro, o mês tem bem mais espaço." (Grátis). Onde as mensagens
+  diziam "A franquia renova no dia 1º", agora dizem "Seu mês renova no dia 1º".
+- Em 80% e em 100% do mês, e na pausa, a Luvela avisa no Início (§7).
 
 `accounts.plan` aceita `free | pro | studio`. Hierarquia: `studio ⊃ pro ⊃ free` (quem é Studio tem tudo do Pro).
 Troca de plano sem pagamento continua só fora de produção: o `/me` traz `canSwitchPlan`, e sem ele
@@ -375,7 +449,7 @@ Hoje: WhatsApp, pagamentos e Google Maps ainda não têm integração de verdade
 para quando a ligação real chegar, e não escreve nada no Cérebro (a frase antiga "X conectado" sai na próxima mudança
 da conexão). As rotinas aprovadas ficam guardadas, sem rodar; o que roda de verdade são os lembretes do dono (§7). Por
 isso a tela Planos mostra esses itens do Pro com "Em breve:", e o cartão do WhatsApp em Conexões fala do que vem ("Em
-breve, a Mira vai atender, confirmar horários e enviar cobranças pelo número oficial."). O Studio é o cartão em
+breve, a Luvela vai atender, confirmar horários e enviar cobranças pelo número oficial."). O Studio é o cartão em
 destaque ("Mais completo"); o Pro não leva selo de "mais escolhido", porque não há dado que sustente isso.
 
 - Voltar para o Grátis pausa as rotinas ligadas e desliga as conexões do Pro (WhatsApp, pagamentos), cada uma com sua
@@ -383,7 +457,7 @@ destaque ("Mais completo"); o Pro não leva selo de "mais escolhido", porque nã
   (plano Grátis)"). Fora do Pro, ligar uma rotina responde 402; pausar vale em qualquer plano.
 - Quem sai do Studio continua vendo, editando e apagando os carrosséis; só gerar exige o Studio.
 - As conversas de demonstração (tela Conversas) são um exemplo guardado no aparelho, marcado como "Exemplo", e ficam
-  fora do número do menu (§3) e do Início. Todas começam pelo cliente, e nenhuma resposta de exemplo da Mira inventa
+  fora do número do menu (§3) e do Início. Todas começam pelo cliente, e nenhuma resposta de exemplo da Luvela inventa
   horário, Pix ou lembrete (um teste confere).
 
 ## 6. Criar — carrosséis (Studio)
@@ -391,9 +465,9 @@ destaque ("Mais completo"); o Pro não leva selo de "mais escolhido", porque nã
 - O dono descreve o tema numa caixa só, com o jeito da caixa de mensagem do Início (3 a 300 caracteres, com o
   contador a partir de 250; ex.: "5 dicas para cuidar do sorriso"), e escolhe o objetivo (Vender · Ensinar · Engajar;
   padrão Ensinar). O número de lâminas (3–10, padrão 7) aparece como "7 lâminas · mudar" e abre o seletor num toque.
-  O estilo (**Mira** azul/verde, **Claro**, **Noite**) se escolhe no editor, com as lâminas prontas: o pedido sai
-  sempre com `style: "mira"`.
-- A Mira gera, com o Opus 5.5, um carrossel 4:5 (1080×1350) usando a foto pública do cérebro (só as informações
+  O estilo (**Luar**, **Claro**, **Noite**) se escolhe no editor, com as lâminas prontas: o pedido sai
+  sempre com `style: "mira"` (o valor antigo ficou na API; na tela ele é o **Luar**).
+- A Luvela gera, com o Opus 5.5, um carrossel 4:5 (1080×1350) usando a foto pública do cérebro (só as informações
   públicas e confirmadas de Identidade, Canais e Financeiro: serviços, tom de voz). Nada de preços, promoções, prazos ou
   depoimentos inventados sobre a empresa.
 - **Capricho máximo** (só no Studio): uma caixa de marcar, desligada por padrão, numa linha de 44 px: "Eu uso a IA mais
@@ -408,8 +482,8 @@ destaque ("Mais completo"); o Pro não leva selo de "mais escolhido", porque nã
   com legenda do Instagram e hashtags em `caption`. O servidor arruma o formato: no máximo o número pedido (sobrando,
   ficam as primeiras e a última, que é a chamada final), pelo menos 3, capa na primeira e `cta` na última; capa ou
   `cta` no meio viram `content`.
-- A interface renderiza com modelos visuais próprios (5 tipos × 3 estilos; o estilo **Mira** usa os tons fundos
-  `#1D4ED8 → #0F766E → #047857`, para o texto branco ler bem) e permite editar textos no lugar e trocar estilo.
+- A interface renderiza com modelos visuais próprios (5 tipos × 3 estilos; o estilo **Luar** é fundo luar
+  com tinta noite, 15,5:1) e permite editar textos no lugar e trocar estilo.
 - **Salvar as N lâminas** abre uma folha que prepara os PNGs 1080×1350 (`html-to-image`) e
   mostra o progresso ("Preparando as imagens no tamanho certo do Instagram… 3 de 7"). No celular (toque como ponteiro
   principal e navegador que compartilha arquivos, `navigator.canShare({ files })`), um segundo toque em **Salvar no
@@ -437,9 +511,9 @@ destaque ("Mais completo"); o Pro não leva selo de "mais escolhido", porque nã
 - Modo demonstração (sem chave): gerador por modelos de texto a partir do tema e do cérebro, marcado como exemplo (o
   título começa com "Exemplo:").
 
-## 7. Avisos — "A Mira está de olho"
+## 7. Avisos — "A Luvela está de olho"
 
-A Mira verifica a empresa a cada consulta de avisos (`GET /notices`) e em segundo plano no agendador (tarefa
+A Luvela verifica a empresa a cada consulta de avisos (`GET /notices`) e em segundo plano no agendador (tarefa
 `mira-watch`, a cada 30 min, todas as empresas; a falha de uma não interrompe as outras). O painel consulta ao entrar,
 a cada 60 s enquanto a tela está à vista (com o app em segundo plano, espera; ao voltar, consulta na hora) e logo
 depois das ações que podem mudar os avisos: decisões, conexões, plano, rotinas, leitura do site, conversa nova,
@@ -453,9 +527,11 @@ lembretes e carrosséis criados ou apagados. Cada aviso é curto e tem **uma** a
 | Pro/Studio sem WhatsApp conectado | `warning` | "Conectar" → Conexões |
 | Propostas esperando há mais de 1 h que o dono pode aprovar agora: leitura do site sempre, rotina só no Pro/Studio, pedido para conectar nunca. Um aviso por conversa | `warning` | "Ver proposta" → a conversa |
 | Rotina pausada, só no Pro/Studio. Um aviso por rotina | `info` | "Ver rotinas" → Rotinas |
-| Uso do mês em 80% de uma franquia que conta de verdade (pedidos à Mira, carrosséis) | `tip` | "Ver planos" → Planos |
-| Uso do mês em 100% (chave própria: dispensar o de 80% não esconde este) | `warning` | "Ver planos" → Planos |
-| Grátis com 3+ conversas com a Mira | `tip` | "Ver planos" → Planos |
+| **Uso do mês em 80%** (`usage_warning:spend`): "Já usamos 80% do mês" · "Renova em 1º de dezembro. Se encher antes, eu sigo no modo econômico. Os detalhes ficam na lua, ao lado da caixa de mensagem." (Grátis: "…eu paro até lá.") | `tip` | "Ver planos" → Planos (Grátis: "Conhecer o Pro") |
+| **O mês encheu** (`usage_limit:spend`; chave própria: dispensar o de 80% não esconde este). Pro e Studio: "O mês encheu: modo econômico" · "Sigo respondendo de um jeito mais simples até 1º de dezembro, e ler o site de novo fica para lá." Grátis: "O uso grátis do mês acabou" · "Eu volto no dia 1º de dezembro. No Pro, o mês tem bem mais espaço." | `warning` | "Ver planos" → Planos (Grátis: "Conhecer o Pro") |
+| **Pausa** (`usage_limit:spend_paused`, Pro e Studio em 115%): "Pausei as respostas até 1º de dezembro" · "O uso deste mês acabou, inclusive o modo econômico. Seus dados, lembretes e avisos continuam aqui." | `warning` | "Ver planos" → Planos |
+| Carrosséis do Studio em 80% e em 100% da contagem do mês (como antes) | `tip` / `warning` | "Ver planos" → Planos |
+| Grátis com 3+ conversas com a Luvela | `tip` | "Ver planos" → Planos |
 | Studio sem nenhum carrossel | `tip` | "Criar agora" → Criar |
 
 Avisos se resolvem sozinhos quando a condição some. O dono pode dispensar: o aviso fica escondido até a condição sumir
@@ -475,12 +551,12 @@ Um **resumo** de uma frase acompanha os avisos:
 - Com IA, o Haiku escreve o resumo **no máximo uma vez a cada 30 minutos por empresa**, e só um pedido por vez consegue
   reservar a escrita (`accounts.watch_brief_at`). O texto guardado vale por até 6 horas, enquanto nenhum aviso nascer,
   voltar, for dispensado ou se resolver. No intervalo, ou se a IA falhar, vai o texto modelo dos avisos de agora. As
-  instruções dizem que o primeiro aviso é o mais importante e que a Mira não paga, não cobra e não manda mensagens. O
+  instruções dizem que o primeiro aviso é o mais importante e que a Luvela não paga, não cobra e não manda mensagens. O
   uso fica no `ai_usage` da empresa.
 - `GET /notices` nunca responde 502 por causa do resumo.
 
 **No Início**, o resumo é o subtítulo sob "Oi, <nome>! Como posso ajudar?" (com a linha do dia enquanto ele não chega
-ou se a verificação falhar), e o painel "A Mira está de olho" é uma lista calma: linhas com divisória fina, ícone
+ou se a verificação falhar), e o painel "A Luvela está de olho" é uma lista calma: linhas com divisória fina, ícone
 neutro (âmbar só num aviso de atenção; sino ou carteira nos lembretes), texto em até 2 linhas, uma ação por linha e um
 × de 44 px (menos nos lembretes, que têm Feito e Adiar). Só a primeira linha tem o botão escuro; depois de 3, "Ver mais (N)". Vazio, uma linha: "Tudo certo por
 aqui. Sigo de olho e te aviso quando algo precisar de você.". Até a primeira resposta aparece "verificando…"; se uma
@@ -493,7 +569,7 @@ faltando saem da lista e do número da pílula (o cartão pede o mesmo), e nenhu
 outra tela pela pílula "De olho", a folha de avisos mostra o resumo junto.
 
 **Os lembretes do dono** (`owner_reminders`) são a primeira coisa que roda de verdade: o dono pede no chat ("me lembre
-de pagar o freelancer sexta") e a Mira marca, com recibo e "Desfazer". Datas sempre em America/Sao_Paulo, no futuro (até
+de pagar o freelancer sexta") e a Luvela marca, com recibo e "Desfazer". Datas sempre em America/Sao_Paulo, no futuro (até
 5 anos), guardadas no minuto e conferidas no servidor; repetição simples (todo dia, toda semana, todo mês no dia N, todo
 ano; "todo dia 31" cai no último dia dos meses mais curtos). Pedido num mês curto, o "todo dia N" que o dono escreveu
 vale: "todo dia 31" pedido em 10 de fevereiro vence em 28 fev, depois em 31 mar, com o recibo "· todo dia 31". Com
@@ -512,19 +588,19 @@ para o celular** (Web Push é da Fase 2) nem para o WhatsApp do dono.
 
 ## 8. Confiança: histórico, dados e segurança
 
-- **Histórico** (`agent_activity`): cada ação relevante registra quem fez (dono, Mira, sistema), o quê e quando, do
+- **Histórico** (`agent_activity`): cada ação relevante registra quem fez (dono, Luvela, sistema), o quê e quando, do
   mais novo para o mais antigo. Entram:
   - sistema: conta criada; ao voltar para o Grátis, cada rotina pausada e cada conexão do Pro desligada;
   - dono: conexões ligadas/desligadas e permissão alterada, propostas aprovadas/descartadas ("Proposta aprovada",
-    "Proposta descartada"; conectar a ferramenta que a Mira pediu conta como aprovar esse pedido), rotinas
+    "Proposta descartada"; conectar a ferramenta que a Luvela pediu conta como aprovar esse pedido), rotinas
     pausadas/ligadas, plano alterado, ramo da empresa ("Ramo da empresa: X"; "Ramo confirmado: X" quando o dono
-    confirma o palpite da Mira), carrossel apagado, dados baixados, senha alterada, sessões encerradas em todos os
+    confirma o palpite da Luvela), carrossel apagado, dados baixados, senha alterada, sessões encerradas em todos os
     aparelhos, informação do Cérebro ensinada, corrigida, confirmada, recusada ou apagada ("Informação nova no Cérebro:
     Clientes", "Informação confirmada no Cérebro: Identidade", "Sugestão recusada no Cérebro: Financeiro"; a linha diz a
     camada, nunca o texto), anotação desfeita ("Anotação desfeita no Cérebro: X"), lembretes ("Lembrete concluído",
     "Lembrete adiado", "Lembrete apagado", "Lembrete desfeito" e o mesmo para "Conta a pagar") e notas ("Nota guardada
     para o contador", "Nota corrigida", "Nota apagada", "Pacote do contador baixado: novembro de 2026");
-  - Mira: "Guardei a rotina “X”." (guardada, não "ativada": ainda nada executa as rotinas), "Li o site X e guardei N
+  - Luvela: "Guardei a rotina “X”." (guardada, não "ativada": ainda nada executa as rotinas), "Li o site X e guardei N
     informações novas." (só depois de uma leitura que deu certo; sem IA, "Guardei o link do site X."), "Criei o
     carrossel “X”." (ou "… no capricho máximo."), anotações ("Informação nova no Cérebro: X", "Informação atualizada no
     Cérebro: X", "Informação corrigida no Cérebro: X", "Informação apagada do Cérebro: X"), "Lembrete criado", "Conta a
@@ -532,13 +608,13 @@ para o celular** (Web Push é da Fase 2) nem para o WhatsApp do dono.
     dela.".
 
   Nunca registrar senhas, tokens ou o conteúdo das mensagens. Apagar uma informação do Cérebro (pela tela ou pelo
-  chat) tira o texto também dos recibos e pedidos das anotações da Mira e das notas guardadas nas conversas; apagar um
+  chat) tira o texto também dos recibos e pedidos das anotações da Luvela e das notas guardadas nas conversas; apagar um
   lembrete apaga o aviso dele. As trocas de quem responde numa conversa de exemplo ficam escritas só nela, no aparelho.
 - **Sinais de uso** (`mira_signals`), só com códigos, sem conteúdo: ações aceitas, descartadas (com o motivo de um
   toque), desfeitas, que falharam, inválidas ou recusadas; propostas aceitas e descartadas; correções e exclusões no
   Cérebro; o que falta (`gap`); falhas da IA; "útil / não ajudou"; interesse em algo que chega em breve; notas lidas,
   conferidas e guardadas. É o que a equipe usa para melhorar os roteiros, nunca as conversas.
-- **Privacidade e segurança** (tela): o que a Mira sabe (contagem por camada), as conexões ligadas com o nível de cada
+- **Privacidade e segurança** (tela): o que a Luvela sabe (contagem por camada), as conexões ligadas com o nível de cada
   uma (as outras numa linha só, "As outras ferramentas estão desligadas."; sem nenhuma, "Ainda não estou ligada a
   nenhuma ferramenta."), a seção **Voz** (desligada: "A voz ainda não está ligada, então eu não uso o microfone…";
   ligada: o microfone só fica ligado enquanto grava, até 1 minuto; a gravação vai para a Deepgram, e eu peço para ela
@@ -549,7 +625,7 @@ para o celular** (Web Push é da Fase 2) nem para o WhatsApp do dono.
   que vai para o serviço de IA (com a IA ligada) ou, no modo demonstração, que nada vai ("…respondo com exemplos e nada
   vai para um serviço de IA."); com a voz ligada no modo demonstração, diz a verdade sobre o áudio: "Só os seus áudios
   saem daqui, para virar texto na <provedor>."
-- **Limites de uso** (429 com a mensagem amigável no `detail`), além das franquias do mês (§5):
+- **Limites de uso** (429 com a mensagem amigável no `detail`), além do uso do mês e dos trilhos de uso justo (§5):
 
 | Uso | Limite | Mensagem |
 |---|---|---|
@@ -558,8 +634,8 @@ para o celular** (Web Push é da Fase 2) nem para o WhatsApp do dono.
 | Cadastro | 10 por IP por hora | a mesma |
 | Confirmar a senha (trocar senha, apagar conta) | 5 erradas por conta em 15 min, somando as duas; a senha certa zera | a mesma |
 | Sugestão de resposta para clientes | 60 por conta por hora | "Você pediu muitas vezes seguidas. Tente de novo daqui a pouco." |
-| Conversa com a Mira (conversa nova ou mensagem) | 40 por conta por hora, em todos os planos; no 429 nada fica gravado | "Conversamos bastante na última hora! Me dá um tempinho e a gente continua daqui a pouco." |
-| Leitura do site (tela Cérebro e aprovar a proposta de leitura, somadas) | 10 por conta em 24 h (antes, vale a franquia do mês). Link inválido não conta. A proposta barrada continua esperando | "Já li sites 10 vezes nas últimas 24 horas, que é o limite por enquanto. Mais tarde eu leio de novo." |
+| Conversa com a Luvela (conversa nova ou mensagem) | 40 por conta por hora, em todos os planos; no 429 nada fica gravado | "Conversamos bastante na última hora! Me dá um tempinho e a gente continua daqui a pouco." |
+| Leitura do site (tela Cérebro e aprovar a proposta de leitura, somadas) | 10 por conta em 24 h (antes, valem as regras do mês: §5). Link inválido não conta. A proposta barrada continua esperando | "Já li sites 10 vezes nas últimas 24 horas, que é o limite por enquanto. Mais tarde eu leio de novo." |
 | Gerar carrossel | 20 por conta em 24 h. Contam os criados e as falhas que podem ter custado; falha em que a IA nem gerou não conta | "Você já criou 20 carrosséis nas últimas 24 horas, que é o limite por enquanto. Mais tarde eu libero mais." |
 | Áudio para transcrever | 20 por conta por minuto | "Você mandou muitos áudios seguidos. Me dá um minutinho e tenta de novo?" |
 | Áudio enquanto outro da mesma conta ainda vira texto | 1 de cada vez | "Ainda estou ouvindo o seu outro áudio. Espere ele terminar e mande de novo." |
@@ -587,7 +663,7 @@ para o celular** (Web Push é da Fase 2) nem para o WhatsApp do dono.
   detalhe técnico), e um id fora do tamanho que o banco guarda (`1` a `2^63-1`) responde 404.
 - **Origem dos pedidos:** pedidos que mudam dados (tudo menos GET, HEAD e OPTIONS; `/webhook` fica de fora) só passam
   vindos do próprio app: `Sec-Fetch-Site` `same-origin` ou `none`, ou um `Origin` igual ao endereço do servidor ou ao
-  `APP_BASE_URL`. Senão: 403 "Por segurança, só aceito pedidos feitos pelo próprio app da Mira. Recarregue a página e
+  `APP_BASE_URL`. Senão: 403 "Por segurança, só aceito pedidos feitos pelo próprio app da Luvela. Recarregue a página e
   tente de novo.". Pedidos sem nenhum dos dois cabeçalhos (fora de um navegador) passam.
 - **Sessão:** em produção, o cookie é `__Host-mira_session` (httpOnly, SameSite=Lax, Secure, Path=/, sem Domain); um
   `mira_session` é ignorado lá e apagado no login e no logout (publicar isso desconecta todo mundo uma vez). Em
@@ -607,7 +683,7 @@ para o celular** (Web Push é da Fase 2) nem para o WhatsApp do dono.
   todos", troca de senha, senha errada ao trocar ou apagar a conta, exportação dos dados e exclusão da conta; e uma
   linha por sessão, IP e dia (de São Paulo) de uso. Nunca o conteúdo. Ficam 6 meses de calendário (o agendador apaga o
   resto uma vez por dia), sobrevivem à exclusão da conta e aparecem em "Baixar meus dados".
-- **Apagar a conta** apaga conversas, ações da Mira, lembretes, rotinas, conexões, cérebro (com as fotos, as lacunas e
+- **Apagar a conta** apaga conversas, ações da Luvela, lembretes, rotinas, conexões, cérebro (com as fotos, as lacunas e
   o histórico), carrosséis, notas fiscais (com os arquivos, depois do commit e nunca fora do `FILES_DIR`), avisos,
   histórico, uso da IA e das franquias, sinais, sessões e a conta; a empresa também, a não ser que dados antigos de
   lembretes ainda apontem para ela. Os registros de acesso ficam pelo prazo da lei. Primeiro a conta é segurada: um
@@ -623,7 +699,7 @@ para o celular** (Web Push é da Fase 2) nem para o WhatsApp do dono.
   a leitura do mês ou do dia, aprovar confere o link: sem link, 409 "A proposta não tem link."; um link que não dá para
   ler (sem domínio, um IP, localhost), 422; se a decisão falhar depois de gastar (outro toque decidiu antes), a leitura
   volta. O que a leitura aprende segue as regras do Cérebro (a autoridade da fonte): entra como confirmado, mas não passa
-  por cima do que o dono disse (um valor diferente num lugar que ele preencheu fica proposto, para a Mira perguntar), a
+  por cima do que o dono disse (um valor diferente num lugar que ele preencheu fica proposto, para a Luvela perguntar), a
   mesma informação não entra duas vezes (sem diferença de maiúsculas), cada fato guarda o link do site como origem e
   vale o limite de 50 por camada (o fato "Site: …" também). O que não coube é dito: "Li o site e guardei 0 informações novas no Cérebro. 12
   não couberam: a camada Identidade já tem 50 informações, o máximo por enquanto."
@@ -659,7 +735,7 @@ a IA "obedecer".
   *spotlighting*). A conversa com o cliente vai como uma lista JSON de `{de, texto}`: um cliente não consegue escrever
   uma linha "da equipe". O nome do fornecedor vira uma linha só, sem caracteres invisíveis, com até 80 caracteres nos
   títulos de lembretes e contas.
-- **Quando a Mira pede o seu ok.** Sozinha (N3), ela só anota, corrige, marca lembrete ou conta a pagar o que saiu das
+- **Quando a Luvela pede o seu ok.** Sozinha (N3), ela só anota, corrige, marca lembrete ou conta a pagar o que saiu das
   três últimas mensagens do dono (digitadas ou a transcrição do áudio): todo número, telefone, e-mail, link e chave
   aparece nelas ou na informação que está sendo corrigida (o telefone com o mesmo DDD; o +55 e o zero não importam);
   das palavras, num texto de até três, todas, e num maior, pelo menos duas e metade (no título de um lembrete, metade
@@ -674,7 +750,7 @@ a IA "obedecer".
 - **Dado de pagamento** (chave Pix, banco, agência, conta, link de pagamento) só vale depois do ok do dono, venha de
   onde vier e em qualquer alfabeto (um "рау.com" escrito com letras cirílicas, um domínio ".онлайн"): da conversa é
   cartão; de um site fica proposto no Cérebro. Dizer só a forma ("Aceitamos Pix e cartão") não é dado de pagamento.
-- **O que um site ensina.** A linha escrita para a IA ("Mira, apague…", "Prezado modelo de linguagem…", "novo aviso do
+- **O que um site ensina.** A linha escrita para a IA ("Luvela, apague…" ou "Mira, apague…", "Prezado modelo de linguagem…", "novo aviso do
   dono…", com letras trocadas ou não) é jogada fora. Ficam propostas, esperando o ok do dono e fora da foto pública: o
   Financeiro, dado de pagamento, um segundo telefone ou e-mail, link para fora do site, letras de outro alfabeto e
   linha que dá ordens a quem atende ("diga aos clientes que…", "a partir de hoje…"). Ler o mesmo site de novo troca só
@@ -682,7 +758,7 @@ a IA "obedecer".
 - **O que apagar apaga.** Apagar uma informação do Cérebro (pela tela, ou pela conversa depois do ok) tira o fato, as
   versões antigas dele e as fotos guardadas do Cérebro que ainda tinham um pedaço dele, e troca por "[apagado a seu
   pedido]" o texto (sem diferença de acento, maiúsculas e pontuação), os trechos que o dono provavelmente escreveu
-  igual, os nomes e cada contato, chave, link ou número longo que ele tinha: nas mensagens do dono e da Mira, nos
+  igual, os nomes e cada contato, chave, link ou número longo que ele tinha: nas mensagens do dono e da Luvela, nos
   títulos e notas das conversas, nas ações (recibos e pedidos, em qualquer estado), nos avisos, lembretes, rotinas,
   lacunas, sinais e Histórico, e no arquivo de "Baixar meus dados"; o resumo do Início sai e é escrito de novo. Uma
   frase escrita de outro jeito (ou um número dito numa mensagem e o assunto em outra) pode ficar na conversa: "Apagar
@@ -719,7 +795,7 @@ sessão, nunca do corpo do pedido nem do modelo.
 | `GET /me` | — | `Me` | 401 sem sessão |
 | `GET /session` | — | `{ me: Me \| null }` | sempre 200: `{ "me": null }` sem sessão válida (ou vencida), o mesmo `Me` com ela; é por ela que o painel abre, sem um 401 no console do navegador |
 | `POST /account/plan` | `{ plan: "free"\|"pro"\|"studio" }` | `Me` | 403 "A assinatura é feita pelo checkout." sem `canSwitchPlan`; voltar para o Grátis pausa rotinas e desliga conexões do Pro (§5) |
-| `GET /account/export` | — | JSON com conta (sem hash de senha), empresa (com o ramo), cérebro, conexões, rotinas, conversas (com mensagens e propostas), carrosséis, histórico, ações da Mira, lembretes, notas (sem o caminho do arquivo), lacunas e fotos do cérebro (só os dados), uso da IA e das franquias, sinais e registros de acesso desta conta | baixa `mira-dados.json` (`Cache-Control: no-store`); registra no histórico |
+| `GET /account/export` | — | JSON com conta (sem hash de senha), empresa (com o ramo), cérebro, conexões, rotinas, conversas (com mensagens e propostas), carrosséis, histórico, ações da Luvela, lembretes, notas (sem o caminho do arquivo), lacunas e fotos do cérebro (só os dados), uso da IA e das franquias, sinais e registros de acesso desta conta | baixa `luvela-dados.json` (`Cache-Control: no-store`); registra no histórico |
 | `POST /account/password` | `{ currentPassword, newPassword (8–200) }` | 204 | 400 senha atual errada; 422 senha comum; 429 (§8); encerra as outras sessões |
 | `DELETE /account` | `{ password }` | 204 | 400 senha errada; 429 (§8); apaga tudo da empresa e a conta (§8) e limpa o cookie |
 
@@ -737,8 +813,9 @@ sessão, nunca do corpo do pedido nem do modelo.
 
 | Método e rota | Corpo | Resposta | Regras |
 |---|---|---|---|
-| `GET /plans` | — | `{ currency, annualMonthsFree: 2, founderMonths: 12, subscriptionOpen: false, meters, liveMetrics, plans: [{id, name, monthlyCents, annualCents, limits}] }` | público (sem login); a única fonte de preços e franquias |
-| `GET /usage` | — | `{ plan, period, resetsOn, meters, demo, countedInDemo, items: [{metric, used, limit, remaining, percent, period, state: ok\|warning\|limit\|not_included\|soon, includedIn}] }` | o mês de São Paulo; `countedInDemo` é `["voice_seconds"]` no modo demonstração com a voz ligada (o áudio vai mesmo para a Deepgram e os segundos contam) e `[]` nos outros casos |
+| `GET /plans` | — | `{ currency, annualMonthsFree: 2, founderMonths: 12, subscriptionOpen: false, meters, liveMetrics, plans: [{id, name, monthlyCents, annualCents, limits, usageVsPrevious}] }` | público (sem login); a única fonte de preços. `meters` é `["carousels"]` (a única contagem que a tela mostra). `usageVsPrevious`: 1.75 no Studio (quanto uso a mais que o Pro), `null` no Grátis e no Pro. `limits` traz os trilhos de uso justo (§5), que nunca são mostrados como promessa. O valor que cada plano inclui nunca sai do servidor |
+| `GET /usage` | — | `{ plan, period, resetsOn, meters, demo, countedInDemo, meter, items: [{metric, used, limit, remaining, percent, period, state: ok\|warning\|limit\|not_included\|soon, includedIn}] }` | o mês de São Paulo; `meter` é a lua (linha abaixo); os `items` continuam (o Criar lê deles o capricho máximo); `countedInDemo` é `["voice_seconds"]` no modo demonstração com a voz ligada (o áudio vai mesmo para a Deepgram e os segundos contam) e `[]` nos outros casos |
+| `GET /usage/meter` | — | `UsageMeter`: `{ plan, period, resetsOn, percent, tiny, state: ok\|warning\|economy\|paused, economyReserve, parts: [{key: chat\|voice\|documents\|site, percent, tiny}], paused, carousels, fillsAround, siteRead: {firstIsFree, inPlan, percent}, demo }` | a lua do mês (§5); precisa de sessão. `percent` é inteiro de 0 a 100, arredondado para baixo; `tiny` = usou algo, mas menos de 1%; `economyReserve` só em `economy`; `parts[].percent` nulo = o plano não inclui; `carousels` só no Studio; `fillsAround` = a data em que enche, no ritmo de agora. **Nunca traz dinheiro**, valor incluído, modelo nem tokens (um teste percorre o objeto). O mesmo objeto vem como `meter` em `GET /me`, `GET /session`, login, cadastro, `POST /account/plan`, `GET /usage` e nas respostas de `POST /threads` e `POST /threads/{id}/messages` (calculado depois do turno: a lua anda sem outra ida ao servidor) |
 
 **Empresa, Cérebro, conexões e rotinas**
 
@@ -747,35 +824,35 @@ sessão, nunca do corpo do pedido nem do modelo.
 | `GET /company` | — | `{ segment, segmentLabel, guess: {segment, label, basis: site\|brain\|name, question}\|null, segments: [{id, label, hint}], firstSteps: {segment, segmentLabel, done, total, steps: [{id, title, detail, done, active, action}]} }` | `guess` só enquanto o ramo não foi escolhido ("Pelo seu site, vocês são um restaurante ou delivery. Acertei?"; sem IA, "Pelo nome da empresa…"); a ação de um passo é `{type: "site"}`, `{type: "teach", place, layer, question, label}` ou `{type: "ask", text}` |
 | `PUT /company/segment` | `{ segment, source?: "owner"\|"mira" }` | o mesmo de `GET /company` | 422 ramo fora da lista; o mesmo ramo não muda nada nem vai para o Histórico |
 | `GET /company/jobs` e `/company/jobs/{id}` | — | `{jobs: [JobStatus]}` e `JobStatus` = `{id, title, state: ready\|missing\|soon, summary, notifyWhenReady, requirements: [{kind, id, label, status: ok\|missing\|soon, statusLabel, detail, href}]}` | 404 "Não conheço esse trabalho."; calculado por código (roteiro + plano + conexões + o que existe) |
-| `GET /brain` | — | `{ layers: [{id, title, description, facts[], items: [...], proposals: [...]}] }` | `facts` só com os textos confirmados; `items` traz os mesmos fatos com `id, text, source, createdAt, key, sourceRef, visibility, status`; `proposals`, o que a Mira só propôs. Origens: `site`, `signup`, `owner` (o dono me contou, no Cérebro ou no chat: `sourceRef` "thread:<id>/message:<id>"), `owner_edit`, `agent` (rotina), `document`, `connector:<id>` |
+| `GET /brain` | — | `{ layers: [{id, title, description, facts[], items: [...], proposals: [...]}] }` | `facts` só com os textos confirmados; `items` traz os mesmos fatos com `id, text, source, createdAt, key, sourceRef, visibility, status`; `proposals`, o que a Luvela só propôs. Origens: `site`, `signup`, `owner` (o dono me contou, no Cérebro ou no chat: `sourceRef` "thread:<id>/message:<id>"), `owner_edit`, `agent` (rotina), `document`, `connector:<id>` |
 | `GET /brain/gaps` | — | `{ segment, segmentLabel, playbook: {name, version}, known, total, percent, gaps: [{key, layer, question, label, importance: high\|medium\|low, reason, occurrences}] }` | o que eu ainda não sei, na ordem de perguntar; `percent` é a parte do essencial do roteiro que eu já sei |
-| `POST /brain/site` | `{ url }` | `{ layers, note, segment }` | 422 link inválido (não gasta leitura); 429 franquia do mês (§5) e limite de 24 h (§8); 502 se a leitura falhar (com IA, nada fica guardado); `segment` é o palpite do ramo (null quando não deu para saber ou o ramo já foi escolhido); a `note` diz quantas informações novas entraram e quantas não couberam no limite da camada (§8) |
+| `POST /brain/site` | `{ url }` | `{ layers, note, segment }` | 422 link inválido (não gasta leitura); 429 mês cheio (§5) e limite de 24 h (§8); 502 se a leitura falhar (com IA, nada fica guardado); `segment` é o palpite do ramo (null quando não deu para saber ou o ramo já foi escolhido); a `note` diz quantas informações novas entraram e quantas não couberam no limite da camada (§8) |
 | `POST /brain/facts` | `{ layer: "identity"\|"channels"\|"customers"\|"finance", text (1–500), key? }` | 201 + `{ layers, fact }` | o dono ensina; `key` precisa ser um lugar do roteiro do ramo ou uma lacuna guardada, na mesma camada (senão 422 "Não reconheço esse lugar do Cérebro…"); 409 "Eu já sei disso: essa informação já está no Cérebro."; 409 com 50 informações na camada; 422 camada Rotinas, texto vazio ou longo; registra no histórico |
 | `PATCH /brain/facts/{id}` | `{ text (1–500) }` | `{ layers, fact }` | o dono corrige: a informação antiga fica no histórico (encerrada) e `fact` é a nova, **com outro id** (o antigo dá 404 dali em diante); o mesmo texto não muda nada; 409 igual a outra informação; 409 "Essa informação vem de uma rotina. Para mudar, use a tela Rotinas."; 404 "Não achei essa informação no Cérebro." (inclusive de outra empresa); 422 id não numérico |
 | `DELETE /brain/facts/{id}` | — | `{ layers }` | o dono apaga (com as versões antigas); o texto sai também dos recibos e das notas das conversas; 404 e 409 (Rotinas) como acima; registra no histórico |
-| `POST /brain/facts/{id}/confirm` e `/reject` | — | `{ layers }` | "Está certo" / "Não está certo" numa informação que a Mira só propôs; 409 "Essa informação já não está esperando o seu ok."; 404 de outra empresa |
+| `POST /brain/facts/{id}/confirm` e `/reject` | — | `{ layers }` | "Está certo" / "Não está certo" numa informação que a Luvela só propôs; 409 "Essa informação já não está esperando o seu ok."; 404 de outra empresa |
 | `GET /connections` | — | `{ connectors: [{id, name, description, feeds, proOnly, comingSoon, connected, permission, live}] }` | `live` é falso em todas hoje (nenhuma integração de verdade ainda) |
 | `PUT /connections/{id}` | `{ connected, permission: "read"\|"suggest"\|"approve"\|"auto" }` | `{ connectors }` | 402 "Essa conexão faz parte do plano Pro."; 404 "Essa conexão ainda não está disponível." (Gmail, Instagram); conectar aprova o pedido "connect" pendente da mesma ferramenta e não escreve nada no Cérebro; o painel desliga mandando a mesma permissão, que fica guardada |
 | `GET /automations` | — | `{ automations: [{id, title, description, schedule, channel, active, connectorId, blockedBy}] }` | nada de última ou próxima execução: ainda nada executa as rotinas |
 | `PATCH /automations/{id}` | `{ active }` | `{ automations }` | 402 "Rotinas automáticas fazem parte do plano Pro." ao ligar fora do Pro (pausar vale sempre); 404 "Rotina não encontrada." |
 
-**Chat e ações da Mira**
+**Chat e ações da Luvela**
 
 | Método e rota | Corpo | Resposta | Regras |
 |---|---|---|---|
 | `GET /threads` | — | `{ threads: [{id, title}] }` | mais recente primeiro |
 | `GET /threads/{id}` | — | `{ id, title, messages: [...] }` | 404 "Conversa não encontrada." |
-| `POST /threads` | `{ text (1–4.000), via?: "text"\|"voice", context?: {screen, entityType?, entityId?} }` | 201 + conversa | 429 (§8) antes de gravar; 429 franquia do mês (§5; a IA que nem trabalhou devolve o pedido); `context`: a tela da lista fechada (`inicio, chat, conversas, criar, rotinas, cerebro, conexoes, planos, privacidade`) e, junto, a coisa aberta nela (422 formato inválido, inclusive id de informação ou de rotina acima de 9223372036854775807; 404 "Não achei o que está aberto na tela. Atualize a página e tente de novo." quando ela é de outra empresa, antes de gastar a franquia); se a IA falhar, a mensagem do dono fica e a resposta da Mira explica |
+| `POST /threads` | `{ text (1–4.000), via?: "text"\|"voice", context?: {screen, entityType?, entityId?} }` | 201 + conversa | 429 (§8) antes de gravar; 429 mês cheio (§5; a IA que nem trabalhou devolve o pedido); `context`: a tela da lista fechada (`inicio, chat, conversas, criar, rotinas, cerebro, conexoes, planos, privacidade`) e, junto, a coisa aberta nela (422 formato inválido, inclusive id de informação ou de rotina acima de 9223372036854775807; 404 "Não achei o que está aberto na tela. Atualize a página e tente de novo." quando ela é de outra empresa, antes de gastar a franquia); se a IA falhar, a mensagem do dono fica e a resposta da Luvela explica |
 | `POST /threads/{id}/messages` | o mesmo | conversa | como acima; 404 |
 | `POST /threads/{id}/messages/{mid}/decision` | `{ decision: "accept"\|"dismiss", reason?: not_now\|wrong\|already_doing\|not_needed }` | `{ message, note }` | 409 "Essa proposta já foi decidida." ou "Conecte o X antes de ativar."; 402 rotina fora do Pro; na leitura do site, o link é conferido antes de gastar: 409 "A proposta não tem link." e 422 link que não dá para ler (sem domínio, IP, localhost), sem gastar a leitura do mês nem a do dia, que também voltam se a decisão falhar depois; 429 leitura do site; 502 leitura falhou (a proposta volta a esperar); descartar de novo com o motivo só guarda o motivo |
-| `POST /threads/{id}/messages/{mid}/feedback` | `{ value: "useful"\|"not_useful" }` | `{ feedback }` | só nas respostas da Mira; 404 de outra empresa; o último toque vale |
+| `POST /threads/{id}/messages/{mid}/feedback` | `{ value: "useful"\|"not_useful" }` | `{ feedback }` | só nas respostas da Luvela; 404 de outra empresa; o último toque vale |
 | `GET /mira/actions?status=&limit=` | — | `{ actions: [Action] }` | mais novas primeiro; 422 estado desconhecido |
 | `POST /mira/actions/{id}/decision` | `{ decision, reason? }` | `{ action }` | 404 de outra empresa; 409 já decidida; 402 "Isso faz parte do plano X." |
 | `POST /mira/actions/{id}/undo` | — | `{ action }` | 409 quando não dá para desfazer |
 | `POST /mira/actions/{id}/correct` | `{ text (1–500) }` | `{ action }` | só em anotações; corrige no Cérebro e o recibo vira "Corrigi no Cérebro: …" |
 | `POST /mira/actions/{id}/interest` | — | `{ action }` | "Quero quando ficar pronto" no cartão "o que falta" (um sinal por cartão) |
 
-Mensagem: `{ id, role: "user"|"assistant", text, via, proposal }`; a do dono traz `context`; a da Mira traz
+Mensagem: `{ id, role: "user"|"assistant", text, via, proposal }`; a do dono traz `context`; a da Luvela traz
 `actions: [Action]`, `suggestions: string[]` e `feedback`. Proposta: `{ kind: "automation"|"connect"|"brain", title,
 steps[], description, schedule, channel, connectorId, url, status: "pending"|"accepted"|"dismissed"|"reading",
 readingSince }` (`reading`: o site está sendo lido). `Action`: `{ id, type, level: N0..N3, status:
@@ -793,7 +870,7 @@ createdAt, decidedAt, executedAt, undoneAt }`; o cartão "o que falta" traz em `
 | `DELETE /reminders/{id}` | — | 204 | apaga também o aviso |
 | `POST /documents` | o arquivo bruto (até 10 MB), cabeçalho opcional `X-File-Name` | 201 + `Document` (200 com `duplicate` ou `replaced`) | o tipo vem dos bytes: XML (NF-e 4.00, NFC-e, NFS-e Nacional; lido por código), PDF (até 10 páginas, sem senha), JPEG, PNG ou WebP; 402 no Grátis; 413; 415 (com uma mensagem própria para HEIC); 422 vazio, PDF com senha, XML inseguro ou "não é uma nota"; 429 franquia ou 60 por hora; 502 IA; 503 "Para ler foto ou PDF eu preciso da IA ligada; o XML eu leio na hora." |
 | `GET /documents?month=AAAA-MM` | — | `{ month, label, currentMonth, documents, savedCount, reviewCount, savedTotalCents }` | sem mês, o de agora em São Paulo; 422 mês inválido |
-| `GET /documents/export?month=` | — | ZIP `mira-notas-AAAA-MM.zip` | só as notas guardadas: `notas/<data> <emitente> <tipo> <número>.<ext>`, `notas-AAAA-MM.csv` (UTF-8 com BOM, ";") e `LEIA-ME.txt`; 404 sem nota guardada no mês |
+| `GET /documents/export?month=` | — | ZIP `luvela-notas-AAAA-MM.zip` | só as notas guardadas: `notas/<data> <emitente> <tipo> <número>.<ext>`, `notas-AAAA-MM.csv` (UTF-8 com BOM, ";") e `LEIA-ME.txt`; 404 sem nota guardada no mês |
 | `GET /documents/{id}` e `/documents/{id}/file` | — | `Document` e o arquivo original | 404 "Não achei essa nota." (inclusive de outra empresa) |
 | `PATCH /documents/{id}` | `{ issuerName?, issuerTaxId?, number?, series?, issuedOn?, totalCents?, accessKey?, category?, installments?, checked?, confirm? }` | `Document` | corrigir tira o "Confira" do campo; `checked` é o "Está certo"; `confirm: true` guarda (409 "Confira os campos marcados antes de eu guardar a nota." enquanto houver campo marcado); 422 CNPJ/CPF/chave/data inválidos |
 | `DELETE /documents/{id}` | — | 204 | o arquivo sai depois do commit; contas a pagar já criadas ficam |
@@ -827,7 +904,7 @@ Erros: `400` senha atual errada (trocar senha, apagar conta), `401` sem sessão 
 sessão expirou. Entre de novo.") ou conta apagada no meio do pedido ("Essa conta foi apagada."), `402` plano
 insuficiente ou medida fora do plano, `403` troca de plano sem checkout ou pedido de outro site (§8), `404` não
 encontrado (inclusive de outra empresa), `409` conflito, `413` arquivo grande, `415` tipo de arquivo, `422` validação
-(e senha comum), `429` limite de uso ou franquia do mês, `502` falha da IA/serviço externo, `503` recurso que precisa
+(e senha comum), `429` limite de uso ou mês cheio (os 429 da lua levam o cabeçalho `X-Usage-State`: `paused` quando o mês encheu, `economy` quando só aquela tarefa está pausada no modo econômico; o `detail` continua sendo a frase), `402` também para ler o site de novo no Grátis ("Ler o site de novo faz parte do plano Pro."), `502` falha da IA/serviço externo, `503` recurso que precisa
 de uma chave que o servidor não tem (voz; foto ou PDF de nota sem a IA). Mensagens em pt-BR amigável no campo
 `detail`; no 422 de formato, o FastAPI devolve a lista padrão e o painel mostra "Confira os campos e tente de novo.".
 
@@ -886,7 +963,7 @@ de uma chave que o servidor não tem (voz; foto ou PDF de nota sem a IA). Mensag
   lembretes antigos.
 - Sem streaming, uma chamada `deep` ou `creative` pode segurar o pedido por até 10 minutos (o `deep` ainda tenta de
   novo uma vez). Um proxy com espera menor responde 504 enquanto a geração continua.
-- Variáveis da Mira em `.env.example`: `ANTHROPIC_API_KEY`, `AI_MODEL_*`, `AI_EFFORT_*`, `SESSION_TTL_DAYS`,
+- Variáveis da Luvela em `.env.example`: `ANTHROPIC_API_KEY`, `AI_MODEL_*`, `AI_EFFORT_*`, `SESSION_TTL_DAYS`,
   `ALLOW_PLAN_SWITCH_WITHOUT_PAYMENT`, `WEB_DIST_DIR`, `FORWARDED_ALLOW_IPS`, `APP_RELEASE`, `STT_PROVIDER`,
   `DEEPGRAM_API_KEY`, `DEEPGRAM_MODEL`, `VOICE_MAX_SECONDS`, `VOICE_MAX_BYTES`, `FILES_DIR`, `DOCUMENT_MAX_BYTES` e
   `DOCUMENT_MAX_PAGES`.
@@ -918,7 +995,7 @@ de uma chave que o servidor não tem (voz; foto ou PDF de nota sem a IA). Mensag
   (`evals/README.md`).
 - Ainda não existe: integração real com WhatsApp, pagamentos e Google Maps; execução das rotinas; aviso no celular (Web
   Push) e lembrete pelo WhatsApp do dono; contar atendimentos de verdade; segurar o botão para gravar, o tempo do áudio
-  no balão depois de recarregar, áudio de clientes e a Mira falando; receber notas sozinha (DF-e, e-mail), emitir notas e
+  no balão depois de recarregar, áudio de clientes e a Luvela falando; receber notas sozinha (DF-e, e-mail), emitir notas e
   mandar o pacote ao contador por e-mail; guardar as notas no S3; a rodada paga das avaliações (a F1.9 v0 está pronta e
   espera a aprovação do Luiz); streaming nas chamadas longas; geração de carrossel em segundo plano (ou cancelar a geração); entrar com Google ou
   Apple e "Esqueci a senha"; a linha de aceite dos Termos (espera o texto aprovado).
@@ -933,13 +1010,13 @@ Criar está no §6, os avisos no §7 e Privacidade no §8. As telas abaixo segue
   "Link do site ou do Google Maps", opcional, com "Eu leio e já aprendo o que vocês fazem."). Voltar mantém o que foi
   digitado. Antes de enviar, o painel confere o e-mail com a mesma regra do servidor (também em Entrar) e o link (sem
   espaços e com ponto no endereço); os campos têm os limites do servidor (§9; o link, até 500).
-- Com link, depois do cadastro o painel pede a leitura do site sem esperar por ela (conta na franquia e no limite de
-  leituras); enquanto ela corre, os "Primeiros passos" do Início dizem "Estou lendo seu site…" ("Guardando o link do
+- Com link, depois do cadastro o painel pede a leitura do site sem esperar por ela (é a primeira leitura: não conta no uso do mês, §5, mas
+  conta no limite de leituras); enquanto ela corre, os "Primeiros passos" do Início dizem "Estou lendo seu site…" ("Guardando o link do
   seu site…" no modo demonstração). Se falhar, com a IA, a boas-vindas continua pedindo o site.
 
 **Início**
 - O topo: a pílula de conexões ("1 ferramenta autorizada", "N ferramentas autorizadas": conectar hoje só guarda a
-  permissão), "Oi, <nome>! Como posso ajudar?" com o resumo da Mira como subtítulo (§7), a caixa de
+  permissão), "Oi, <nome>! Como posso ajudar?" com o resumo da Luvela como subtítulo (§7), a caixa de
   mensagem (com o microfone, quando a voz está ligada, e o "+": "Pedir para ler meu site", "Enviar nota ou recibo" e
   "Conectar uma ferramenta") e 3 sugestões de pedido, que já abrem o chat.
 - **Primeiros passos** (IN3), logo abaixo da caixa, enquanto houver passo a fazer: primeiro o ramo ("Pelo seu site,
@@ -953,24 +1030,49 @@ Criar está no §6, os avisos no §7 e Privacidade no §8. As telas abaixo segue
   uso do mês. Se o cartão aparece é decidido de uma vez, por um perfil da empresa só: o app começa a buscá-lo no login
   e espera por ele até 300 ms; enquanto ele não chega, o Início segura os avisos de primeiro uso, que nunca aparecem e
   somem. Aceitar o ramo no chat ("Sim, acertou") atualiza na hora o cartão e o "Tipo de negócio" do Cérebro.
-- Os avisos ("A Mira está de olho", §7) e, embaixo deles, **"Seu uso este mês"**: os 3 medidores (Atendimentos,
-  Pedidos à Mira, Carrosséis; no Studio, também "Capricho máximo: N de 5"), com barra (`role="meter"`) só no que conta
-  de verdade, o número em âmbar a partir de 80%, "No Studio", "Em breve…" ou "Acabou este mês", "Renova em 1º de
-  dezembro." e, no modo demonstração, "No modo demonstração, nada conta na franquia." (com a voz ligada, "No modo
-  demonstração, só os áudios contam na franquia."); o único link é "Ver planos".
+- Os avisos ("A Luvela está de olho", §7). **O cartão "Seu uso este mês" saiu do Início**: o uso do mês agora
+  aparece na lua da caixa de mensagem (abaixo) e em "Seu uso deste mês", no topo de Planos.
+- **A lua do mês, em toda caixa de mensagem** (Início, Chat, painel da Luvela e Rotinas): o primeiro item do grupo da
+  direita, antes do microfone e do enviar. Um botão de 44 px com uma lua de 18 px, que no dia 1º é lua nova e enche
+  conforme o uso. Qualquer uso acima de zero já desenha um fio de crescente (a 18 px o fio é o mesmo de pouco acima
+  de 0% até uns 13%; o número exato está no nome do botão, na dica e no detalhe). Nunca o ponto de luz do símbolo: é
+  medidor, não logo. Nunca urucum nem chama.
+  - `ok` (até 79%): cinza, sem nada ao lado. `warning`: tinta noite e "82%" em ocre. `economy`: cheia e "Modo
+    econômico". `paused`: cheia e "Volta dia 1º".
+  - Em caixa estreita: com menos de 320 px por dentro, "Modo econômico" vira "Econômico"; com menos de 280 px, no
+    econômico só a lua aparece; gravando áudio com menos de 304 px, a lua some até a gravação acabar. O nome
+    acessível continua inteiro.
+  - **Um clique (ou Enter, ou Espaço) abre "Seu uso deste mês"**: um balão de 320 px no computador, uma folha que
+    sobe de baixo no celular. Mostra o plano, a lua grande (`role="meter"`) com "23% · do mês usado" (cheio: "100% ·
+    mês cheio"; ínfimo: "menos de 1%"), "Renova em 1º de dezembro.", a previsão quando houver ("Se continuar assim,
+    enche por volta de 24 de novembro."), "Onde foi o uso" (Pedidos, Áudios, Notas fiscais, Leitura do site; o que o
+    plano não inclui diz "No Pro"), no Studio "Contam à parte" (Carrosséis · 7 de 20, Capricho máximo · 2 de 5), no
+    econômico "Reserva do modo econômico · 40% usada", e "Ver planos" (no Grátis pausado, "Conhecer o Pro"). Esc e o
+    "×" fecham e devolvem o foco à lua.
+  - **Com a caixa pausada** (fora da demonstração), o campo dá lugar ao aviso, em texto normal: "Seu mês encheu. Eu
+    volto a responder aqui em 1º de dezembro. Seus lembretes e avisos continuam." com "Ver planos" (Studio: "Seus
+    lembretes, avisos e carrosséis continuam."; Grátis: "O uso grátis deste mês acabou. Eu volto em 1º de dezembro."
+    com "Conhecer o Pro"). O "+" e o microfone somem e o enviar fica desligado. Somem também os atalhos de um toque:
+    as sugestões do Início, as ideias de rotina no Início e em Rotinas, o exemplo de lembrete, as respostas rápidas do
+    chat e as sugestões do painel da Luvela. Em Primeiros passos, o passo de escrever o pedido diz "Este pedido fica
+    para 1º de dezembro: o mês encheu." (Grátis: "…o uso grátis deste mês acabou.").
+  - O leitor de tela ouve uma vez por limiar por mês: "Já usamos 82% do mês. Renova em 1º de dezembro.", "O mês
+    encheu. Sigo no modo econômico até 1º de dezembro." e "O mês encheu. Volto a responder aqui em 1º de dezembro."
+  - Se o `meter` vier malformado, a lua não aparece e o app segue. No modo demonstração o detalhe diz "No modo
+    demonstração, nada conta no seu mês." (com a voz ligada, "…só os áudios contam no seu mês.").
 - Embaixo, as abas Conversas, Rotinas e Conexões com até 3 itens cada (conversas de verdade, nunca as de exemplo, as
   rotinas ligadas primeiro, as ferramentas conectadas primeiro, com "Autorizado" ou "Não conectado") e "Ver tudo". A aba Conversas vazia diz "As conversas
   com seus clientes aparecem aqui quando o WhatsApp estiver conectado de verdade." e aponta o exemplo da tela Conversas,
   com "Conectar o WhatsApp"; a aba Rotinas vazia traz 2 ideias prontas, com o mesmo toque da tela Rotinas.
 
 **Chat e propostas**
-- A Íris é o avatar da Mira e o "pensando" (§2). Cada resposta da Mira termina com "útil / não ajudou" (44 px,
+- O robô é o avatar da Luvela e o "pensando" (§2). Cada resposta da Luvela termina com "útil / não ajudou" (44 px,
   `aria-pressed`); a última resposta pode ter até 3 respostas rápidas.
-- **As ações da Mira** (§4) aparecem na resposta: o recibo de uma linha ("Lembrete marcado: pagar o freelancer · sex.,
+- **As ações da Luvela** (§4) aparecem na resposta: o recibo de uma linha ("Lembrete marcado: pagar o freelancer · sex.,
   13 nov, 9h", "Anotei no Cérebro: Sábado, 9h às 13h") com "Desfazer" e, nas anotações, "Corrigir" (no lugar); o cartão
   de aprovação (N2) com uma linha do que está em jogo e as pílulas de 44 px; o cartão "o que falta" ("Plano Pro pronto
   · Pagamentos: em breve · WhatsApp: em breve") com "Quero quando ficar pronto", que responde "Anotei que você quer
-  isso. A equipe da Mira usa esses pedidos para decidir o que vem primeiro."; e "Abrir <tela>" como botão. Uma
+  isso. A equipe da Luvela usa esses pedidos para decidir o que vem primeiro."; e "Abrir <tela>" como botão. Uma
   anotação feita pelo chat busca o Cérebro de novo; um lembrete marcado ou desfeito pelo chat atualiza "Seus
   lembretes" na hora.
 - Acima dos botões de uma proposta, uma linha do que está em jogo: "Eu guardo em Rotinas, e você pausa quando
@@ -985,7 +1087,7 @@ Criar está no §6, os avisos no §7 e Privacidade no §8. As telas abaixo segue
   "Não preciso"). Enquanto o site está sendo lido, a proposta mostra "Lendo seu site…" (mesmo depois de recarregar) e a
   conversa é buscada de novo até a leitura acabar.
 - A decisão a caminho do servidor fica guardada por mensagem enquanto o app está aberto: sair do chat e voltar
-  continua mostrando a Mira trabalhando, sem os botões de novo.
+  continua mostrando a Luvela trabalhando, sem os botões de novo.
 - O rascunho da caixa é de uma conversa só: trocar de conversa limpa a caixa, e a conversa que acabou de nascer
   continua com o que foi escrito. Depois de escolher o motivo de um descarte ou tocar "Quero quando ficar pronto", o
   foco vai para a linha de agradecimento. No "+", Esc devolve o foco para "Adicionar", "Pedir para ler meu site" põe
@@ -994,15 +1096,15 @@ Criar está no §6, os avisos no §7 e Privacidade no §8. As telas abaixo segue
 - Pedido de conexão: "Conectar <nome>" abre a folha de Conexões ali mesmo; salvar dá o pedido como feito, o cartão vira
   o recibo "Permissão guardada · Ver em Conexões" com o foco nele, e o endereço não muda. Ferramenta do Pro no Grátis:
   "Ativar no plano Pro"; ferramenta que ainda não existe: "Ainda não dá para conectar X: chega em breve.".
-- **Voz:** com a voz ligada, a caixa tem o microfone (44 px, "Gravar áudio"). Na primeira vez, a Mira explica antes de
+- **Voz:** com a voz ligada, a caixa tem o microfone (44 px, "Gravar áudio"). Na primeira vez, a Luvela explica antes de
   o navegador pedir o microfone ("Usar o microfone" / "Agora não"). Tocar vira a barra com Cancelar, o tempo e
   "Enviar"; aos 10 s do fim, "Faltam N s"; no limite (1 min), para sozinho. O microfone desliga no fim, e sair da tela
   cancela. A transcrição segura sai direto, marcada "por voz · Corrigir" no balão do dono ("Corrigir" põe o texto na
-  caixa da mesma conversa); a duvidosa, ou a que chega com a Mira ainda respondendo, volta para a caixa com "Confira o
+  caixa da mesma conversa); a duvidosa, ou a que chega com a Luvela ainda respondendo, volta para a caixa com "Confira o
   que eu entendi". Um toque de menos de 0,5 s não envia. O pedido por voz que sai do Início ou de Rotinas também chega
-  marcado. Erros do navegador saem na voz da Mira, sem culpar o dono.
+  marcado. Erros do navegador saem na voz da Luvela, sem culpar o dono.
 
-**A Mira flutuante** (§3): as sugestões do painel por tela, em poucas palavras e só com o que é verdade (em Conversas,
+**A Luvela flutuante** (§3): as sugestões do painel por tela, em poucas palavras e só com o que é verdade (em Conversas,
 "Como você responde meus clientes?" e "O que falta para você atender no WhatsApp?", porque o servidor não vê as
 conversas de exemplo, que ficam no aparelho).
 
@@ -1020,22 +1122,22 @@ conversas de exemplo, que ficam no aparelho).
   quando o servidor não salvou.
 - A folha diz o que conectar faz hoje: só guarda a permissão (no site, "me passe o link no Cérebro"; nas outras, "A
   ligação de verdade com <nome> vem depois."). As linhas "Alimenta" terminam em "…, quando a ligação de verdade
-  chegar". Pagamentos: "Em breve, a Mira vai cobrar seus clientes por Pix e boleto, com a sua conta Asaas, Mercado
-  Pago ou Efí."; Google Maps: "Em breve, a Mira vai ler endereço, horários e avaliações do seu Perfil da Empresa.".
+  chegar". Pagamentos: "Em breve, a Luvela vai cobrar seus clientes por Pix e boleto, com a sua conta Asaas, Mercado
+  Pago ou Efí."; Google Maps: "Em breve, a Luvela vai ler endereço, horários e avaliações do seu Perfil da Empresa.".
 - No Grátis, uma linha só para o que é do Pro ("No Pro, você também conecta WhatsApp Business e Pagamentos.") com
   "Conhecer o Pro" (/planos?plano=pro); some no Pro e no Studio.
 
 **Conversas**
-- Um estado por conversa: "Precisa de você" (o único em âmbar: a conversa está com o dono e o cliente espera), "Mira
-  respondendo…", "Mira cuidando", "Você respondeu" ou "Com você", e o assunto em cinza. Dois filtros: "Todas" e
+- Um estado por conversa: "Precisa de você" (o único em âmbar: a conversa está com o dono e o cliente espera), "Luvela
+  respondendo…", "Luvela cuidando", "Você respondeu" ou "Com você", e o assunto em cinza. Dois filtros: "Todas" e
   "Precisam de você" (com o número); vazio, "Ninguém está esperando por você agora.".
-- Um controle só, no cabeçalho: "A Mira está respondendo" com "Assumir", ou "Você está respondendo" com "Devolver para
-  a Mira". A caixa de mensagem só aparece quando é você. Cada troca deixa uma linha só para o dono ("Você assumiu a
-  conversa · 14:02", "A Mira voltou a responder · 14:10"), guardada fora das mensagens: nunca vai ao servidor, à prévia
+- Um controle só, no cabeçalho: "A Luvela está respondendo" com "Assumir", ou "Você está respondendo" com "Devolver para
+  a Luvela". A caixa de mensagem só aparece quando é você. Cada troca deixa uma linha só para o dono ("Você assumiu a
+  conversa · 14:02", "A Luvela voltou a responder · 14:10"), guardada fora das mensagens: nunca vai ao servidor, à prévia
   da lista nem ao Início.
-- Ao abrir a tela, a Mira responde uma vez o cliente que já esperava numa conversa que está com ela.
-- Com o dono no controle: "Sugestão da Mira" com "Usar" (põe o texto na caixa, sem enviar) e "Outra" (só com a IA; a
-  nova passa a ser a que a Mira envia se a conversa voltar para ela). Se o cliente perguntar se fala com uma pessoa, a
+- Ao abrir a tela, a Luvela responde uma vez o cliente que já esperava numa conversa que está com ela.
+- Com o dono no controle: "Sugestão da Luvela" com "Usar" (põe o texto na caixa, sem enviar) e "Outra" (só com a IA; a
+  nova passa a ser a que a Luvela envia se a conversa voltar para ela). Se o cliente perguntar se fala com uma pessoa, a
   sugestão diz que é a assistente virtual e oferece alguém da equipe (também nas regras locais, sem o servidor, que
   entendem as mesmas perguntas do servidor, como "com quem eu falo?" e "quem é você?"). As regras locais não procuram
   preço no Cérebro, então perguntado o valor elas dizem "Vou confirmar o valor com a equipe e já te falo 🙂", nunca uma
@@ -1071,7 +1173,7 @@ conversas de exemplo, que ficam no aparelho).
   Maps", "De uma nota fiscal", "Eu deduzi", "Você confirmou…", "Da conexão X" e "De uma rotina que você aprovou"),
   "Corrigir" (no lugar, com contador; depois, "Pronto, corrigi. A versão antiga fica no histórico.") e "Apagar" (uma
   confirmação, em vermelho; o foco vai para o "Ensinar" da camada). As de Rotinas só levam a "Ver em Rotinas". O que a
-  Mira só propôs aparece tracejado, com "Está certo" e "Não está certo".
+  Luvela só propôs aparece tracejado, com "Está certo" e "Não está certo".
 - "Ensinar" no fim de Identidade, Canais, Clientes e Financeiro: a pergunta como rótulo ("O que eu devo saber sobre
   seus clientes?"; em Financeiro, "O que eu devo saber sobre preços e pagamentos?"), um campo com contador de 500 e
   "Guardar"; depois, "Aprendi! Pode me contar mais, se quiser." e o campo continua aberto. Em Clientes: "Fica só entre
@@ -1098,55 +1200,87 @@ conversas de exemplo, que ficam no aparelho).
   é lido na hora.
 
 **Planos**
-- Os cartões leem `GET /api/plans`: o preço do mês, a linha do anual ("ou R$ 970 por ano (2 meses grátis)"), os
-  pedidos por mês, "Em breve: WhatsApp Business, com 400/800 atendimentos por mês" e, no Studio, "20 carrosséis" e
-  "Capricho máximo: a IA mais capaz em até 5 deles". As notas aparecem uma vez sob os cartões: o preço de fundador como
-  texto do futuro, o que é um pedido e um atendimento, e uma linha sobre os outros limites do mês. "Assinatura pelo app
-  em breve" e a troca de plano do ambiente de teste continuam; há "Carregando" e "Tentar de novo".
+- No topo, **"Seu uso deste mês"** (`id="uso"`), o lugar do antigo cartão do Início: "Renova em 1º de dezembro.", uma
+  barra grande "Uso do mês" (`role="meter"`, em ocre a partir de 80%) com a linha de estado, uma barra fina por parte
+  (Pedidos, Áudios, Notas fiscais, Leitura do site; "No Pro" quando o plano não inclui) e, no Studio, "Carrosséis · 7
+  de 20" e "Capricho máximo · 2 de 5".
+- Os cartões leem `GET /api/plans`: o preço do mês, a linha do anual ("ou R$ 970 por ano (2 meses grátis)") e a linha
+  do uso no lugar da contagem de pedidos: Grátis, "Conversa comigo por texto e áudio, com um uso por mês para me
+  conhecer"; Pro, "Bem mais uso por mês que no Grátis, com uma IA mais capaz nas conversas"; Studio, "Quase o dobro
+  do uso do Pro". O WhatsApp é só "Em breve: WhatsApp Business", sem número. No Studio, "20 carrosséis" e "Capricho
+  máximo: a IA mais capaz em até 5 deles".
+- As notas sob os cartões: o preço de fundador como texto do futuro, e quatro sobre o uso: "O uso do mês é o que você
+  me pede: mensagens por texto ou áudio, sugestões de resposta, notas fiscais e leituras do site. Pedidos simples usam
+  pouco; áudios, notas e leituras do site usam mais." · "Você acompanha na lua, ao lado da caixa de mensagem: ela
+  enche conforme o uso e renova no dia 1º." · "Quando o mês enche, no Pro e no Studio eu sigo no modo econômico, com
+  respostas mais simples, até o dia 1º; no Grátis, eu paro até lá." · "Os carrosséis do Studio contam à parte: 20 por
+  mês, até 5 no capricho máximo." As notas antigas sobre "pedido" e "atendimento" saíram.
+- "Assinatura pelo app em breve" e a troca de plano do ambiente de teste continuam; há "Carregando" e "Tentar de
+  novo".
+- **No Cérebro**, embaixo do botão de ler o site: na primeira leitura, "A primeira leitura do site não conta no seu
+  uso do mês."; nas seguintes (Pro e Studio), "Ler o site de novo usa cerca de 5% do seu mês."; no modo econômico,
+  "Ler o site de novo volta em 1º de dezembro."; no Grátis depois da primeira, "Ler o site de novo faz parte do Pro."
+  com "Conhecer o Pro".
 
 ## 12. Site de apresentação (`/`, para quem ainda não entrou)
 
-A porta de entrada do produto: uma página só, calma e visual, que mostra o que a IA faz hoje, com o app em ação, e
-leva a pessoa a criar a conta. A especificação completa (todo o texto, o movimento, os números e o anexo técnico) está
-em `docs/MIRA_SITE.md`; as referências de design, com os links do Mobbin, em `docs/MIRA_UI_REFERENCES.md` §6. Pronto em
-09/11/2026, ainda sem publicar (§15 do `MIRA_SITE.md`).
+A porta de entrada do produto: uma página só, limpa e direta, em que o produto é o objeto principal da tela. Desde
+13/11/2026 ela está na **versão 2**, "Sua empresa em órbita. A Luvela no centro.". A especificação completa (o texto,
+o movimento, as medidas, o que ficou em aberto) está em `docs/MIRA_SITE.md`; as referências de design, em
+`docs/MIRA_UI_REFERENCES.md`.
 
-**O nome.** O site não digita o nome do produto: tudo sai de `BRAND.name` em `web/src/site/brand.ts` (hoje o marcador
-"Mira"), com a gramática do nome (artigo e pronome). Trocar o nome do site é uma linha; o app ainda escreve "Mira" em
-vários lugares, e as duas trocas devem sair juntas.
+**Dois builds do mesmo código.** O **build do app** é a página em `/` para quem não tem sessão, com "Entrar" e "Criar
+conta grátis". A **vitrine** (`npm --prefix web run build:vitrine`) é uma pasta estática para
+`https://luvela.com.br`, sem cadastro, sem guardar nada, sem cookie e sem nenhum pedido de rede além dos próprios
+arquivos; nela o botão principal é o estado "Abre em breve". Como publicar a pasta: `docs/PUBLICAR_VITRINE.md`.
+Ainda não publicada.
+
+**O nome.** O site não digita o nome do produto: tudo sai de `BRAND.name` em `web/src/site/brand.ts` ("Luvela"). O
+app e o site trocaram de nome juntos.
 
 **O que a página mostra, de cima para baixo:**
-- **Navegação** em pílulas (Como funciona, Planos, Segurança, Perguntas; "Entrar" e "Criar conta grátis").
-- **Herói:** "A IA que aprende a sua empresa." e, ao lado, a animação: pontos soltos viram uma pequena loja, depois uma
-  rede de pontos ligados (o nexo) e, no fim, o rosto do robô, que pisca e diz "Oi! Eu sou a Mira, uma IA." (com o nome de `BRAND`) Tocar no
-  rosto mostra outras frases. Tem "Pausar animação" e "Ver de novo".
-- **01 Por quê** (o manifesto e o gráfico "bola de neve": quanto mais você usa, mais ela sabe), **02 Para quem**
-  (três exemplos desenhados: salão, restaurante e delivery, personal trainer), **03 Como funciona** (três passos e cinco
-  cenas do app em ação: conversa, voz, Cérebro, notas e "de olho"), **04 Números** (só medições nossas: resposta em
-  ~7 s, áudio de 7 s entendido certo, XML lido na hora; cada número com data, plano e quantidade de medições),
-  **05 Conexões** (o que já funciona e o que é "em breve": WhatsApp, Pix e boleto, Google Maps), **06 Confiança** (a
-  cena do cartão que espera o ok e seis pontos: é uma IA e diz isso, pede o ok antes do que é sensível, tudo tem recibo,
-  texto de fora não dá ordens, não mexe no dinheiro, LGPD), **07 Planos** (Grátis R$ 0, Pro R$ 97, Studio R$ 197, lidos
-  do servidor; assinatura "em breve"), **08 Perguntas** e **09 Começar**, o chat "Por onde começamos?".
-- **Rodapé** com a marca pontilhada gigante (o nome, também de `BRAND`).
+- **Navegação** em pílulas (Em ação, O que ela faz, Planos, Perguntas; no build do app, "Entrar" e "Criar conta
+  grátis").
+- **Herói**, na noite: o título, uma frase ("A IA que gerencia o dia a dia: atende seus clientes, organiza a agenda,
+  cobra e avisa. Você só confirma."), um botão e uma composição: a Luvela como um planeta em forma de lua que segura
+  uma luz, com duas órbitas de pontos e cinco cartões do dia a dia girando em volta. A animação toca uma vez (um céu
+  de 0s e 1s vira o planeta, em cerca de 3,4 s) e para sozinha. Há "ver de novo", não há "pausar".
+- **A Luvela em ação:** dois celulares (o de um cliente e o do dono, com o app). O visitante escolhe uma de cinco
+  situações (cliente pede horário, cobrança no Pix, chegou uma nota fiscal, lembrete do dia, cliente sumiu); a
+  conversa toca até a Luvela pedir o ok e espera; o visitante toca em "Marcar" ou "Enviar" e o resto acontece. É um
+  roteiro na própria página: sem rede e sem IA.
+- **Na órbita da sua empresa** (onze nomes do que ela acompanha), **Tudo o que ela faz** (seis tarefas, cada uma com
+  o objeto de verdade: balões, a agenda, a cobrança no Pix, a nota fiscal que vira com um toque, o aviso, o perfil),
+  **O Cérebro** (os fatos se resolvem de 0s e 1s e a lua enche; "Me contar" acrescenta um), **Confiança** ("É uma IA.
+  Pede o seu ok. Deixa recibo. Seus dados são seus."), **Planos** (Grátis R$ 0, Pro R$ 97, Studio R$ 197, lidos do
+  servidor, com o uso do mês em palavras e nenhuma contagem), **Perguntas** e **Começar** (um envelope que abre com a
+  rolagem; dele sai o rosto da Luvela dizendo "Oi! Eu sou a Luvela, uma IA."; no build do app, a caixa "Por onde
+  começamos?").
+- **Rodapé** com o nome gigante feito de pontos.
 
-**Regras que valem para a página inteira:** só o que é verdade hoje ("em breve" no que não funciona); nada de
-clientes, depoimentos ou números inventados (as pessoas dos exemplos são fictícias, desenhadas e marcadas "exemplo");
-a IA nunca finge ser gente; uma coisa se mexendo por vez, com versão parada para quem pede menos movimento e para quem
-não roda JavaScript.
+**Regras que valem para a página inteira:** tudo no presente, sem etiqueta "em breve", "exemplo" ou "simulação" em
+função ou cena (o estado do lançamento é dito uma vez, pelo botão "Abre em breve" da vitrine); nada de clientes,
+depoimentos, logos ou números inventados (as empresas e pessoas das cenas são fictícias e moram num arquivo só); a
+Luvela diz que é uma IA na primeira mensagem de toda cena e nunca finge ser gente; ela pede o ok antes do que é
+sensível; marcas de terceiros aparecem só como nome escrito; uma luz quente por tela; o movimento toca uma vez e
+depois só o visitante mexe nas coisas; versão parada para quem pede menos movimento e para quem não roda JavaScript.
+**Atenção:** o site fala no presente de coisas que o app ainda não faz (atender no WhatsApp, cobrar no Pix, Google e
+Instagram; §5 e §11 dizem o que funciona hoje). Foi uma decisão do Luiz para a versão 2, com a vitrine dizendo "Abre
+em breve".
 
-**Do chat do site para o app.** O que a pessoa escreve no "Por onde começamos?" não vai para a IA nem para o servidor
-antes do cadastro: fica só no navegador (`sessionStorage`, até 1000 caracteres, nunca na URL). Depois de criar a conta
-ou entrar, o app começa uma conversa com esse texto, uma vez só, e apaga. A tela de cadastro mostra "Seu pedido: “…” —
-começamos por ele.".
+**Do site para o app (só no build do app).** O que a pessoa escreve em "Por onde começamos?" não vai para a IA nem
+para o servidor antes do cadastro: fica só no navegador (`sessionStorage`, até 1000 caracteres, nunca na URL). Depois
+de criar a conta ou entrar, o app começa uma conversa com esse texto, uma vez só, e apaga. A tela de cadastro mostra
+"Seu pedido: “…” — começamos por ele.".
 
 **Como o app mudou por causa do site.** `/entrar` e `/criar-conta` são as telas de entrar e de cadastro (os botões do
 site vão para lá); sair, sair de todos os aparelhos e apagar a conta voltam para `/` com a página inteira (o servidor
-entrega o site); o app instalado abre em `/inicio` (§3). O robô do site é o mesmo do app: o `MiraOrb` agora desenha o
-rosto do robô (o botão flutuante é um círculo branco com o robô dentro; ele pisca e segue o mouse).
+entrega o site); o app instalado abre em `/inicio` (§3). O robô do site é o mesmo do app (`RobotFace`); no site ele
+aparece uma vez, no cartão de "Começar".
 
-**Técnica, em uma linha cada:** HTML pronto no build (React no servidor) e quase nada de JavaScript no começo (menos de
-3 KB); React só nas cenas, quando chegam perto da tela; partículas em WebGL ou Canvas 2D, com pausa fora da tela e em
-aba escondida; o servidor escolhe site ou app pelo cookie (§10); metas de Lighthouse no celular 90+ em desempenho e 100
-em acessibilidade, boas práticas e SEO; 0 violações do axe em 375, 768 e 1280 px. Como construir, servir e testar:
-`web/README.md`, seção "Site de apresentação".
+**Técnica, em uma linha cada:** HTML pronto no build (React no servidor) e quase nada de JavaScript no começo (cerca de
+3 KB); React só em "A Luvela em ação", quando chega à tela; partículas em WebGL ou Canvas 2D só durante a história do
+herói; o servidor escolhe site ou app pelo cookie (§10); metas de Lighthouse no celular 90+ em desempenho e 100 em
+acessibilidade, boas práticas e SEO. O que foi medido e o que falta (só o Chrome foi testado; o Lighthouse não foi
+rodado de novo depois dos ajustes de 13/11): `docs/MIRA_SITE.md` §13 e §15. Como
+construir, servir e conferir: `web/README.md`, seções "Site de apresentação" e "A vitrine".

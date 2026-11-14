@@ -16,6 +16,9 @@ REVISION_0022 = "0022_mira_foundation"
 REVISION_0023 = "0023_ids_never_reused"
 REVISION_0024 = "0024_mira_brain_v2"
 REVISION_0025 = "0025_mira_ai_evolution"
+REVISION_0026 = "0026_workspace_spend"
+REVISION_0027 = "0027_whatsapp_test_number"
+REVISION_0028 = "0028_whatsapp_retry_and_marks"
 NOW = "2026-11-08 12:00:00"
 MIRA_TABLES = {"carousels", "agent_notices", "agent_activity"}
 MIRA_INDEXES = {"ix_carousels_workspace_id", "ix_agent_notices_workspace_id", "ix_agent_activity_workspace_created"}
@@ -139,8 +142,8 @@ def test_alembic_check_reports_no_mira_drift(tmp_path) -> None:
 def test_heads_has_a_single_mira_head(tmp_path) -> None:
     heads = run_alembic(tmp_path / "heads.db", "heads")
     assert heads.stdout.count("(head)") == 1
-    assert f"{REVISION_0025} (head)" in heads.stdout
-    assert CURRENT_HEAD == REVISION_0025
+    assert f"{REVISION_0028} (head)" in heads.stdout
+    assert CURRENT_HEAD == REVISION_0028
 
     source = (PROJECT_ROOT / "alembic/versions/0022_mira_foundation.py").read_text(encoding="utf-8")
     assert f'revision = "{REVISION_0022}"' in source
@@ -154,6 +157,15 @@ def test_heads_has_a_single_mira_head(tmp_path) -> None:
     source = (PROJECT_ROOT / "alembic/versions/0025_mira_ai_evolution.py").read_text(encoding="utf-8")
     assert f'revision = "{REVISION_0025}"' in source
     assert f'down_revision = "{REVISION_0024}"' in source
+    source = (PROJECT_ROOT / "alembic/versions/0026_workspace_spend.py").read_text(encoding="utf-8")
+    assert f'revision = "{REVISION_0026}"' in source
+    assert f'down_revision = "{REVISION_0025}"' in source
+    source = (PROJECT_ROOT / "alembic/versions/0027_whatsapp_test_number.py").read_text(encoding="utf-8")
+    assert f'revision = "{REVISION_0027}"' in source
+    assert f'down_revision = "{REVISION_0026}"' in source
+    source = (PROJECT_ROOT / "alembic/versions/0028_whatsapp_retry_and_marks.py").read_text(encoding="utf-8")
+    assert f'revision = "{REVISION_0028}"' in source
+    assert f'down_revision = "{REVISION_0027}"' in source
 
 
 # ---------- 0023: ids de empresa e de conta nunca se repetem ----------

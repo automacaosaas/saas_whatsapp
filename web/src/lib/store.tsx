@@ -1,13 +1,14 @@
-// Estado do app. Conta, cérebro, conexões, rotinas, avisos e chat com a Mira vêm da API.
-// As conversas com clientes no WhatsApp ainda são de demonstração e ficam só no navegador; as respostas da Mira
+// Estado do app. Conta, cérebro, conexões, rotinas, avisos e chat com a Luvela vêm da API.
+// As conversas com clientes no WhatsApp ainda são de demonstração e ficam só no navegador; as respostas da Luvela
 // para elas vêm do servidor, com as regras locais de plano B.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { now, uid } from './agent'
-import { api, ApiError, OFFLINE_MESSAGE, setUnauthorizedHandler } from './api'
+import { api, ApiError, OFFLINE_MESSAGE, setUnauthorizedHandler, setUsageStateHandler } from './api'
 import type { MessageOptions } from './api'
 import { waitingMessage, writeReply } from './assist'
 import { forgetCompanyProfile, primeCompanyProfile } from './company'
+import { readMeter } from './meter'
 import { seedConversations } from './seed'
 import type {
   Automation,
@@ -21,16 +22,19 @@ import type {
   Plan,
   TeachableLayerId,
   Thread,
+  UsageMeter,
   Watch,
 } from './types'
 
 // v2: as conversas de exemplo ganharam a marca `demo` e respostas que não inventam nada.
 const DEMO_KEY = 'mira-demo-conversations-v2'
 const NOTICES_EVERY_MS = 60_000
+// A lua do mês anda devagar (um pedido comum move ~0,2%): com a tela à vista, ela é buscada de novo a cada 10 minutos.
+const METER_EVERY_MS = 10 * 60_000
 // O perfil da empresa costuma chegar logo depois do resto da empresa: o app espera por ele até este tempo, para o Início
 // abrir já arrumado em volta do cartão "Primeiros passos" (sem o cartão entrar depois, empurrando a tela).
 const PROFILE_GRACE_MS = 300
-// Resposta que chega em milissegundos parece robô; a Mira "digita" pelo menos este tempo.
+// Resposta que chega em milissegundos parece robô; a Luvela "digita" pelo menos este tempo.
 const MIN_TYPING_MS = 600
 
 function loadLocal<T>(key: string, fallback: T): T {
@@ -72,11 +76,11 @@ interface Store {
   reloadWorkspace: () => Promise<void>
   threads: Record<string, Thread>
   conversations: Conversation[]
-  /** Vigia da Mira (avisos abertos, resumo e hora da última verificação); `null` até a primeira resposta. */
+  /** Vigia da Luvela (avisos abertos, resumo e hora da última verificação); `null` até a primeira resposta. */
   watch: Watch | null
   /** A última verificação dos avisos falhou (sem conexão ou erro do servidor). */
   noticesFailed: boolean
-  /** Conversas com clientes em que a Mira está escrevendo agora. */
+  /** Conversas com clientes em que a Luvela está escrevendo agora. */
   replying: Record<string, boolean>
   signUp: (b: { name: string; email: string; password: string; company: string }) => Promise<void>
   logIn: (b: { email: string; password: string }) => Promise<void>
@@ -92,7 +96,7 @@ interface Store {
   loadThread: (id: string) => Promise<Thread>
   /** Apaga a conversa (as mensagens saem de vez) e tira ela da lista. */
   deleteThread: (id: string) => Promise<void>
-  /** `options`: o que vai junto da mensagem além do texto (a tela de onde o dono chamou a Mira, no painel). */
+  /** `options`: o que vai junto da mensagem além do texto (a tela de onde o dono chamou a Luvela, no painel). */
   createThread: (text: string, options?: MessageOptions) => Promise<Thread>
   sendMessage: (threadId: string, text: string, options?: MessageOptions) => Promise<Thread>
   decide: (threadId: string, messageId: string, decision: 'accept' | 'dismiss') => Promise<string | null>
@@ -106,22 +110,30 @@ interface Store {
   teachFact: (layer: TeachableLayerId, text: string, options?: { key?: string }) => Promise<void>
   correctFact: (id: string, text: string) => Promise<void>
   forgetFact: (id: string) => Promise<void>
-  /** F1.3: busca o Cérebro de novo (a Mira anotou, corrigiu ou apagou algo pela conversa). Falhar não é erro. */
+  /** F1.3: busca o Cérebro de novo (a Luvela anotou, corrigiu ou apagou algo pela conversa). Falhar não é erro. */
   refreshBrain: () => Promise<void>
   refreshNotices: () => Promise<void>
   dismissNotice: (id: string) => Promise<void>
-  /** Quem responde a conversa (Mira ou você). A troca fica escrita nela, só para o dono. */
+  /** Quem responde a conversa (Luvela ou você). A troca fica escrita nela, só para o dono. */
   setControl: (conversationId: string, control: Control) => void
   markRead: (conversationId: string) => void
   sendAsHuman: (conversationId: string, text: string) => void
   receiveFromCustomer: (conversationId: string, text: string) => void
   /**
    * Sugestão para a mensagem do cliente que espera resposta. Cada mensagem gera um pedido só; `again` pede outra e
-   * ela passa a ser a guardada (é a que a Mira envia se a conversa voltar para ela).
+   * ela passa a ser a guardada (é a que a Luvela envia se a conversa voltar para ela).
    */
   suggestReply: (conversation: Conversation, options?: { again?: boolean }) => Promise<string>
-  /** A Mira responde ao cliente que espera numa conversa que está com ela. Uma vez por mensagem, chame quanto quiser. */
+  /** A Luvela responde ao cliente que espera numa conversa que está com ela. Uma vez por mensagem, chame quanto quiser. */
   answerWaiting: (conversation: Conversation) => void
+  /**
+   * A lua do mês, uma só para todas as caixas: chega com a conta, anda com a resposta de cada mensagem e é buscada de
+   * novo na volta da aba, ao abrir o detalhe, a cada 10 minutos com a tela à vista, depois de uma nota ou de um áudio e
+   * depois de qualquer erro que veio dela. `null` enquanto não chegou ou se a busca falhou: aí a lua não aparece.
+   */
+  meter: UsageMeter | null
+  /** Busca a lua de novo. `true` quando ela está na mão (a busca chegou, ou uma mais nova chegou antes). */
+  refreshMeter: () => Promise<boolean>
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -153,10 +165,15 @@ export function StoreProvider({ children, onLeave }: StoreProviderProps) {
   const [replying, setReplying] = useState<Record<string, boolean>>({})
   // Leituras do site a caminho (pode haver mais de uma: o cadastro e a tela Cérebro).
   const [siteReads, setSiteReads] = useState(0)
+  const [meter, setMeter] = useState<UsageMeter | null>(null)
+  // Cada lua que chega ganha um número: uma busca que saiu antes de uma lua mais nova (a da resposta do chat) não a
+  // troca pela velha. A busca em curso é uma só (abrir o detalhe e voltar para a aba ao mesmo tempo pedem uma vez).
+  const meterRun = useRef(0)
+  const meterLoading = useRef<Promise<boolean> | null>(null)
   // Só a verificação mais recente vale: uma resposta atrasada não pode trazer de volta um aviso já dispensado.
   const noticesRun = useRef(0)
   const replies = useRef(new Map<string, Promise<string>>())
-  // Respostas da Mira a caminho, uma por mensagem do cliente (o StrictMode roda os efeitos duas vezes). A sessão entra
+  // Respostas da Luvela a caminho, uma por mensagem do cliente (o StrictMode roda os efeitos duas vezes). A sessão entra
   // na chave e é conferida antes de gravar: uma resposta que chega depois de sair não vai para quem entrar em seguida.
   const answering = useRef(new Set<string>())
   const session = useRef(0)
@@ -171,6 +188,62 @@ export function StoreProvider({ children, onLeave }: StoreProviderProps) {
   }, [onLeave])
 
   useEffect(() => saveLocal(DEMO_KEY, conversations), [conversations])
+
+  /** Uma lua já conferida (`readMeter`) que veio junto de outra resposta (a conta, uma mensagem): vale na hora. */
+  const applyMeter = useCallback((next: UsageMeter) => {
+    meterRun.current += 1
+    meterLoading.current = null
+    setMeter(next)
+  }, [])
+
+  const refreshMeter = useCallback((): Promise<boolean> => {
+    if (meterLoading.current) return meterLoading.current
+    const at = session.current
+    const run = ++meterRun.current
+    const loading = api
+      .usageMeter()
+      .then((fresh) => {
+        if (at !== session.current) return false
+        // Uma resposta torta (sem o estado, a porcentagem ou a data) vale como uma busca que falhou: fica a lua que
+        // já estava, ou nenhuma, e a caixa continua de pé.
+        const read = readMeter(fresh)
+        if (!read) return run !== meterRun.current
+        // Uma lua mais nova chegou enquanto esta vinha: fica a mais nova.
+        if (run === meterRun.current) setMeter(read)
+        return true
+      })
+      // Falhou: fica a lua que já estava (ou nenhuma, e ela não aparece). Tenta de novo na volta da aba e depois da
+      // próxima resposta.
+      .catch(() => at === session.current && run !== meterRun.current)
+      .finally(() => {
+        if (meterLoading.current === loading) meterLoading.current = null
+      })
+    meterLoading.current = loading
+    return loading
+  }, [])
+
+  /**
+   * A lua que veio junto de outra resposta (a conta, uma mensagem), conferida antes de ir para a tela. O servidor sempre
+   * manda; sem ela (um servidor mais antigo) ou com ela torta, a lua é buscada à parte.
+   */
+  const takeMeter = useCallback(
+    (fresh: unknown) => {
+      const read = readMeter(fresh)
+      if (read) applyMeter(read)
+      else void refreshMeter()
+    },
+    [applyMeter, refreshMeter],
+  )
+
+  /** A conta que o servidor mandou: a lua que veio junto vai para o lugar dela. */
+  const takeMe = useCallback(
+    (who: Me) => {
+      const { meter: fresh, ...rest } = who
+      setMe(rest)
+      takeMeter(fresh)
+    },
+    [takeMeter],
+  )
 
   /**
    * Busca tudo da empresa e só então abre o app (a conta entra por último). Se uma parte falhar, o app abre com o que
@@ -191,8 +264,8 @@ export function StoreProvider({ children, onLeave }: StoreProviderProps) {
     if (a.status === 'fulfilled') setAutomations(a.value.automations)
     if (t.status === 'fulfilled') setThreadList(t.value.threads)
     setWorkspaceFailed(results.some((r) => r.status === 'rejected'))
-    setMe(who)
-  }, [])
+    takeMe(who)
+  }, [takeMe])
 
   // Abrir o app: sem sessão o servidor responde `{ me: null }` (e um 401 ainda quer dizer "sem login"). Sem internet ou
   // com o servidor fora, a pessoa vê isso e tenta de novo.
@@ -225,7 +298,7 @@ export function StoreProvider({ children, onLeave }: StoreProviderProps) {
     }
   }, [])
 
-  // A Mira verifica ao abrir o app e a cada minuto, mas só com a tela à vista.
+  // A Luvela verifica ao abrir o app e a cada minuto, mas só com a tela à vista.
   useEffect(() => {
     if (!signedIn) return
     let timer: ReturnType<typeof setInterval> | undefined
@@ -244,11 +317,43 @@ export function StoreProvider({ children, onLeave }: StoreProviderProps) {
     }
   }, [signedIn, refreshNotices])
 
+  // A lua acompanha a tela à vista: volta da aba busca de novo (e recomeça a contar os 10 minutos); escondida, para.
+  useEffect(() => {
+    if (!signedIn) return
+    let timer: ReturnType<typeof setInterval> | undefined
+    const stop = () => clearInterval(timer)
+    const start = () => {
+      stop()
+      timer = setInterval(() => void refreshMeter(), METER_EVERY_MS)
+    }
+    const onVisibility = () => {
+      if (document.visibilityState !== 'visible') return stop()
+      void refreshMeter()
+      start()
+    }
+    // Ao entrar, a lua já veio com a conta: só começa a contar.
+    if (document.visibilityState === 'visible') start()
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      stop()
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [signedIn, refreshMeter])
+
+  // Um pedido que voltou da lua (o mês encheu, ou a tarefa espera o dia 1º): a lua é buscada de novo, e a caixa muda.
+  useEffect(() => {
+    setUsageStateHandler(() => void refreshMeter())
+    return () => setUsageStateHandler(null)
+  }, [refreshMeter])
+
   const clearSession = useCallback(() => {
     noticesRun.current += 1
     session.current += 1
     replies.current.clear()
     forgetCompanyProfile()
+    meterRun.current += 1
+    meterLoading.current = null
+    setMeter(null)
     setMe(null)
     setBrain([])
     setConnectors([])
@@ -306,7 +411,7 @@ export function StoreProvider({ children, onLeave }: StoreProviderProps) {
   )
 
   /**
-   * A Mira responde ao cliente que está esperando numa conversa que está com ela: a mensagem nova, a que já estava
+   * A Luvela responde ao cliente que está esperando numa conversa que está com ela: a mensagem nova, a que já estava
    * lá quando a conversa abriu e a de uma conversa devolvida pelo dono. Uma vez por mensagem; se o dono assumir antes
    * de a resposta ficar pronta, ela não envia (e responde de novo se a conversa voltar para ela).
    */
@@ -381,7 +486,8 @@ export function StoreProvider({ children, onLeave }: StoreProviderProps) {
         leaveRef.current?.()
       },
       setPlan: async (plan) => {
-        setMe(await api.setPlan(plan))
+        // A lua vem recalculada contra o plano novo (90% do Pro é ~51% do Studio).
+        takeMe(await api.setPlan(plan))
         void refreshNotices()
         // Voltando para o Grátis, o servidor pausa as rotinas e desliga as conexões do Pro: as telas pegam o estado
         // novo. O plano já mudou; se essa busca falhar, fica o que estava, sem erro na tela de Planos.
@@ -402,7 +508,7 @@ export function StoreProvider({ children, onLeave }: StoreProviderProps) {
           .catch(() => undefined)
         void refreshNotices()
         if (!connected) return
-        // Conectar dá como feito o pedido da Mira para esta ferramenta (o servidor aprova): o chat que já estava aberto
+        // Conectar dá como feito o pedido da Luvela para esta ferramenta (o servidor aprova): o chat que já estava aberto
         // passa a mostrar o recibo, em vez de um "Pronto, conectei" que só daria 409.
         const at = session.current
         const asking = Object.values(threads).filter((t) =>
@@ -441,13 +547,20 @@ export function StoreProvider({ children, onLeave }: StoreProviderProps) {
         void refreshNotices()
       },
       createThread: async (text, options) => {
-        const thread = await api.createThread(text, options)
+        const at = session.current
+        const { meter: fresh, ...thread } = await api.createThread(text, options)
+        if (at === session.current) {
+          // A lua anda com a resposta, sem outra ida ao servidor (um servidor sem ela: a lua é buscada à parte).
+          takeMeter(fresh)
+        }
         rememberThread(thread)
         void refreshNotices()
         return thread
       },
       sendMessage: async (threadId, text, options) => {
-        const thread = await api.sendMessage(threadId, text, options)
+        const at = session.current
+        const { meter: fresh, ...thread } = await api.sendMessage(threadId, text, options)
+        if (at === session.current) takeMeter(fresh)
         rememberThread(thread)
         return thread
       },
@@ -463,7 +576,7 @@ export function StoreProvider({ children, onLeave }: StoreProviderProps) {
           const [b, a, who] = await Promise.all([api.brain(), api.automations(), api.me()])
           setBrain(b.layers)
           setAutomations(a.automations)
-          setMe(who)
+          takeMe(who)
         }
         return note
       },
@@ -476,7 +589,7 @@ export function StoreProvider({ children, onLeave }: StoreProviderProps) {
           // conta que saiu e não vai para quem entrou depois no aparelho.
           if (at !== session.current) return res.note
           setBrain(res.layers)
-          setMe(await api.me())
+          takeMe(await api.me())
           void refreshNotices()
           return res.note
         } finally {
@@ -521,7 +634,7 @@ export function StoreProvider({ children, onLeave }: StoreProviderProps) {
             ? x
             : { ...x, control, events: [...(x.events ?? []), { ...event, after: x.messages.at(-1)?.id ?? null }] },
         )
-        // Devolvida para a Mira com o cliente esperando: ela responde (com a última sugestão que o dono viu).
+        // Devolvida para a Luvela com o cliente esperando: ela responde (com a última sugestão que o dono viu).
         if (control === 'agent') answer({ ...c, control })
       },
       markRead: (id) => patchConversation(id, (c) => ({ ...c, unread: 0 })),
@@ -534,11 +647,13 @@ export function StoreProvider({ children, onLeave }: StoreProviderProps) {
         if (!c) return
         const message = { id: uid(), from: 'customer' as const, text, time: now() }
         patchConversation(id, (x) => ({ ...x, unread: x.unread + 1, messages: [...x.messages, message] }))
-        // Com a Mira no controle, ela responde; se o dono assumiu, ela fica quieta e só sugere.
+        // Com a Luvela no controle, ela responde; se o dono assumiu, ela fica quieta e só sugere.
         answer({ ...c, messages: [...c.messages, message] })
       },
       suggestReply: replyFor,
       answerWaiting: answer,
+      meter,
+      refreshMeter,
     }),
     [
       booting,
@@ -565,6 +680,10 @@ export function StoreProvider({ children, onLeave }: StoreProviderProps) {
       patchConversation,
       replyFor,
       answer,
+      meter,
+      refreshMeter,
+      takeMeter,
+      takeMe,
     ],
   )
 

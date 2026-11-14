@@ -17,7 +17,7 @@ function renderAt(path: string, overrides: Partial<Props> = {}) {
     panelOpen: false,
     state: 'idle',
     count: 0,
-    label: 'Falar com a Mira',
+    label: 'Falar com a Luvela',
     status: '',
     panelId: 'painel',
     onOpen,
@@ -31,7 +31,7 @@ function renderAt(path: string, overrides: Partial<Props> = {}) {
   return { ...view, onOpen, props }
 }
 
-const iris = () => screen.queryByRole('button', { name: /^Falar com a Mira/ })
+const iris = () => screen.queryByRole('button', { name: /^Falar com a Luvela/ })
 
 beforeEach(() => {
   // A maioria dos testes já viu o balão de primeira vez.
@@ -99,16 +99,16 @@ describe('onde a Íris aparece', () => {
     expect(iris()).not.toBeInTheDocument()
 
     await act(async () => field.blur())
-    expect(await screen.findByRole('button', { name: /^Falar com a Mira/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^Falar com a Luvela/ })).toBeInTheDocument()
     field.remove()
   })
 })
 
 describe('o botão', () => {
   it('tem 44 px ou mais, o nome do que faz e aponta para o painel', () => {
-    renderAt('/conexoes', { label: 'Falar com a Mira · 2 avisos', state: 'attention', count: 2 })
+    renderAt('/conexoes', { label: 'Falar com a Luvela · 2 avisos', state: 'attention', count: 2 })
 
-    const button = screen.getByRole('button', { name: 'Falar com a Mira · 2 avisos' })
+    const button = screen.getByRole('button', { name: 'Falar com a Luvela · 2 avisos' })
     expect(button).toHaveAttribute('aria-controls', 'painel')
     expect(button).toHaveAttribute('aria-expanded', 'false')
     // Um círculo de 52 px (56 no computador) com o robô dentro.
@@ -129,7 +129,7 @@ describe('o botão', () => {
   })
 
   it('o robô do botão é o vivo da tela (pisca e segue o mouse); é decoração, o nome está no botão', () => {
-    renderAt('/conexoes', { label: 'Falar com a Mira' })
+    renderAt('/conexoes', { label: 'Falar com a Luvela' })
 
     const robot = iris()!.querySelector('[data-iris]')!
     expect(robot).toHaveAttribute('data-iris-alive', 'true')
@@ -146,7 +146,7 @@ describe('o botão', () => {
             panelOpen={false}
             state="idle"
             count={0}
-            label="Falar com a Mira"
+            label="Falar com a Luvela"
             status=""
             panelId="painel"
             onOpen={() => {}}
@@ -160,7 +160,7 @@ describe('o botão', () => {
     expect(robot).toHaveAttribute('data-iris-motion', 'still')
   })
 
-  it('o toque abre a Mira', async () => {
+  it('o toque abre a Luvela', async () => {
     const { onOpen } = renderAt('/rotinas')
 
     await userEvent.click(iris()!)

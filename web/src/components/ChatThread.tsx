@@ -4,14 +4,15 @@ import type { ReactNode, Ref } from 'react'
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { chatLabel } from '../lib/ai'
-import { api, ApiError, isRateLimited } from '../lib/api'
+import { api, ApiError, isRateLimited, usageStateOf } from '../lib/api'
 import type { MessageOptions } from '../lib/api'
 import type { IrisState } from '../lib/iris'
+import { blockedAction, composerPaused } from '../lib/meter'
 import { EASE } from '../lib/motion'
 import { hasPlan } from '../lib/plans'
 import type { MiraContext } from '../lib/screens'
 import { useStore } from '../lib/store'
-import type { ChatMessage, Connector, DismissReason, Me, Proposal, Thread } from '../lib/types'
+import type { ChatMessage, Connector, DismissReason, Me, MiraAction, Proposal, Thread } from '../lib/types'
 import { useNow } from '../lib/useNow'
 import { ActionList, DismissReasons, FeedbackButtons, QuickReplies } from './ActionCard'
 import { ConnectSheet } from './ConnectForm'
@@ -24,7 +25,7 @@ import { VoiceMark } from './VoiceMark'
 /** A conversa que ainda não existe no servidor: ela nasce com a primeira mensagem. */
 const NEW = 'novo'
 
-/** A mensagem que a Mira está respondendo e desde quando (o contador de tempo parte daí). */
+/** A mensagem que a Luvela está respondendo e desde quando (o contador de tempo parte daí). */
 interface Waiting {
   text: string
   since: number
@@ -40,17 +41,51 @@ interface Failed {
 
 const asApiError = (err: unknown) => (err instanceof ApiError ? err : new ApiError(0, 'Algo deu errado. Tente de novo.'))
 
-/** A última resposta da Mira na conversa (as do dono não contam). */
+/** A última resposta da Luvela na conversa (as do dono não contam). */
 function lastReply(thread: Thread | null | undefined): ChatMessage | undefined {
   const messages = thread?.messages ?? []
   for (let i = messages.length - 1; i >= 0; i--) if (messages[i].role !== 'user') return messages[i]
   return undefined
 }
 
+/** As tarefas que, feitas, contam como "feito": anotar, corrigir uma informação e marcar um lembrete. */
+const TASK_TYPES = new Set<string>(['remember_fact', 'correct_fact', 'create_reminder'])
+/** Dinheiro, imposto e notas fiscais: uma resposta com qualquer um deles nunca mostra o "feito", nem quando deu certo. */
+const SENSITIVE_TYPES = new Set<string>(['create_payable', 'ingest_document', 'accountant_package'])
+/** Anotar ou corrigir uma informação do Financeiro (preço, chave Pix, forma de pagamento): o recibo mostra dinheiro. */
+const FACT_TYPES = new Set<string>(['remember_fact', 'correct_fact'])
+
+/**
+ * A camada da informação: o pedido de anotar traz `layer`; o de corrigir não traz, mas o resultado dele, depois de
+ * feito, traz (o mesmo que o servidor devolve para o Cérebro).
+ */
+const factLayer = (action: MiraAction) => action.payload?.layer ?? action.result?.layer
+
+/** Uma ação que mexe com dinheiro, imposto ou notas: um tipo sensível ou uma informação do Financeiro. */
+const touchesMoney = (action: MiraAction) =>
+  SENSITIVE_TYPES.has(action.type) || (FACT_TYPES.has(action.type) && factLayer(action) === 'finance')
+
+/**
+ * O que a resposta foi, para o robô do botão (a regra do "feito", em brand/persona): `task` só quando ela concluiu uma
+ * tarefa (anotou, corrigiu ou marcou um lembrete) sem pedir o ok do dono para nada, sem nada que falhou e sem mostrar
+ * dinheiro, imposto ou notas (nem numa anotação do Financeiro). Qualquer outra resposta é `other` (o robô só fica com o
+ * ponto de "tem resposta").
+ */
+function replyKind(message: ChatMessage | undefined): ThreadActivity['reply'] {
+  if (!message) return null
+  const actions = message.actions ?? []
+  const task =
+    actions.some((a) => a.status === 'executed' && TASK_TYPES.has(a.type)) &&
+    !actions.some((a) => a.status === 'pending' || a.status === 'failed') &&
+    !actions.some(touchesMoney) &&
+    message.proposal?.status !== 'pending'
+  return task ? 'task' : 'other'
+}
+
 /** O que o leitor de tela ouve de uma resposta nova: quem fala, o texto e os recibos do que eu fiz nela. */
 function spoken(message: ChatMessage): string {
   const receipts = (message.actions ?? []).filter((a) => a.status === 'executed' && a.receipt).map((a) => a.receipt)
-  return `Mira: ${[message.text, ...receipts].join(' ')}`
+  return `Luvela: ${[message.text, ...receipts].join(' ')}`
 }
 
 /** Uma resposta que o envio daqui está esperando: a conversa (o id, ou "novo") e a última resposta de antes. */
@@ -60,7 +95,7 @@ interface Expecting {
 }
 
 /**
- * O que vai junto do texto: a tela de onde o dono chamou a Mira (o painel) e a marca "por voz" (o texto veio de um
+ * O que vai junto do texto: a tela de onde o dono chamou a Luvela (o painel) e a marca "por voz" (o texto veio de um
  * áudio). Sem nenhum dos dois, o pedido é só o texto.
  */
 function messageOptions(context?: MiraContext, extra?: PromptSubmitOptions): MessageOptions | undefined {
@@ -77,21 +112,21 @@ function without<T>(all: Record<string, T>, key: string): Record<string, T> {
   return rest
 }
 
-/** O que dá para pedir à conversa de fora dela: a página do Chat e, depois, o painel da Mira. */
+/** O que dá para pedir à conversa de fora dela: a página do Chat e, depois, o painel da Luvela. */
 export interface ChatThreadHandle {
   /**
    * Começa uma conversa nova com este pedido (o que veio do Início, por exemplo), sem passar pela caixa. Com
    * `{ via: 'voice' }`, o pedido veio de um áudio e a mensagem fica marcada "por voz".
    */
   start: (text: string, options?: PromptSubmitOptions) => void
-  /** O mesmo que escrever na caixa e enviar. `false`: ainda não dá (a Mira está respondendo ou a conversa não abriu). */
+  /** O mesmo que escrever na caixa e enviar. `false`: ainda não dá (a Luvela está respondendo ou a conversa não abriu). */
   send: (text: string, options?: PromptSubmitOptions) => boolean
 }
 
 export interface ChatThreadProps {
   /** A conversa aberta, ou `null` para uma conversa nova, que nasce no servidor com a primeira mensagem. */
   threadId: string | null
-  /** De onde o dono chamou a Mira (o painel manda a tela). Vai junto de cada mensagem; sem ele, só o texto vai. */
+  /** De onde o dono chamou a Luvela (o painel manda a tela). Vai junto de cada mensagem; sem ele, só o texto vai. */
   context?: MiraContext
   /** Painel estreito: sem o título da conversa (quem usa mostra o seu) e com menos espaço em volta. */
   compact?: boolean
@@ -101,7 +136,7 @@ export interface ChatThreadProps {
   onStart?: (text: string) => void
   /** A conversa nova foi criada: a página vai para o endereço dela; o painel guarda o id. */
   onCreated?: (thread: Thread) => void
-  /** A Mira começou ou parou de responder aqui, ou o envio não saiu (o painel mostra isso na Íris do botão). */
+  /** A Luvela começou ou parou de responder aqui, ou o envio não saiu (o painel mostra isso no robô do botão). */
   onActivity?: (activity: ThreadActivity) => void
   /** O que vem antes das mensagens, dentro da rolagem (o painel põe a saudação e as sugestões da tela). */
   lead?: ReactNode
@@ -112,17 +147,22 @@ export interface ChatThreadProps {
   ref?: Ref<ChatThreadHandle>
 }
 
-/** O que a conversa está vivendo agora, para quem está de fora (a Íris do botão, com o painel fechado). */
+/** O que a conversa está vivendo agora, para quem está de fora (o robô do botão, com o painel fechado). */
 export interface ThreadActivity {
-  /** Desde quando a Mira está respondendo; `null` quando não está. */
+  /** Desde quando a Luvela está respondendo; `null` quando não está. */
   waitingSince: number | null
   /** O último envio não saiu (a conversa mostra o erro com "Tentar de novo"). */
   failed: boolean
+  /**
+   * A última resposta, quando a espera acaba: `task` se ela concluiu uma tarefa (o robô mostra o "feito"), `other`
+   * para qualquer outra; `null` enquanto espera, com erro ou sem resposta.
+   */
+  reply: 'task' | 'other' | null
 }
 
 /**
- * A conversa com a Mira: as mensagens, os cartões de proposta e os recibos, a espera, os erros e a caixa. Serve à página
- * do Chat e ao painel da Mira; quem usa cuida do endereço e do que fica em volta.
+ * A conversa com a Luvela: as mensagens, os cartões de proposta e os recibos, a espera, os erros e a caixa. Serve à
+ * página do Chat e ao painel da Luvela; quem usa cuida do endereço e do que fica em volta.
  */
 export function ChatThread({
   threadId,
@@ -137,7 +177,7 @@ export function ChatThread({
   active = true,
   ref,
 }: ChatThreadProps) {
-  const { me, threads, threadList, loadThread, createThread, sendMessage } = useStore()
+  const { me, meter, threads, threadList, loadThread, createThread, sendMessage } = useStore()
   const reduceMotion = Boolean(useReducedMotion())
   // Tudo é guardado pelo id da conversa: trocar de chat não leva junto a espera, o erro ou o "não achei".
   const [pending, setPending] = useState<Record<string, Waiting>>({})
@@ -225,13 +265,21 @@ export function ChatThread({
     setComposer({ thread: threadId, n: continued ? composer.n : composer.n + 1 })
   }
 
-  // Quem está de fora (o painel fechado) fica sabendo quando a Mira começa ou para de responder aqui.
+  // Quem está de fora (o painel fechado) fica sabendo quando a Luvela começa ou para de responder aqui, e o que foi a
+  // resposta. A conversa entra nas dependências: no mesmo render em que a espera acaba, a resposta nova já está nela.
+  // Só o que mudou é contado (a conversa buscada de novo durante a leitura de um site não acorda quem está de fora).
+  const reported = useRef<ThreadActivity | null>(null)
   useEffect(() => {
-    latest.current.onActivity?.({ waitingSince: waiting?.since ?? null, failed: Boolean(failure) })
-  }, [waiting, failure])
+    const reply = waiting || failure ? null : replyKind(lastReply(thread))
+    const next: ThreadActivity = { waitingSince: waiting?.since ?? null, failed: Boolean(failure), reply }
+    const last = reported.current
+    if (last && last.waitingSince === next.waitingSince && last.failed === next.failed && last.reply === next.reply) return
+    reported.current = next
+    latest.current.onActivity?.(next)
+  }, [waiting, failure, thread])
 
   const send = (text: string, extra?: PromptSubmitOptions): boolean => {
-    // A Mira ainda está respondendo aqui (ou a conversa nem abriu): o texto fica na caixa.
+    // A Luvela ainda está respondendo aqui (ou a conversa nem abriu): o texto fica na caixa.
     if (pending[key] || loading || loadError) return false
     if (threadId === null) {
       startNew(text, extra)
@@ -285,7 +333,7 @@ export function ChatThread({
     <div className="flex h-full flex-col">
       {compact ? (
         demo && (
-          <p className="bg-amber-50 px-4 py-2 text-xs text-amber-900">
+          <p className="bg-luvela-atencao-fundo px-4 py-2 text-xs text-luvela-atencao-texto">
             <span className="font-semibold">Modo demonstração:</span> por enquanto eu respondo com exemplos.
           </p>
         )
@@ -297,7 +345,7 @@ export function ChatThread({
             {headerAction}
           </div>
           {demo && (
-            <p className="border-t border-amber-100 bg-amber-50 px-5 py-2 text-xs text-amber-900">
+            <p className="border-t border-luvela-atencao-grafico/30 bg-luvela-atencao-fundo px-5 py-2 text-xs text-luvela-atencao-texto">
               <span className="font-semibold">Modo demonstração:</span> por enquanto eu respondo com exemplos.
             </p>
           )}
@@ -308,11 +356,11 @@ export function ChatThread({
         {lead}
         {/*
           aria-live="off": abrir ou trocar de conversa não lê o histórico inteiro em voz alta. O que chega de novo vai para
-          a região de status lá embaixo (a resposta da Mira) ou tem a sua própria (a espera, o erro).
+          a região de status lá embaixo (a resposta da Luvela) ou tem a sua própria (a espera, o erro).
         */}
         <div
           role="log"
-          aria-label="Conversa com a Mira"
+          aria-label="Conversa com a Luvela"
           aria-live="off"
           className={compact ? 'flex flex-col gap-4 px-4 py-4' : 'mx-auto flex max-w-2xl flex-col gap-5 px-4 py-8'}
         >
@@ -322,8 +370,9 @@ export function ChatThread({
               message={m}
               threadId={thread.id}
               last={i === all.length - 1}
-              // As respostas rápidas valem só na última resposta e enquanto a Mira não está respondendo.
-              onQuickReply={waiting ? undefined : send}
+              // As respostas rápidas valem só na última resposta e enquanto a Luvela não está respondendo. Com o mês
+              // cheio (a caixa virou o aviso), elas saem: o toque mandaria um pedido que eu não posso responder agora.
+              onQuickReply={waiting || composerPaused(meter) ? undefined : send}
             />
           ))}
           {loading && (
@@ -336,14 +385,11 @@ export function ChatThread({
             <>
               <Bubble message={{ id: 'failed', role: 'user', text: failure.text, proposal: null }} threadId="" />
               <ErrorAlert error={failure.error}>
-                {' '}
-                <button
-                  type="button"
-                  onClick={() => send(failure.text, failure.extra)}
-                  className="inline-flex min-h-11 items-center font-semibold underline"
-                >
-                  Tentar de novo
-                </button>
+                <FailureAction
+                  error={failure.error}
+                  plan={meter?.plan ?? me?.plan}
+                  onRetry={() => send(failure.text, failure.extra)}
+                />
               </ErrorAlert>
             </>
           )}
@@ -351,7 +397,8 @@ export function ChatThread({
             {waiting && (
               <Typing
                 key="typing"
-                label={me?.agentMode === 'ai' ? `${chatLabel(me)}…` : 'Preparando um exemplo…'}
+                // No modo econômico (o mês encheu, Pro e Studio), eu respondo pela resposta rápida.
+                label={me?.agentMode === 'ai' ? `${chatLabel(me, meter)}…` : 'Preparando um exemplo…'}
                 since={waiting.since}
               />
             )}
@@ -363,7 +410,7 @@ export function ChatThread({
       <div className={compact ? 'w-full px-3 pb-3' : 'mx-auto w-full max-w-2xl px-4 pb-4'}>
         <PromptBox key={composer.n} onSubmit={send} busy={Boolean(waiting)} compact autoFocus active={active} />
       </div>
-      {/* A resposta nova da Mira, dita uma vez (uma região viva sem o papel "status": a espera e os erros têm o deles). */}
+      {/* A resposta nova da Luvela, dita uma vez (uma região viva sem o papel "status": a espera e os erros têm o deles). */}
       <p aria-live="polite" aria-atomic="true" data-testid="mira-reply-said" className="sr-only">
         {heard.text}
         {heard.n % 2 === 1 ? NBSP : ''}
@@ -373,7 +420,35 @@ export function ChatThread({
 }
 
 /**
- * A Mira escrevendo a resposta: no lugar do avatar, a Íris pensando (a pupila dá voltas lentas; parada para quem pede
+ * O que vem depois do erro de um envio: "Tentar de novo"; quando o envio voltou da lua do mês (o mês encheu), tentar de
+ * novo não adianta até o dia 1º, então o caminho é o dos planos: "Ver planos" no Pro, "Conhecer o Pro" no Grátis e
+ * nada no Studio (a frase do servidor já diz a data).
+ */
+function FailureAction({ error, plan, onRetry }: { error: ApiError; plan: Me['plan'] | undefined; onRetry: () => void }) {
+  if (usageStateOf(error)) {
+    const action = blockedAction(plan)
+    if (!action) return null
+    return (
+      <>
+        {' '}
+        <Link to={action.to} className="inline-flex min-h-11 items-center font-semibold underline">
+          {action.label}
+        </Link>
+      </>
+    )
+  }
+  return (
+    <>
+      {' '}
+      <button type="button" onClick={onRetry} className="inline-flex min-h-11 items-center font-semibold underline">
+        Tentar de novo
+      </button>
+    </>
+  )
+}
+
+/**
+ * A Luvela escrevendo a resposta: no lugar do avatar, o robô pensando (a pupila dá voltas lentas; parada para quem pede
  * menos movimento) e, ao lado, o modo de trabalho da IA ("Pensando a fundo…").
  */
 function Typing({ label, since }: { label: string; since: number }) {
@@ -402,10 +477,10 @@ function elapsedText(seconds: number) {
 }
 
 /**
- * A Mira trabalhando: a tarefa em poucas palavras e, depois de alguns segundos, o tempo passando, para o dono ver que
- * ela não travou. Com `iris`, a Íris pequena agindo vem antes (o cartão de uma proposta aprovada); na resposta, quem
- * mostra que ela pensa é a Íris do avatar. O tempo fica escondido do leitor de tela: a região de status não é
- * anunciada de novo a cada segundo. Nunca mostra etapas: o servidor não conta em qual delas a Mira está.
+ * A Luvela trabalhando: a tarefa em poucas palavras e, depois de alguns segundos, o tempo passando, para o dono ver
+ * que ela não travou. Com `iris`, o robô pequeno agindo vem antes (o cartão de uma proposta aprovada); na resposta,
+ * quem mostra que ela pensa é o robô do avatar. O tempo fica escondido do leitor de tela: a região de status não é
+ * anunciada de novo a cada segundo. Nunca mostra etapas: o servidor não conta em qual delas a Luvela está.
  */
 function Working({ label, since, iris = false }: { label: string; since: number; iris?: boolean }) {
   const now = useNow(true, 1000)
@@ -426,7 +501,7 @@ function Working({ label, since, iris = false }: { label: string; since: number;
   )
 }
 
-/** A Íris de 28 px no lugar do avatar da Mira: parada nas mensagens, pensando enquanto ela responde. */
+/** O robô de 28 px no lugar do avatar da Luvela: parado nas mensagens, pensando enquanto ela responde. */
 function MiraAvatar({ state = 'idle' }: { state?: IrisState }) {
   return (
     <span className="mt-0.5 shrink-0" aria-hidden="true">
@@ -463,7 +538,7 @@ function Bubble({ message, threadId, last = false, onQuickReply }: BubbleProps) 
       <div className="min-w-0 flex-1">
         <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-slate-800">{message.text}</p>
         {message.proposal && <ProposalCard proposal={message.proposal} messageId={message.id} threadId={threadId} />}
-        {/* F1.3: o que a Mira fez (recibos) ou pede (cartões) nesta resposta. */}
+        {/* F1.3: o que a Luvela fez (recibos) ou pede (cartões) nesta resposta. */}
         {message.actions && message.actions.length > 0 && <ActionList actions={message.actions} />}
         {last && onQuickReply && message.suggestions && message.suggestions.length > 0 && (
           <QuickReplies suggestions={message.suggestions} onPick={onQuickReply} />
@@ -480,7 +555,7 @@ type Decision = 'accept' | 'dismiss'
 interface CardState {
   /** A decisão a caminho do servidor e desde quando (o contador parte daí). */
   busy?: { decision: Decision; since: number }
-  /** O que a Mira contou ao aceitar, por exemplo "Li o site e guardei 5 informações novas no Cérebro.". */
+  /** O que a Luvela contou ao aceitar, por exemplo "Li o site e guardei 5 informações novas no Cérebro.". */
   note?: string
   error?: ApiError
   /** Descartada agora, aqui: o cartão oferece o motivo de um toque (depois de recarregar, não pergunta de novo). */
@@ -489,7 +564,7 @@ interface CardState {
 
 /**
  * O estado de cada cartão mora fora dele, pelo id da mensagem: aprovar a leitura do site pode levar minutos, e quem sai
- * da conversa e volta continua vendo a Mira trabalhar (com o tempo certo), em vez dos botões de novo. Vale enquanto o
+ * da conversa e volta continua vendo a Luvela trabalhar (com o tempo certo), em vez dos botões de novo. Vale enquanto o
  * app está aberto; recarregar a página começa do que o servidor mandar.
  */
 const cards = new Map<string, CardState>()
@@ -606,7 +681,7 @@ function ProposalCard({ proposal, messageId, threadId }: { proposal: Proposal; m
   const root = useRef<HTMLDivElement>(null)
   const [sheet, setSheet] = useState<ConnectSheetState>({ open: false, tool: null })
   const connectedHere = useRef(false)
-  // O site está sendo lido (o dono aprovou em outra aba, ou recarregou no meio): a Mira segue trabalhando, sem recibo
+  // O site está sendo lido (o dono aprovou em outra aba, ou recarregou no meio): a Luvela segue trabalhando, sem recibo
   // antes da hora, e a conversa é buscada de novo até a leitura acabar.
   const reading = proposal.status === 'reading' && !busy
   const [readingStart] = useState(() => (proposal.readingSince ? Date.parse(proposal.readingSince) : Date.now()))
@@ -616,7 +691,7 @@ function ProposalCard({ proposal, messageId, threadId }: { proposal: Proposal; m
     return () => clearInterval(timer)
   }, [reading, loadThread, threadId])
 
-  // Aprovada, a Mira trabalha até o servidor responder; descartar é rápido e só desliga os botões.
+  // Aprovada, a Luvela trabalha até o servidor responder; descartar é rápido e só desliga os botões.
   const phase = busy?.decision === 'accept' || reading ? 'busy' : proposal.status
   const decided = phase === 'accepted' || phase === 'dismissed'
   const dismissed = phase === 'dismissed'
@@ -669,7 +744,7 @@ function ProposalCard({ proposal, messageId, threadId }: { proposal: Proposal; m
   }
 
   const isPro = hasPlan(me?.plan, 'pro')
-  // A ferramenta que a Mira pede, como a loja conhece (sem a lista de conexões, o pedido leva para Conexões).
+  // A ferramenta que a Luvela pede, como a loja conhece (sem a lista de conexões, o pedido leva para Conexões).
   const tool = proposal.kind === 'connect' ? connectors.find((c) => c.id === proposal.connectorId) : undefined
   // A ferramenta pedida já está conectada: a proposta pode ser dada como feita.
   const connected = Boolean(tool?.connected)
@@ -722,7 +797,7 @@ function ProposalCard({ proposal, messageId, threadId }: { proposal: Proposal; m
   }
 
   return (
-    // A proposta "abre": cresce a partir do topo logo depois da resposta da Mira. Decidida, fica calma, sem a faixa azul.
+    // A proposta "abre": cresce a partir do topo logo depois da resposta da Luvela. Decidida, fica calma, sem a faixa.
     <motion.div
       ref={root}
       className={`mt-3 origin-top overflow-hidden rounded-2xl bg-white ring-1 transition-shadow duration-300 ease-mira motion-reduce:transition-none ${
@@ -734,7 +809,7 @@ function ProposalCard({ proposal, messageId, threadId }: { proposal: Proposal; m
     >
       <div
         className={`border-l-4 px-4 py-3 transition-colors duration-300 ease-mira motion-reduce:transition-none ${
-          decided ? 'border-transparent' : 'border-mira-blue bg-mira-blue/5'
+          decided ? 'border-transparent' : 'border-mira-ink bg-mira-ink/[.04]'
         }`}
       >
         <div data-anchor={dismissed || undefined} tabIndex={dismissed ? -1 : undefined} className="flex items-baseline gap-3">
@@ -768,7 +843,7 @@ function ProposalCard({ proposal, messageId, threadId }: { proposal: Proposal; m
               <ol className="space-y-2 px-4 py-3">
                 {proposal.steps.map((s, i) => (
                   <li key={`${i}-${s}`} className="flex gap-2.5 text-sm text-slate-700">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-mira-blue/10 text-xs font-semibold text-blue-700">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-mira-ink/[.08] text-xs font-semibold text-mira-ink">
                       {i + 1}
                     </span>
                     {s}
@@ -838,7 +913,7 @@ function DecisionError({ error }: { error: ApiError }) {
   return (
     <p
       role="alert"
-      className={`mt-2 flex flex-wrap items-center gap-x-2 text-sm ${isRateLimited(error) ? 'text-amber-800' : 'text-red-600'}`}
+      className={`mt-2 flex flex-wrap items-center gap-x-2 text-sm ${isRateLimited(error) ? 'text-luvela-atencao-texto' : 'text-red-600'}`}
     >
       {error.message}
       {error.status === 402 && (

@@ -86,7 +86,7 @@ describe('lembretes da conversa e a lista de Rotinas', () => {
     expect(await screen.findByText('Lembrete marcado: pagar o freelancer · sex., 5 mar, 9h')).toBeInTheDocument()
     await waitFor(() => expect(changed).toHaveBeenCalledTimes(1))
 
-    const log = screen.getByRole('log', { name: 'Conversa com a Mira' })
+    const log = screen.getByRole('log', { name: 'Conversa com a Luvela' })
     await userEvent.click(within(log).getByRole('button', { name: 'Desfazer' }))
 
     expect(await screen.findByText('Lembrete desfeito: pagar o freelancer')).toBeInTheDocument()

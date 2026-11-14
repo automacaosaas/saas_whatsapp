@@ -1,4 +1,4 @@
-// A Mira flutuante: onde a Íris aparece, o que o painel sugere em cada tela e o que vai para o servidor junto da
+// A Luvela flutuante: onde a Íris aparece, o que o painel sugere em cada tela e o que vai para o servidor junto da
 // mensagem. As regras de tela vêm do plano (docs/MIRA_BRAIN_PLAN.md, seção 3.1).
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { irisText, noticeCount } from './iris'
@@ -77,9 +77,9 @@ export function safeContext(context: MiraContext): MiraContext {
 export interface LauncherStatus {
   /** Avisos abertos (o número da pílula "De olho"). */
   count: number
-  /** A resposta da Mira chegou com o painel fechado e o dono ainda não viu. */
+  /** A resposta da Luvela chegou com o painel fechado e o dono ainda não viu. */
   unread: boolean
-  /** A Mira está respondendo no painel fechado. */
+  /** A Luvela está respondendo no painel fechado. */
   waiting: boolean
   /** O último envio do painel não saiu. */
   failed: boolean
@@ -87,9 +87,9 @@ export interface LauncherStatus {
   mode: string
 }
 
-/** O nome do botão da Íris: o que ele faz e, depois, o estado ("Falar com a Mira · 2 avisos"). */
+/** O nome do botão do robô: o que ele faz e, depois, o estado ("Falar com a Luvela · 2 avisos"). */
 export function launcherLabel(status: LauncherStatus): string {
-  const parts = ['Falar com a Mira']
+  const parts = ['Falar com a Luvela']
   if (status.failed) parts.push(irisText('error'))
   else if (status.waiting) parts.push(irisText('thinking', { mode: status.mode }))
   else if (status.unread) parts.push('tenho uma resposta para você')
@@ -98,7 +98,7 @@ export function launcherLabel(status: LauncherStatus): string {
 }
 
 /**
- * A moldura do painel da Mira: no celular, a tela inteira; no computador, 400 px por cima da página (abaixo de
+ * A moldura do painel da Luvela: no celular, a tela inteira; no computador, 400 px por cima da página (abaixo de
  * 1280 px) ou ao lado dela (a partir de 1280 px). Fica aqui para o painel e o "Abrindo…" dele terem a mesma forma.
  */
 export const PANEL_FRAME =
@@ -109,14 +109,14 @@ export const PANEL_FRAME =
 let panelOpen = false
 const panelListeners = new Set<() => void>()
 
-/** O layout avisa quando o painel da Mira abre ou fecha (o aviso de versão nova sai da frente dele). */
+/** O layout avisa quando o painel da Luvela abre ou fecha (o aviso de versão nova sai da frente dele). */
 export function setAssistantPanelOpen(open: boolean): void {
   if (panelOpen === open) return
   panelOpen = open
   for (const listener of [...panelListeners]) listener()
 }
 
-/** O painel da Mira está aberto agora. */
+/** O painel da Luvela está aberto agora. */
 export function useAssistantPanelOpen(): boolean {
   return useSyncExternalStore(
     (listener) => {

@@ -4,6 +4,10 @@
  * gestos. O herói e o chat do site usam direto (sem React no navegador); no app, o `MiraOrb` liga um a cada robô que
  * precisa se mexer.
  *
+ * A luz: o SVG desenhado com `lit={false}` (`data-lit="false"`) tem a ponta da antena apagada, e ela fica assim em
+ * qualquer estado: não respira pensando, não cresce com a voz, e `attention()` e `pulse()` não fazem nada (uma luz por
+ * tela: só o robô vivo acende).
+ *
  * Regras:
  * - **Com menos movimento** (`motion: 'reduced'`): nada anima. A troca de estado é instantânea, sem seguir, sem piscar,
  *   sem laços e sem nenhum ouvinte ou quadro montado; `speak` entrega o texto inteiro de uma vez.
@@ -72,11 +76,11 @@ export interface RobotController {
   /** Uma olhada: vai até o alvo (ponto da janela ou elemento), fica `holdMs` e volta para onde estava. */
   glance(target: { x: number; y: number } | Element, holdMs?: number): void
   blink(): void
-  /** A piscadela: o olho esquerdo vira "^" por 400 ms. */
+  /** A piscadinha: o olho esquerdo vira a pálpebra de lua por 400 ms. */
   wink(): void
-  /** Um anel sai da luz da antena, uma vez ("tem algo para você"). */
+  /** Um anel sai da luz da antena, uma vez ("tem algo para você"). Com a luz apagada, nada. */
   attention(): void
-  /** Ouvindo: a luz da antena pulsa uma vez (a cada tecla). */
+  /** Ouvindo: a luz da antena pulsa uma vez (a cada tecla). Com a luz apagada, nada. */
   pulse(): void
   /** Ouvindo: o volume da voz, de 0 a 1 (a boca abre e a luz cresce com ele). */
   setLevel(level: number): void
@@ -163,6 +167,8 @@ export function createRobotController(svg: SVGSVGElement, options: RobotControll
   const wander = options.wander ?? true
   const idleBlink = options.idleBlink ?? true
   const variant: RobotVariant = svg.getAttribute('data-variant') === 'solid' ? 'solid' : 'dots'
+  // A luz da antena, como o `RobotFace` desenhou: apagada só com `data-lit="false"`.
+  const lit = svg.getAttribute('data-lit') !== 'false'
   const tip = tipCircle(variant)
   const initial = svg.getAttribute('data-state')
 
@@ -183,7 +189,6 @@ export function createRobotController(svg: SVGSVGElement, options: RobotControll
     line: { left: part('line-left'), right: part('line-right') },
   }
   const thoughtDots = P.thought ? (Array.from(P.thought.children) as SVGElement[]) : []
-  const grayId = svg.querySelector('[data-part="gray"]')?.id ?? null
 
   // Só escreve o que mudou: parado, um quadro não toca no DOM.
   const written = new Map<Element, Map<string, string | null>>()
@@ -204,7 +209,7 @@ export function createRobotController(svg: SVGSVGElement, options: RobotControll
   // ---------- estado ----------
 
   let state: RobotState = isRobotState(initial) ? initial : 'idle'
-  let look: RobotLook = robotLook(state, variant)
+  let look: RobotLook = robotLook(state, variant, lit)
   let stateSince = env.now()
   let destroyed = false
   let hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden'
@@ -257,7 +262,6 @@ export function createRobotController(svg: SVGSVGElement, options: RobotControll
 
   function write(v: FrameValues) {
     attr(P.face, 'opacity', look.dim ? '0.75' : null)
-    attr(P.face, 'filter', look.dim && grayId ? `url(#${grayId})` : null)
     for (const side of SIDES) {
       const center = EYE_CENTERS[side]
       const winkingHere = v.winking && side === 'left' && look.eyes === 'open'
@@ -439,14 +443,15 @@ export function createRobotController(svg: SVGSVGElement, options: RobotControll
       mouth = { kind: 'open', r: MOUTH.open.r * (1 + 0.45 * levelNow) }
     }
 
-    let tipScale = state === 'listening' ? 1 + 0.35 * levelNow : 1
+    // A luz cresce com a voz e respira pensando; apagada, a ponta fica parada.
+    let tipScale = lit && state === 'listening' ? 1 + 0.35 * levelNow : 1
     const pulse = (t - pulseAt) / T.pulseMs
     if (pulse >= 0 && pulse < 1) {
       tipScale = Math.max(tipScale, 1 + 0.35 * Math.sin(Math.PI * pulse))
       more = true
     }
     let tipOpacity = look.tip.opacity
-    if (state === 'thinking') {
+    if (lit && state === 'thinking') {
       // A luz "respira" a partir dos 40%.
       tipOpacity = 0.4 + 0.45 * (0.5 - 0.5 * Math.cos(((t - stateSince) / T.thinkingBreathMs) * 2 * Math.PI))
     }
@@ -567,7 +572,7 @@ export function createRobotController(svg: SVGSVGElement, options: RobotControll
 
   function applyState(next: RobotState) {
     state = next
-    look = robotLook(next, variant)
+    look = robotLook(next, variant, lit)
     stateSince = env.now()
     svg.setAttribute('data-state', next)
     if (doneTimer !== null) env.clearTimer(doneTimer)
@@ -679,12 +684,12 @@ export function createRobotController(svg: SVGSVGElement, options: RobotControll
       requestStep()
     },
     attention() {
-      if (destroyed || !full) return
+      if (destroyed || !full || !lit) return
       attentionAt = env.now()
       requestStep()
     },
     pulse() {
-      if (destroyed || !full) return
+      if (destroyed || !full || !lit) return
       pulseAt = env.now()
       requestStep()
     },

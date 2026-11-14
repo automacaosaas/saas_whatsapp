@@ -253,18 +253,17 @@ def test_the_monthly_franchise_stops_suggestions_with_a_friendly_429(client: Tes
     signup(client)
     with session_factory() as db:
         workspace_id = db.scalar(select(Account.workspace_id).where(Account.email == "luiz@example.com"))
-        assert quota.consume(db, workspace_id, "owner_requests", 30, plan="free").allowed
+        assert quota.consume(db, workspace_id, "owner_requests", 400, plan="free").allowed  # o trilho de uso justo
         db.commit()
     monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
     messages = fake_ai(monkeypatch, ai_response({"reply": "Oi!", "confident": True}))
 
     blocked = client.post(URL, json=body(("customer", "Oi")))
     assert blocked.status_code == 429
-    assert blocked.json()["detail"] == plans.limit_message("owner_requests", "free") == (
-        "Já atendi os 30 pedidos deste mês no plano Grátis. A franquia renova no dia 1º; no Pro, são 300 pedidos por mês."
-    )
+    assert blocked.json()["detail"] == plans.limit_message("owner_requests", "free") == plans.fair_use_message()
+    assert blocked.json()["detail"].startswith("Chegamos ao limite de uso justo deste mês.")
     assert messages.calls == []  # a IA nem foi chamada
-    assert used(session_factory, "luiz@example.com", "owner_requests") == 30
+    assert used(session_factory, "luiz@example.com", "owner_requests") == 400
 
 
 def test_demo_mode_does_not_spend_the_franchise(client: TestClient, session_factory) -> None:

@@ -92,7 +92,7 @@ afterEach(() => {
 })
 
 describe('o topo do Início', () => {
-  it('o resumo da Mira vira o subtítulo; enquanto ele não chega, a linha do dia', async () => {
+  it('o resumo da Luvela vira o subtítulo; enquanto ele não chega, a linha do dia', async () => {
     const answer = deferred<Reply>()
     mockApi({ ...workspaceRoutes(), 'GET /api/notices': () => answer.promise })
     renderHome()
@@ -122,7 +122,7 @@ describe('o topo do Início', () => {
     mockApi({ ...workspaceRoutes(), 'GET /api/notices': notices() })
     renderHome({ pathname: '/', state: { focus: 'avisos' } })
 
-    const panel = await screen.findByRole('group', { name: 'A Mira está de olho' })
+    const panel = await screen.findByRole('group', { name: 'A Luvela está de olho' })
 
     await waitFor(() => expect(panel).toHaveFocus())
     expect(scrolled.mock.contexts).toContain(panel)
@@ -183,8 +183,8 @@ describe('as abas: pouco e verdadeiro', () => {
     const area = await screen.findByRole('region', { name: 'Resumo da empresa' })
     const cards = await within(area).findAllByRole('link', { name: /Paula Reis|João Lima|Rita Alves|Carla Dias/ })
     expect(cards.map((c) => c.getAttribute('href'))).toEqual(['/conversas?c=a', '/conversas?c=b', '/conversas?c=c'])
-    expect(within(cards[0]).getByText('Precisa de você')).toHaveClass('text-amber-700')
-    expect(within(cards[1]).getByText('Mira cuidando')).toBeInTheDocument()
+    expect(within(cards[0]).getByText('Precisa de você')).toHaveClass('text-luvela-atencao-texto')
+    expect(within(cards[1]).getByText('Luvela cuidando')).toBeInTheDocument()
     expect(within(cards[2]).getByText('Você respondeu')).toBeInTheDocument()
     expect(within(area).queryByText('Carla Dias')).not.toBeInTheDocument()
     expect(within(area).getByRole('link', { name: /Ver tudo/ })).toHaveAttribute('href', '/conversas')

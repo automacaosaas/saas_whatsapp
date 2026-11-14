@@ -1,4 +1,4 @@
-// O site de apresentação no build (docs/MIRA_SITE.md, anexo A.1.1). Um `vite build` só faz tudo:
+// O site de apresentação no build (spec v2, seção 6). Um `vite build` só faz tudo:
 //   1. o Vite builda as duas entradas (index.html = o app, site.html = o site) e este plugin anota quais arquivos são
 //      só do site (o service worker do app não baixa nenhum deles);
 //   2. no fim (closeBundle), carrega web/src/site/entry-server.tsx num servidor do Vite em modo middleware, chama
@@ -6,6 +6,10 @@
 //   3. com o domínio (BRAND.siteUrl), grava o sitemap.xml e põe a linha dele no robots.txt;
 //   4. grava as versões comprimidas (.br e .gz) do que é texto, que o servidor (app/core/web_build.py) entrega a quem
 //      aceita.
+// Na vitrine (`vite build --mode vitrine --outDir dist-vitrine`, o `npm run build:vitrine`) só existe a entrada do
+// site, e o resultado é uma pasta estática para https://luvela.com.br: a página pronta vira index.html (o site.html
+// some), entram og-image.png (cópia de brand/social), robots.txt e sitemap.xml do endereço público, e saem os ícones
+// do app instalado (não há manifesto nem service worker).
 // Em desenvolvimento (`npm run dev`), /site.html mostra a página renderizada na hora, com o CSS e os realces do Vite.
 // Respeita --outDir (a suíte e2e builda numa pasta temporária).
 import fs from 'node:fs/promises'
@@ -15,16 +19,30 @@ import zlib from 'node:zlib'
 import react from '@vitejs/plugin-react'
 import { createServer } from 'vite'
 import type { Connect, Plugin, ResolvedConfig, Rollup, ViteDevServer } from 'vite'
-import { BRAND } from './src/site/brand.ts'
-import { robotsWithSitemap, siteUrl, sitemapXml } from './src/site/head.ts'
+import { brandFor } from './src/site/brand.ts'
+import type { SiteMode } from './src/site/brand.ts'
+import { VITRINE_ROBOTS, robotsWithSitemap, siteUrl, sitemapXml } from './src/site/head.ts'
 import { composeSiteHtml, cssAssetUrls, duplicateIds, findStylesheets, fontPreloadHrefs } from './src/site/prerender.ts'
 
 const SITE_HTML = 'site.html'
+/** Na vitrine a página pronta é o índice da pasta. */
+const VITRINE_HTML = 'index.html'
 const ENTRY_SERVER = '/src/site/entry-server.tsx'
+/** A imagem das redes (1200 × 630), copiada para a vitrine. Caminho a partir de web/. */
+const OG_IMAGE_SOURCE = '../brand/social/og-image.png'
+/** Arquivos de web/public que só servem ao app instalado: a vitrine não tem manifesto. */
+const APP_ONLY_PUBLIC = ['pwa-192x192.png', 'pwa-512x512.png', 'maskable-icon-512x512.png']
+
+/** O modo do site a partir do modo do Vite: só `--mode vitrine` é a vitrine. */
+export const siteModeOf = (viteMode: string): SiteMode => (viteMode === 'vitrine' ? 'vitrine' : 'app')
+
+/** A troca de texto que `src/site/brand.ts` lê (`SITE_MODE`). O vite.config.ts faz a mesma. */
+export const siteDefine = (viteMode: string) => ({ __SITE_MODE__: JSON.stringify(siteModeOf(viteMode)) })
 
 interface SiteRender {
   head: string
   body: string
+  mode?: SiteMode
 }
 
 export interface SitePluginOptions {
@@ -81,6 +99,8 @@ function prerenderServer(config: ResolvedConfig): Promise<ViteDevServer> {
     server: { middlewareMode: true, hmr: false, ws: false },
     // Sem isso, o scanner de dependências tropeça no virtual:pwa-register do app.
     optimizeDeps: { noDiscovery: true, include: [] },
+    // O mesmo modo do build: a página renderizada e o JavaScript dela concordam ("app" ou "vitrine").
+    define: siteDefine(config.mode),
     plugins: [react()],
   })
 }
@@ -124,6 +144,7 @@ async function precompress(outDir: string): Promise<void> {
 }
 
 async function buildSite(config: ResolvedConfig): Promise<void> {
+  const mode = siteModeOf(config.mode)
   const outDir = path.resolve(config.root, config.build.outDir)
   const sitePath = path.join(outDir, SITE_HTML)
   const template = await fs.readFile(sitePath, 'utf8')
@@ -139,6 +160,7 @@ async function buildSite(config: ResolvedConfig): Promise<void> {
     await server.close()
   }
   if (!/<main\b/.test(page.body)) throw new Error('O site renderizou sem o <main>: confira web/src/site/Site.tsx')
+  if (page.mode !== undefined && page.mode !== mode) throw new Error(`O site renderizou no modo "${page.mode}", mas o build é "${mode}"`)
 
   const links = findStylesheets(template)
   const styles = await Promise.all(
@@ -153,13 +175,25 @@ async function buildSite(config: ResolvedConfig): Promise<void> {
   })
   const repeated = duplicateIds(html)
   if (repeated.length) throw new Error(`O site tem ids repetidos: ${repeated.join(', ')}`)
-  await fs.writeFile(sitePath, html, 'utf8')
+  const url = siteUrl(brandFor(mode))
+  const today = new Date().toISOString().slice(0, 10)
+  const robotsPath = path.join(outDir, 'robots.txt')
 
-  const url = siteUrl(BRAND)
-  if (url) {
-    const today = new Date().toISOString().slice(0, 10)
+  if (mode === 'vitrine') {
+    // A pasta da vitrine: a página é o índice; nada de site.html, nem dos ícones do app instalado.
+    if (!url) throw new Error('A vitrine precisa do endereço público (VITRINE_URL em src/site/brand.ts)')
+    await fs.writeFile(path.join(outDir, VITRINE_HTML), html, 'utf8')
+    await fs.rm(sitePath, { force: true })
+    for (const name of APP_ONLY_PUBLIC) await fs.rm(path.join(outDir, name), { force: true })
+    await fs.copyFile(path.resolve(config.root, OG_IMAGE_SOURCE), path.join(outDir, 'og-image.png'))
     await fs.writeFile(path.join(outDir, 'sitemap.xml'), sitemapXml(url, today), 'utf8')
-    const robotsPath = path.join(outDir, 'robots.txt')
+    await fs.writeFile(robotsPath, robotsWithSitemap(VITRINE_ROBOTS, url), 'utf8')
+    return
+  }
+
+  await fs.writeFile(sitePath, html, 'utf8')
+  if (url) {
+    await fs.writeFile(path.join(outDir, 'sitemap.xml'), sitemapXml(url, today), 'utf8')
     const robots = await fs.readFile(robotsPath, 'utf8').catch(() => 'User-agent: *\nAllow: /\nDisallow: /api/\n')
     await fs.writeFile(robotsPath, robotsWithSitemap(robots, url), 'utf8')
   }
@@ -190,8 +224,36 @@ function devSite(server: ViteDevServer): Connect.NextHandleFunction {
   }
 }
 
+/** As listas de dependências que o Vite escreve nos pedaços com imports sob demanda (`__vite__mapDeps`). */
+const MAP_DEPS = /m\.f\|\|\(m\.f=\[([^\]]*)\]/g
+
+/** Os arquivos .css citados nas listas de dependências de um pedaço já escrito. */
+export function cssInMapDeps(code: string): string[] {
+  const found: string[] = []
+  for (const list of code.matchAll(MAP_DEPS)) {
+    for (const file of list[1].matchAll(/"([^"]+\.css)"/g)) found.push(file[1])
+  }
+  return found
+}
+
+/**
+ * Confere, nos arquivos já escritos, que nenhum pedaço do site pede uma folha de estilo: o CSS do site vai embutido
+ * na página, e um `.css` numa lista de dependências faria o navegador baixá-lo e aplicá-lo de novo.
+ */
+async function assertNoLazyCss(outDir: string, scripts: Iterable<string>): Promise<void> {
+  for (const file of scripts) {
+    const code = await fs.readFile(path.join(outDir, file), 'utf8').catch(() => '')
+    const css = cssInMapDeps(code)
+    if (css.length) {
+      throw new Error(`O pedaço ${file} do site pede CSS sob demanda (${css.join(', ')}): a página baixaria de novo o estilo que já está embutido`)
+    }
+  }
+}
+
 export function sitePlugin({ siteOnly }: SitePluginOptions): Plugin {
   let config: ResolvedConfig
+  /** Os pedaços de JavaScript que a entrada do site alcança (preenchido no generateBundle). */
+  const siteScripts = new Set<string>()
   return {
     name: 'site-prerender',
     configResolved(resolved) {
@@ -203,8 +265,24 @@ export function sitePlugin({ siteOnly }: SitePluginOptions): Plugin {
     generateBundle(_options, bundle) {
       if (config.build.ssr) return
       siteOnly.clear()
+      siteScripts.clear()
       const app = entryOf(bundle, 'index.html')
       const site = entryOf(bundle, SITE_HTML)
+      if (site) {
+        // Nenhum pedaço do site pode importar a ENTRADA dele: quem importa a entrada herda o CSS dela na lista de
+        // dependências, e o navegador baixa de novo a folha de estilo que já está embutida na página.
+        for (const file of reachable(bundle, site)) {
+          const item = bundle[file]
+          if (item?.type !== 'chunk') continue
+          siteScripts.add(file)
+          if (file !== site && item.imports.includes(site)) {
+            this.error(
+              `O pedaço ${file} importa a entrada do site (${site}): o CSS embutido seria baixado de novo. ` +
+                'Leve o módulo em comum para o pedaço "site-shared" (manualChunks em vite.config.ts).',
+            )
+          }
+        }
+      }
       if (!app || !site) return
       const appFiles = reachable(bundle, app)
       for (const file of reachable(bundle, site)) if (!appFiles.has(file)) siteOnly.add(file)
@@ -217,6 +295,7 @@ export function sitePlugin({ siteOnly }: SitePluginOptions): Plugin {
       async handler(error?: Error) {
         if (error || config.command !== 'build' || config.build.ssr) return
         const outDir = path.resolve(config.root, config.build.outDir)
+        await assertNoLazyCss(outDir, siteScripts)
         await buildSite(config)
         await precompress(outDir)
       },

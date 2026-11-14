@@ -9,7 +9,7 @@ from app.utils.datetime_utils import now_utc
 
 
 class AgentNotice(Base):
-    """Aviso da Mira para o dono ("A Mira está de olho"). Um por condição da empresa, achado pela dedupe_key."""
+    """Aviso da Mira para o dono ("A Luvela está de olho"). Um por condição da empresa, achado pela dedupe_key."""
 
     __tablename__ = "agent_notices"
     __table_args__ = (

@@ -1,6 +1,6 @@
 /**
  * As telas do app numa lista fechada, a mesma do servidor (SCREENS em app/services/business/screens.py; um teste
- * confere). É por ela que a Mira sabe de onde o dono a chamou: o contexto que vai junto das mensagens só aceita uma
+ * confere). É por ela que a Luvela sabe de onde o dono a chamou: o contexto que vai junto das mensagens só aceita uma
  * destas, e o servidor recusa o resto.
  */
 export const SCREENS = [
@@ -34,7 +34,7 @@ export const screenEntities = {
 export type ScreenEntity<S extends Screen = Screen> = (typeof screenEntities)[S][number]
 
 /**
- * De onde o dono chamou a Mira: a tela e, se houver, a coisa aberta nela, com tipo e id juntos (o servidor recusa um
+ * De onde o dono chamou a Luvela: a tela e, se houver, a coisa aberta nela, com tipo e id juntos (o servidor recusa um
  * sem o outro, e um tipo que a tela não abre). O servidor busca a coisa dentro da própria conta: a empresa nunca vem
  * daqui.
  */
@@ -74,7 +74,7 @@ export const screenNames: Record<Screen, string> = {
   privacidade: 'Privacidade e segurança',
 }
 
-/** Onde o dono está, na etiqueta do painel da Mira: "Em Conexões", "No Cérebro". */
+/** Onde o dono está, na etiqueta do painel da Luvela: "Em Conexões", "No Cérebro". */
 export const screenPlaces: Record<Screen, string> = {
   inicio: 'No Início',
   chat: 'No Chat',

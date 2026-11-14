@@ -67,7 +67,7 @@ def test_approval_is_checked_again_when_a_case_changes(flow, monkeypatch, capsys
     assert _run("approve", "customer_reply", "--by", "Luiz") == 0
     assert approval.problems(flow) == []
     record = json.loads((flow.dir / "approval.json").read_text(encoding="utf-8"))
-    assert record["approved_by"] == "Luiz" and record["cases"] == 30
+    assert record["approved_by"] == "Luiz" and record["cases"] == 33
     state = json.loads((flow.dir / "_state.json").read_text(encoding="utf-8"))
     assert state["harness_sha"] == record["harness_sha"]
     cases = flow.dir / "cases.json"
@@ -155,7 +155,7 @@ def test_estimate_counts_tokens_from_the_real_request(no_network, capsys):
     assert input_tokens(kwargs) == 303
     assert _run("estimate", "customer_reply", "--reps", "2") == 0
     out = capsys.readouterr().out
-    assert "30 casos × 2 repetições" in out and "Provável" in out and "Teto" in out
+    assert "33 casos × 2 repetições" in out and "Provável" in out and "Teto" in out
     assert no_network == []
 
 

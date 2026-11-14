@@ -58,7 +58,7 @@ class SchedulerService:
     def start(self) -> None:
         if self.started:
             return
-        self.scheduler.add_job(self.process_due_reminders, "interval", seconds=60, id="due-reminders", replace_existing=True)
+        self._register_legacy_reminders()
         self.scheduler.add_job(
             watch.scan_all, "interval", minutes=30, args=[self.session_factory], id="mira-watch", replace_existing=True
         )
@@ -84,6 +84,14 @@ class SchedulerService:
         self._register_network_jobs()
         self.scheduler.start()
         self.started = True
+
+    def _register_legacy_reminders(self) -> None:
+        """O robô de lembretes antigo (process_due_reminders) só entra com LEGACY_REMINDER_BOT_ENABLED=true: ele manda
+        pelo whatsapp_service, no mesmo número da Meta, sem nenhuma aprovação do dono. Com o envio real ligado para o
+        teste da Luvela, ele mandaria sozinho. process_due_reminders continua existindo para quem chamar direto."""
+        if not settings.legacy_reminder_bot_enabled:
+            return
+        self.scheduler.add_job(self.process_due_reminders, "interval", seconds=60, id="due-reminders", replace_existing=True)
 
     def shutdown(self) -> None:
         if self.started:

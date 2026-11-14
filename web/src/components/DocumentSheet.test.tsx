@@ -13,7 +13,7 @@ import { makeMe } from '../test/fixtures'
 import { renderAt } from '../test/utils'
 import { DocumentSheet } from './DocumentSheet'
 
-const store = vi.hoisted(() => ({ me: null as Me | null }))
+const store = vi.hoisted(() => ({ me: null as Me | null, refreshMeter: () => Promise.resolve(true) }))
 vi.mock('../lib/store', () => ({ useStore: () => store }))
 
 function makeDocument(overrides: Partial<UploadedDocument> = {}): UploadedDocument {

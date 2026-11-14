@@ -17,11 +17,63 @@ export interface Me {
   canSwitchPlan: boolean
   /** A voz do dono. Sem ela (ou desligada), a caixa não mostra o microfone. */
   voice?: VoiceSettings
+  /** A lua do mês na hora em que a conta veio (sessão, login, cadastro, `/me`, troca de plano). A loja guarda à parte. */
+  meter?: UsageMeter
 }
 
 export type AiTier = 'deep' | 'reply' | 'fast' | 'creative'
 
-// ---------- avisos ("A Mira está de olho") ----------
+// ---------- a lua do mês (GET /usage/meter; `meter` em /me, /usage e nas respostas do chat) ----------
+
+/**
+ * ok (0–79%) · warning (80–99%) · economy (100% até 115%, Pro e Studio: respostas mais simples) · paused (115% no Pro
+ * e no Studio, 100% no Grátis: a caixa vira um aviso até o dia 1º).
+ */
+export type MeterState = 'ok' | 'warning' | 'economy' | 'paused'
+
+/** As partes do uso: Pedidos, Áudios, Notas fiscais e Leitura do site (carrosséis contam à parte). */
+export type MeterPart = 'chat' | 'voice' | 'documents' | 'site'
+
+export interface MeterPartUsage {
+  key: MeterPart
+  /** Quanto desta parte foi no mês (somam `percent`); `null`: o plano não inclui. */
+  percent: number | null
+  /** Usou algo, mas ficou com 0 (a tela diz "menos de 1%"). */
+  tiny: boolean
+}
+
+/**
+ * O uso do mês da empresa, em porcentagem do que o plano inclui. Nunca traz dinheiro, tokens nem modelo: o servidor faz
+ * a conta e manda só a porcentagem, as datas e o estado.
+ */
+export interface UsageMeter {
+  plan: Plan
+  /** "AAAA-MM", o mês de São Paulo. */
+  period: string
+  /** Quando o mês renova, "AAAA-MM-DD" (sempre o dia 1º do mês seguinte). */
+  resetsOn: string
+  /** Inteiro de 0 a 100, piso; 100 só quando o mês encheu. */
+  percent: number
+  /** Usou algo, mas menos de 1%. */
+  tiny: boolean
+  state: MeterState
+  /** Só em `economy`: quanto da reserva do modo econômico já foi, de 0 a 100 (piso). */
+  economyReserve: number | null
+  /** As quatro partes, sempre nesta ordem: chat, voice, documents, site. */
+  parts: MeterPartUsage[]
+  /** O que está pausado agora (`site` no econômico; todas as partes do plano quando pausado). */
+  paused: MeterPart[]
+  /** Os carrosséis do Studio, contados à parte (`null` fora do Studio). */
+  carousels: { used: number; limit: number; premiumUsed: number; premiumLimit: number } | null
+  /** "AAAA-MM-DD": no ritmo de agora, o mês enche antes de renovar (só em `ok` e `warning`, com as guardas do servidor). */
+  fillsAround: string | null
+  /** Ler o site: a primeira leitura não conta; reler é do Pro; `percent` é quanto uma releitura usa do mês. */
+  siteRead: { firstIsFree: boolean; inPlan: boolean; percent: number | null }
+  /** Modo demonstração (sem a IA ligada): só os áudios contam, e a conversa nunca é pausada pela lua. */
+  demo: boolean
+}
+
+// ---------- avisos ("A Luvela está de olho") ----------
 
 export type NoticeSeverity = 'info' | 'tip' | 'warning' | 'success'
 
@@ -44,7 +96,7 @@ export interface NoticesOverview {
   notices: Notice[]
 }
 
-/** Avisos do aprendizado: a conferência da manhã ("Enquanto você dormia…") e "Sua semana com a Mira". */
+/** Avisos do aprendizado: a conferência da manhã ("Enquanto você dormia…") e "Sua semana com a Luvela". */
 export type LearningNoticeKind = 'sleep_review' | 'weekly_summary'
 
 // ---------- aprendizado (Privacidade e segurança, "Como eu fico melhor") ----------
@@ -53,7 +105,7 @@ export type LearningNoticeKind = 'sleep_review' | 'weekly_summary'
 export interface LearningSettings {
   /** "Organizar meu Cérebro à noite". */
   sleep: boolean
-  /** "Ajudar a melhorar a Mira" (contagens somadas entre empresas, sem dados de nenhuma). */
+  /** "Ajudar a melhorar a Luvela" (contagens somadas entre empresas, sem dados de nenhuma). */
   network: boolean
   /** A organização da noite está ligada no servidor: sem isso, a chave nem aparece. */
   sleepAvailable: boolean
@@ -65,7 +117,7 @@ export interface LearningSettings {
   changedAt: string | null
 }
 
-/** Estado da vigia no app: o resumo, quando a Mira verificou e os avisos abertos. */
+/** Estado da vigia no app: o resumo, quando a Luvela verificou e os avisos abertos. */
 export interface Watch {
   brief: string
   checkedAt: Date
@@ -162,11 +214,11 @@ export interface Conversation {
   messages: PhoneMessage[]
   /** Conversa de exemplo, que mora só no navegador (ainda não veio do WhatsApp de verdade). */
   demo?: boolean
-  /** Trocas de quem responde (Mira ou você), escritas na conversa só para o dono. Fora de `messages` de propósito. */
+  /** Trocas de quem responde (Luvela ou você), escritas na conversa só para o dono. Fora de `messages` de propósito. */
   events?: ControlEvent[]
 }
 
-/** "Você assumiu a conversa · 14:02" / "A Mira voltou a responder · 14:10": linha só para o dono, nunca vai ao cliente. */
+/** "Você assumiu a conversa · 14:02" / "A Luvela voltou a responder · 14:10": linha só para o dono, nunca vai ao cliente. */
 export interface ControlEvent {
   id: string
   /** Quem passou a responder. */
@@ -211,17 +263,17 @@ export interface ChatMessage {
   proposal: Proposal | null
   /** Como o dono mandou: digitando ou por um áudio que virou texto (sem o campo: digitando). */
   via?: MessageVia
-  /** F1.3: o que a Mira fez ou pede nesta resposta (recibos e cartões), na ordem. */
+  /** F1.3: o que a Luvela fez ou pede nesta resposta (recibos e cartões), na ordem. */
   actions?: MiraAction[]
   /** F1.3: até 3 respostas rápidas para tocar ("Sexta, 9h"). */
   suggestions?: string[]
   /** F1.3: o "útil / não ajudou" que o dono deu nesta resposta. */
   feedback?: MessageFeedback | null
-  /** F1.5: de que tela o dono mandou a mensagem (o painel da Mira). */
+  /** F1.5: de que tela o dono mandou a mensagem (o painel da Luvela). */
   context?: { screen: string; entityType?: string | null; entityId?: string | null } | null
 }
 
-// ---------- ações tipadas da Mira (F1.3) ----------
+// ---------- ações tipadas da Luvela (F1.3) ----------
 
 export type MessageFeedback = 'useful' | 'not_useful'
 
@@ -275,6 +327,8 @@ export interface Thread {
   id: string
   title: string
   messages: ChatMessage[]
+  /** Na resposta de uma mensagem (POST): a lua do mês já com este pedido, sem outra ida ao servidor. */
+  meter?: UsageMeter
 }
 
 export type LayerId = 'identity' | 'channels' | 'customers' | 'finance' | 'routines'
@@ -315,7 +369,10 @@ export interface BrainFact {
 
 // ---------- planos e uso do mês (F1.1: GET /plans e GET /usage) ----------
 
-/** As franquias do mês. Na tela, só 3 viram medidores (`meters`); o resto é "uso justo", com limite interno. */
+/**
+ * As medidas do mês. O limite que a pessoa vê é a lua (`UsageMeter`); estas são trilhos de uso justo, escondidos, e
+ * regras de produto (os carrosséis do Studio, as leituras do site).
+ */
 export type UsageMetric =
   | 'owner_requests'
   | 'customer_replies'
@@ -333,6 +390,8 @@ export interface PlanInfo {
   annualCents: number
   /** Quanto o plano inclui por mês; 0 = não faz parte do plano; `null` = sem teto. Áudio em segundos. */
   limits: Record<UsageMetric, number | null>
+  /** Quanto uso por mês este plano tem perto do anterior (Studio: 1,75 do Pro); `null` quando a conta não se compara. */
+  usageVsPrevious: number | null
 }
 
 export interface PlansCatalog {
@@ -366,17 +425,19 @@ export interface MonthUsage {
   plan: Plan
   /** "AAAA-MM", o mês de São Paulo. */
   period: string
-  /** Quando a franquia renova (dia 1º do mês seguinte), "AAAA-MM-DD". */
+  /** Quando o mês renova (dia 1º do mês seguinte), "AAAA-MM-DD". */
   resetsOn: string
   meters: UsageMetric[]
   items: UsageItem[]
-  /** Modo demonstração: nada é descontado da franquia. */
+  /** Modo demonstração: só os áudios contam. */
   demo: boolean
+  /** A lua do mês (a mesma de GET /usage/meter). */
+  meter: UsageMeter
 }
 
 // ---------- empresa: ramo, primeiros passos e o que falta (F1.2: /company, /brain/gaps, /company/jobs) ----------
 
-/** O ramo da empresa, que escolhe o roteiro da Mira (o que perguntar, que rotinas propor). */
+/** O ramo da empresa, que escolhe o roteiro da Luvela (o que perguntar, que rotinas propor). */
 export type SegmentId = 'restaurante_delivery' | 'beleza' | 'servicos' | 'generico'
 
 export interface SegmentOption {
@@ -521,7 +582,7 @@ export interface Reminder {
   payee: string | null
   status: 'open' | 'done' | 'cancelled'
   snoozedUntil: string | null
-  /** A ação da Mira que criou o lembrete (no chat), quando foi ela. */
+  /** A ação da Luvela que criou o lembrete (no chat), quando foi ela. */
   sourceActionId: string | null
   createdAt: string
   completedAt: string | null

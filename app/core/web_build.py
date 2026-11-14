@@ -28,7 +28,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from app.core.config import settings
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-BACKEND_PREFIXES = ("/api", "/webhook", "/health", "/docs", "/redoc", "/openapi.json")
+BACKEND_PREFIXES = ("/api", "/webhook", "/webhooks", "/health", "/docs", "/redoc", "/openapi.json")
 INDEX = "index.html"
 SITE = "site.html"
 # Sem hash no nome: o navegador revalida sempre para pegar a versão nova do app e do site.

@@ -1,30 +1,20 @@
 /**
- * Como o robô fica parado em cada estado (docs/MIRA_SITE.md, seção 6.3). Puro, sem DOM e sem React: o `RobotFace`
- * desenha com isto (no servidor e no React) e o `robotController` aplica exatamente os mesmos valores no DOM. Assim o
- * desenho de um estado é o mesmo venha de onde vier, e a troca entre o desenho do servidor e o controlador não pula.
+ * Como o robô fica parado em cada estado (docs/MIRA_SITE.md, seção 6.3, e a tabela de estados de
+ * brand/persona/README.md). Puro, sem DOM e sem React: o `RobotFace` desenha com isto (no servidor e no React) e o
+ * `robotController` aplica exatamente os mesmos valores no DOM. Assim o desenho de um estado é o mesmo venha de onde
+ * vier, e a troca entre o desenho do servidor e o controlador não pula.
  *
  * O movimento (piscar, olhar, falar, os laços) mora no controlador; aqui só o quadro parado de cada estado e as contas
  * que os dois usam (caminhos e transformações em unidades do viewBox 0 0 120 120).
  */
 import type { IrisState } from '../../lib/iris'
-import {
-  ANTENNA,
-  DOTS_MIN_PX,
-  EYE,
-  EYE_ARC,
-  EYE_ARC_WIDTH,
-  MOUTH,
-  MOUTH_WIDTH,
-  ROBOT_COLORS,
-  SOLID,
-  quadPath,
-} from './geometry'
-import type { Circle, Point, Quad } from './geometry'
+import { ANTENNA, DOTS_MIN_PX, EYE, EYE_LID, MOUTH, MOUTH_WIDTH, ROBOT_COLORS, SOLID } from './geometry'
+import type { Circle, Point } from './geometry'
 
 /** Os 7 estados do app (`IrisState`) e o `speaking` do site (a boca acompanha as letras do balão). */
 export type RobotState = IrisState | 'speaking'
 
-/** `dots`: o robô feito de pontos (64 px ou mais); `solid`: a cabeça cheia com o degradê do logo (menos de 64 px). */
+/** `dots`: o robô feito de pontos (64 px ou mais); `solid`: a cabeça cheia anil-noite (menos de 64 px). */
 export type RobotVariant = 'dots' | 'solid'
 
 export const ROBOT_STATES: readonly RobotState[] = [
@@ -90,53 +80,56 @@ export const ROBOT_TIMING = {
   longWord: 8,
 } as const
 
+// ---------- cores do rosto ----------
+
+/**
+ * A cor do rosto (os discos dos olhos, as pálpebras, os traços e a boca): noite na variante pontos, sobre o fundo
+ * claro; luar na cheia, sobre a cabeça anil-noite.
+ */
+export function featureColor(variant: RobotVariant): string {
+  return variant === 'solid' ? ROBOT_COLORS.luar : ROBOT_COLORS.ink
+}
+
+/** A pupila, no outro tom: o brilho luar no olho noite (pontos), a pupila noite no olho luar (cheia). */
+export function pupilColor(variant: RobotVariant): string {
+  return variant === 'solid' ? ROBOT_COLORS.ink : ROBOT_COLORS.luar
+}
+
 // ---------- olhos ----------
 
 /** As medidas do olho de cada variante (relativas ao centro do olho). */
 export interface EyeSpec {
-  readonly ringR: number
-  readonly ringWidth: number
+  /** O disco: a lua cheia. */
+  readonly discR: number
+  /** A pupila (o brilho luar, na variante pontos). */
   readonly pupilR: number
   readonly rest: Point
   readonly travel: number
-  readonly glintR: number
-  readonly glintOffset: Point
-  /** O arco do "feito" e da piscadela, e o traço do "não deu". */
-  readonly arc: Quad
-  readonly arcWidth: number
+  /** A pálpebra de lua do "feito" e da piscadinha, cheia, relativa ao centro do olho. */
+  readonly lid: string
+  /** O traço reto do "não deu". */
+  readonly lineWidth: number
   readonly lineHalf: number
 }
 
-const scaleQuad = (q: Quad, k: number): Quad => ({
-  from: { x: q.from.x * k, y: q.from.y * k },
-  control: { x: q.control.x * k, y: q.control.y * k },
-  to: { x: q.to.x * k, y: q.to.y * k },
-})
-
 const DOTS_EYE: EyeSpec = {
-  ringR: EYE.ringR,
-  ringWidth: EYE.ringWidth,
+  discR: EYE.discR,
   pupilR: EYE.pupilR,
   rest: EYE.pupilRest,
   travel: EYE.pupilTravel,
-  glintR: EYE.glintR,
-  glintOffset: EYE.glintOffset,
-  arc: EYE_ARC,
-  arcWidth: EYE_ARC_WIDTH,
+  lid: EYE_LID,
+  lineWidth: 2.8,
   lineHalf: 5.5,
 }
 
 const SOLID_EYE: EyeSpec = {
-  ringR: SOLID.eyeRingR,
-  ringWidth: SOLID.eyeRingWidth,
+  discR: SOLID.eyeDiscR,
   pupilR: SOLID.pupilR,
   rest: SOLID.pupilRest,
   travel: SOLID.pupilTravel,
-  glintR: SOLID.glintR,
-  glintOffset: SOLID.glintOffset,
-  // Na cheia não há o disco: o arco e o traço são um pouco maiores e mais grossos, como o anel.
-  arc: scaleQuad(EYE_ARC, 1.25),
-  arcWidth: SOLID.eyeRingWidth,
+  lid: SOLID.lid,
+  // Na cheia, o traço é um pouco maior e mais grosso, para ler a 22–56 px.
+  lineWidth: 3.6,
   lineHalf: 7,
 }
 
@@ -144,19 +137,22 @@ export function eyeSpec(variant: RobotVariant): EyeSpec {
   return variant === 'solid' ? SOLID_EYE : DOTS_EYE
 }
 
-/** Folga mínima entre a pupila e a borda interna do anel (a mesma do teste do contrato). */
-const RING_CLEARANCE = 0.4
+/** Folga mínima entre a pupila e a borda do disco (a mesma do teste do contrato). */
+const DISC_CLEARANCE = 0.4
 
 /**
- * O máximo que o centro da pupila (na escala `scale`) anda a partir do centro do olho sem chegar perto do anel: o
- * `travel` da geometria, menor quando a pupila cresce (ouvindo, × 1,2).
+ * O máximo que o centro da pupila (na escala `scale`) anda a partir do centro do olho sem chegar perto da borda do
+ * disco: o `travel` da geometria, menor quando o disco não comporta (a pupila maior da cheia ouvindo, × 1,2).
  */
 export function maxTravel(variant: RobotVariant, scale = 1): number {
   const e = eyeSpec(variant)
-  return Math.max(0, Math.min(e.travel, e.ringR - e.ringWidth / 2 - e.pupilR * scale - RING_CLEARANCE))
+  return Math.max(0, Math.min(e.travel, e.discR - e.pupilR * scale - DISC_CLEARANCE))
 }
 
-/** Pensando: o centro da volta da pupila, em cima à direita, a (travel − 1) do centro do olho (seção 6.3). */
+/**
+ * Pensando: o centro da volta da pupila, em cima à direita, a (travel − 1) do centro do olho (seção 6.3): (2,6; −2,6)
+ * nas duas variantes, como no quadro da marca.
+ */
 export const THINKING_ORBIT_R = 1
 const THINKING_PUPIL_SCALE = 0.85
 
@@ -168,7 +164,10 @@ export function thinkingCenter(variant: RobotVariant): Point {
 // ---------- boca ----------
 
 export type MouthLook =
-  | { readonly kind: 'curve'; readonly curve: Quad }
+  /** Uma lua cheia: a deitada do repouso, a maior do "feito" ou a de cabeça para baixo do "não deu" (`MOUTH`). */
+  | { readonly kind: 'moon'; readonly d: string }
+  /** A reta do "pensando", em traço. */
+  | { readonly kind: 'line'; readonly d: string }
   /** O "o" de quem ouve; o raio cresce com a voz. */
   | { readonly kind: 'open'; readonly r: number }
   /** A boca falando: a elipse de `MOUTH.talk` com a altura `ry`. */
@@ -187,8 +186,9 @@ export interface MouthPaint {
 
 export function mouthPath(m: MouthLook): string {
   switch (m.kind) {
-    case 'curve':
-      return quadPath(m.curve)
+    case 'moon':
+    case 'line':
+      return m.d
     case 'open':
       return ellipsePath(MOUTH.open.x, MOUTH.open.y, m.r, m.r)
     case 'talk':
@@ -196,12 +196,22 @@ export function mouthPath(m: MouthLook): string {
   }
 }
 
-/** Tinta na variante pontos; branco na cheia (como o logo). A boca falando é cheia; as outras, traço. */
+/**
+ * Noite na variante pontos; luar na cheia. As luas e a boca falando são cheias; a reta e o "o", traço (a reta com 3
+ * na pontos e 4 na cheia).
+ */
 export function mouthPaint(m: MouthLook, variant: RobotVariant): MouthPaint {
-  const color = variant === 'solid' ? ROBOT_COLORS.white : ROBOT_COLORS.ink
-  if (m.kind === 'talk') return { fill: color, stroke: color, width: variant === 'solid' ? 1.6 : 1.2 }
-  if (m.kind === 'open') return { fill: 'none', stroke: color, width: variant === 'solid' ? 3.4 : MOUTH_OPEN_WIDTH }
-  return { fill: 'none', stroke: color, width: variant === 'solid' ? SOLID.mouthWidth : MOUTH_WIDTH }
+  const color = featureColor(variant)
+  switch (m.kind) {
+    case 'moon':
+      return { fill: color, stroke: 'none', width: 0 }
+    case 'line':
+      return { fill: 'none', stroke: color, width: variant === 'solid' ? SOLID.mouthWidth : MOUTH_WIDTH }
+    case 'open':
+      return { fill: 'none', stroke: color, width: variant === 'solid' ? 3.4 : MOUTH_OPEN_WIDTH }
+    case 'talk':
+      return { fill: color, stroke: color, width: variant === 'solid' ? 1.6 : 1.2 }
+  }
 }
 
 function ellipsePath(cx: number, cy: number, rx: number, ry: number): string {
@@ -217,12 +227,28 @@ export function tipCircle(variant: RobotVariant): Circle {
   return variant === 'solid' ? SOLID.tip : ANTENNA.tip
 }
 
+export interface TipLook {
+  readonly color: string
+  readonly opacity: number
+}
+
+/**
+ * A ponta da antena apagada (uma luz por tela: só o robô vivo da tela acende a dele). Fica da cor do corpo, a mesma em
+ * todos os estados: anil-noite na cheia (como a haste) e noite na opacidade dos pontos da haste na de pontos. Apagada,
+ * ela não segue o estado: nem os 40% do "pensando", nem o verde do "feito", nem o cinza do "não deu".
+ */
+export function unlitTip(variant: RobotVariant): TipLook {
+  return variant === 'solid'
+    ? { color: ROBOT_COLORS.anilNoite, opacity: 1 }
+    : { color: ROBOT_COLORS.ink, opacity: ANTENNA.stemOpacity }
+}
+
 // ---------- o quadro parado de cada estado ----------
 
 export type EyeShape = 'open' | 'arc' | 'line'
 
 export interface RobotLook {
-  /** `open`: anel e pupila; `arc`: "^" (feito); `line`: traço reto (não deu). */
+  /** `open`: a lua cheia com a pupila; `arc`: a pálpebra de lua (feito); `line`: traço reto (não deu). */
   readonly eyes: EyeShape
   /** Agindo, os olhos ficam apertados (escala vertical). */
   readonly eyeScaleY: number
@@ -230,8 +256,8 @@ export interface RobotLook {
   readonly pupil: Point
   readonly pupilScale: number
   readonly mouth: MouthLook
-  readonly tip: { readonly color: string; readonly opacity: number }
-  /** Não deu: o rosto a 75% e acinzentado. */
+  readonly tip: TipLook
+  /** Não deu: o rosto a 75%. */
   readonly dim: boolean
   /** Agindo: o arco que corre em volta da cabeça. */
   readonly ring: boolean
@@ -239,15 +265,24 @@ export interface RobotLook {
   readonly thought: boolean
 }
 
-/** O robô parado em `state` (a tabela da seção 6.3). */
-export function robotLook(state: RobotState, variant: RobotVariant): RobotLook {
+/**
+ * O robô parado em `state` (a tabela da seção 6.3 e de brand/persona/README.md). Com `lit` (o padrão), a ponta da
+ * antena é a luz de status: urucum, a 40% pensando, verde no "feito" e cinza no "não deu". Sem `lit`, é a ponta
+ * apagada de `unlitTip` em todos os estados; o resto do rosto não muda.
+ */
+export function robotLook(state: RobotState, variant: RobotVariant, lit = true): RobotLook {
+  const look = litLook(state, variant)
+  return lit ? look : { ...look, tip: unlitTip(variant) }
+}
+
+function litLook(state: RobotState, variant: RobotVariant): RobotLook {
   const eye = eyeSpec(variant)
   const base: RobotLook = {
     eyes: 'open',
     eyeScaleY: 1,
     pupil: eye.rest,
     pupilScale: 1,
-    mouth: { kind: 'curve', curve: MOUTH.smile },
+    mouth: { kind: 'moon', d: MOUTH.smile },
     tip: { color: ROBOT_COLORS.accent, opacity: 1 },
     dim: false,
     ring: false,
@@ -264,7 +299,7 @@ export function robotLook(state: RobotState, variant: RobotVariant): RobotLook {
         ...base,
         pupil: thinkingCenter(variant),
         pupilScale: THINKING_PUPIL_SCALE,
-        mouth: { kind: 'curve', curve: MOUTH.flat },
+        mouth: { kind: 'line', d: MOUTH.flat },
         tip: { color: ROBOT_COLORS.accent, opacity: 0.4 },
         thought: variant === 'dots',
       }
@@ -273,12 +308,12 @@ export function robotLook(state: RobotState, variant: RobotVariant): RobotLook {
     case 'acting':
       return { ...base, eyeScaleY: 0.7, ring: true }
     case 'done':
-      return { ...base, eyes: 'arc', mouth: { kind: 'curve', curve: MOUTH.wide }, tip: { color: ROBOT_COLORS.done, opacity: 1 } }
+      return { ...base, eyes: 'arc', mouth: { kind: 'moon', d: MOUTH.wide }, tip: { color: ROBOT_COLORS.done, opacity: 1 } }
     case 'error':
       return {
         ...base,
         eyes: 'line',
-        mouth: { kind: 'curve', curve: MOUTH.frown },
+        mouth: { kind: 'moon', d: MOUTH.frown },
         tip: { color: ROBOT_COLORS.error, opacity: 1 },
         dim: true,
       }
@@ -340,5 +375,5 @@ export const THOUGHT_DOTS: readonly (Circle & { readonly opacity: number })[] = 
   { x: 110.5, y: 10.5, r: 2.7, opacity: 0.95 },
 ]
 
-/** A cabeça cheia por dentro (o arco do "agindo" na variante cheia corre aqui, em branco). */
+/** A cabeça cheia por dentro (o arco do "agindo" na variante cheia corre aqui, em luar). */
 export const SOLID_RING_SCALE = 0.84

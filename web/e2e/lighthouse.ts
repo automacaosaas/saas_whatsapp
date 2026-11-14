@@ -1,17 +1,24 @@
-// Lighthouse (modo navegação, predefinições de celular e de computador) no site de apresentação ("/" sem sessão), na
-// tela de entrar e, com login, no Início, no Chat e no Cérebro. Categorias: performance, acessibilidade, boas práticas e SEO (o Lighthouse 12+ não tem mais a de
-// PWA: a instalação é conferida no fluxo "PWA" da suíte Playwright).
+// Lighthouse (modo navegação, predefinições de celular e de computador) no site de apresentação nos dois builds ("/"
+// sem sessão no build do app, e a vitrine servida como arquivos), na tela de entrar e, com login, no Início, no Chat e
+// no Cérebro. Categorias: performance, acessibilidade, boas práticas e SEO (o Lighthouse 12+ não tem mais a de PWA: a
+// instalação é conferida no fluxo "PWA" da suíte Playwright).
 //
 // Rodar: npm --prefix web run lighthouse   (E2E_PORT, E2E_TMP, E2E_SKIP_BUILD e CHROME_PATH como na suíte e2e)
-// Sobe o mesmo alvo da suíte (build, banco novo, backend), cria uma conta pela API, abre uma conversa e passa o cookie
-// da sessão ao Lighthouse com --extra-headers (num arquivo temporário, fora da linha de comando). Relatórios JSON e
-// HTML em e2e/reports/lighthouse/ (fora do git) e uma tabela das notas no fim.
+// Sobe o mesmo alvo da suíte (build, banco novo, backend) e a vitrine (support/vitrine.ts, numa porta entre 8160 e
+// 8199), cria uma conta pela API, abre uma conversa e passa o cookie da sessão ao Lighthouse com --extra-headers (num
+// arquivo temporário, fora da linha de comando). Relatórios JSON e HTML em e2e/reports/lighthouse/ (fora do git) e uma
+// tabela das notas no fim.
+//
+// O Chrome roda com --disable-gpu: no modo sem janela, com a GPU ligada, ele às vezes trava de 0,4 a 1,4 s sem custo de
+// script nenhum, e o LCP do site variava de 0,7 a 3 s entre rodadas iguais. Sem a GPU a medida é estável (e o herói do
+// site cai no Canvas 2D ou no WebGL por software, o pior caso de um celular fraco).
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { newAccount } from './support/account.ts'
 import { backendProblems, prepareTarget } from './support/backend.ts'
 import { BASE_URL, CHROME_PATH, LIGHTHOUSE_DIR, TMP_DIR, WEB_DIR } from './support/env.ts'
+import { openVitrine } from './support/vitrine.ts'
 
 const CLI = path.join(WEB_DIR, 'node_modules', 'lighthouse', 'cli', 'index.js')
 const CATEGORIES = ['performance', 'accessibility', 'best-practices', 'seo'] as const
@@ -24,6 +31,8 @@ interface Target {
   name: string
   path: string
   auth: boolean
+  /** Outro servidor (a vitrine); sem isso, o backend da suíte. */
+  origin?: string
 }
 
 interface AuditResult {
@@ -88,7 +97,7 @@ function runLighthouse(url: string, preset: Preset, outputBase: string, headersF
     '--output=html',
     `--output-path=${outputBase}`,
     `--only-categories=${CATEGORIES.join(',')}`,
-    `--chrome-flags=--headless=new --no-first-run --no-default-browser-check --disable-extensions${profile ? ` --user-data-dir=${profile}` : ''}`,
+    `--chrome-flags=--headless=new --disable-gpu --no-first-run --no-default-browser-check --disable-extensions${profile ? ` --user-data-dir=${profile}` : ''}`,
     '--no-enable-error-reporting',
     '--quiet',
   ]
@@ -151,6 +160,11 @@ async function main() {
   // Log próprio: não sobrescreve o backend.log da última execução da suíte Playwright.
   const backendLog = path.join(TMP_DIR, 'backend-lighthouse.log')
   const backend = await prepareTarget(backendLog)
+  // Se a vitrine não buildar ou não achar porta, o backend não fica no ar.
+  const vitrine = await openVitrine().catch(async (error: unknown) => {
+    await backend.stop()
+    throw error
+  })
   const headersFile = path.join(TMP_DIR, 'lighthouse-headers.json')
   const rows: { page: string; preset: Preset; url: string; scores: Record<string, number | null>; failing: ReturnType<typeof failingAudits>; error?: string }[] = []
   try {
@@ -159,6 +173,7 @@ async function main() {
     fs.writeFileSync(headersFile, JSON.stringify({ Cookie: cookie }))
     const targets: Target[] = [
       { name: 'site', path: '/', auth: false },
+      { name: 'vitrine', path: '/', auth: false, origin: vitrine.origin },
       { name: 'entrar', path: '/entrar', auth: false },
       { name: 'inicio', path: '/', auth: true },
       { name: 'chat', path: `/chat/${threadId}`, auth: true },
@@ -166,7 +181,7 @@ async function main() {
     ]
     for (const target of targets) {
       for (const preset of ['mobile', 'desktop'] as const) {
-        const url = `${BASE_URL}${target.path}`
+        const url = `${target.origin ?? BASE_URL}${target.path}`
         const base = path.join(LIGHTHOUSE_DIR, `${target.name}-${preset}`)
         console.log(`[lighthouse] ${target.name} (${preset}) ${url}`)
         for (const ext of ['report.json', 'report.html']) fs.rmSync(`${base}.${ext}`, { force: true })
@@ -195,6 +210,7 @@ async function main() {
     }
   } finally {
     fs.rmSync(headersFile, { force: true })
+    await vitrine.stop()
     await backend.stop()
   }
 

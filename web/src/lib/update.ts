@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-// Versão nova da Mira já instalada pelo service worker, com esta página ainda rodando a antiga.
+// Versão nova da Luvela já instalada pelo service worker, com esta página ainda rodando a antiga.
 let ready = false
 const listeners = new Set<() => void>()
 

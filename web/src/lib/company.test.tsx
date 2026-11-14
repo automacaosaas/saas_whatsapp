@@ -37,7 +37,7 @@ describe('o que muda os primeiros passos e o que falta', () => {
   it('a linha do que falta usa o rótulo do roteiro ou, sem ele, a pergunta', () => {
     expect(gapLine({ label: 'seus horários', question: 'Quais são os horários?' })).toBe('Ainda não sei seus horários.')
     expect(gapLine({ label: null, question: 'Vocês abrem no domingo?' })).toBe('Vocês abrem no domingo?')
-    // A lacuna que a Mira anotou no chat é só um assunto curto: vira frase.
+    // A lacuna que a Luvela anotou no chat é só um assunto curto: vira frase.
     expect(gapLine({ label: null, question: 'Taxa de entrega por bairro' })).toBe('Ainda não sei: taxa de entrega por bairro.')
     expect(gapQuestion({ question: 'Taxa de entrega por bairro' })).toBe('Me conte: taxa de entrega por bairro')
     expect(gapQuestion({ question: 'Vocês abrem no domingo?' })).toBe('Vocês abrem no domingo?')

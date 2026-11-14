@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 // mudar, este teste reprova: rode `python scripts/site_metrics.py plans --write` (docs/MIRA_SITE.md, anexo A.3.8).
 import serverPlans from '../../../../app/services/business/plans.py?raw'
 import serverQuota from '../../../../app/services/business/quota.py?raw'
-import { SECTIONS } from './sections'
+import { AGENDA, CABECALHO_IA, EMPRESAS, IDENTIDADE_IA, NOTA, PESSOAS, PIX } from './cenario'
+import { HERO_ID, MAIN_ID, NAV_LINKS, SECTIONS, titleId } from './sections'
 import { SITE_METRICS, formatMeasuredOn, metricById, metricFootnote, metricProblems, readMetrics } from './metrics'
 import type { SiteMetric } from './metrics'
 import plans from './plans.json'
@@ -83,8 +84,35 @@ describe('planos (plans.json)', () => {
 })
 
 describe('seções', () => {
-  it('ids únicos e números em ordem', () => {
+  it('as nove seções da v2, na ordem, sem números', () => {
+    expect(SECTIONS.map((s) => s.id)).toEqual(['inicio', 'acao', 'orbita', 'tudo', 'cerebro', 'confianca', 'planos', 'perguntas', 'comecar'])
     expect(new Set(SECTIONS.map((s) => s.id)).size).toBe(SECTIONS.length)
-    expect(SECTIONS.map((s) => s.n)).toEqual(SECTIONS.map((_, i) => String(i + 1).padStart(2, '0')))
+    for (const section of SECTIONS) expect(Object.keys(section).sort()).toEqual(['id', 'label'])
+    expect(HERO_ID).toBe('inicio')
+    expect(MAIN_ID).toBe('conteudo')
+    expect(titleId('acao')).toBe('acao-titulo')
+  })
+
+  it('a navegação: Em ação, O que ela faz, Planos, Perguntas, cada link para uma seção que existe', () => {
+    expect(NAV_LINKS.map((l) => l.label)).toEqual(['Em ação', 'O que ela faz', 'Planos', 'Perguntas'])
+    const ids = SECTIONS.map((s) => `#${s.id}`)
+    for (const link of NAV_LINKS) expect(ids).toContain(link.href)
+  })
+})
+
+describe('o cenário de faz de conta', () => {
+  it('as empresas e as pessoas da spec, num arquivo só', () => {
+    expect(Object.values(EMPRESAS).map((e) => e.nome)).toEqual(['Studio Bela', 'Doce Maria', 'Cantina da Praça', 'Clínica Sorriso', 'Pet da Vila', 'Hortifruti Bom Dia'])
+    expect(Object.values(PESSOAS).map((p) => p.nome)).toEqual(['Marina', 'Juliana', 'Carlos', 'Renata', 'Thor'])
+    expect(IDENTIDADE_IA).toBe('assistente virtual (IA)')
+    expect(CABECALHO_IA).toBe('Luvela · assistente virtual (IA)')
+    expect(EMPRESAS.studioBela.de).toBe('do Studio Bela')
+    expect(EMPRESAS.doceMaria.de).toBe('da Doce Maria')
+  })
+
+  it('a nota, o Pix e a agenda mostram os mesmos dados em toda a página', () => {
+    expect(NOTA).toMatchObject({ numero: 'NF-e 4821', fornecedor: 'Hortifruti Bom Dia', valor: 'R$ 486,90', vence: '20 nov' })
+    expect(PIX).toEqual({ recebedor: 'Doce Maria', valor: 'R$ 180,00', pagador: 'Juliana' })
+    expect(AGENDA.linhas.map((l) => `${l.time} · ${l.who}`)).toEqual(['9h · Carlos', '14h · Marina', '16h30 · livre'])
   })
 })

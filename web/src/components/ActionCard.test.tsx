@@ -1,4 +1,4 @@
-// As ações tipadas da Mira dentro da conversa (F1.3), com a loja de verdade e o servidor de mentira: o recibo de uma
+// As ações tipadas da Luvela dentro da conversa (F1.3), com a loja de verdade e o servidor de mentira: o recibo de uma
 // linha com Desfazer e Corrigir, o cartão de aprovação com a linha do que está em jogo e o motivo do "Agora não", o
 // cartão "o que falta", o botão de abrir uma tela, as respostas rápidas, o "útil / não ajudou" e a leitura do site.
 import { act, render, screen, waitFor, within } from '@testing-library/react'
@@ -319,7 +319,7 @@ describe('proposta do site sendo lida', () => {
     readingSince: status === 'reading' ? new Date().toISOString() : null,
   })
 
-  it('recarregar no meio da leitura mostra a Mira lendo (sem recibo nem botões) até a leitura acabar', async () => {
+  it('recarregar no meio da leitura mostra a Luvela lendo (sem recibo nem botões) até a leitura acabar', async () => {
     let status: Proposal['status'] = 'reading'
     mockApi({
       ...workspaceRoutes(makeMe({ agentMode: 'ai' })),

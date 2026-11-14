@@ -1,5 +1,7 @@
 # Mira — referências de interface
 
+> O produto agora se chama Luvela; Mira ficou só nos nomes internos (tabelas, cookies, arquivos). Este documento fica como foi escrito: onde o texto diz "a Mira", leia "a Luvela". A identidade agora é a da Luvela (`brand/`): onde este guia fala em aurora, em azul e verde ou em "cores da Mira", vale a marca nova, e o azul e o verde ficam só na interface (links, foco, sucesso).
+
 > Pesquisa no Mobbin de 2026-11-08 para a rodada de refinamento das telas. Segue o `docs/MIRA_PRODUCT.md`; quando uma mudança mexe em algo descrito lá, o guia avisa.
 
 ## 1. Para que serve este guia
@@ -901,3 +903,369 @@ O site público em `/` (quem ainda não entrou) tem a especificação em `docs/M
 Também olhados na fase de conceito, sem link guardado: Front e Voiceflow (números com rótulo), Serus (o "em breve" honesto), SpaceXAI e Jasper (planos), Framer e Slack (a lista de passos ao lado da janela, como os capítulos do 03), Notion (pessoas desenhadas ao lado de um agente) e Squarespace (pontos formando uma figura calma).
 
 **O que ficou de fora de propósito:** a aurora azul em fundo branco (é o Antimetal antigo e o próprio app; o site usa o cinza quente), logos e depoimentos de clientes, estatísticas de marketing ("40% do tempo", "5x mais rápido"), fotos de pessoas e qualquer número que não saiu de um teste nosso. Os nomes de produtos de terceiros só aparecem nas pílulas "em breve" do 05 · Conexões (WhatsApp, Pix e boleto, Google Maps); se os símbolos deles ficam ou saem é decisão do Luiz (`docs/MIRA_SITE.md` §15).
+
+## 7. Site v2 e a biblioteca React Bits (2026-11-12)
+
+**Referências novas do Luiz para o site (gravações de tela do Mobbin):**
+
+| Site | O que tiramos |
+|---|---|
+| **Popcorn** | Título de cinco palavras em duas linhas, uma frase, um botão só. Dois celulares de verdade, inclinados, subindo sobre uma aura suave. Três cartões pastel, cada um com um pequeno objeto "físico". Mapa feito de pontos com pílulas espalhadas. |
+| **X Money** | Página quase vazia. A caixa preta que se abre com a rolagem e revela o cartão: o produto como objeto físico. Títulos em dois tons (uma linha escura, uma cinza). Um número grande com cartões flutuando em profundidades diferentes. Grade numerada de 01 a 06 com pequenos objetos. |
+
+Regras do Luiz para o site: universo da Luvela (o planeta no centro, a empresa em órbita), título direto, o produto como
+objeto físico (celulares e cartões), cenas com o nome **"A Luvela em ação"** (nunca "exemplo"), tudo no presente.
+
+**React Bits (reactbits.dev):** biblioteca aberta de componentes animados para React, de David Haz. Cerca de 215 peças
+grátis: 33 animações de texto, 38 animações, 48 componentes e 65 fundos. Índice: https://reactbits.dev/llms.txt. O
+código de cada peça fica em `https://reactbits.dev/r/<Nome>-TS-TW.json`.
+
+- **Licença: MIT + Commons Clause.** Pode usar no nosso site e no produto, inclusive comercialmente. Não pode vender nem
+  redistribuir os componentes em si. Cada arquivo copiado mantém o aviso de autoria e a licença.
+- **O que conferimos no código (12/11):** as peças abaixo não dependem de nenhuma biblioteca pesada, respeitam "menos
+  movimento" e param fora da tela.
+
+| Peça | Para quê na Luvela | Cuidado |
+|---|---|---|
+| **Letter Glitch** (fundo de letras) | O céu de "poeira de dados": 0 e 1 bem fracos, nas cores da marca, que se acalmam e só reagem ao mouse | `characters="01"`; `speed={0}` depois da entrada; nunca verde sobre preto |
+| **Decrypted Text** (texto que se decifra) | No Cérebro, os fatos surgem de 0 e 1 até virar a frase de verdade, uma vez | usa `motion`, que já temos; o texto real fica para leitor de tela |
+| **Tilted Card** (cartão que inclina) | Cartões físicos que inclinam com o mouse, com reflexo e verso | `gyroscope={false}` (senão pede permissão no iPhone) |
+| **Glare Hover** (reflexo) | O brilho do vidro dos celulares e do acabamento dos cartões | só no toque ou no mouse |
+| **Star Border** (estrela na borda) | Uma luz fria que percorre a borda do botão principal | cor luar; a luz quente da tela continua sendo uma só |
+| **Galaxy**, **Faulty Terminal**, **Scroll Stack**, **Orbit Images**, **Folder** | Ideias de reserva | o Scroll Stack sequestra a rolagem se `smoothScroll` ficar ligado; o Folder tem 2.000 linhas |
+
+- **Fica de fora:** tudo que usa three.js (Lanyard, Fluid Glass, Model Viewer, Hyperspeed), cursores animados, o cartão
+  que pede a câmera, esteiras de logos, peças que pedem pacotes de ícones e qualquer animação que não pare sozinha.
+- **Como entra no projeto:** em `web/src/site/ui/bits/<Nome>/`, na versão TS + Tailwind, com as cores trocadas pelos
+  nossos tokens, só as variações que usamos e o aviso de licença no topo do arquivo.
+
+## 8. Movimento: como os melhores sites animam, e o que vale para a Luvela
+
+Pesquisa de 13/11/2026. O Luiz mandou um vídeo sobre motion graphics feitos com IA e pediu para a gente estudar cada
+vez mais, porque isso é muito bom para sites profissionais e a Apple usa muito. Esta seção junta o que o vídeo mostra,
+como a Apple liga as seções, as técnicas que os navegadores têm hoje e as regras de ofício, e termina numa proposta: o
+kit de movimento da Luvela. Nenhum código mudou. O que vale para a página continua em `docs/MIRA_SITE.md` (seções 4, 5,
+9 e 13); nada daqui entra lá antes de o Luiz e a direção de design aprovarem.
+
+**De onde partimos.** O site já tem a base certa: uma língua só para a rolagem (`--p` de 0 a 1 em `[data-scrub]`,
+escrito por `enhance/scrub.ts`), três curvas (`--ease-ui`, `--ease-morph` e `--ease-pop`, em `site.css`), entradas de
+uma vez (`[data-reveal]`), a história do herói que toca uma vez em 3,4 s, a órbita girando em CSS puro com botão de
+pausa, e tudo parado com menos movimento, economia de dados ou sem JavaScript. O passeio inteiro pesa cerca de 220 KB e
+o H1 é o LCP em 0,7 s no celular. O que falta para a página parecer **um sistema só** é ligação entre as seções, não
+mais efeitos.
+
+### 8.1 O que o vídeo ensina
+
+O vídeo: [10 GitHub Repos to 10x Your AI Motion Graphics](https://www.youtube.com/watch?v=aD9X6Lc3dVk&list=PLGfhIOAte75s&index=2).
+É do canal Matt Penny | Applied AI e tem cerca de 13 minutos. Foi lido pela transcrição e pela descrição (13/11/2026); as
+imagens dele não foram vistas. A lista dos dez repositórios é a da descrição, e cada um foi conferido na página do GitHub.
+
+- **A tese:** um agente de IA (o Claude Code, por exemplo), com os repositórios certos, faz motion graphics de nível
+  profissional escrevendo código que desenha quadro a quadro e vira vídeo. Os repositórios dão ao agente estilos,
+  regras de direção, 3D, física, efeitos e análise de música. Os exemplos que ele narra: explicações em estilo isométrico e de papel recortado, gráficos em 3D com voo de câmera, um produto aberto em peças no Blender, um mascote com emoções para vídeos explicativos, brilho e profundidade de campo no acabamento, e cortes no tempo da música em vídeos de lançamento.
+- **O que mais vale para nós são os guias escritos, não o código:** `ANIMATION_GUIDE.md` (Claude Animation Base),
+  `DIRECTOR.md` (Lemo Opuscar), `aesthetic-rules.md` e `music-beat-sync.md` (Video ShotCraft). Eles ensinam tempo,
+  tempo de leitura, contenção, luz e "atuação" de personagem: as mesmas regras que fazem uma página da Apple parecer
+  cara (seção 8.4).
+- **A nota honesta:** essas ferramentas fazem **vídeo**. Nove das dez rodam fora do navegador: geram um MP4, mexem no
+  Blender ou analisam áudio. A única que rodaria dentro da página é o three.js, e ele sozinho pesa 181 KB (gzip), quase
+  o passeio inteiro do nosso site, que evita three.js de propósito. Elas servem para um filme de lançamento ou para
+  imagens prontas. O movimento da página continua sendo CSS e o nosso motor pequeno.
+
+| # | Repositório | O que é | Licença | Serve para nós? |
+|---|---|---|---|---|
+| 1 | [Lemo Opuscar](https://github.com/lemomo-ai/lemo-opuscar) | Kit para o Claude Code fazer filmes curtos só com código (canvas, WebGL, voz, música, ffmpeg), com 99 estilos e o `DIRECTOR.md` | Código MIT; textos e estilos CC BY-NC 4.0 (uso comercial pede licença à parte) | O `DIRECTOR.md` já; o resto, só num filme de lançamento e sem os estilos |
+| 2 | [three.js](https://github.com/mrdoob/three.js) | Biblioteca 3D (WebGL e WebGPU) | MIT | Não no site; só para renderizar um planeta fora dele |
+| 3 | [pixelfx](https://github.com/patch-gg/pixelfx) | 244 efeitos em pixel art, cada um num canvas | MIT (a fonte Patch Pixel fica de fora) | Não: o estilo é de outro universo; vale só a ideia de preparar, segurar e voltar |
+| 4 | [Blender MCP](https://github.com/ahujasid/mcp-for-blender) | Liga um assistente de IA ao Blender | MIT, projeto da comunidade | Talvez, fora do site, para um planeta 3D; roda Python sem trava e tem telemetria ligada por padrão |
+| 5 | [awesome-opus5-5-videos](https://github.com/yihui-dev/awesome-opus5-5-videos) e [opus-video-prompts](https://github.com/joeseesun/opus-video-prompts) | Listas de vídeos feitos com IA e os pedidos por trás deles | A primeira lista é MIT; os pedidos são dos autores, e a segunda não tem licença | Só para estudar o vocabulário; nada se copia |
+| 6 | [Claude Animation Base](https://github.com/JohnHeibel/ClaudeAnimationBase) | Kit de desenho animado 2D (p5.js) com guia de animação e receita de emoções | MIT | Sim, como método para o robô e a lua; o código não |
+| 7 | [React Rapier](https://github.com/pmndrs/react-three-rapier) | Física (Rapier, WASM) para cenas three.js em React | MIT | Não no site |
+| 8 | [React Postprocessing](https://github.com/pmndrs/react-postprocessing) | Brilho, profundidade de campo e grão para cenas three.js | MIT | Não no site; só no acabamento de um vídeo renderizado |
+| 9 | [librosa](https://github.com/librosa/librosa) | Análise de áudio em Python (batidas, ritmo) | ISC | Só para cortar um filme no tempo da música |
+| 10 | [Video ShotCraft](https://github.com/Vincentwei1021/video-shotcraft) | Monta vídeos de produto com Remotion a partir de prints e textos nossos; 124 receitas | Apache-2.0 (o Remotion tem licença própria, não conferida) | O mais útil para um filme de lançamento; as regras de qualidade valem para o site |
+
+Estrelas, versões e contagens estão como as páginas mostravam em 13/11/2026. Nada foi instalado, clonado ou rodado.
+
+### 8.2 Como a Apple conecta as seções
+
+Não abrimos uma página de produto da Apple de 2026. Os padrões abaixo são os conhecidos dessas páginas, e o detalhe
+técnico (a sequência de imagens dos AirPods Pro) vem de um estudo do CSS-Tricks de 2020. A ideia geral: a rolagem do
+visitante é a linha do tempo do filme, e um objeto só atravessa a página.
+
+| Padrão | Como funciona | Na Luvela |
+|---|---|---|
+| **Momento preso** | Uma seção bem alta (3 a 5 telas) segura um palco do tamanho da janela (`position: sticky`). Enquanto ele fica preso, a distância rolada vira o progresso da animação lá dentro. A rolagem é a do navegador, nunca sequestrada. | No máximo um ou dois. Cada momento preso alonga a página, e no celular isso cansa. |
+| **Um objeto que viaja** | O mesmo objeto passa de seção em seção e muda de papel: grande no topo, de lado na seção seguinte, pequeno num detalhe. O olho segue o objeto, e a página parece uma coisa só. | O planeta. Hoje o símbolo aparece no herói, na órbita, no Cérebro (a lua) e no cartão de aprovação, mas cada um é um desenho separado: o planeta ainda não viaja. |
+| **Troca de cor entre seções** | O fundo inteiro, e o texto junto, passa de escuro para claro (ou o contrário) enquanto uma seção dá lugar à outra, em vez de uma borda dura. | O ritmo noite → papel → noite (o painel de Confiança) → papel → noite (o envelope de Começar). Hoje as passagens são bordas; só a folha de Em ação sobe 40 px sobre o herói. |
+| **Frase entre momentos** | Depois de cada momento animado vem uma parte parada, com uma frase grande e muito espaço. O descanso é o que faz o momento seguinte valer. | Os títulos em dois tons já fazem esse papel; falta a regra do ritmo (seção 8.4). |
+| **Filme esfregado pela rolagem** | Quadros prontos desenhados num canvas, um por posição de rolagem. Nos AirPods Pro eram 148 imagens, o canvas preso na tela e a página com cerca de 5 telas de altura. Em tela pequena ou conexão lenta, a Apple mostra uma imagem parada. | Só se um dia houver um planeta renderizado (seção 8.5). O planeta desenhado por código pesa quase nada e fica nítido em qualquer tamanho. |
+
+**O que isso quer dizer para nós:** a sensação de sistema conectado vem de três coisas baratas, nenhuma pede
+biblioteca: o planeta como objeto que viaja, a troca de céu entre as seções e o ritmo momento, frase, momento.
+
+### 8.3 As técnicas, em uma tabela
+
+Suporte conferido em 13/11/2026 (MDN, caniuse, blogs do WebKit e do Chrome); as porcentagens são do uso no mundo. "Peso"
+é o que a técnica acrescenta à página. "Sem suporte" é o que vê quem tem um navegador que não conhece a técnica.
+
+| Técnica | O que dá | Suporte hoje | Peso | Sem suporte | Onde no nosso site |
+|---|---|---|---|---|---|
+| **Animação ligada à rolagem** (`animation-timeline` com `scroll()` e `view()`, `animation-range`) | O mesmo `@keyframes` de sempre, com o progresso vindo da rolagem, quase sem trabalho na linha principal do navegador | Chrome e Edge 115+, Firefox 159+, Safari e iOS 26+; cerca de 89%. Baseline desde 27/10/2026 | 0 KB de JS | O estado de descanso de hoje, ou o `--p` atual | Herói (o sistema que sobe), Em ação (os celulares que sobem), Começar (o envelope), a troca de céu, o planeta que viaja |
+| **Momento preso** (`position: sticky` + `view-timeline-name` + `timeline-scope`) | O "momento" da Apple, com subpassos por faixa (`contain 20% contain 40%`) | Igual à de cima (`timeline-scope`: Chrome 116+) | 0 KB de JS | O palco mostra o estado final, ou vira painéis empilhados | Um só, a escolher: Confiança (os quatro cartões chegam um por vez em volta da frase) ou a passagem do herói para Em ação. Nunca dentro da ilha de Em ação, que já tem a cena dela |
+| **Gatilho de rolagem** (`animation-trigger`, `timeline-trigger`) | Uma animação no tempo que começa quando o elemento cruza um ponto e volta quando ele sai | Só Chrome e Edge 146+; cerca de 70%; sem Safari e sem Firefox | 0 KB | O `reveal.ts` de hoje (IntersectionObserver) | Não vale trocar agora: o `[data-reveal]` já faz isso em todos os navegadores |
+| **Transição de vista na mesma página** (View Transitions) | Um elemento se transforma entre dois estados depois de um toque | Chrome 111+, Firefox 144+, Safari 18+; cerca de 93% | 0 KB de biblioteca | A troca acontece na hora | Trocar de situação em Em ação, o seletor Papel / Lida da nota, o baralho no celular |
+| **Transição de vista entre páginas** (`@view-transition`) | O planeta passa de uma página para a outra sem corte | Chrome e Edge 126+, Safari 18.2+; Firefox não | 0 KB | Navegação normal | A passagem do site para o cadastro (seção 11 do MIRA_SITE), só no build do app |
+| **Propriedade registrada** (`@property`) | Animar um ângulo, uma cor ou uma porcentagem dentro de gradientes e máscaras | Chrome 85+, Firefox 128+, Safari 16.4+; cerca de 96% | 0 KB | O valor final | Já usamos no brilho do botão e na órbita; serve também para a cor do céu |
+| **Curva de mola** (`linear()` com muitos pontos) | Molas e pequenos quiques em CSS puro | Chrome 113+, Firefox 112+, Safari 17.2+; cerca de 94% | Alguns bytes de CSS | `--ease-pop` | Só em "Confirmar" e no robô; nunca no que é ligado à rolagem |
+| **Órbita em CSS** (`sin()`, `cos()`, `offset-path`) | Órbitas de verdade, com metade da frente e metade de trás | `sin()` cerca de 95% (Safari 15.4+); `offset-path` cerca de 97% | 0 KB | A órbita parada | **Já usamos** em "Na órbita". Serve também para os cartões do herói depois da história |
+| **Recorte e máscara** (`clip-path`, `mask-image`) | Revelar em vez de deslizar: a folha de cantos redondos, o "eclipse" | Máscaras cerca de 97% (Safari 15.4+); `clip-path` com formas simples em todos | 0 KB, mas pode redesenhar a cada quadro (medir) | O conteúdo aparece inteiro | A folha de Em ação subindo sobre o herói; a lua do Cérebro |
+| **Troca de céu** (uma camada noite que entra e sai por opacidade) | A passagem escuro e claro da Apple, com o contraste certo em todo quadro | Igual à primeira linha | 0 KB; opacidade é barata | A borda reta de hoje | Herói → Em ação, Cérebro → Confiança, Confiança → Planos, Perguntas → Começar |
+| **Texto por palavra** (`@starting-style`, `sibling-index()`) | Títulos que sobem linha a linha ou palavra a palavra | `@starting-style` cerca de 93%; `sibling-index()` cerca de 86%, com reserva (`--i` escrito pelo servidor) | 0 KB; o corte em palavras é feito no servidor | O título parado | A segunda linha dos H2. **Nunca o H1** (é o LCP) e nunca o texto corrido |
+| **Paralaxe em camadas** | Profundidade: poeira, planeta e cartões em velocidades diferentes | Igual à primeira linha | 0 KB | Camadas paradas | Só no herói, de leve; desliga por inteiro com menos movimento |
+| **Sequência de imagens ou vídeo esfregado** (canvas, `requestVideoFrameCallback`, WebCodecs) | Um filme renderizado controlado pela rolagem | `requestVideoFrameCallback`: Baseline 2024; WebCodecs cerca de 96% (Safari 26+) | **Alto**: 1,5 a 2,5 MB por momento, no mínimo | Uma imagem parada | Só se o Luiz quiser um planeta renderizado, e nunca acima da dobra (seção 8.5) |
+| **`content-visibility: auto`** | Pula o desenho das seções fora da tela | Chrome 85+, Firefox 125+, Safari 18+; cerca de 95% | 0 KB | Desenha tudo | **Já usamos** (com a classe `cv-full` dos pulos de âncora). Falta testar junto com `view()` e com palco preso: não achamos fonte sobre isso |
+
+**Regras para escrever com essas técnicas:**
+- `animation-timeline` vem sempre **depois** do atalho `animation`, porque o atalho zera ela (guia do WebKit).
+- Tudo dentro de `@supports (animation-timeline: view())` e de `@media (prefers-reduced-motion: no-preference)`.
+- Só `transform` e `opacity`; `filter` e `clip-path` de vez em quando, medindo. Nenhuma fonte primária diz o que cada
+  navegador anima fora da linha principal além desses dois.
+- A animação ligada à rolagem virou Baseline há duas semanas: o `scrub.ts` de hoje fica como reserva por um tempo.
+
+### 8.4 Regras de ofício
+
+**Tempo** (IBM Carbon, Material pela documentação do Flutter, web.dev e o guia de interface da Apple). Quatro faixas:
+
+| Faixa | Duração | Para quê | Hoje no site |
+|---|---|---|---|
+| Toque | até 150 ms | Passar o mouse, apertar, ligar e desligar | 150 ms nos botões |
+| Curta | 200 a 300 ms | Cartões, pílulas, troca de texto | 200 a 300 ms |
+| Média | 400 a 500 ms | Painéis e movimentos grandes | 400 a 450 ms |
+| Longa | 700 a 1.000 ms | Só o momento principal de cada seção | 700 e 900 ms (herói, brilho do botão, órbita) |
+
+- O que é ligado à rolagem não tem duração: segue o dedo.
+- A saída é mais curta que a entrada, cerca de 75% dela (síntese nossa, não regra de uma fonte).
+- Nada bloqueia o toque enquanto anima: ninguém espera uma animação (Apple).
+
+**Curvas: uma por papel.**
+- `--ease-ui` (0.22, 1, 0.36, 1): tudo que **chega**. Sai rápido e pousa macio, perto da entrada expressiva do Carbon e
+  da "emphasized decelerate" do Material.
+- `--ease-morph` (0.65, 0, 0.35, 1): o que **fica na tela e muda** de forma ou de lugar (o planeta que acopla, a troca
+  de situação).
+- `--ease-pop` (0.2, 1.35, 0.35, 1): passa do ponto e volta. Só nas reações do robô e em uma confirmação por tela;
+  nunca em texto ou layout.
+- Falta uma: a de **saída**, que acelera, perto de `cubic-bezier(0.4, 0, 1, 1)`.
+- `linear` só no que é ligado à rolagem e nos giros contínuos (a órbita). Fora disso, velocidade constante parece barata.
+
+**Um foco por vez.** Cada momento tem uma frase e um sujeito que se mexe; o resto espera ele assentar. Primeiro a causa,
+depois a reação, nunca as duas juntas. Tempo de leitura: cerca de (letras ÷ 15 + 1,5) s antes da próxima mudança. É a
+regra do `DIRECTOR.md` para o inglês; usamos para o português como ponto de partida. Num momento preso, esse tempo vira
+altura: a faixa de rolagem de cada frase precisa caber a leitura numa rolagem normal. Para ir mais rápido, menos
+palavras, nunca cortar antes de a pessoa ler.
+
+**Escalonar.** 40 a 60 ms entre itens, o grupo inteiro em até 300 a 400 ms, com o intervalo encolhendo um pouco nos
+últimos (o grupo acelera, como cartas sendo dadas). Depois, uma parada. O principal mexe primeiro; rótulo e sombra vêm
+60 a 100 ms depois. Hoje as onze pílulas da órbita saem a cada 120 ms (`orb-in`): a última começa em 1,2 s e o grupo
+termina em 1,9 s, acima do teto.
+
+**Continuidade.** Toda entrada de seção continua a anterior: nada abre do nada nem para de repente. O que voa pousa num
+lugar de verdade do layout, sem flutuar por cima do conteúdo. Um gesto característico por página (para nós, o céu de
+dados virando o planeta), e a página termina ecoando o começo: o envelope noite de Começar já faz isso.
+
+**Ritmo.** Momento (animado) → Frase (parada, título grande, espaço) → Momento. No máximo 3 ou 4 momentos animados por
+página.
+
+**Luz.** Uma fonte só: a luz do planeta (já é regra, uma luz quente por tela). Grão, se um dia entrar, fica parado, de
+2 a 4% e só em fundo escuro, nunca animado sobre texto (ideia nossa, não conferida em fonte).
+
+**O que não animar.** Texto corrido, preços, campos de formulário, navegação, o H1, as respostas das perguntas e tudo
+que se toca muitas vezes. Nada de paralaxe em texto, gradiente em laço ou tremida. A informação nunca está só no
+movimento.
+
+**Velocidade e acessibilidade (não se negocia):**
+- **Menos movimento.** Todo movimento que não é essencial fica dentro de `@media (prefers-reduced-motion:
+  no-preference)`, então o padrão é calmo. No canvas, `matchMedia`. Trocar movimento por esmaecer, não por nada. Já é
+  assim no site (seção 5.4 do MIRA_SITE e `enhance/prefs.ts`).
+- **A regra da pausa (WCAG 2.2.2, nível A).** O que começa sozinho (inclusive quando a pessoa rola até ele), dura mais
+  de 5 s e fica ao lado de outro conteúdo precisa de um jeito de pausar, parar ou esconder. Hoje estamos dentro: a
+  história do herói dura 3,4 s, a cena de Em ação para em `waiting` com cerca de 4,5 s (o teste exige menos de 5.000
+  ms) e a órbita, que gira sem fim, tem o botão "Pausar a órbita". **Tudo o que for novo e tocar sozinho fica abaixo de
+  5 s ou ganha um botão de pausa visível.** O que é ligado à rolagem para quando a pessoa para de rolar: é a pausa
+  natural.
+- **Paralaxe e movimento decorativo da rolagem (WCAG 2.3.3).** Dá para desligar, com menos movimento.
+- **Economia de dados.** Só o Chromium avisa (o cabeçalho `Save-Data` e `navigator.connection.saveData`, cerca de
+  79%); `prefers-reduced-data` não funciona em navegador nenhum. Como a página é feita no servidor, ele pode ler o
+  cabeçalho e nem mandar vídeo ou sequência (com `Vary: Save-Data`). Safari e Firefox não avisam, então o que for pesado
+  fica abaixo da dobra e opcional de qualquer jeito.
+- **Orçamentos.** Os do Google, no percentil 75: LCP até 2,5 s, INP até 200 ms, CLS até 0,1. Os nossos (seção 13.2 do
+  MIRA_SITE) são mais duros e continuam valendo: JavaScript inicial de 6 KB, motor do herói de 10 KB, CLS até 0,05 (o
+  medido é 0) e o H1 como LCP. Movimento novo só entra se não mexe em nenhum deles.
+- **Só `transform` e `opacity`.** No exemplo do web.dev, animar `top` e `left` perdeu 50% dos quadros e `transform`,
+  nenhum. `will-change` só logo antes de animar, e sai depois. Todo canvas, vídeo e cartaz com o espaço reservado
+  (`aspect-ratio`).
+- **Nunca sequestrar a rolagem**, e nunca carregar tarde (`loading="lazy"`) o maior elemento da primeira tela.
+
+### 8.5 Imagens e vídeo gerados
+
+**Quando vale.** Só quando o que se quer mostrar não dá para desenhar com código leve: um planeta com material e luz de
+verdade (renderizado no Blender, ou com three.js fora do site), um filme de lançamento para as redes, uma foto de
+produto. No site, o padrão continua o planeta desenhado por código; filmagem é um extra.
+
+**Três jeitos de mostrar o que foi feito fora:**
+1. **Laço curto:** `<video autoplay muted loop playsinline>`, WebM primeiro e MP4 depois, nunca GIF (no web.dev, um GIF
+   de 3,7 MB virou um MP4 de 551 KB e um WebM de 341 KB). Se passar de 5 s ao lado de texto, ganha pausa (8.4).
+2. **Sequência de imagens num canvas** (o jeito dos AirPods): quadros numerados, um por posição de rolagem.
+3. **Vídeo com transparência:** a "alfa empilhada" (a cor em cima, a transparência embaixo, juntadas por um pequeno
+   shader WebGL) deu 460 kB em AV1, contra 1,1 MB em VP9 e 3,4 MB em HEVC (Jake Archibald, 2024).
+
+**Formatos e tamanhos.** Os tamanhos-alvo são estimativa nossa, não de uma fonte.
+
+| Peça | Formato | Alvo no celular | No computador |
+|---|---|---|---|
+| Imagem parada (o cartaz) | AVIF → WebP → JPEG num `<picture>`, com `srcset` e no máximo 2x de densidade | 60 a 150 KB em AVIF, cerca de 1.080 px | Uma largura a mais no `srcset`, no tamanho em que aparece |
+| Laço ambiente | WebM (VP9 ou AV1) primeiro, MP4 H.264 depois, sem áudio, com `faststart` | 300 KB a 1 MB, 4 a 6 s em 720p | 1080p só se aparecer nesse tamanho |
+| Sequência esfregada | 60 a 90 quadros em AVIF ou WebP, de 720 a 960 px | 15 a 30 KB por quadro, 1,5 a 2,5 MB no total | Não mostrar no celular fraco: imagem parada |
+
+AVIF funciona em cerca de 97% (Safari 16.4+). AV1 em vídeo no Safari é só parcial (17+), por isso o MP4 H.264 fica
+sempre como reserva. Nunca codificar maior do que o tamanho em que a peça aparece.
+
+**Esfregar sem engasgar.** Um vídeo comum tem um quadro-chave a cada alguns segundos, e pular para um ponto qualquer
+engasga. Para esfregar, todo quadro precisa ser chave (`-g 1`), o que deixa o arquivo 5 a 10 vezes maior: cerca de 8 MB
+em MP4 a 1.280 px e 30 quadros por segundo, contra 1 a 2 MB do normal. Exemplo (ferramenta de build, roda fora do site):
+
+```
+ffmpeg -i in.mov -vf scale=1280:-2 -r 30 -movflags faststart -vcodec libx264 -crf 23 -g 1 -pix_fmt yuv420p -an out.mp4
+```
+
+- `-g 2` a `-g 6` é um meio-termo entre tamanho e suavidade.
+- Em clipe curto (menos de 90 quadros), com transparência, ou no iPhone (onde o pulo no vídeo é o menos previsível), a
+  sequência de imagens costuma ganhar.
+- Os quadros são decodificados antes (`img.decode()` ou `ImageBitmap`) e desenhados num `requestAnimationFrame`, sem
+  trocar o `src` dentro do laço de desenho.
+
+**Carregar.**
+- O cartaz vem primeiro. Se ele for o maior elemento da tela, vira o LCP: `fetchpriority="high"` e nunca
+  `loading="lazy"`. No nosso caso o H1 continua sendo o LCP, então nenhuma filmagem fica acima da dobra.
+- Abaixo da dobra: `preload="none"`, o cartaz, e um IntersectionObserver que põe o `src` quando a peça chega perto (o
+  `loading="lazy"` em vídeo só existe no Chrome e no Edge 150+).
+- Sequências e motores carregam depois do `load`, numa folga do navegador, como o motor do herói.
+- Com menos movimento, economia de dados, tela pequena ou aparelho fraco: só a imagem parada, como a Apple faz.
+- Toda peça passa por um script de build (sharp ou ffmpeg), nunca exportada à mão.
+
+**Checklist antes de qualquer imagem ou clipe gerado entrar no site:**
+- [ ] Combina com a marca: noite, papel, luar e uma luz quente só; nada de verde sobre preto, nada de estilo de outro
+  universo (pixel art, aquarela, desenho animado).
+- [ ] Não inventa produto: mostra só o que a Luvela faz hoje (MIRA_PRODUCT, princípio 3). Nada de tela falsa, número
+  de marketing ou integração que ainda não existe.
+- [ ] Sem logo, rosto ou marca de terceiros, e sem pessoas reais.
+- [ ] Licença clara de tudo que entrou (modelo, estilo, música, peça 3D). Estilo CC BY-NC não entra.
+- [ ] Comprimido dentro do alvo da tabela, no tamanho em que aparece, com AVIF ou WebP e a reserva.
+- [ ] Tem a imagem parada para menos movimento, economia de dados e sem JavaScript, e o espaço reservado (CLS 0).
+- [ ] Fica abaixo da dobra e carrega depois da primeira tela; o H1 continua sendo o LCP.
+- [ ] Decorativo: `aria-hidden` ou texto alternativo vazio. Se carrega informação, ela também está em texto.
+- [ ] Se toca sozinho por mais de 5 s, tem pausa.
+- [ ] Medido de novo no perfil de celular da seção 13.2 do MIRA_SITE antes de subir.
+
+### 8.6 O kit de movimento da Luvela (proposta)
+
+Oito movimentos com nome, que o site e o app podem dividir, para tudo se mexer do mesmo jeito. Os números vêm das faixas
+da seção 8.4 e do que o site já usa. São proposta até o Luiz e a direção de design aprovarem. Junto das três curvas,
+entrariam no `site.css` (e no app) quatro durações, `--dur-1` 120 ms, `--dur-2` 240 ms, `--dur-3` 400 ms e `--dur-4`
+700 ms, e a curva de saída `--ease-exit` (`cubic-bezier(0.4, 0, 1, 1)`).
+
+| Movimento | O que é | Duração | Curva | Com menos movimento | Onde |
+|---|---|---|---|---|---|
+| **Pousar** | Um cartão, bandeja ou rótulo chega: opacidade e 8 px para cima | 350 ms (o `[data-reveal]` de hoje); em grupo, 50 ms entre itens e o grupo inteiro em até 350 ms | `--ease-ui` | Aparece já no lugar | Todas as seções; no app, cartões e avisos novos |
+| **Grudar** | A pílula-adesivo chega com um leve giro e assenta | 300 ms, escalonado como o Pousar | `--ease-pop` | Já no lugar | As pílulas da órbita; no app, as etiquetas |
+| **Trocar o céu** | Uma camada noite entra ou sai por opacidade quando uma seção dá lugar à outra. O texto troca de cor de uma vez, no meio, sem passar por cinza | Ligado à rolagem: o primeiro terço da entrada da seção | `linear` | A borda reta de hoje | Herói → Em ação, Cérebro → Confiança, Confiança → Planos, Perguntas → Começar |
+| **Acoplar** | O planeta deixa o herói e pousa no lugar dele na seção seguinte, menor e de lado. Um objeto só, que muda de papel | Ligado à rolagem dentro da página; 400 a 700 ms quando vem de um toque (âncora, troca de página) | `linear` na rolagem; `--ease-morph` no toque | Cada seção mostra o símbolo parado, como hoje | Herói → Órbita → Cérebro (a lua) → Começar; no app, a passagem do site para o cadastro e a "u vira a lua" |
+| **Girar a órbita** | Pílulas e cartões andam na órbita, com metade da frente e metade de trás | Como hoje: uma volta em 90 s (72 s na órbita de dentro), com o botão de pausa. Opção: ligar à rolagem (até 30° por altura de janela), que dispensa o botão | `linear` | Órbita parada (em fileiras no celular) | A órbita; os cartões do herói depois da história |
+| **Resolver** | 0s e 1s viram o texto, da esquerda para a direita, uma vez | 350 ms (rótulos), 600 ms (fatos do Cérebro), 900 ms ("Me contar"), como hoje | A do `decode` | O texto final | Rótulos mono e Cérebro; no app, um fato novo no Cérebro |
+| **Confirmar** | O ok: uma pequena preparação (escala 0,98), um pop até 1,03 que assenta, e a cor muda | 100 ms + 300 ms; a cor em 300 ms | `--ease-ui` na preparação, `--ease-pop` no pop | Só a cor muda | O cartão de aprovação em Em ação; no app, o recibo depois do ok |
+| **Piscar e olhar** | O robô pisca uma vez quando chega e segue o ponteiro com os olhos | O tempo do próprio robô (`createRobotController`; o site não edita o robô) | A do robô | Sem piscar e sem seguir | Começar; no app, onde o rosto aparece |
+
+Regra de **saída** para todos: `--ease-exit`, em cerca de 75% da duração da entrada.
+
+**A lua como personagem, sem virar desenho infantil** (receita do `ANIMATION_GUIDE.md`, em escala pequena). Cinco
+estados: descanso, ouvindo (inclina de leve para a caixa e a luz aumenta), pensando (pontos andando na órbita ou uma
+varredura lenta de luz), pronto (um pop pequeno com `--ease-pop`, que assenta) e atenção (a cor muda rápido, sem
+tremer). Toda troca segue a mesma ordem: preparação de 80 a 120 ms, a troca, um assentar de 200 a 300 ms que passa um
+pouco do ponto, e a cor em 300 a 400 ms. Nada troca de estalo, nada de balão de texto. No site, nenhum estado fica em
+laço (regra que já vale). No app, se o descanso "respirar", a amplitude é de 1% e a respiração para sozinha: a Apple
+pede cuidado com oscilação longa perto de um ciclo de 5 s (0,2 Hz). Com menos movimento, os estados mudam só pela cor.
+
+**Para decidir (Luiz e direção de design):**
+1. O planeta vira um objeto que viaja pela página (Acoplar), ou continua um símbolo separado em cada seção?
+2. Qual parte ganha o único momento preso: Confiança, a passagem do herói para Em ação, ou nenhuma?
+3. A órbita continua girando no tempo, com o botão de pausa, ou passa a girar com a rolagem?
+4. Filmagem renderizada no site: sim ou não? Se sim, quem faz (o Blender MCP pede uma máquina separada e cuidado,
+   seção 8.1) e com que orçamento de bytes.
+5. Filme de lançamento com o Video ShotCraft: conferir antes a licença do Remotion.
+6. As quatro durações e a curva de saída entram no `site.css` e no app?
+7. As pílulas da órbita passam de 120 ms para cerca de 50 ms entre uma e outra?
+
+### Fontes (todas lidas em 13/11/2026)
+
+**O vídeo e os repositórios**
+- Vídeo: https://www.youtube.com/watch?v=aD9X6Lc3dVk&list=PLGfhIOAte75s&index=2 (só o título veio)
+- Lemo Opuscar: https://github.com/lemomo-ai/lemo-opuscar · https://github.com/lemomo-ai/lemo-opuscar/blob/main/DIRECTOR.md
+- three.js: https://github.com/mrdoob/three.js · https://github.com/mrdoob/three.js/releases · tamanho em
+  https://bundlephobia.com/package/three
+- pixelfx: https://github.com/patch-gg/pixelfx
+- Blender MCP: https://github.com/ahujasid/mcp-for-blender
+- https://github.com/yihui-dev/awesome-opus5-5-videos · https://github.com/joeseesun/opus-video-prompts
+- Claude Animation Base: https://github.com/JohnHeibel/ClaudeAnimationBase ·
+  https://github.com/JohnHeibel/ClaudeAnimationBase/blob/main/ANIMATION_GUIDE.md
+- React Rapier: https://github.com/pmndrs/react-three-rapier · React Postprocessing: https://github.com/pmndrs/react-postprocessing
+- librosa: https://github.com/librosa/librosa · https://pypi.org/project/librosa/
+- Video ShotCraft: https://github.com/Vincentwei1021/video-shotcraft ·
+  https://github.com/Vincentwei1021/video-shotcraft/blob/main/references/aesthetic-rules.md ·
+  https://github.com/Vincentwei1021/video-shotcraft/blob/main/references/music-beat-sync.md
+
+**Rolagem, transições e CSS**
+- https://developer.mozilla.org/en-US/docs/Web/CSS/animation-timeline · https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_scroll-driven_animations
+- https://caniuse.com/mdn-css_properties_animation-timeline · https://caniuse.com/mdn-css_properties_timeline-scope
+- https://web-platform-dx.github.io/web-features-explorer/features/scroll-driven-animations
+- https://webkit.org/blog/17101/a-guide-to-scroll-driven-animations-with-just-css/ (WebKit, 20/06/2025)
+- https://developer.chrome.com/blog/scroll-animation-performance-case-study
+- https://developer.chrome.com/blog/scroll-triggered-animations (12/12/2025) · https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Animation_triggers · https://caniuse.com/mdn-css_properties_animation-trigger
+- https://developer.chrome.com/blog/new-in-web-ui-io26 (01/07/2026)
+- https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API · https://caniuse.com/view-transitions ·
+  https://caniuse.com/cross-document-view-transitions ·
+  https://web-platform-dx.github.io/web-features-explorer/features/cross-document-view-transitions
+- https://web.dev/blog/same-document-view-transitions-are-now-baseline-newly-available (visto só no resultado da busca)
+- https://caniuse.com/css-motion-paths · https://caniuse.com/mdn-css_types_sin · https://caniuse.com/mdn-css_at-rules_property
+- https://caniuse.com/mdn-css_types_easing-function_linear-function · https://developer.mozilla.org/en-US/docs/Web/CSS/easing-function/linear ·
+  https://developer.chrome.com/docs/css-ui/css-linear-easing-function · https://developer.mozilla.org/en-US/blog/custom-easing-in-css-with-linear/
+- https://caniuse.com/css-masks · https://caniuse.com/mdn-css_at-rules_starting-style · https://caniuse.com/mdn-css_types_sibling-index
+- https://caniuse.com/css-content-visibility · https://web.dev/articles/variable-fonts
+
+**Imagens, vídeo e carregamento**
+- https://css-tricks.com/lets-make-one-of-those-fancy-scrolling-animations-used-on-apple-product-pages/ (22/05/2020)
+- https://www.hontran.dev/blog/scroll-scrubbed-video-stutters-fix (09/07/2026)
+- https://gist.github.com/jamespantalones/7e19ed338874458e868de8659ed3e823 e https://engineered.at/articles/scrubbing-videos-using-javascript (só o resumo da busca)
+- https://developer.mozilla.org/en-US/docs/Web/API/HTMLVideoElement/requestVideoFrameCallback · https://caniuse.com/webcodecs ·
+  https://caniuse.com/mdn-api_imagedecoder · https://developer.mozilla.org/en-US/docs/Web/API/HTMLImageElement/decode
+- https://web.dev/articles/replace-gifs-with-videos · https://jakearchibald.com/2024/video-with-transparency/
+- https://web.dev/articles/compress-images-avif · https://web.dev/learn/images/avif · https://web.dev/articles/serve-responsive-images
+- https://ffmpeg.org/ffmpeg-codecs.html · https://caniuse.com/avif · https://caniuse.com/av1 · https://caniuse.com/webm
+- https://web.dev/articles/optimize-lcp · https://web.dev/articles/lcp · https://web.dev/articles/lazy-loading-video ·
+  https://caniuse.com/mdn-html_elements_video_loading · https://caniuse.com/mdn-html_elements_img_fetchpriority
+
+**Ofício, desempenho e acessibilidade**
+- https://carbondesignsystem.com/elements/motion/overview/
+- https://api.flutter.dev/flutter/material/Durations-class.html · https://api.flutter.dev/flutter/material/Easing/emphasizedDecelerate-constant.html ·
+  https://api.flutter.dev/flutter/material/Easing/standard-constant.html
+- https://web.dev/articles/choosing-the-right-easing · https://web.dev/articles/animations-guide · https://web.dev/articles/vitals
+- https://developer.apple.com/tutorials/data/design/human-interface-guidelines/motion.json (o guia de movimento da Apple)
+- https://ixdf.org/literature/article/ui-animation-how-to-apply-disney-s-12-principles-of-animation-to-ui-design
+- https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html · https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html
+- https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion · https://web.dev/articles/prefers-reduced-motion
+- https://web.dev/articles/optimizing-content-efficiency-save-data · https://caniuse.com/mdn-api_networkinformation_savedata ·
+  https://caniuse.com/mdn-css_at-rules_media_prefers-reduced-data
+
+**O que ficou sem conferir:** o vídeo em si; uma página da Apple de 2026; o que cada navegador anima fora da linha
+principal além de `transform` e `opacity`; `content-visibility` junto com `view()` e palco preso; a licença do
+Remotion; a data exata do Firefox 159 (deduzida do selo Baseline do MDN); e os tamanhos-alvo da seção 8.5, que são
+estimativa nossa.

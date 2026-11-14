@@ -1,7 +1,7 @@
 /*
  * A voz do dono: gravar no navegador (MediaRecorder), medir o nível da voz (AnalyserNode), desligar o microfone no fim e
- * dizer na voz da Mira o que deu errado. O áudio só existe na memória até virar texto no servidor; nada fica guardado
- * no aparelho. A Web Speech API não serve aqui: não funciona na Mira instalada no iPhone e, no Chrome, manda o áudio
+ * dizer na voz da Luvela o que deu errado. O áudio só existe na memória até virar texto no servidor; nada fica guardado
+ * no aparelho. A Web Speech API não serve aqui: não funciona na Luvela instalada no iPhone e, no Chrome, manda o áudio
  * para o Google (docs/research/03-voz-e-assistente-flutuante.md).
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -30,7 +30,7 @@ export function formatClock(seconds: number) {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
 }
 
-/** O que a Mira diz em cada momento da gravação (sem culpar o dono quando o aparelho pede a permissão de novo). */
+/** O que a Luvela diz em cada momento da gravação (sem culpar o dono quando o aparelho pede a permissão de novo). */
 export const voiceCopy = {
   intro: 'Posso usar o microfone? Eu transformo o que você fala em texto e não guardo o áudio.',
   denied: 'Sem o microfone eu não consigo te ouvir. Dá para liberar nas configurações do navegador, ou é só escrever pra mim.',
@@ -39,7 +39,7 @@ export const voiceCopy = {
   unsupported: 'Este navegador não deixa eu gravar áudio. Pode escrever pra mim?',
   failed: 'Não consegui abrir o microfone agora. Tenta de novo ou escreve pra mim?',
   interrupted: 'O microfone parou no meio da gravação. Tenta de novo?',
-  background: 'Parei de gravar porque a Mira saiu da tela. Nada foi enviado.',
+  background: 'Parei de gravar porque a Luvela saiu da tela. Nada foi enviado.',
   tooShort: 'Foi rapidinho e eu não peguei nada. Toque no microfone, fale e depois toque em Enviar.',
   starting: 'Abrindo o microfone…',
   recording: 'Gravando áudio. Toque em Enviar quando terminar.',
@@ -83,7 +83,7 @@ export type VoiceErrorKind =
   | 'background'
   | 'tooShort'
 
-/** Um problema com o microfone, já com a frase da Mira. */
+/** Um problema com o microfone, já com a frase da Luvela. */
 export class VoiceError extends Error {
   kind: VoiceErrorKind
   constructor(kind: VoiceErrorKind) {
@@ -92,7 +92,7 @@ export class VoiceError extends Error {
   }
 }
 
-/** Os erros do navegador (getUserMedia, MediaRecorder) na voz da Mira. */
+/** Os erros do navegador (getUserMedia, MediaRecorder) na voz da Luvela. */
 export function toVoiceError(error: unknown): VoiceError {
   if (error instanceof VoiceError) return error
   const name = error instanceof Error || error instanceof DOMException ? error.name : ''
@@ -315,7 +315,7 @@ export async function startRecording({ maxSeconds, onLevel, onLimit, onInterrupt
 
 // ---------- permissão e primeira vez ----------
 
-/** O dono já viu a frase da Mira antes do pedido do navegador neste aparelho? */
+/** O dono já viu a frase da Luvela antes do pedido do navegador neste aparelho? */
 export function introSeen(): boolean {
   try {
     return localStorage.getItem(INTRO_KEY) === '1'
@@ -388,7 +388,7 @@ const asApiError = (error: unknown) =>
 
 /**
  * Tocar no microfone, gravar, cancelar e enviar: a máquina de estados da caixa. A primeira vez neste aparelho (sem a
- * permissão já dada), a Mira explica antes do pedido do navegador. Desmontar no meio desliga o microfone.
+ * permissão já dada), a Luvela explica antes do pedido do navegador. Desmontar no meio desliga o microfone.
  */
 export function useVoice({ enabled, maxSeconds, onText, onLevel }: UseVoiceOptions) {
   const [phase, setPhase] = useState<VoicePhase>('idle')
@@ -604,7 +604,7 @@ function closeness(a: Node, b: Node): number {
 
 /**
  * Põe o texto de um áudio de volta na caixa para o dono corrigir. Vai para a caixa da mesma conversa (a mais perto de
- * `from` na página: o painel da Mira e a página de Rotinas, por exemplo, podem ter uma caixa cada). `false`: nenhuma.
+ * `from` na página: o painel da Luvela e a página de Rotinas, por exemplo, podem ter uma caixa cada). `false`: nenhuma.
  */
 export function correctInComposer(text: string, from: Element | null): boolean {
   let best: Composer | null = null

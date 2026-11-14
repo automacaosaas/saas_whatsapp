@@ -74,7 +74,7 @@ afterEach(() => {
 const activityCalls = (calls: { path: string }[]) => calls.map((c) => c.path).filter((path) => path.startsWith('/api/activity'))
 
 describe('Privacidade e segurança', () => {
-  it('mostra o que a Mira sabe, as permissões e o histórico', async () => {
+  it('mostra o que a Luvela sabe, as permissões e o histórico', async () => {
     server()
     renderAt(<Privacy />, '/privacidade')
 
@@ -89,7 +89,7 @@ describe('Privacidade e segurança', () => {
 
     const timeline = screen.getByRole('region', { name: 'Histórico' })
     expect(await within(timeline).findByText('Criei o carrossel “Dicas”.')).toBeInTheDocument()
-    expect(within(timeline).getByText(/^Mira ·/)).toBeInTheDocument()
+    expect(within(timeline).getByText(/^Luvela ·/)).toBeInTheDocument()
     expect(within(timeline).getByText(/^Você ·/)).toBeInTheDocument()
     expect(within(timeline).getByText(/^Sistema ·/)).toBeInTheDocument()
   })
@@ -98,7 +98,7 @@ describe('Privacidade e segurança', () => {
     server()
     renderAt(<Privacy />, '/privacidade')
 
-    const knows = screen.getByRole('region', { name: 'O que a Mira sabe' })
+    const knows = screen.getByRole('region', { name: 'O que a Luvela sabe' })
     expect(within(knows).getByText(/Sozinha, eu só anoto, corrijo e marco o que saiu das suas mensagens/)).toBeInTheDocument()
     expect(within(knows).getByText(/apagar é sempre com o seu ok/)).toBeInTheDocument()
     expect(within(knows).queryByText(/no máximo vira um cartão/)).not.toBeInTheDocument()
@@ -166,9 +166,9 @@ describe('Privacidade e segurança', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /Baixar meus dados/ }))
 
-    expect(await screen.findByText(/Pronto! Baixei o arquivo mira-dados.json/)).toBeInTheDocument()
+    expect(await screen.findByText(/Pronto! Baixei o arquivo luvela-dados\.json/)).toBeInTheDocument()
     expect(downloads).toHaveLength(1)
-    expect(downloads[0].name).toBe('mira-dados.json')
+    expect(downloads[0].name).toBe('luvela-dados.json')
     expect(JSON.parse(await downloads[0].blob.text())).toEqual(data)
     await waitFor(() => expect(api.called('GET', '/api/activity?limit=10')).toHaveLength(2))
   })
@@ -303,7 +303,7 @@ describe('Privacidade e segurança: como eu fico melhor', () => {
     expect(within(region).getByText(/vão para o serviço de IA, sem a camada Clientes/)).toHaveTextContent(
       /telefone, e-mail ou CPF de outra pessoa\), com CNPJ e números de cartão escondidos\.$/,
     )
-    expect(within(region).queryByRole('switch', { name: 'Ajudar a melhorar a Mira' })).not.toBeInTheDocument()
+    expect(within(region).queryByRole('switch', { name: 'Ajudar a melhorar a Luvela' })).not.toBeInTheDocument()
 
     await userEvent.click(sleep)
 
@@ -342,7 +342,7 @@ describe('Privacidade e segurança: como eu fico melhor', () => {
     expect(sleep).toHaveAttribute('aria-checked', 'true')
   })
 
-  it('"Ajudar a melhorar a Mira" só aparece ligada no servidor, dizendo o que entra e o que não entra', async () => {
+  it('"Ajudar a melhorar a Luvela" só aparece ligada no servidor, dizendo o que entra e o que não entra', async () => {
     const api = server({
       'GET /api/learning/settings': { body: learning({ sleepAvailable: false, networkAvailable: true }) },
       'PUT /api/learning/settings': (body: unknown) => ({
@@ -353,7 +353,7 @@ describe('Privacidade e segurança: como eu fico melhor', () => {
 
     const region = await screen.findByRole('region', { name: 'Como eu fico melhor' })
     expect(within(region).queryByRole('switch', { name: 'Organizar meu Cérebro à noite' })).not.toBeInTheDocument()
-    const network = within(region).getByRole('switch', { name: 'Ajudar a melhorar a Mira' })
+    const network = within(region).getByRole('switch', { name: 'Ajudar a melhorar a Luvela' })
     expect(within(region).getByText(/sempre de pelo menos 5 empresas juntas/)).toHaveTextContent(/e nada do WhatsApp\./)
 
     await userEvent.click(network)

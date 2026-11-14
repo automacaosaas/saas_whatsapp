@@ -1,41 +1,55 @@
-import { useId } from 'react'
-import { BRAND } from '../brand'
+import { COLORS } from '../brand'
+import { LOCKUP, LOCKUP_SMALL, SYMBOL_MEDIUM, SYMBOL_SMALL, WORDMARK } from './brandSvg'
+import type { BrandMark } from './brandSvg'
+
+export type SiteLogoVariant = 'lockup' | 'lockup-small' | 'symbol-small' | 'symbol-medium' | 'wordmark'
 
 export interface SiteLogoProps {
-  /** Lado do símbolo em px (22 na navegação). */
-  size?: number
-  /** Só o símbolo, com o nome para leitor de tela (navegação abaixo de 360 px). */
-  nameHidden?: boolean
-  /** Classes do nome (o tamanho do texto acompanha o lugar). */
-  nameClassName?: string
+  /**
+   * Qual desenho de `brand/logo`: `lockup` (30 px ou mais de altura), `lockup-small` (menos de 30: a navegação),
+   * `symbol-small` (até 31 px), `symbol-medium` (32 a 63 px) e `wordmark` (só o nome).
+   */
+  variant: SiteLogoVariant
+  /** Uma cor só: o site nunca mostra a marca colorida (a luz quente da tela é outra). */
+  tone: 'noite' | 'luar'
+  /** A altura em px; a largura sai da proporção do desenho. */
+  height: number
+  /** Com `label`, é uma imagem com nome (`role="img"`); sem, é decoração (`aria-hidden`). */
+  label?: string
+  className?: string
 }
 
-/**
- * O logo no site (docs/MIRA_SITE.md, seção 2.1): o símbolo do app (quadrado com o degradê azul → verde e a íris
- * branca, o mesmo desenho de public/logo.svg) + `BRAND.name` em Plus Jakarta Sans 700, tracking-tight. O `Logo` do
- * app lê o nome de config.ts; este lê de brand.ts. O símbolo é decoração (o nome está ao lado, em texto ou `sr-only`).
- */
-export function SiteLogo({ size = 22, nameHidden = false, nameClassName = 'text-[17px]' }: SiteLogoProps) {
-  // Id próprio por desenho (um degradê dentro de algo escondido não pinta as outras cópias); só letras e números.
-  const gradient = `logo${useId().replace(/[^a-zA-Z0-9]/g, '')}`
+const MARKS: Record<SiteLogoVariant, BrandMark> = {
+  lockup: LOCKUP,
+  'lockup-small': LOCKUP_SMALL,
+  'symbol-small': SYMBOL_SMALL,
+  'symbol-medium': SYMBOL_MEDIUM,
+  wordmark: WORDMARK,
+}
+
+const round = (value: number) => Math.round(value * 100) / 100
+
+/** O logo no site: sempre o arquivo desenhado (ui/brandSvg.ts), em uma cor. O nome nunca é digitado. */
+export function SiteLogo({ variant, tone, height, label, className }: SiteLogoProps) {
+  const mark = MARKS[variant]
+  const [boxWidth, boxHeight] = mark.box
+  const named = label !== undefined && label !== ''
   return (
-    <span className="inline-flex items-center gap-2">
-      <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false" className="shrink-0">
-        <defs>
-          <linearGradient id={gradient} x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#2563EB" />
-            <stop offset=".5" stopColor="#14B8A6" />
-            <stop offset="1" stopColor="#10B981" />
-          </linearGradient>
-        </defs>
-        <rect width="64" height="64" rx="14" fill={`url(#${gradient})`} />
-        <circle cx="32" cy="32" r="13.75" fill="none" stroke="#fff" strokeWidth="4.5" />
-        <circle cx="35.2" cy="29.2" r="5.4" fill="#fff" />
-        <circle cx="33.4" cy="27.4" r="1.6" fill={`url(#${gradient})`} />
-      </svg>
-      <span className={nameHidden ? 'sr-only' : `${nameClassName} font-bold leading-none tracking-tight text-[#0B1530]`}>
-        {BRAND.name}
-      </span>
-    </span>
+    <svg
+      width={round((height * boxWidth) / boxHeight)}
+      height={round(height)}
+      viewBox={`0 0 ${boxWidth} ${boxHeight}`}
+      fill={tone === 'luar' ? COLORS.luar : COLORS.noite}
+      role={named ? 'img' : undefined}
+      aria-label={named ? label : undefined}
+      aria-hidden={named ? undefined : true}
+      focusable="false"
+      className={className}
+      data-logo={variant}
+    >
+      {mark.paths.map((d, index) => (
+        <path key={index} d={d} />
+      ))}
+    </svg>
   )
 }

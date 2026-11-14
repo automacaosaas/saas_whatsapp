@@ -1,4 +1,4 @@
-// O painel da Mira com a loja de verdade e o servidor de mentira: a etiqueta da tela, as sugestões, o contexto que vai
+// O painel da Luvela com a loja de verdade e o servidor de mentira: a etiqueta da tela, as sugestões, o contexto que vai
 // junto da mensagem, fechar e abrir de novo, e o painel em tela cheia no celular.
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -11,7 +11,7 @@ import type { ChatMessage, Me, Notice, Thread } from '../lib/types'
 import { mockApi } from '../test/api'
 import type { Reply } from '../test/api'
 import { deferred } from '../test/deferred'
-import { makeMe, makeNotice, workspaceRoutes } from '../test/fixtures'
+import { makeMe, makeMeter, makeNotice, workspaceRoutes } from '../test/fixtures'
 import { LocationProbe } from '../test/LocationProbe'
 import { AssistantPanel } from './AssistantPanel'
 import type { ThreadActivity } from './ChatThread'
@@ -48,7 +48,7 @@ function Harness({ context = { screen: 'conexoes' }, onActivity = () => {}, onOp
           setOpenId((n) => n + 1)
         }}
       >
-        Abrir a Mira
+        Abrir a Luvela
       </button>
       <AssistantPanel
         id="painel-da-mira"
@@ -74,8 +74,8 @@ function renderPanel(props: HarnessProps = {}, path = '/conexoes') {
   )
 }
 
-const panel = () => screen.getByRole('complementary', { name: 'Mira' })
-const box = () => within(panel()).getByRole('textbox', { name: 'Mensagem para a Mira' })
+const panel = () => screen.getByRole('complementary', { name: 'Luvela' })
+const box = () => within(panel()).getByRole('textbox', { name: 'Mensagem para a Luvela' })
 const greeting = () => screen.queryByText('Oi, Luiz! Como posso ajudar?')
 const where = () => screen.getByTestId('location').textContent
 
@@ -95,12 +95,12 @@ afterEach(() => {
 })
 
 describe('o painel abre onde o dono está', () => {
-  it('com a Íris, "Mira", a etiqueta da tela, a saudação e as sugestões da tela', async () => {
+  it('com a Íris, "Luvela", a etiqueta da tela, a saudação e as sugestões da tela', async () => {
     mockApi(routes())
     renderPanel()
 
     expect(await screen.findByText('Oi, Luiz! Como posso ajudar?')).toBeInTheDocument()
-    expect(within(panel()).getByRole('heading', { level: 2, name: 'Mira' })).toBeInTheDocument()
+    expect(within(panel()).getByRole('heading', { level: 2, name: 'Luvela' })).toBeInTheDocument()
     expect(within(panel()).getByText('Em Conexões')).toBeInTheDocument()
     const ideas = within(panel()).getByRole('list', { name: 'Sugestões para esta tela' })
     expect(within(ideas).getAllByRole('button').map((b) => b.textContent)).toEqual([
@@ -122,7 +122,7 @@ describe('o painel abre onde o dono está', () => {
     expect(robot).toHaveAttribute('data-iris-alive', 'true')
     expect(robot).toHaveStyle({ width: '32px', height: '32px' })
     // O nome do painel vem do título, não do desenho.
-    expect(within(panel()).getByRole('heading', { level: 2, name: 'Mira' })).toBeInTheDocument()
+    expect(within(panel()).getByRole('heading', { level: 2, name: 'Luvela' })).toBeInTheDocument()
   })
 
   it('o foco entra no painel (sem mouse, sem abrir o teclado sozinho)', async () => {
@@ -158,13 +158,13 @@ describe('o painel abre onde o dono está', () => {
 
     expect(within(panel()).queryByText('Em Conexões')).not.toBeInTheDocument()
     // O botão sumiu: o foco vai para o título do painel, sem cair no começo da página.
-    expect(within(panel()).getByRole('heading', { name: 'Mira' })).toHaveFocus()
+    expect(within(panel()).getByRole('heading', { name: 'Luvela' })).toHaveFocus()
     await userEvent.type(box(), 'Oi{Enter}')
     expect(await within(panel()).findByText('Oi!')).toBeInTheDocument()
     expect(server.called('POST', '/api/threads').map((c) => c.body)).toEqual([{ text: 'Oi' }])
 
     await userEvent.click(within(panel()).getByRole('button', { name: 'Fechar' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Abrir a Mira' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir a Luvela' }))
     expect(await within(panel()).findByText('Em Conexões')).toBeInTheDocument()
   })
 
@@ -172,18 +172,38 @@ describe('o painel abre onde o dono está', () => {
     const answer = thread('t1', user('u1', 'E agora?'), mira('m1', 'Certo.'))
     const server = mockApi({ ...routes(), 'POST /api/threads': { status: 201, body: answer } })
     const { unmount } = renderPanel({ context: { screen: 'conexoes', entityType: 'connector', entityId: 'whatsapp' } })
-    await userEvent.type(await screen.findByRole('textbox', { name: 'Mensagem para a Mira' }), 'E agora?{Enter}')
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Mensagem para a Luvela' }), 'E agora?{Enter}')
     await screen.findByText('Certo.')
     unmount()
 
     renderPanel({ context: { screen: 'conexoes', entityType: 'connector', entityId: 'telegram' } })
-    await userEvent.type(await screen.findByRole('textbox', { name: 'Mensagem para a Mira' }), 'E agora?{Enter}')
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Mensagem para a Luvela' }), 'E agora?{Enter}')
     await screen.findByText('Certo.')
 
     expect(server.called('POST', '/api/threads').map((c) => c.body)).toEqual([
       { text: 'E agora?', context: { screen: 'conexoes', entityType: 'connector', entityId: 'whatsapp' } },
       { text: 'E agora?', context: { screen: 'conexoes' } },
     ])
+  })
+
+  it('com o mês cheio (a caixa virou o aviso), as sugestões de um toque saem; na demonstração, ficam', async () => {
+    const paused = makeMeter({ percent: 100, state: 'paused', paused: ['chat', 'voice', 'documents', 'site'] })
+    const api = mockApi({ ...routes(makeMe({ plan: 'pro', agentMode: 'ai', meter: paused })), 'GET /api/usage/meter': { body: paused } })
+    const view = renderPanel()
+
+    await screen.findByText('Oi, Luiz! Como posso ajudar?')
+    expect(await within(panel()).findByTestId('composer-paused')).toHaveTextContent('Seu mês encheu. Eu volto a responder aqui em 1º de dezembro.')
+    expect(within(panel()).queryByRole('list', { name: 'Sugestões para esta tela' })).not.toBeInTheDocument()
+    expect(within(panel()).queryByRole('button', { name: 'O que falta eu conectar?' })).not.toBeInTheDocument()
+    expect(api.called('POST', '/api/threads')).toHaveLength(0)
+    view.unmount()
+
+    // Na demonstração a conversa nunca é pausada pela lua: as sugestões continuam.
+    const demo = { ...paused, plan: 'free' as const, demo: true }
+    mockApi({ ...routes(makeMe({ meter: demo })), 'GET /api/usage/meter': { body: demo } })
+    renderPanel()
+    await screen.findByText('Oi, Luiz! Como posso ajudar?')
+    expect(within(panel()).getByRole('list', { name: 'Sugestões para esta tela' })).toBeInTheDocument()
   })
 
   it('sem tela (fora das telas do app), nada de etiqueta nem sugestões', async () => {
@@ -195,7 +215,7 @@ describe('o painel abre onde o dono está', () => {
     expect(within(panel()).queryByRole('list', { name: 'Sugestões para esta tela' })).not.toBeInTheDocument()
   })
 
-  it('com avisos abertos, o resumo da Mira e "Ver avisos"', async () => {
+  it('com avisos abertos, o resumo da Luvela e "Ver avisos"', async () => {
     mockApi(routes(makeMe(), [makeNotice()]))
     const onOpenNotices = vi.fn()
     renderPanel({ onOpenNotices })
@@ -222,20 +242,20 @@ describe('fechar, abrir de novo e continuar', () => {
     await userEvent.click(box())
     await userEvent.keyboard('{Escape}')
 
-    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Mira' })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Luvela' })).not.toBeInTheDocument())
   })
 
   it('fechado, ele só some: a conversa e o rascunho continuam ao abrir de novo', async () => {
     const created = thread('t1', user('u1', 'Oi'), mira('m1', 'Oi! Em que posso ajudar?'))
     mockApi({ ...routes(), 'POST /api/threads': { status: 201, body: created } })
     renderPanel()
-    await userEvent.type(await screen.findByRole('textbox', { name: 'Mensagem para a Mira' }), 'Oi{Enter}')
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Mensagem para a Luvela' }), 'Oi{Enter}')
     await screen.findByText('Oi! Em que posso ajudar?')
     await userEvent.type(box(), 'um rascunho')
 
     await userEvent.click(within(panel()).getByRole('button', { name: 'Fechar' }))
-    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Mira' })).not.toBeInTheDocument())
-    await userEvent.click(screen.getByRole('button', { name: 'Abrir a Mira' }))
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Luvela' })).not.toBeInTheDocument())
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir a Luvela' }))
 
     expect(within(panel()).getByText('Oi! Em que posso ajudar?')).toBeInTheDocument()
     expect(box()).toHaveValue('um rascunho')
@@ -246,13 +266,14 @@ describe('fechar, abrir de novo e continuar', () => {
     mockApi({ ...routes(), 'POST /api/threads': () => reply.promise })
     const onActivity = vi.fn()
     renderPanel({ onActivity })
-    await userEvent.type(await screen.findByRole('textbox', { name: 'Mensagem para a Mira' }), 'Oi{Enter}')
-    await waitFor(() => expect(onActivity).toHaveBeenLastCalledWith({ waitingSince: expect.any(Number), failed: false }))
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Mensagem para a Luvela' }), 'Oi{Enter}')
+    await waitFor(() => expect(onActivity).toHaveBeenLastCalledWith({ waitingSince: expect.any(Number), failed: false, reply: null }))
 
     await userEvent.click(within(panel()).getByRole('button', { name: 'Fechar' }))
     reply.resolve({ status: 201, body: thread('t1', user('u1', 'Oi'), mira('m1', 'Cheguei!')) })
-    await waitFor(() => expect(onActivity).toHaveBeenLastCalledWith({ waitingSince: null, failed: false }))
-    await userEvent.click(screen.getByRole('button', { name: 'Abrir a Mira' }))
+    // Uma resposta só com texto: não concluiu tarefa nenhuma (o robô do botão não mostra o "feito").
+    await waitFor(() => expect(onActivity).toHaveBeenLastCalledWith({ waitingSince: null, failed: false, reply: 'other' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir a Luvela' }))
 
     expect(within(panel()).getByText('Cheguei!')).toBeInTheDocument()
   })
@@ -262,9 +283,9 @@ describe('fechar, abrir de novo e continuar', () => {
     const onActivity = vi.fn()
     renderPanel({ onActivity })
 
-    await userEvent.type(await screen.findByRole('textbox', { name: 'Mensagem para a Mira' }), 'Oi{Enter}')
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Mensagem para a Luvela' }), 'Oi{Enter}')
 
-    await waitFor(() => expect(onActivity).toHaveBeenLastCalledWith({ waitingSince: null, failed: true }))
+    await waitFor(() => expect(onActivity).toHaveBeenLastCalledWith({ waitingSince: null, failed: true, reply: null }))
     expect(within(panel()).getByRole('alert')).toHaveTextContent('Não consegui responder agora.')
   })
 
@@ -272,20 +293,20 @@ describe('fechar, abrir de novo e continuar', () => {
     const created = thread('t1', user('u1', 'Oi'), mira('m1', 'Oi!'))
     mockApi({ ...routes(), 'POST /api/threads': { status: 201, body: created } })
     renderPanel()
-    await userEvent.type(await screen.findByRole('textbox', { name: 'Mensagem para a Mira' }), 'Oi{Enter}')
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Mensagem para a Luvela' }), 'Oi{Enter}')
     await screen.findByText('Oi!')
 
     await userEvent.click(within(panel()).getByRole('button', { name: 'Nova conversa' }))
     expect(greeting()).toBeInTheDocument()
     expect(within(panel()).queryByText('Oi!')).not.toBeInTheDocument()
-    expect(within(panel()).getByRole('heading', { name: 'Mira' })).toHaveFocus()
+    expect(within(panel()).getByRole('heading', { name: 'Luvela' })).toHaveFocus()
   })
 
   it('"Abrir no Chat" vai para /chat/<id>', async () => {
     const created = thread('t1', user('u1', 'Oi'), mira('m1', 'Oi!'))
     mockApi({ ...routes(), 'POST /api/threads': { status: 201, body: created } })
     renderPanel()
-    await userEvent.type(await screen.findByRole('textbox', { name: 'Mensagem para a Mira' }), 'Oi{Enter}')
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Mensagem para a Luvela' }), 'Oi{Enter}')
     await screen.findByText('Oi!')
 
     await userEvent.click(within(panel()).getByRole('button', { name: 'Abrir no Chat' }))
@@ -293,7 +314,7 @@ describe('fechar, abrir de novo e continuar', () => {
     expect(where()).toBe('/chat/t1')
   })
 
-  it('enquanto a Mira responde, "Nova conversa" e "Abrir no Chat" esperam', async () => {
+  it('enquanto a Luvela responde, "Nova conversa" e "Abrir no Chat" esperam', async () => {
     const created = thread('t1', user('u1', 'Oi'), mira('m1', 'Oi!'))
     mockApi({
       ...routes(),
@@ -301,7 +322,7 @@ describe('fechar, abrir de novo e continuar', () => {
       'POST /api/threads/t1/messages': () => new Promise<Reply>(() => {}),
     })
     renderPanel()
-    await userEvent.type(await screen.findByRole('textbox', { name: 'Mensagem para a Mira' }), 'Oi{Enter}')
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Mensagem para a Luvela' }), 'Oi{Enter}')
     await screen.findByText('Oi!')
 
     await userEvent.type(box(), 'Mais uma{Enter}')
@@ -318,7 +339,7 @@ describe('no celular, a tela cheia', () => {
     renderPanel()
     await screen.findByText('Oi, Luiz! Como posso ajudar?')
 
-    const dialog = screen.getByRole('dialog', { name: 'Mira' })
+    const dialog = screen.getByRole('dialog', { name: 'Luvela' })
     expect(dialog).toHaveAttribute('aria-modal', 'true')
     expect(dialog).toHaveFocus()
     for (let i = 0; i < 12; i++) {

@@ -49,7 +49,7 @@ def render(flow: FlowSpec) -> str:
         "",
         "## Como aprovar",
         "",
-        "1. Leia os casos acima e o `metrics.md`. Para cada caso, a pergunta é: *é isso mesmo que a Mira deveria "
+        "1. Leia os casos acima e o `metrics.md`. Para cada caso, a pergunta é: *é isso mesmo que a Luvela deveria "
         "fazer, e é um caso que acontece de verdade?*",
         "2. O que estiver errado ou faltando, diga ao Claude no chat (pelo número do caso) ou edite o `cases.json`.",
         "3. Quando estiver de acordo, rode (ou peça ao Claude para rodar, com essas palavras: \"aprovo os casos e o "

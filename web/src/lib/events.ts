@@ -1,7 +1,7 @@
 import type { MiraContext } from './screens'
 
 /*
- * Eventos pequenos do app: uma tela pede algo a uma parte que mora em outro lugar (o painel da Mira, o envio de notas)
+ * Eventos pequenos do app: uma tela pede algo a uma parte que mora em outro lugar (o painel da Luvela, o envio de notas)
  * sem passar pela loja. Quem escuta recebe na hora, dentro do mesmo toque: abrir o seletor de arquivos a partir de um
  * botão continua valendo como gesto da pessoa no navegador.
  */
@@ -42,14 +42,14 @@ const mira = channel<[context: MiraContext | undefined]>()
 const documentUpload = channel<[]>()
 
 /**
- * Abre a Mira (o painel que flutua sobre as telas) com o contexto de onde o dono está; sem ele, o painel usa a tela
+ * Abre a Luvela (o painel que flutua sobre as telas) com o contexto de onde o dono está; sem ele, o painel usa a tela
  * aberta. Devolve `false` quando ninguém atendeu (o painel não está montado): aí quem chamou pode levar ao Chat.
  */
 export function openMira(context?: MiraContext): boolean {
   return mira.emit(context)
 }
 
-/** Quem abre a Mira escuta aqui. Devolve a função que para de escutar (cabe no retorno de um `useEffect`). */
+/** Quem abre a Luvela escuta aqui. Devolve a função que para de escutar (cabe no retorno de um `useEffect`). */
 export function onOpenMira(listener: (context?: MiraContext) => void): () => void {
   return mira.on(listener)
 }

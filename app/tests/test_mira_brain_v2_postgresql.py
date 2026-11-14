@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from app.tests.test_delivery_preparation_postgresql import _run_alembic, isolated_postgresql  # noqa: F401
 
 REVISION_0023 = "0023_ids_never_reused"
-CURRENT_HEAD = "0025_mira_ai_evolution"
+CURRENT_HEAD = "0028_whatsapp_retry_and_marks"
 POSTGRESQL_URL = os.getenv("DELIVERY_PREPARATION_POSTGRESQL_URL")
 NEW_TABLES = (
     "brain_snapshots",

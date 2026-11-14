@@ -10,7 +10,8 @@
 > que gasta sozinho está desligado** e só liga com o seu ok (seção 7). O que mudou em relação ao plano está no anexo
 > A.14.
 >
-> O nome do produto pode mudar; aqui ela continua "Mira".
+> O produto agora se chama Luvela; Mira ficou só nos nomes internos (tabelas, cookies, arquivos). Este documento fica como foi escrito: onde o texto diz "a Mira", leia "a Luvela".
+> Na tela, os avisos e a chave desta frente já dizem "Sua semana com a Luvela" e "Ajudar a melhorar a Luvela".
 
 Você pediu: *"quero que a nossa IA melhore cada vez mais e aprenda com cada cliente para melhorar ainda mais, que ela
 seja uma bola de neve que evolui e simplifica cada vez mais o cliente. Que ela fique sempre mais inteligente."* E pediu
@@ -243,6 +244,7 @@ quanto vai em lote, quanto é de segundo plano e em que nível está o orçament
 | Interruptor geral de segundo plano (`AI_BACKGROUND_ENABLED`) | **desligado** | sem ele, nenhum lote, nenhuma tarefa agendada com IA, nenhuma nova tentativa; desligar no meio **cancela os lotes que ainda estão rodando** (o que não rodou não é cobrado) |
 | Interruptores do aprendizado (`MIRA_LEARNING_ENABLED`, `MIRA_SLEEP_ENABLED`, `MIRA_WEEKLY_SUMMARY_ENABLED`, `MIRA_NETWORK_ENABLED`) | **desligados** | cada parte liga separada, para testar aos poucos |
 | Orçamento do mês da conta inteira (`AI_MONTHLY_BUDGET_USD`) | **sem valor (0)** até você decidir (sugestão para o beta fechado: US$ 50) | sem valor: a conversa e a resposta a cliente não param pelo orçamento, e o segundo plano e as avaliações **não rodam**. Com valor: 80% aviso; 100% para o segundo plano, as avaliações e a IA do Grátis; 120% para tudo. Em produção, o log avisa enquanto não tiver valor |
+| **A lua de cada empresa** (o uso do mês de quem pede; `USAGE_METER_ENFORCED`, **ligado** por padrão; desde 12/11/2026) | por mês: Grátis US$ 0,05; Pro US$ 3,00; Studio US$ 5,25. Modo econômico até 115% no Pro e no Studio | em 100% o Pro e o Studio seguem no modo econômico (o modelo rápido) e em 115% a conversa pausa até o dia 1º; o Grátis pausa em 100%. Uma chamada entra enquanto o gasto já assentado mais as reservas das chamadas em andamento fica abaixo da linha (o incluído no modo normal; 115% no econômico): a última chamada pode passar da linha só pelo próprio custo (no econômico, uma chamada do modelo rápido: no máximo 0,25% da lua do Pro). Uma recusa causada só por chamadas em andamento é "ocupada, tente de novo", nunca "o mês acabou". As reservas ficam em `workspace_spend_counters` e expiram em 30 min. Com o interruptor desligado, mede e mostra, nunca pausa nem troca de modelo, e o estado mostrado para em "perto do limite". Carrosséis e segundo plano não entram nesta conta. A regra inteira: `docs/MIRA_PRODUCT.md` §5 |
 | Teto por empresa por dia, em segundo plano | Grátis US$ 0,02; Pro US$ 0,25; Studio US$ 0,40 | passou, a noite daquela empresa espera o dia seguinte |
 | Teto da noite (todas as empresas) | US$ 2 e 500 empresas | planos pagos primeiro |
 | Teto da Rede Mira | US$ 1 por semana | vale também para a nova tentativa depois de uma recusa |
@@ -252,6 +254,10 @@ quanto vai em lote, quanto é de segundo plano e em que nível está o orçament
 | Freio de mão (`scripts/ai_background.py`) | `status`, `cancel`, `drain` | ver o estado, cancelar na hora o que está rodando, aplicar o que terminou sem mandar nada novo |
 | Limite no Console da Anthropic | ~1,3× o orçamento | o último freio, fora da Mira |
 | Chave separada para o segundo plano (opcional) | outra área de trabalho, com limite baixo | um erro no segundo plano nunca come o orçamento da conversa |
+
+A lua de cada empresa protege a margem daquela empresa; o orçamento do mês protege a conta inteira e roda antes. Por
+isso o `AI_MONTHLY_BUDGET_USD` precisa cobrir a soma das luas pagas × 40 a 50%, mais o aquecimento do cache e o
+segundo plano (o `scripts/cost_report.py` imprime essa comparação).
 
 O conselheiro também tem interruptor por tarefa (`AI_ADVISOR_TASKS`), vazio por padrão. A conferência paga do cache
 (`scripts/check_cache.py`) pede a mesma trava das avaliações pagas (`MIRA_EVALS_PAID=1`).
@@ -275,7 +281,7 @@ O conselheiro também tem interruptor por tarefa (`AI_ADVISOR_TASKS`), vazio por
   baixo; desligar o download de resultados de lote pelo Console.
 - [ ] **4. Advogado:** na Política de Privacidade, o processamento em lote na Anthropic (até 29 dias, apagado depois de
   usar); o teste de legítimo interesse da Rede Mira; os textos das duas chaves em Privacidade e segurança.
-- [ ] **5. Decidir o padrão de "Ajudar a melhorar a Mira".** Hoje, no código: só conta quem ligar a chave. Recomendo
+- [ ] **5. Decidir o padrão de "Ajudar a melhorar a Luvela".** Hoje, no código: só conta quem ligar a chave. Recomendo
   manter assim até o advogado; "ligada, com aviso" precisa de um aviso com registro de quando foi mostrado (uma coluna
   nova no banco, que eu faço depois da sua decisão).
 - [ ] **6. O valor do orçamento do mês** (sugestão: US$ 50 no beta fechado). Sem ele, nada roda em segundo plano e a

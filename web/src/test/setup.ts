@@ -3,6 +3,7 @@ import { cleanup, configure } from '@testing-library/react'
 import { MotionGlobalConfig } from 'motion/react'
 import { afterEach } from 'vitest'
 import { forgetCompanyProfile } from '../lib/company'
+import { forgetSpokenAlerts } from '../lib/meter'
 
 // Os testes olham o resultado, não o movimento: animações terminam na hora.
 MotionGlobalConfig.skipAnimations = true
@@ -25,4 +26,6 @@ afterEach(() => {
   cleanup()
   // O perfil da empresa é um só para o app inteiro (lib/company.ts): um teste não herda o do anterior.
   forgetCompanyProfile()
+  // O aviso falado da lua é uma vez por limiar por mês (lib/meter.ts): cada teste começa sem nada dito.
+  forgetSpokenAlerts()
 })

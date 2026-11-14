@@ -1,16 +1,19 @@
+import { MOTION } from '../brand'
+import { decode } from '../ui/bits/DecryptedText/decode'
 import type { Enhancer } from './types'
 
 /**
- * Revelar ao entrar na tela (docs/MIRA_SITE.md, seção 2.5): opacidade + 8 px, 350 ms, cascata de 60 ms, uma vez só.
- * Frente PLAT; o CSS está em site.css (`.reveal-pending`, `.is-visible`).
+ * Revelar ao entrar na tela (spec v2, seção 2): opacidade + 8 px, 350 ms, cascata de 60 ms, uma vez só. O CSS está em
+ * site.css (`.reveal-pending`, `.is-visible`).
  *
  * - O HTML do servidor já vem visível. Só o que começa abaixo da tela ganha `reveal-pending` (escondido); o que já está
  *   à vista, ou acima, nunca pisca. O H1 nunca leva `data-reveal`.
  * - Ao entrar (a parte `data-reveal-threshold`, padrão 0,15), ganha `is-visible`. Quem entra junto entra em cascata
- *   (60 ms entre um e outro); `data-reveal-delay="120"` fixa o atraso em ms (as etiquetas da bola de neve).
- * - O que está dentro pode animar junto: o gráfico da bola de neve (seção 4.3) e a marca dos ~7 s (seção 4.6) usam o
- *   par `reveal-pending` (antes) / `is-visible` (depois) no próprio CSS.
- * - Com menos movimento (ou sem IntersectionObserver), nada esconde e tudo já fica `is-visible`.
+ *   (60 ms entre um e outro); `data-reveal-delay="120"` fixa o atraso em ms.
+ * - O que está dentro pode animar junto, com o par `reveal-pending` (antes) / `is-visible` (depois) no próprio CSS.
+ * - Poeira de dados (spec 4.7): cada `[data-decode]` dentro do que foi revelado (os rótulos mono, a etiqueta das
+ *   cenas) se resolve de 0s e 1s uma vez, em 350 ms, junto com a entrada. O que já estava à vista não se resolve.
+ * - Com menos movimento (ou sem IntersectionObserver), nada esconde, nada se resolve e tudo já fica `is-visible`.
  */
 const STAGGER_MS = 60
 const MAX_STAGGER_STEPS = 8
@@ -33,6 +36,12 @@ const show = (el: HTMLElement) => {
   el.classList.add('is-visible')
 }
 
+/** Os `[data-decode]` de um elemento revelado (ele mesmo, se for um). */
+function decodeTargets(el: HTMLElement): HTMLElement[] {
+  const inside = Array.from(el.querySelectorAll<HTMLElement>('[data-decode]'))
+  return el.matches('[data-decode]') ? [el, ...inside] : inside
+}
+
 const enhance: Enhancer = (root, ctx) => {
   const items = Array.from(root.querySelectorAll<HTMLElement>('[data-reveal]'))
   if (root.matches('[data-reveal]')) items.unshift(root)
@@ -48,6 +57,20 @@ const enhance: Enhancer = (root, ctx) => {
 
   const viewportHeight = root.ownerDocument.defaultView?.innerHeight || root.ownerDocument.documentElement.clientHeight
   const waiting = new Set<HTMLElement>()
+  /** O que está se resolvendo ou esperando a vez (para desligar no meio sem deixar dígito na tela). */
+  const pending = new Set<() => void>()
+  const resolveLabels = (el: HTMLElement, delay: number) => {
+    for (const target of decodeTargets(el)) {
+      let cancel: () => void = () => undefined
+      const timer = setTimeout(() => {
+        cancel = decode(target, { ms: MOTION.decodeMs.label })
+      }, delay)
+      pending.add(() => {
+        clearTimeout(timer)
+        cancel()
+      })
+    }
+  }
   for (const el of items) {
     const box = el.getBoundingClientRect()
     // Abaixo da tela (e com tamanho): esconde até entrar. O resto fica como o servidor desenhou.
@@ -77,6 +100,7 @@ const enhance: Enhancer = (root, ctx) => {
         const delay = explicitDelay(el) ?? Math.min(index, MAX_STAGGER_STEPS) * STAGGER_MS
         el.style.setProperty('--reveal-delay', `${delay}ms`)
         show(el)
+        resolveLabels(el, delay)
         waiting.delete(el)
         observer.unobserve(el)
       })
@@ -88,6 +112,8 @@ const enhance: Enhancer = (root, ctx) => {
 
   return () => {
     observer.disconnect()
+    for (const cancel of pending) cancel()
+    pending.clear()
     // Desligado no meio (troca de "reduzir movimento"): nada fica escondido.
     for (const el of waiting) {
       el.classList.remove('reveal-pending')

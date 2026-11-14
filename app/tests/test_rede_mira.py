@@ -384,7 +384,7 @@ def test_free_text_and_ids_never_reach_the_counts_the_prompt_or_the_proposals(db
         r"^R\d+ · (beleza|todos) · (4|12) semanas · ([a-z_]+) · ([a-z0-9_.:|-]+) · "
         r"(\d+ de \d+ empresas \(\d\.\d{4}\)|mediana( de)? \d+\.\d{4}( dias)? · \d+ empresas)$"
     )
-    assert lines[0] == f"Contagens da Rede Mira, semana {PERIOD}:"
+    assert lines[0] == f"Contagens da Rede Luvela, semana {PERIOD}:"
     counted = [line for line in lines[1:] if line and not line.startswith("Sugestões")]
     assert counted and all(row.match(line) for line in counted), [l for l in counted if not row.match(l)]
     assert all(rede.dimension_ok(row.match(line).group(4)) for line in counted)
@@ -532,7 +532,7 @@ def test_the_review_request_is_strict_cached_and_reads_only_counts(db, ai_on, fa
     assert parsed.proposals[0].kind == "better_question"
     with pytest.raises(ValidationError):
         rede.RedeReviewOutput.model_validate({"proposals": [], "extra": 1})
-    assert rede.REVIEW_PROMPT.ref.startswith("rede_review@1:") and len(rede.REVIEW_PROMPT.ref) <= 40
+    assert rede.REVIEW_PROMPT.ref.startswith("rede_review@2:") and len(rede.REVIEW_PROMPT.ref) <= 40
 
     counted_week(db)
     item = rede.plan_review(db, period=PERIOD, now=NOW)
@@ -543,7 +543,7 @@ def test_the_review_request_is_strict_cached_and_reads_only_counts(db, ai_on, fa
     system = kwargs["system"]
     # As instruções fixas ficam em cache (a duração da marca é do roteador: ai_router.cache_ttls).
     assert system[0]["text"] == rede.REVIEW_PROMPT.text and system[0]["cache_control"]["type"] == "ephemeral"
-    assert "Roteiro beleza (versão 0.1.0)" in system[1]["text"]  # o resumo dos roteiros: conteúdo da equipe
+    assert "Roteiro beleza (versão 0.1.1)" in system[1]["text"]  # o resumo dos roteiros: conteúdo da equipe
     assert system[-1]["text"].count("<dados>") == 1 and "gap_knowledge|services.prices" in system[-1]["text"]
     assert kwargs["messages"] == [{"role": "user", "content": rede.REVIEW_ASK.format(period=PERIOD)}]
     assert built.input_version == rede.aggregates_hash(db, period=PERIOD)
@@ -586,12 +586,12 @@ def test_results_become_proposals_for_the_team_and_never_change_a_playbook(db, a
         ("better_question", "new", "beleza"), ("new_place", "new", "beleza")
     ]
     first, second = stored
-    assert first.payload["target"] == "services.prices" and first.payload["playbookVersion"] == "0.1.0"
+    assert first.payload["target"] == "services.prices" and first.payload["playbookVersion"] == "0.1.1"
     assert second.payload["newKey"] == "booking.deposit" and second.payload["layer"] == "finance"
     assert first.evidence[0]["ref"] == asks and first.evidence[0]["n"] == 6
     assert (first.model, first.prompt_version, first.period) == (item.model, item.prompt_version, PERIOD)
     assert playbook_files() == before  # nenhuma IA muda um roteiro
-    assert playbooks.for_segment("beleza").version == "0.1.0"
+    assert playbooks.for_segment("beleza").version == "0.1.1"
 
     # O mesmo resultado de novo não repete as sugestões abertas.
     rede.REVIEW_HANDLER.apply(db, item, ItemResult(result_type="succeeded", parsed=output))
@@ -699,7 +699,7 @@ def add_proposal(db, proposal_id: str = "p1", **overrides) -> PlaybookProposal:
         "id": proposal_id, "period": PERIOD, "segment": "beleza", "kind": "new_place",
         "dedupe_key": rede.proposal_dedupe_key("beleza", "new_place", None, "booking.deposit"),
         "payload": {"target": None, "newKey": "booking.deposit", "layer": "finance", "text": "Cobram sinal?",
-                    "rationale": "Muitos salões perguntam.", "playbookVersion": "0.1.0"},
+                    "rationale": "Muitos salões perguntam.", "playbookVersion": "0.1.1"},
         "evidence": [{"ref": "R1", "n": 6}], "created_at": NOW, "updated_at": NOW,
     }
     fields.update(overrides)
@@ -712,7 +712,7 @@ def add_proposal(db, proposal_id: str = "p1", **overrides) -> PlaybookProposal:
 def test_the_team_decides_and_ships_only_a_version_that_is_in_the_code(db, monkeypatch) -> None:
     add_proposal(db, "p1")
     add_proposal(db, "p2", kind="demote_place", dedupe_key="d2", created_at=NOW + timedelta(minutes=1),
-                 payload={"target": "address", "playbookVersion": "0.1.0", "text": "Baixar", "rationale": "Pouco usado"})
+                 payload={"target": "address", "playbookVersion": "0.1.1", "text": "Baixar", "rationale": "Pouco usado"})
     assert [p.id for p in rede.queue(db)] == ["p1", "p2"]
 
     with pytest.raises(rede.ProposalNotFound):
@@ -732,7 +732,7 @@ def test_the_team_decides_and_ships_only_a_version_that_is_in_the_code(db, monke
     assert (accepted.status, accepted.note, accepted.decided_by) == ("accepted", "Boa ideia, testar no piloto.", "luiz")
     assert [p.id for p in rede.queue(db)] == ["p2"]
 
-    for version in (None, "0.1.0", "versão nova", "0.2.0"):  # 0.2.0 ainda não está no código
+    for version in (None, "0.1.1", "versão nova", "0.2.0"):  # 0.1.1 não é mais nova; 0.2.0 ainda não está no código
         with pytest.raises(ValueError):
             rede.decide(db, "p1", decision="ship", note=None, decided_by="luiz", shipped_version=version)
 
@@ -770,7 +770,7 @@ def test_the_draft_points_at_the_playbook_folder_and_the_version_bump(db) -> Non
     assert "app/playbooks/beleza/" in draft and "key: booking.deposit" in draft and "layer: finance" in draft
     assert "0.2.0" in draft and "evals/evals.json" in draft and "decidir p1 publicar" in draft
     better = add_proposal(db, "p3", kind="better_question", dedupe_key="d3",
-                          payload={"target": "hours.week", "text": "Quais os horários?", "playbookVersion": "0.1.0"})
+                          payload={"target": "hours.week", "text": "Quais os horários?", "playbookVersion": "0.1.1"})
     assert "hoje: Em que dias e horários" in "\n".join(rede.draft_change(better))
 
 

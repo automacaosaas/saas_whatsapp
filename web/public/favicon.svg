@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="mira-g" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#2563EB"/>
-      <stop offset=".5" stop-color="#14B8A6"/>
-      <stop offset="1" stop-color="#10B981"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="url(#mira-g)"/>
-  <circle cx="32" cy="32" r="13.5" fill="none" stroke="#fff" stroke-width="5.5"/>
-  <circle cx="35" cy="29.4" r="5.4" fill="#fff"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>Luvela</title><path fill="#14215A" d="M64 32C64 44.461 64.282 53.535 58.909 58.909C53.535 64.282 44.461 64 32 64C19.539 64 10.465 64.282 5.091 58.909C-0.282 53.535 0 44.461 0 32C0 19.539 -0.282 10.465 5.091 5.091C10.465 -0.282 19.539 0 32 0C44.461 0 53.535 -0.282 58.909 5.091C64.282 10.465 64 19.539 64 32Z"/><path fill="#F6EDD8" d="M51.214 14.592A25.301 25.301 0 1 1 6.743 32.559A3.036 3.036 0 0 1 12.435 30.916A18.217 18.217 0 0 0 45.978 17.364A3.036 3.036 0 0 1 51.214 14.592Z"/><path fill="#F5A23A" d="M23.183 27.852a6.325 6.325 0 1 0 12.651 0a6.325 6.325 0 1 0 -12.651 0Z"/></svg>

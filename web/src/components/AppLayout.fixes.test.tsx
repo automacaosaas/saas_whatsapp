@@ -58,13 +58,13 @@ describe('troca de tela (W5)', () => {
     mockApi(routes())
     renderApp('/')
     await screen.findByRole('heading', { level: 1, name: 'Oi, Luiz! Como posso ajudar?' }, SLOW)
-    await waitFor(() => expect(document.title).toBe('Início · Mira'))
+    await waitFor(() => expect(document.title).toBe('Início · Luvela'))
 
     const link = within(sidebar()).getByRole('link', { name: 'Rotinas' })
     await userEvent.click(link)
 
     await screen.findByRole('heading', { level: 1, name: 'Rotinas' }, SLOW)
-    await waitFor(() => expect(document.title).toBe('Rotinas · Mira'))
+    await waitFor(() => expect(document.title).toBe('Rotinas · Luvela'))
     expect(link).toHaveFocus()
     await waitFor(() => expect(said()).toHaveTextContent('Rotinas'))
   })
@@ -79,7 +79,7 @@ describe('troca de tela (W5)', () => {
     const title = await screen.findByRole('heading', { level: 1, name: 'Planos' }, SLOW)
     await waitFor(() => expect(title).toHaveFocus())
     expect(title).toHaveAttribute('tabindex', '-1')
-    await waitFor(() => expect(document.title).toBe('Planos · Mira'))
+    await waitFor(() => expect(document.title).toBe('Planos · Luvela'))
   })
 
   it('a primeira tela, ao abrir o app, não puxa o foco', async () => {
@@ -108,17 +108,17 @@ describe('as áreas da página têm nome (QA6)', () => {
 describe('o aviso de versão nova (W12)', () => {
   afterEach(() => setAssistantPanelOpen(false))
 
-  it('no computador, sai da frente enquanto o painel da Mira está aberto, e volta quando ele fecha', async () => {
+  it('no computador, sai da frente enquanto o painel da Luvela está aberto, e volta quando ele fecha', async () => {
     render(<UpdateBanner />)
     act(() => markUpdateReady())
-    expect(screen.getByText('Chegou uma versão nova da Mira.')).toBeInTheDocument()
+    expect(screen.getByText('Chegou uma versão nova da Luvela.')).toBeInTheDocument()
 
     act(() => setAssistantPanelOpen(true))
     // A saída é animada: espera ela acabar.
-    await waitFor(() => expect(screen.queryByText('Chegou uma versão nova da Mira.')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText('Chegou uma versão nova da Luvela.')).not.toBeInTheDocument())
 
     act(() => setAssistantPanelOpen(false))
-    expect(await screen.findByText('Chegou uma versão nova da Mira.')).toBeInTheDocument()
+    expect(await screen.findByText('Chegou uma versão nova da Luvela.')).toBeInTheDocument()
     // Embaixo, à esquerda da Íris (nunca em cima dela).
     expect(screen.getByRole('status')).toHaveClass('md:right-24')
   })
@@ -138,7 +138,7 @@ describe('o balão de primeira vez (W11)', () => {
     const hint = await screen.findByText(/^Me chame de qualquer tela/, undefined, SLOW)
     await waitFor(() => expect(hint.parentElement).toHaveClass('invisible'))
     expect(hint.parentElement).toHaveAttribute('aria-hidden', 'true')
-    expect(screen.getByRole('button', { name: /^Falar com a Mira/ })).not.toHaveAttribute('aria-describedby')
+    expect(screen.getByRole('button', { name: /^Falar com a Luvela/ })).not.toHaveAttribute('aria-describedby')
   })
 
   it('sem caixa embaixo, o balão aparece', async () => {
@@ -148,6 +148,6 @@ describe('o balão de primeira vez (W11)', () => {
 
     const hint = await screen.findByText(/^Me chame de qualquer tela/, undefined, SLOW)
     expect(hint.parentElement).not.toHaveClass('invisible')
-    expect(screen.getByRole('button', { name: /^Falar com a Mira/ })).toHaveAttribute('aria-describedby')
+    expect(screen.getByRole('button', { name: /^Falar com a Luvela/ })).toHaveAttribute('aria-describedby')
   })
 })

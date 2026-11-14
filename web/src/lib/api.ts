@@ -22,7 +22,9 @@ import type {
   CompanyProfile,
   GapReport,
   JobStatus,
+  MeterState,
   SegmentId,
+  UsageMeter,
 } from './types'
 import type { MessageVia, Transcription } from './types'
 import type { Reminder } from './types'
@@ -30,18 +32,27 @@ import type { DismissReason, MessageFeedback, MiraAction } from './types'
 import type { LearningSettings } from './types'
 import type { MiraContext } from './screens'
 
-/** O que vai junto de uma mensagem para a Mira além do texto: a tela de onde o dono a chamou (o painel manda). */
+/** O que vai junto de uma mensagem para a Luvela além do texto: a tela de onde o dono a chamou (o painel manda). */
 export interface MessageOptions {
   context?: MiraContext
   /** "voice": o texto veio de um áudio do dono (a mensagem fica marcada "por voz"). Sem o campo: digitado. */
   via?: MessageVia
 }
 
+/**
+ * O cabeçalho `X-Usage-State` de um 429 da lua do mês: `paused` (o mês encheu) ou `economy` (essa tarefa espera o dia 1º
+ * no modo econômico, como ler o site de novo).
+ */
+export type UsageHeaderState = Extract<MeterState, 'paused' | 'economy'>
+
 export class ApiError extends Error {
   status: number
-  constructor(status: number, message: string) {
+  /** Veio da lua do mês (o 429 com `X-Usage-State`); `null` em qualquer outro erro. */
+  usageState: UsageHeaderState | null
+  constructor(status: number, message: string, usageState: UsageHeaderState | null = null) {
     super(message)
     this.status = status
+    this.usageState = usageState
   }
 }
 
@@ -49,6 +60,30 @@ export const OFFLINE_MESSAGE = 'Não consegui me conectar agora. Confira sua int
 
 /** Pediu demais em pouco tempo (429)? A mensagem do servidor já diz, em pt-BR, quando dá para tentar de novo. */
 export const isRateLimited = (error: unknown) => error instanceof ApiError && error.status === 429
+
+/** O estado da lua que veio com o erro (o mês encheu, ou a tarefa espera no econômico); `null` fora disso. */
+export const usageStateOf = (error: unknown): UsageHeaderState | null => (error instanceof ApiError ? error.usageState : null)
+
+/** O pedido não saiu porque o mês encheu (a caixa vira o aviso até o dia 1º). */
+export const isUsagePaused = (error: unknown) => usageStateOf(error) === 'paused'
+
+/** Lê `X-Usage-State` de uma resposta; só os dois valores conhecidos valem. */
+export function readUsageState(res: Response): UsageHeaderState | null {
+  const value = res.headers?.get?.('X-Usage-State')?.trim().toLowerCase()
+  return value === 'paused' || value === 'economy' ? value : null
+}
+
+let onUsageState: ((state: UsageHeaderState) => void) | null = null
+
+/** Quem guarda a lua (a loja) fica sabendo de todo erro que veio dela, para buscar a lua de novo. */
+export function setUsageStateHandler(handler: ((state: UsageHeaderState) => void) | null) {
+  onUsageState = handler
+}
+
+/** Para quem fala com o servidor por fora de `request` (o envio de notas): o mesmo aviso da lua. */
+export function notifyUsageState(state: UsageHeaderState | null) {
+  if (state) onUsageState?.(state)
+}
 
 // Nessas rotas o 401 não quer dizer "a sessão acabou": no login e no cadastro é senha errada, e quem sai já está saindo.
 const NO_SESSION_PATHS = new Set(['/auth/login', '/auth/signup', '/auth/logout'])
@@ -95,7 +130,9 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
         : Array.isArray(detail)
           ? 'Confira os campos e tente de novo.'
           : 'Algo deu errado. Tente de novo.'
-    throw new ApiError(res.status, message)
+    const usage = readUsageState(res)
+    notifyUsageState(usage)
+    throw new ApiError(res.status, message, usage)
   }
   return data as T
 }
@@ -128,7 +165,7 @@ export const api = {
 
   threads: () => request<{ threads: { id: string; title: string }[] }>('GET', '/threads'),
   thread: (id: string) => request<Thread>('GET', `/threads/${id}`),
-  /** "Apagar conversa": as mensagens saem de vez; o que a Mira anotou no Cérebro e os lembretes continuam. */
+  /** "Apagar conversa": as mensagens saem de vez; o que a Luvela anotou no Cérebro e os lembretes continuam. */
   deleteThread: (id: string) => request<void>('DELETE', `/threads/${id}`),
   createThread: (text: string, options: MessageOptions = {}) => request<Thread>('POST', '/threads', { text, ...options }),
   sendMessage: (id: string, text: string, options: MessageOptions = {}) =>
@@ -140,7 +177,7 @@ export const api = {
       reason ? { decision, reason } : { decision },
     ),
 
-  // ---------- ações tipadas da Mira (F1.3) ----------
+  // ---------- ações tipadas da Luvela (F1.3) ----------
   /** Aprovar (o servidor executa e devolve o recibo) ou "Agora não"; descartar de novo só acrescenta o motivo. */
   decideAction: (id: string, decision: 'accept' | 'dismiss', reason?: DismissReason) =>
     request<{ action: MiraAction }>('POST', `/mira/actions/${id}/decision`, reason ? { decision, reason } : { decision }),
@@ -150,7 +187,7 @@ export const api = {
     request<{ action: MiraAction }>('POST', `/mira/actions/${id}/correct`, { text }),
   /** "Quero quando ficar pronto" no cartão do que falta (vira um pedido para a equipe). */
   actionInterest: (id: string) => request<{ action: MiraAction }>('POST', `/mira/actions/${id}/interest`),
-  /** "Útil / não ajudou" numa resposta da Mira (o último toque vale). */
+  /** "Útil / não ajudou" numa resposta da Luvela (o último toque vale). */
   messageFeedback: (threadId: string, messageId: string, value: MessageFeedback) =>
     request<{ feedback: MessageFeedback }>('POST', `/threads/${threadId}/messages/${messageId}/feedback`, { value }),
   /** O áudio do dono vira texto (o servidor não guarda o áudio). `seconds`: quanto durou a gravação. */
@@ -182,10 +219,12 @@ export const api = {
   updateCarousel: (id: string, patch: CarouselPatch) => request<Carousel>('PATCH', `/carousels/${id}`, patch),
   deleteCarousel: (id: string) => request<void>('DELETE', `/carousels/${id}`),
 
-  /** Planos, preços e franquias (fonte única: o servidor). Não depende de login. */
+  /** Planos, preços e o que cada um inclui (fonte única: o servidor). Não depende de login. */
   plans: () => request<PlansCatalog>('GET', '/plans'),
-  /** O uso do mês da empresa em cada franquia ("Seu uso este mês"). */
+  /** O uso do mês da empresa: as medidas (o Criar lê o capricho máximo delas) e a lua. */
   usage: () => request<MonthUsage>('GET', '/usage'),
+  /** A lua do mês: a porcentagem, o estado, as partes e quando renova (nunca dinheiro). */
+  usageMeter: () => request<UsageMeter>('GET', '/usage/meter'),
 
   // ---------- empresa e roteiro do ramo (F1.2) ----------
   /** O ramo (ou meu palpite), a lista de ramos e os primeiros passos do roteiro. */
@@ -202,7 +241,7 @@ export const api = {
   rejectFact: (id: string) => request<{ layers: BrainLayer[] }>('POST', `/brain/facts/${id}/reject`),
 
   // ---------- aprendizado (Privacidade e segurança, "Como eu fico melhor") ----------
-  /** As chaves "Organizar meu Cérebro à noite" e "Ajudar a melhorar a Mira" e o que o servidor tem ligado. */
+  /** As chaves "Organizar meu Cérebro à noite" e "Ajudar a melhorar a Luvela" e o que o servidor tem ligado. */
   learningSettings: () => request<LearningSettings>('GET', '/learning/settings'),
   /** Liga ou desliga uma chave (a que não vem fica como está); o servidor devolve como ficou. */
   setLearningSettings: (change: Partial<Pick<LearningSettings, 'sleep' | 'network'>>) =>

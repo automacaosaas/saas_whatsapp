@@ -1,4 +1,4 @@
-"""Instruções fixas da Mira, em arquivos com versão e hash.
+"""Instruções fixas da Luvela, em arquivos com versão e hash.
 
 Cada arquivo `<nome>.md` desta pasta começa por um cabeçalho curto e traz o texto logo depois:
 
@@ -6,7 +6,7 @@ Cada arquivo `<nome>.md` desta pasta começa por um cabeçalho curto e traz o te
     name: customer_reply
     version: 2
     ---
-    Você é a Mira, ...
+    Você é a Luvela, ...
 
 `load(nome)` devolve o texto (sempre os mesmos bytes, em qualquer sistema: as quebras de linha viram "\\n"), a versão e
 o hash. `Prompt.ref` ("customer_reply@2:1a2b3c4d") vai para `ai_usage.prompt_version`, para comparar o custo e o

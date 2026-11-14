@@ -22,7 +22,7 @@ REVISION_0017 = "0017_template_rendering_provider_component_schema_foundation"
 REVISION_0018 = "0018_send_time_dispatch_claim_decision_schema_foundation"
 REVISION_0019 = "0019_inbound_event_message_schema_foundation"
 REVISION_0020 = "0020_inbound_processing_claim_schema_foundation"
-CURRENT_HEAD = "0025_mira_ai_evolution"
+CURRENT_HEAD = "0028_whatsapp_retry_and_marks"
 POSTGRESQL_URL = os.getenv("DELIVERY_PREPARATION_POSTGRESQL_URL")
 POSTGRESQL_REQUIRED = os.getenv("REQUIRE_DELIVERY_PREPARATION_POSTGRESQL") == "1"
 

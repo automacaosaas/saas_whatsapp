@@ -147,7 +147,7 @@ def test_the_list_has_at_least_the_3000_most_common_passwords() -> None:
 @pytest.mark.parametrize(
     "password",
     ["12345678", "password", "Senha123", " senha123 ", "QWERTY123", "1q2w3e4r", "flamengo123", "mira2026", "123mudar",
-     "minhasenha", "Brasil2026", "maria123"],
+     "minhasenha", "Brasil2026", "maria123", "luvela2026", "Luvela@123"],
 )
 def test_common_passwords_are_recognized_without_caring_about_case_or_spaces(password: str) -> None:
     assert is_common_password(password)
@@ -156,7 +156,7 @@ def test_common_passwords_are_recognized_without_caring_about_case_or_spaces(pas
 @pytest.mark.parametrize(
     "password",
     ["senha-segura", "senha-nova-123", "outra-senha-forte", "mais-uma-senha", "cavalo correto bateria grampo",
-     "Mira, guarde isso: 7 bananas azuis"],
+     "Mira, guarde isso: 7 bananas azuis", "Luvela, guarde isso: 7 bananas azuis"],
 )
 def test_other_passwords_pass(password: str) -> None:
     assert not is_common_password(password)

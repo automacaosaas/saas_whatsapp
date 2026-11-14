@@ -109,7 +109,8 @@ def test_transcreve_e_guarda_so_os_segundos_usados(client: TestClient, session_f
     }
     after = row_counts(session_factory)
     changed = {table for table in after if after[table] != before[table]}
-    assert changed == {"usage_counters"}  # nada do áudio nem do texto fica guardado
+    # Nada do áudio nem do texto fica guardado: só os segundos e o custo do mês (números, na lua da empresa).
+    assert changed == {"usage_counters", "workspace_spend_counters"}
     assert voice_used(session_factory, workspace_id) == 5
     assert voice_on.calls == [{"size": len(AUDIO), "content_type": "audio/webm", "keyterms": ["Clínica Sorriso"]}]
 
@@ -324,21 +325,20 @@ def test_muitos_audios_seguidos_429(client: TestClient, voice_on):
 def test_minutos_do_mes_acabaram_429(client: TestClient, session_factory, voice_on):
     signup(client)
     _, workspace_id = ids(session_factory)
-    use_voice(session_factory, workspace_id, 600)  # os 10 minutos do Grátis
+    use_voice(session_factory, workspace_id, 900)  # os 15 minutos do trilho de uso justo do Grátis
 
     response = send(client)
 
     assert response.status_code == 429
-    assert response.json()["detail"] == (
-        "Seus minutos de voz deste mês acabaram. Eles voltam no dia 1º; até lá, é só escrever pra mim."
-    )
+    assert response.json()["detail"].startswith("Chegamos ao limite de uso justo deste mês. Volta ao normal no dia 1º")
+    assert "X-Usage-State" not in response.headers  # é o trilho, não a lua
     assert voice_on.calls == []
 
 
 def test_o_que_sobrou_do_mes_nao_cabe_o_audio_429(client: TestClient, session_factory, voice_on):
     signup(client)
     _, workspace_id = ids(session_factory)
-    use_voice(session_factory, workspace_id, 590)
+    use_voice(session_factory, workspace_id, 890)
 
     response = send(client, seconds="20")
 
@@ -346,14 +346,14 @@ def test_o_que_sobrou_do_mes_nao_cabe_o_audio_429(client: TestClient, session_fa
     assert response.json()["detail"] == (
         "Sobrou só 10 segundos de voz este mês, e esse áudio passa disso. Manda um mais curto ou escreve pra mim?"
     )
-    assert voice_used(session_factory, workspace_id) == 590
+    assert voice_used(session_factory, workspace_id) == 890
 
 
 def test_plano_pro_tem_mais_minutos(client: TestClient, session_factory, voice_on):
     signup(client)
     client.post("/api/account/plan", json={"plan": "pro"})
     _, workspace_id = ids(session_factory)
-    use_voice(session_factory, workspace_id, 600)
+    use_voice(session_factory, workspace_id, 900)
 
     assert send(client).status_code == 200
 

@@ -42,7 +42,7 @@ function setup(props: { busy?: boolean; onSubmit?: (text: string) => boolean | v
   renderWithStore(<PromptBox onSubmit={onSubmit} busy={props.busy} />)
   return {
     onSubmit,
-    input: screen.getByRole('textbox', { name: 'Mensagem para a Mira' }),
+    input: screen.getByRole('textbox', { name: 'Mensagem para a Luvela' }),
     send: screen.getByRole('button', { name: 'Enviar' }),
   }
 }
@@ -86,7 +86,7 @@ describe('PromptBox', () => {
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith('Primeira linha\nsegunda')
   })
 
-  it('com a Mira ocupada, dá para escrever mas o envio espera, sem apagar o texto', async () => {
+  it('com a Luvela ocupada, dá para escrever mas o envio espera, sem apagar o texto', async () => {
     const { onSubmit, input, send } = setup({ busy: true })
 
     await userEvent.type(input, 'segunda{Enter}')
@@ -105,10 +105,10 @@ describe('PromptBox', () => {
     expect(input).toHaveValue('ainda não')
   })
 
-  it('não tem a chave "Mira cuida / Só sugerir": as ações sempre esperam a sua aprovação', async () => {
+  it('não tem a chave "Mira cuida / Só sugerir" (nem com o nome novo): as ações sempre esperam a sua aprovação', async () => {
     setup()
 
-    expect(screen.queryByText(/Mira cuida/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/(Mira|Luvela) cuida/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Só sugerir/)).not.toBeInTheDocument()
     expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Adicionar', 'Enviar'])
   })
@@ -176,7 +176,7 @@ async function voiceSetup({ onSubmit: handler, busy, me = voiceMe, transcribe = 
   return { onSubmit, server, mic, user }
 }
 
-const box = () => screen.queryByRole('textbox', { name: 'Mensagem para a Mira' })
+const box = () => screen.queryByRole('textbox', { name: 'Mensagem para a Luvela' })
 const announced = () => screen.getAllByRole('status').map((s) => s.textContent).join(' | ')
 
 async function record(user: ReturnType<typeof userEvent.setup>, mic: HTMLElement, seconds = 3) {
@@ -213,12 +213,12 @@ describe('microfone na caixa', () => {
   it('num navegador que não grava, o microfone também não aparece', async () => {
     renderWithStore(<PromptBox onSubmit={vi.fn()} />, voiceMe)
 
-    await screen.findByRole('textbox', { name: 'Mensagem para a Mira' })
+    await screen.findByRole('textbox', { name: 'Mensagem para a Luvela' })
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(screen.queryByRole('button', { name: 'Gravar áudio' })).not.toBeInTheDocument()
   })
 
-  it('a primeira vez a Mira explica antes do pedido do navegador; "Agora não" não liga nada', async () => {
+  it('a primeira vez a Luvela explica antes do pedido do navegador; "Agora não" não liga nada', async () => {
     const media = installMedia()
     const { mic, user } = await voiceSetup({ intro: true })
     expect(mic).toHaveAttribute('aria-pressed', 'false')
@@ -262,7 +262,7 @@ describe('microfone na caixa', () => {
     expect(screen.queryByText(voiceCopy.intro)).not.toBeInTheDocument()
   })
 
-  it('gravando: a caixa vira a barra com Cancelar, o tempo e Enviar, e a Mira avisa que está ouvindo', async () => {
+  it('gravando: a caixa vira a barra com Cancelar, o tempo e Enviar, e a Luvela avisa que está ouvindo', async () => {
     installMedia()
     const { mic, user } = await voiceSetup()
 
@@ -306,7 +306,7 @@ describe('microfone na caixa', () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalledExactlyOnceWith(heard.text, { via: 'voice' }))
   })
 
-  it('enquanto o áudio vira texto, a Mira diz que está entendendo e dá para cancelar', async () => {
+  it('enquanto o áudio vira texto, a Luvela diz que está entendendo e dá para cancelar', async () => {
     installMedia()
     let answer: (reply: Reply) => void = () => undefined
     const { mic, user, onSubmit } = await voiceSetup({ transcribe: () => new Promise<Reply>((resolve) => (answer = resolve)) })
@@ -388,7 +388,7 @@ describe('microfone na caixa', () => {
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith('pagar o João dia 10')
   })
 
-  it('com a Mira ainda respondendo, o texto do áudio espera na caixa', async () => {
+  it('com a Luvela ainda respondendo, o texto do áudio espera na caixa', async () => {
     installMedia()
     const { mic, user, onSubmit } = await voiceSetup({ busy: true })
     await record(user, mic, 3)
@@ -456,7 +456,7 @@ describe('microfone na caixa', () => {
     ['NotAllowedError', voiceCopy.denied],
     ['NotFoundError', voiceCopy.noDevice],
     ['NotReadableError', voiceCopy.busyDevice],
-  ])('microfone recusado (%s): a Mira explica e a caixa volta', async (name, message) => {
+  ])('microfone recusado (%s): a Luvela explica e a caixa volta', async (name, message) => {
     installMedia({ getUserMedia: () => Promise.reject(domError(name)) })
     const { mic, user } = await voiceSetup()
 
@@ -593,10 +593,11 @@ describe('contraste das cores da voz (WCAG AA)', () => {
   }
 
   it.each([
-    ['microfone gravando: ícone branco nos tons fundos da marca', '#FFFFFF', ['#1D4ED8', '#0F766E', '#047857']],
+    ['microfone gravando: ícone branco no noite liso', '#FFFFFF', ['#0B1530']],
     ['"por voz" (mira-muted) no balão do dono (slate-100)', '#5B6B86', ['#F1F5F9']],
     ['"Corrigir" (blue-700) no balão do dono', '#1D4ED8', ['#F1F5F9']],
-    ['avisos da voz (amber-800) e o tempo (mira-muted) na caixa branca', '#92400E', ['#FFFFFF']],
+    ['avisos da voz (atencao-texto, 6,80:1) na caixa branca', '#8A4B00', ['#FFFFFF']],
+    ['o tempo gravado (mira-muted) na caixa branca', '#5B6B86', ['#FFFFFF']],
   ])('%s', (_name, color, backgrounds) => {
     for (const background of backgrounds) expect(ratio(color, background)).toBeGreaterThanOrEqual(4.5)
   })

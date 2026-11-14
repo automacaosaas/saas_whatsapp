@@ -1,4 +1,4 @@
-"""Vigia da Mira ("A Mira está de olho"): verifica a empresa e publica avisos curtos, cada um com uma ação.
+"""Vigia da Mira ("A Luvela está de olho"): verifica a empresa e publica avisos curtos, cada um com uma ação.
 
 Cada regra tem uma dedupe_key estável (uma por conversa, por rotina, por lembrete ou por medida de uso, quando é o
 caso). O aviso nasce quando a condição aparece e se resolve sozinho quando ela some. Dispensado, fica escondido até a
@@ -34,10 +34,10 @@ from app.models.business_brain import AgentAutomation, AgentMessage, AgentThread
 from app.models.carousel import Carousel
 from app.models.mira_action import MiraAction
 from app.models.owner_reminder import OwnerReminder
-from app.services.business import plans, reminders, untrusted
+from app.services.business import plans, reminders, spend, untrusted
 from app.services.business import workspace_state as ws
 from app.services.business.ai_router import AIError, run_structured
-from app.utils.datetime_utils import now_utc
+from app.utils.datetime_utils import UTC, now_utc, to_utc
 
 logger = logging.getLogger(__name__)
 
@@ -74,7 +74,7 @@ class Spec:
 WELCOME = Spec(
     "welcome",
     "info",
-    "Oi! Eu sou a Mira",
+    "Oi! Eu sou a Luvela, uma IA",
     "Vou cuidar da sua empresa junto com você. Para começar, me mostra seu site que eu já aprendo o que vocês fazem.",
     "Me mostra seu site",
     "/cerebro",
@@ -83,7 +83,7 @@ WELCOME = Spec(
 WELCOME_DEMO = Spec(
     "welcome",
     "info",
-    "Oi! Eu sou a Mira",
+    "Oi! Eu sou a Luvela, uma IA",
     # O pedido vem primeiro: no celular, o aviso mostra só 2 linhas.
     "Para começar, me passe o link do seu site ou me ensine o básico no Cérebro: o que vocês fazem, horários e preços.",
     "Abrir o Cérebro",
@@ -146,6 +146,8 @@ BRIEF_PHRASES = {
     # O aprendizado (learning.py): os cartões da noite e o resumo da semana.
     "sleep_review": "conferir o que eu organizei enquanto você dormia",
     "weekly_summary": "ver o resumo da sua semana comigo",
+    # Um cliente que escreveu no WhatsApp e ainda espera (customer_inbox.py).
+    "whatsapp_waiting": "responder um cliente que espera no WhatsApp",
 }
 BRIEF_PHRASES_DEMO = {
     "welcome": "me passar o link do seu site ou me ensinar o básico no Cérebro",
@@ -221,12 +223,14 @@ def _reminder_spec(reminder: OwnerReminder, now: datetime) -> Spec:
 
 
 def _usage_specs(db: Session, account: Account, now: datetime) -> dict[str, Spec]:
-    """Avisos de uso do mês (os textos e as regras são da F1.1, em plans.usage_alerts): em 80% uma dica, em 100% um
-    aviso de atenção, cada um com a sua chave (a dispensa de um não esconde o outro). No mês seguinte a conta zera e
-    eles se resolvem sozinhos."""
+    """Avisos de uso do mês: os da lua (spend.alerts: 80%, mês cheio e pausa) e os dos carrosséis do Studio, que contam
+    à parte (plans.usage_alerts). Cada um com a sua chave (a dispensa de um não esconde o outro); no mês seguinte, ou
+    com outro plano, a condição passa e eles se resolvem sozinhos."""
+    wid, plan = account.workspace_id, account.plan
+    found = [*plans.usage_alerts(db, wid, plan, now=now, metrics=plans.METERS), *spend.alerts(db, wid, plan, now=now)]
     return {
         alert.key: Spec(alert.kind, alert.severity, alert.title, alert.body, alert.action_label, alert.action_href)
-        for alert in plans.usage_alerts(db, account.workspace_id, account.plan, now=now)
+        for alert in found
     }
 
 
@@ -276,7 +280,8 @@ def _conditions(db: Session, account: Account, notices: dict[str, AgentNotice], 
     if not site_read and not knows_basics and not welcome_on_screen:
         holding["brain_thin"] = _brain_thin_spec()
 
-    if plans.includes(account.plan, "pro") and "whatsapp" not in ws.connected_ids(db, wid):
+    whatsapp_on = "whatsapp" in ws.connected_ids(db, wid) or _has_whatsapp_number(db, wid)
+    if plans.includes(account.plan, "pro") and not whatsapp_on:
         holding["whatsapp_missing"] = WHATSAPP_MISSING
 
     for thread, titles in _waiting_proposals(db, account, now):
@@ -301,12 +306,209 @@ def _conditions(db: Session, account: Account, notices: dict[str, AgentNotice], 
 
     holding.update(_usage_specs(db, account, now))
     holding.update(_learning_specs(db, account, now))
+    holding.update(_whatsapp_specs(db, account, now))
     return holding
+
+
+WHATSAPP_WAITING_TITLE = "Um cliente espera sua resposta no WhatsApp"
+WHATSAPP_WAITING_DRAFT = "Preparei uma resposta para você conferir."
+WHATSAPP_WAITING_NO_DRAFT = "Ele ainda não teve resposta. Você pode responder pelo celular."
+# O envio ficou sem resposta da Meta: a mensagem pode ter chegado, então "não teve resposta" seria um chute.
+WHATSAPP_WAITING_UNSURE = "Um envio ficou sem confirmação. Confira no seu celular se a resposta chegou."
+WHATSAPP_WAITING_LIMIT = 50  # conversas olhadas por verificação (as mais recentes)
+
+
+def _whatsapp_spec(body: str, thread_id: str | None) -> Spec:
+    href = f"/chat/{thread_id}" if thread_id else "/conversas"
+    return Spec("whatsapp_waiting", "warning", WHATSAPP_WAITING_TITLE, body, "Conferir", href)
+
+
+def _has_whatsapp_number(db: Session, workspace_id: int) -> bool:
+    """A empresa tem um número de WhatsApp ligado e ativo (a equipe liga o número de teste)? Com ele, "Falta conectar
+    o WhatsApp" seria mentira, mesmo que a permissão da tela Conexões ainda não esteja marcada."""
+    from app.services.whatsapp import accounts  # aqui: o WhatsApp é um pacote à parte
+
+    number = accounts.for_workspace(db, workspace_id)
+    return number is not None and number.status == "active"
+
+
+def _window_closed(payload: dict[str, Any], now: datetime) -> bool:
+    """A janela de 24 horas que o cartão guardou (windowClosesAt) já passou? Sem a data, ou ilegível: não se sabe."""
+    raw = payload.get("windowClosesAt")
+    if not isinstance(raw, str):
+        return False
+    try:
+        closes = datetime.fromisoformat(raw)
+    except ValueError:
+        return False
+    if closes.tzinfo is None:
+        closes = closes.replace(tzinfo=now.tzinfo)
+    return closes <= now
+
+
+def whatsapp_waiting_key(conversation_id: int, row_id: int) -> str:
+    """A chave do aviso: a conversa e a linha dela que deixa o cliente esperando (a mensagem dele, ou a resposta que
+    não chegou). Uma mensagem nova do cliente é um aviso novo: o X que o dono deu num aviso não esconde o seguinte."""
+    return f"whatsapp_waiting:{conversation_id}:{row_id}"
+
+
+def _row_id(value: Any) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
+
+
+def _card_error(result: Any) -> str | None:
+    error = result.get("error") if isinstance(result, dict) else None
+    return error if isinstance(error, str) and error else None
+
+
+def _learned_after(result: Any, moment: datetime | None) -> bool:
+    """A Luvela soube que a resposta não foi entregue (o "undeliveredAt" de actions.mark_undelivered, em segundos)
+    depois de `moment`? Sem uma das duas horas, ou com a hora ilegível: não se sabe, e a resposta é não."""
+    raw = result.get("undeliveredAt") if isinstance(result, dict) else None
+    if moment is None or isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return False
+    try:
+        learned = datetime.fromtimestamp(raw, tz=UTC)
+    except (OverflowError, OSError, ValueError):
+        return False
+    return learned > to_utc(moment)
+
+
+def _reply_that_failed_after(
+    db: Session, workspace_id: int, conversation_id: int, moment: datetime | None
+) -> int | None:
+    """O dono disse "Agora não" à última mensagem do cliente quando uma resposta anterior parecia ter saído, e só depois
+    a Meta avisou que ela não foi entregue: o cliente ficou sem nada. Devolve a linha dessa resposta (None: não é o
+    caso). Vale a resposta mais nova da conversa, e a hora em que a Luvela soube da falha (não a que a Meta carimbou,
+    que pode ser de antes)."""
+    from app.models.customer_conversation import CustomerMessage  # aqui: tabelas da 0027
+
+    reply = db.scalars(
+        select(CustomerMessage)
+        .where(
+            CustomerMessage.workspace_id == workspace_id,
+            CustomerMessage.conversation_id == conversation_id,
+            CustomerMessage.direction == "out",
+        )
+        .order_by(CustomerMessage.id.desc())
+        .limit(1)
+    ).first()
+    if reply is None or reply.status != "failed" or not reply.action_id:
+        return None
+    card = db.execute(
+        select(MiraAction.status, MiraAction.result).where(
+            MiraAction.workspace_id == workspace_id, MiraAction.id == reply.action_id
+        )
+    ).first()
+    if card is None or card.status != "failed" or _card_error(card.result) is None:
+        return None  # sem a frase do "Não deu": o dono apagou a conversa, e o cartão foi junto
+    return reply.id if _learned_after(card.result, moment) else None
+
+
+def _waiting(db: Session, workspace_id: int, latest: Any) -> tuple[str, int] | None:
+    """(o que o aviso diz, a linha que deixa o cliente esperando) para uma conversa aberta que não tem cartão
+    esperando, pela última linha dela. None: ninguém espera (ou a decisão foi do dono)."""
+    from app.services.business import customer_inbox
+    from app.services.whatsapp import outbox  # aqui: o WhatsApp é um pacote à parte
+
+    if latest.direction != "in":
+        # A última linha é uma resposta. Só avisa se ela não chegou: a Meta aceitou e depois disse que não entregou.
+        return (WHATSAPP_WAITING_NO_DRAFT, latest.id) if latest.status == "failed" else None
+    card = db.execute(
+        select(MiraAction.status, MiraAction.result, MiraAction.decided_at).where(
+            MiraAction.workspace_id == workspace_id, MiraAction.idempotency_key == customer_inbox.card_key(latest.id)
+        )
+    ).first()
+    if card is None:
+        return WHATSAPP_WAITING_NO_DRAFT, latest.id  # não houve resposta preparada
+    if card.status == "failed":
+        # O cartão saiu de cena sem a resposta chegar. Não foi o dono que desistiu: isso seria "dismissed".
+        error = _card_error(card.result)
+        if error is None:
+            return None  # sem a frase do "Não deu": o dono apagou a conversa, e isso vale como um "Agora não"
+        body = WHATSAPP_WAITING_UNSURE if error == outbox.SEND_UNCERTAIN else WHATSAPP_WAITING_NO_DRAFT
+        return body, latest.id
+    if card.status == "dismissed":
+        # A notícia é a resposta que não chegou, e a chave é a linha dela: um aviso novo, mesmo que o dono tenha
+        # fechado no X o aviso da mensagem a que disse "Agora não".
+        reply_id = _reply_that_failed_after(db, workspace_id, latest.conversation_id, card.decided_at)
+        return (WHATSAPP_WAITING_NO_DRAFT, reply_id) if reply_id is not None else None
+    return None
+
+
+def _whatsapp_specs(db: Session, account: Account, now: datetime) -> dict[str, Spec]:
+    """Clientes que escreveram no WhatsApp e esperam ("whatsapp_waiting:<conversa>:<linha>", um aviso por conversa):
+    enquanto a resposta que a Luvela preparou espera o ok do dono, ou enquanto a última mensagem é do cliente, a janela
+    de 24 horas está aberta e não houve cartão para ela (sem resposta preparada: plano, limite do dia, IA fora, áudio
+    que não deu para ouvir). Quando o agente de IA da Meta está atendendo (standby), não avisa. Só textos do código:
+    nunca o que o cliente escreveu nem o nome dele.
+
+    O aviso só diz "Preparei uma resposta" enquanto o "Enviar" do cartão ainda manda: com a janela do cartão fechada,
+    diz que o cliente segue sem resposta. O mesmo quando a última linha da conversa é uma resposta que a Meta aceitou
+    e depois avisou que não entregou, quando o cartão da última mensagem do cliente ficou "Não deu" (o envio não saiu,
+    a informação da resposta foi apagada, o cartão deixou de valer) e quando o dono disse "Agora não" antes de saber
+    que a resposta anterior não tinha sido entregue: o cliente continua esperando. Só quando o "Não deu" foi um envio
+    sem confirmação o aviso pede para conferir no celular, porque a mensagem pode ter chegado.
+
+    A chave leva a linha (whatsapp_waiting_key): cada mensagem nova do cliente, e cada resposta que não chega, é um
+    aviso novo, mesmo que o dono tenha fechado o anterior no X. "A última linha" é a que entrou por último no banco (o
+    id), a mesma ordem que a caixa de entrada usa para decidir qual cartão vale: um áudio guardado depois de um texto
+    (a transcrição demora) tem a hora mais antiga e o id maior. Quando o dono apaga a conversa dele com aquele cliente,
+    o aviso dela se fecha (agent_service.delete_thread): apagar é uma decisão dele, como o "Agora não"."""
+    from app.models.customer_conversation import CustomerConversation, CustomerMessage  # aqui: tabelas da 0027
+    from app.services.business import customer_inbox
+
+    wid = account.workspace_id
+    specs: dict[str, Spec] = {}
+    # 1. Os cartões que esperam o dono: por conversa, o da mensagem mais nova.
+    newest: dict[int, tuple[int, MiraAction]] = {}
+    pending = db.scalars(
+        select(MiraAction).where(
+            MiraAction.workspace_id == wid,
+            MiraAction.type == customer_inbox.ACTION_TYPE,
+            MiraAction.status == "pending",
+        )
+    )
+    for action in pending:
+        payload = action.payload or {}
+        conversation_id = _row_id(payload.get("conversationId"))
+        if conversation_id is None:
+            continue
+        answered = _row_id(payload.get("customerMessageId")) or 0
+        if conversation_id not in newest or answered > newest[conversation_id][0]:
+            newest[conversation_id] = (answered, action)
+    for conversation_id, (answered, action) in newest.items():
+        body = WHATSAPP_WAITING_NO_DRAFT if _window_closed(action.payload or {}, now) else WHATSAPP_WAITING_DRAFT
+        specs[whatsapp_waiting_key(conversation_id, answered)] = _whatsapp_spec(body, action.thread_id)
+    # 2. As conversas com a janela aberta em que ninguém respondeu.
+    window = timedelta(hours=settings.whatsapp_customer_service_window_hours)
+    open_conversations = db.scalars(
+        select(CustomerConversation)
+        .where(CustomerConversation.workspace_id == wid, CustomerConversation.last_customer_message_at > now - window)
+        .order_by(CustomerConversation.last_customer_message_at.desc())
+        .limit(WHATSAPP_WAITING_LIMIT)
+    )
+    for conversation in open_conversations:
+        if conversation.id in newest:
+            continue
+        latest = db.scalars(
+            select(CustomerMessage)
+            .where(CustomerMessage.workspace_id == wid, CustomerMessage.conversation_id == conversation.id)
+            .order_by(CustomerMessage.id.desc())
+            .limit(1)
+        ).first()
+        if latest is None or latest.route == "standby":
+            continue
+        waiting = _waiting(db, wid, latest)
+        if waiting is not None:
+            body, row_id = waiting
+            specs[whatsapp_waiting_key(conversation.id, row_id)] = _whatsapp_spec(body, conversation.owner_thread_id)
+    return specs
 
 
 def _learning_specs(db: Session, account: Account, now: datetime) -> dict[str, Spec]:
     """O aprendizado (learning.py): de manhã, os cartões que a noite deixou esperando ("sleep_review:<rodada>", das
-    06:00 até tudo decidido) e, de segunda a quarta, "Sua semana com a Mira" ("weekly_summary:<semana>"). Os dois só
+    06:00 até tudo decidido) e, de segunda a quarta, "Sua semana com a Luvela" ("weekly_summary:<semana>"). Os dois só
     com o código: nenhum texto de mensagem ou de fato entra no aviso."""
     from app.services.business import learning  # aqui: o aprendizado usa os módulos de baixo, não o vigia
 
@@ -580,6 +782,8 @@ def brief(db: Session, account: Account, notices: list[AgentNotice], as_of: date
     if not settings.agent_ai_enabled or not notices:
         return fallback
     account_id, workspace_id, plan = account.id, account.workspace_id, account.plan
+    if spend.mode(db, workspace_id, plan) == "stop":
+        return fallback  # a lua do mês encheu: o resumo sai do texto modelo, sem IA
     if _from_document(db, workspace_id, notices):
         return fallback
     if _brief_is_fresh(db, account):

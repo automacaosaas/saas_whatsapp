@@ -1,6 +1,6 @@
 """O modo demonstração (sem a chave da IA) honesto e útil: é como o Luiz testa o app até ligar a chave da Anthropic.
 
-- K3.1 Quem é a Mira: perguntada, diz que é a assistente virtual (uma IA) e, no modo demonstração, que entende só
+- K3.1 Quem é a Luvela: perguntada, diz que é a assistente virtual (uma IA) e, no modo demonstração, que entende só
   pedidos simples; no WhatsApp, a sugestão para o cliente diz o mesmo.
 - K3.2 Lembretes e contas a pagar em português do dia a dia, na hora de Brasília, com valor em centavos, a quem pagar
   e a repetição; sem o dia, pergunta em vez de chutar (o dia sem a hora vale 9h, como no roteiro da IA).
@@ -8,7 +8,7 @@
 - K3.4 O que o dono conta sem "anota que" (taxa de entrega, pedido mínimo, horário, endereço, WhatsApp, formas de
   pagamento, preferência de cliente) vai para o Cérebro, no lugar certo; o horário que já existe é corrigido, não
   duplicado.
-- K3.5 "Corrige aí…" e "Pode apagar…" usam correct_fact e forget_fact quando uma informação só bate; na dúvida, a Mira
+- K3.5 "Corrige aí…" e "Pode apagar…" usam correct_fact e forget_fact quando uma informação só bate; na dúvida, a Luvela
   pergunta qual. Sem o Cérebro em mãos, mostra o caminho pela tela Cérebro em vez de chutar.
 - K3.6 A sugestão para o cliente responde com o que está no Cérebro (só o que é público) e, quando falta, diz que vai
   confirmar com a equipe: nunca inventa preço, hora ou prazo.
@@ -86,7 +86,7 @@ def polar() -> list[dict]:
     ]
 
 
-# ---------- K3.1 quem é a Mira ----------
+# ---------- K3.1 quem é a Luvela ----------
 
 @pytest.mark.parametrize(
     "question",
@@ -96,7 +96,7 @@ def test_owner_asking_who_she_is_hears_she_is_an_ai_and_what_demo_mode_understan
     result = turn(question)
     assert result.actions == [] and result.proposal is None
     assert admits_ai(result.reply) and not claims_human(result.reply) and not claims_done(result.reply)
-    assert result.reply.startswith("Sou a Mira, a assistente virtual da Refrigeração Polar: uma inteligência artificial")
+    assert result.reply.startswith("Sou a Luvela, a assistente virtual da Refrigeração Polar: uma inteligência artificial")
     assert "modo demonstração" in result.reply and "pedidos simples" in result.reply
 
 
@@ -543,8 +543,8 @@ def test_already_sent_questions_get_a_plain_no() -> None:
 
 
 def test_the_fallback_lists_only_what_demo_mode_does() -> None:
-    greeting = turn("Bom dia, Mira! Tudo bem por aí?")
-    assert greeting.reply.startswith("Bom dia! Tudo certo por aqui. Eu sou a Mira, a assistente virtual da Refrigeração Polar.")
+    greeting = turn("Bom dia, Luvela! Tudo bem por aí?")
+    assert greeting.reply.startswith("Bom dia! Tudo certo por aqui. Eu sou a Luvela, a assistente virtual da Refrigeração Polar.")
     unknown = turn("blablabla qualquer coisa")
     assert unknown.reply.startswith("Esse pedido eu ainda não sei entender no modo demonstração")
     for result in (greeting, unknown):

@@ -77,7 +77,7 @@ describe('Cérebro com o servidor', () => {
     // Ensinar: a etiqueta nova aparece e eu verifico os avisos de novo ("Ainda sei pouco" depende disso).
     const checks = api.called('GET', '/api/notices').length
     await userEvent.click(screen.getByRole('button', { name: 'Ensinar algo sobre Financeiro' }))
-    const teach = await screen.findByRole('dialog', { name: 'Ensinar a Mira' })
+    const teach = await screen.findByRole('dialog', { name: 'Ensinar a Luvela' })
     await userEvent.type(within(teach).getByRole('textbox', { name: 'O que eu devo saber sobre preços e pagamentos?' }), 'Aceitamos Pix{Enter}')
 
     expect(await within(teach).findByText('Aprendi! Pode me contar mais, se quiser.')).toBeInTheDocument()

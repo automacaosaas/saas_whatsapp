@@ -37,6 +37,20 @@ def hit(key: str, limit: int, window_seconds: float) -> bool:
         return allowed
 
 
+def full(key: str, limit: int, window_seconds: float) -> bool:
+    """Sem contar nada: a chave já chegou ao limite dentro da janela? (Para limites que só contam o que deu errado:
+    quem confere antes do trabalho e só conta, com `hit`, quando ele falha.)"""
+    now = _clock()
+    with _lock:
+        entry = _buckets.get(key)
+        if entry is None:
+            return limit <= 0
+        stamps = entry[1]
+        while stamps and stamps[0] <= now - window_seconds:
+            stamps.popleft()
+        return len(stamps) >= limit
+
+
 def refund(key: str) -> None:
     """Devolve a tentativa mais recente da chave (ex.: a IA nem chegou a gerar nada)."""
     with _lock:

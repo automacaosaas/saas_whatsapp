@@ -2,7 +2,8 @@
 
 B3: aprovar uma proposta de leitura com um link que não dá para ler não gasta a leitura do mês.
 B5: a leitura do site respeita o teto de 50 informações por camada e diz o que não coube.
-B8: quando a IA já cobrou uma rodada (pause_turn) e a seguinte falha, a leitura fica gasta (nada é devolvido).
+B8: quando a IA já cobrou uma rodada (pause_turn) e a seguinte falha, a releitura fica gasta (nada é devolvido).
+     Na primeira leitura da conta (a grátis), a leitura do mês volta, mas a tentativa conta como falha do dia.
 """
 
 from types import SimpleNamespace
@@ -102,6 +103,7 @@ def test_a_decision_that_fails_after_the_charge_gives_the_read_back(client, sess
 
 def test_site_reads_stop_at_the_layer_cap_and_say_what_did_not_fit(client, session_factory, monkeypatch, ai_on) -> None:
     signup(client)
+    client.post("/api/account/plan", json={"plan": "pro"})  # reler o site é do Pro (no Grátis, só a do cadastro)
     reads = iter(range(10))
 
     def reworded(url, host, company, *, plan=None):  # cada leitura é de um site diferente
@@ -131,12 +133,42 @@ def test_site_reads_stop_at_the_layer_cap_and_say_what_did_not_fit(client, sessi
 
 
 def test_a_site_read_billed_before_a_connection_error_stays_spent(client, session_factory, monkeypatch, ai_on) -> None:
+    from app.services.business import quota
+
     signup(client)
+    assert client.post("/api/account/plan", json={"plan": "pro"}).status_code == 200
+    with session_factory() as db:  # a leitura do cadastro já aconteceu: esta é uma releitura
+        quota.consume(db, _workspace(session_factory), "site_reads", plan="pro")
+        db.commit()
     paused = ai_response("", stop_reason="pause_turn", content=[SimpleNamespace(type="server_tool_use", id="x")])
     fake_ai(monkeypatch, paused, connection_error())
     response = client.post("/api/brain/site", json={"url": "https://barbeariadoze.com.br"})
     assert response.status_code == 502
-    assert _used(session_factory, "site_reads") == 1  # a primeira rodada foi cobrada
+    assert _used(session_factory, "site_reads") == 2  # a primeira rodada foi cobrada: a releitura fica gasta
+
+
+def test_a_first_site_read_billed_before_a_connection_error_is_a_failed_try_not_the_free_read(
+    client, session_factory, monkeypatch, ai_on
+) -> None:
+    """Na primeira leitura da conta, a rodada cobrada antes da falha não gasta a leitura grátis (ela só é gasta por
+    uma leitura que dá certo), mas a tentativa custou: conta no teto de falhas do dia."""
+    from app.api import limits
+    from app.api.business import SITE_READ_FAILURES_PER_DAY
+    from app.core import rate_limit
+
+    signup(client)
+    account_id = 1
+    paused = ai_response("", stop_reason="pause_turn", content=[SimpleNamespace(type="server_tool_use", id="x")])
+    fake_ai(monkeypatch, paused, connection_error())
+    response = client.post("/api/brain/site", json={"url": "https://barbeariadoze.com.br"})
+    assert response.status_code == 502
+    assert _used(session_factory, "site_reads") == 0
+    key = limits.account_key(limits.SITE_READ_FAILED, account_id)
+    assert len(rate_limit._buckets[key][1]) == 1 and not rate_limit.full(key, SITE_READ_FAILURES_PER_DAY, 86400)
+    # A falha em que a IA nem chegou a ler (sem conexão desde o começo) não conta como tentativa.
+    fake_ai(monkeypatch, connection_error())
+    assert client.post("/api/brain/site", json={"url": "https://barbeariadoze.com.br"}).status_code == 502
+    assert len(rate_limit._buckets[key][1]) == 1
 
 
 def test_an_error_after_a_billed_round_is_marked_as_charged(monkeypatch) -> None:

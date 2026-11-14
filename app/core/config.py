@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     whatsapp_allow_freeform_outside_window: bool = False
     outbox_sending_stale_after_minutes: int = 15
     scheduler_enabled: bool = True
+    # O robô de lembretes da primeira versão manda pelo mesmo número da Meta sem a aprovação do dono: desligado, o
+    # trabalho 'due-reminders' nem entra no agendador (app/services/scheduler_service.py).
+    legacy_reminder_bot_enabled: bool = False
     # Mira (painel web). Cada nível de IA tem modelo e esforço próprios; veja app/services/business/ai_router.py.
     anthropic_api_key: str = ""
     ai_model_fast: str = "claude-haiku-5-5"
@@ -98,6 +101,13 @@ class Settings(BaseSettings):
     ai_budget_warn_percent: int = 80
     ai_budget_soft_stop_percent: int = 100
     ai_budget_hard_stop_percent: int = 120
+    # A lua do mês de cada empresa (app/services/business/spend.py): o uso de IA dela contra o que o plano inclui.
+    # false (só em emergência, se uma conta errada encher luas de mentira) mede e mostra a lua, mas nunca pausa nem
+    # troca de modelo. Com false, o estado que a tela recebe para em "warning" (perto do limite) e a porcentagem para
+    # em 99: como nada está pausado, a tela nunca diz "mês cheio", "modo econômico" nem "pausado", nada fica na lista de
+    # pausados, a reserva do modo econômico vem vazia e o aviso do Início continua sendo o de 80% (decisão de
+    # 12/11/2026). O valor de verdade continua no relatório de custo (scripts/cost_report.py).
+    usage_meter_enforced: bool = True
     # Teto diário de IA em segundo plano por empresa, conforme o plano (a empresa pode ter um teto próprio).
     ai_background_daily_cap_usd_free: float = 0.02
     ai_background_daily_cap_usd_pro: float = 0.25
@@ -119,7 +129,7 @@ class Settings(BaseSettings):
     # Aprendizado. A chave mestra vale também para o que não gasta IA (regras da noite, resumo da semana, contagens).
     mira_learning_enabled: bool = False
     mira_sleep_enabled: bool = False  # "Sono da Mira": arrumar o Cérebro de cada empresa à noite
-    mira_weekly_summary_enabled: bool = False  # aviso "Sua semana com a Mira" (sem IA)
+    mira_weekly_summary_enabled: bool = False  # aviso "Sua semana com a Luvela" (sem IA)
     mira_sleep_workspace_allowlist: str = ""  # piloto: ids de empresas separados por vírgula (vazio: todas)
     mira_sleep_max_items_per_night: int = 500
     mira_sleep_max_cost_usd_per_night: float = 2.0
@@ -214,6 +224,12 @@ class Settings(BaseSettings):
         WHATSAPP_REQUIRE_SIGNATURE=false: sem ela, qualquer um inventaria mensagens de clientes."""
         return self.whatsapp_require_signature or self.is_production
 
+    @property
+    def whatsapp_signature_enforced(self) -> bool:
+        """O webhook multiempresa (/webhooks/whatsapp) confere a assinatura da Meta sempre que o segredo do app está
+        configurado, e sempre em produção (aí, sem o segredo, recusa tudo)."""
+        return bool(self.whatsapp_app_secret) or self.webhook_signature_required
+
     # MIRA_ENV_FILE troca o arquivo de configuração; vazio, não lê arquivo nenhum (os testes fazem isso no conftest,
     # para nunca herdar as chaves reais e os interruptores ligados no .env do computador).
     model_config = SettingsConfigDict(
@@ -287,6 +303,11 @@ def production_warnings(config: Settings | None = None) -> list[str]:
         warnings.append(
             "AI_MONTHLY_BUDGET_USD is not set: no monthly brake for owner chat and customer replies, and background AI "
             "and evals stay off until it has a value"
+        )
+    if not config.usage_meter_enforced:
+        warnings.append(
+            "USAGE_METER_ENFORCED=false: each company's monthly usage is measured and shown, but never pauses nor "
+            "switches to the economy model; turn it back on once the counters are checked"
         )
     if config.ai_background_enabled and not config.anthropic_background_api_key:
         warnings.append(

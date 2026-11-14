@@ -1,6 +1,6 @@
 # Lugares do cérebro, primeiros passos, trabalhos e rotinas do roteiro "beleza".
 # O formato está explicado em app/playbooks/generico/places.yaml. A versão precisa ser a mesma do SKILL.md.
-version: "0.1.0"
+version: "0.1.1"
 segment: beleza
 
 places:

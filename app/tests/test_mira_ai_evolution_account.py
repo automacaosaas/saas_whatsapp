@@ -1,7 +1,10 @@
 """A IA que evolui (migração 0025) e a privacidade: as tabelas novas da empresa entram no arquivo de dados do dono, saem
 com a conta e não trazem de volta nada que o dono apagou (actions.forget_everywhere). As tabelas sem empresa não guardam
-nada da empresa. Sem rede: nenhuma chamada de IA aqui."""
+nada da empresa. O arquivo de dados nunca leva dinheiro interno da Luvela (custo das chamadas, tokens, o valor que o
+plano inclui): o uso de IA sai como datas, tipo de tarefa, resultado e contagens, e o uso de cada mês como as mesmas
+porcentagens do app. Sem rede: nenhuma chamada de IA aqui."""
 
+import re
 from datetime import date
 
 import pytest
@@ -14,7 +17,7 @@ from app.models.account import Account
 from app.models.agent_activity import AgentActivity
 from app.models.agent_notice import AgentNotice
 from app.models.ai_batch import AIBatch, AIBatchItem
-from app.models.ai_usage import AISpendCounter, AIUsage, UsageCounter
+from app.models.ai_usage import AISpendCounter, AIUsage, UsageCounter, WorkspaceSpendCounter
 from app.models.business_brain import (
     AgentAutomation,
     AgentThread,
@@ -24,13 +27,16 @@ from app.models.business_brain import (
     Connection,
 )
 from app.models.carousel import Carousel
+from app.models.customer_conversation import CustomerConversation, CustomerMessage
 from app.models.document import Document
 from app.models.learning import LearningRun
+from app.models.message_usage import MessageUsageDaily
 from app.models.mira_action import MiraAction
 from app.models.mira_signal import MiraSignal
 from app.models.owner_reminder import OwnerReminder
 from app.models.rede import PlaybookProposal, RedeMiraAggregate
-from app.services.business import actions, brain
+from app.models.whatsapp_account import WhatsAppAccount, WhatsAppEvent
+from app.services.business import actions, brain, spend
 from app.tests.business_support import signup
 from app.utils.datetime_utils import now_utc
 
@@ -38,6 +44,13 @@ PASSWORD = "senha-segura"  # a de business_support.signup
 # Cada tabela da empresa e a chave dela no arquivo de dados do dono: uma tabela nova com workspace_id precisa entrar
 # nas duas listas (apagar a conta e baixar os dados) de propósito.
 EXPORT_KEYS = {
+    # O WhatsApp (migração 0027): tudo no bloco "whatsapp"; os eventos crus da Meta saem com a conta, mas não vão no
+    # arquivo (app/tests/test_whatsapp_account_data.py).
+    WhatsAppEvent: "whatsapp",
+    CustomerMessage: "whatsapp",
+    CustomerConversation: "whatsapp",
+    MessageUsageDaily: "whatsapp",
+    WhatsAppAccount: "whatsapp",
     OwnerReminder: "reminders",
     MiraAction: "actions",
     LearningRun: "learningRuns",
@@ -53,6 +66,7 @@ EXPORT_KEYS = {
     AgentActivity: "activity",
     AIUsage: "aiUsage",
     UsageCounter: "usage",
+    WorkspaceSpendCounter: "spend",  # a lua de cada mês (migração 0026)
     MiraSignal: "signals",
     Document: "documents",
 }
@@ -121,6 +135,7 @@ def test_system_tables_have_no_company_and_no_company_text() -> None:
             set(),
         ),
         (LearningRun, {"id", "kind", "status", "skip_reason", "batch_item_id", "thread_id"}, {"input_refs", "counts"}),
+        (WorkspaceSpendCounter, {"period"}, set()),  # a lua: só números e o mês
     ],
 )
 def test_new_company_tables_never_hold_free_text(model, strings, jsons) -> None:
@@ -172,6 +187,9 @@ def fill_learning(session_factory, email: str) -> int:
             )
         )
         actions.record_signal(db, wid, kind="gap", reason="knowledge", value="horário de domingo", topic="hours.sun")
+        # A lua do mês da empresa (migração 0026): só números e o mês.
+        db.add(WorkspaceSpendCounter(workspace_id=wid, period="2026-11", counted_micro_usd=640, chat_micro_usd=640,
+                                     system_micro_usd=24815))
         db.commit()
     return wid
 
@@ -210,24 +228,137 @@ def test_export_has_the_learning_rows_of_the_own_company_only(client: TestClient
         {"M1": "m-1", "F1": 1}, {"duplicates": 1}, 0, None
     )
     [item] = data["aiBatchItems"]
-    assert (item["kind"], item["task"], item["model"], item["status"], item["reservedMicroUsd"]) == (
-        "sleep", "sleep", "claude-haiku-5-5", "submitted", 2500
+    assert (item["kind"], item["task"], item["model"], item["status"]) == (
+        "sleep", "sleep", "claude-haiku-5-5", "submitted"
     )
     assert "dedupeKey" not in item and "requestSha" not in item  # metadados internos ficam de fora
+    # O que o pedido reservou ou custou é dinheiro interno: não sai.
+    assert set(item) == {
+        "kind", "task", "model", "status", "attempt", "stopReason", "errorType", "createdAt", "submittedAt", "finishedAt",
+    }
     [card] = [a for a in data["actions"] if a["type"] == "remember_fact"]
     assert (card["origin"], card["runId"], card["level"], card["status"]) == ("sleep", f"run-{wid}", "N2", "pending")
     [usage] = [u for u in data["aiUsage"] if u["task"] == "customer_reply"]
-    assert (usage["origin"], usage["advisorModel"], usage["advisorCalls"], usage["advisorCostMicroUsd"]) == (
-        "eval", "claude-sonnet-5-5", 1, 24316
+    assert (usage["origin"], usage["advisorModel"], usage["advisorCalls"], usage["outcome"]) == (
+        "eval", "claude-sonnet-5-5", 1, "ok"
     )
-    assert usage["costMicroUsd"] == 24815 and usage["iterations"]["items"][0]["type"] == "advisor_message"
+    # Quando, que tipo de tarefa, o resultado e contagens. Nunca tokens, custo nem o detalhe por rodada (com custo).
+    assert set(usage) == AI_USAGE_KEYS
     assert [(s["kind"], s["topic"]) for s in data["signals"] if s["kind"] == "gap"] == [("gap", "hours.sun")]
     [fact] = [f for f in data["brain"] if f["key"] == "hours.sat"]
     assert fact["verifiedAt"] is not None
+    # O uso do mês como o app mostra (640 de US$ 0,05 internos do Grátis = 1%), sem micro-dólares.
+    [moon] = data["spend"]
+    assert set(moon) == {"period", "percent", "tiny", "parts", "createdAt", "updatedAt"}
+    assert (moon["period"], moon["percent"], moon["tiny"]) == ("2026-11", 1, False)
+    assert moon["parts"] == [
+        {"key": "chat", "percent": 1, "tiny": False},
+        {"key": "voice", "percent": 0, "tiny": False},
+        {"key": "documents", "percent": None, "tiny": False},
+        {"key": "site", "percent": None, "tiny": False},
+    ]
+    assert "aiAllowanceMicroUsd" not in data["company"] and "aiBackgroundDailyCapMicroUsd" not in data["company"]
     assert (data["company"]["learningSleep"], data["company"]["learningNetwork"], data["company"]["internal"]) == (
         True, False, False  # a Rede só vale depois de o dono ver a chave e ligar
     )
     assert f"run-{other}" not in str(data) and f"item-{other}" not in str(data)
+
+
+AI_USAGE_KEYS = {
+    "task", "tier", "effort", "modelRequested", "modelServed", "batch", "stopReason", "outcome", "latencyMs", "origin",
+    "advisorModel", "advisorCalls", "createdAt",
+}
+# Nenhuma chave do arquivo de dados pode falar de dinheiro interno. (`totalCents` é o valor da nota fiscal da própria
+# empresa, e fica.)
+MONEY_KEY = re.compile(r"usd|micro|cost|token|allowance|price|brl|budget|reserved|courtesy|iterations", re.IGNORECASE)
+
+
+def _walk(value, path="export"):
+    if isinstance(value, dict):
+        for key, item in value.items():
+            yield path, key, None
+            yield from _walk(item, f"{path}.{key}")
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            yield from _walk(item, f"{path}[{index}]")
+    else:
+        yield path, None, value
+
+
+def test_export_never_shows_internal_money(client: TestClient, session_factory) -> None:
+    """Cada número de dinheiro interno guardado para a empresa (custo e tokens de cada chamada, o gasto do mês por
+    categoria, as reservas, a cortesia das falhas, o valor incluído, o teto do segundo plano, o custo dos lotes) recebe
+    um valor único aqui: nenhum deles pode aparecer no arquivo, nem uma chave que fale de dinheiro. Com o gasto do mês e
+    a porcentagem lado a lado, o dono descobriria o valor interno que o plano inclui."""
+    signup(client)
+    assert client.post("/api/account/plan", json={"plan": "pro"}).status_code == 200
+    wid = fill_learning(session_factory, "luiz@example.com")
+    period = spend.period_for()
+    secret = iter(range(9_100_001, 9_100_100))  # 7 algarismos: nunca dentro dos microssegundos de uma data
+    planted: set[int] = set()
+
+    def money(extra: int = 0, times: int = 1) -> int:
+        value = next(secret) * times + extra
+        planted.add(value)
+        return value
+
+    with session_factory() as db:
+        account = db.scalar(select(Account).where(Account.workspace_id == wid))
+        account.workspace.ai_allowance_micro_usd = money(times=4)  # o valor incluído desta empresa: 36.400.004
+        account.workspace.ai_background_daily_cap_micro_usd = money()
+        db.add(
+            AIUsage(
+                workspace_id=wid, task="owner_chat", tier="deep", effort="medium", model_requested="claude-sonnet-5-5",
+                model_served="claude-sonnet-5-5", outcome="truncated", stop_reason="max_tokens", latency_ms=4_321,
+                input_tokens=money(), output_tokens=money(), cache_read_tokens=money(), cache_write_5m_tokens=money(),
+                cache_write_1h_tokens=money(), cost_micro_usd=money(extra=50_000_000), advisor_calls=2,
+                advisor_model="claude-opus-5-5", advisor_input_tokens=money(), advisor_output_tokens=money(),
+                advisor_cache_read_tokens=money(), advisor_cache_write_tokens=money(), advisor_cost_micro_usd=money(),
+                iterations={"items": [{"type": "message", "model": "claude-sonnet-5-5", "in": money(), "micro": money()}]},
+            )
+        )
+        W = WorkspaceSpendCounter  # a linha do mês de agora (fill_learning já deixa a de novembro de 2026)
+        counter = db.scalar(select(W).where(W.workspace_id == wid, W.period == period)) or W(workspace_id=wid, period=period)
+        for column in ("chat", "voice", "documents", "site", "reserved", "creation", "customer", "system", "courtesy"):
+            setattr(counter, f"{column}_micro_usd", money())
+        counter.counted_micro_usd = (
+            counter.chat_micro_usd + counter.voice_micro_usd + counter.documents_micro_usd + counter.site_micro_usd
+        )
+        planted.add(counter.counted_micro_usd)
+        db.add(counter)
+        item = db.scalar(select(AIBatchItem).where(AIBatchItem.workspace_id == wid))
+        item.reserved_micro_usd, item.cost_micro_usd = money(), money()
+        db.commit()
+
+    response = client.get("/api/account/export")
+    assert response.status_code == 200
+    data = response.json()
+    numbers = set()
+    for path, key, value in _walk(data):
+        if key is not None:
+            assert not MONEY_KEY.search(key), f"{path}.{key}"
+        elif isinstance(value, (int, float)) and not isinstance(value, bool):
+            numbers.add(value)
+    assert len(planted) >= 25 and not planted & numbers
+    for value in planted:
+        assert str(value) not in response.text  # nem dentro de um texto
+
+    # O que continua saindo, porque é da empresa e serve a ela: cada chamada (quando, o quê, como acabou)...
+    [call] = [u for u in data["aiUsage"] if u["task"] == "owner_chat"]
+    assert set(call) == AI_USAGE_KEYS
+    assert (call["outcome"], call["stopReason"], call["latencyMs"], call["advisorCalls"], call["modelServed"]) == (
+        "truncated", "max_tokens", 4_321, 2, "claude-sonnet-5-5"
+    )
+    # ...as contagens dos trilhos e o uso de cada mês, com os mesmos números que o app mostra na lua.
+    meter = client.get("/api/usage/meter").json()
+    [month] = [m for m in data["spend"] if m["period"] == period]
+    assert (month["percent"], month["tiny"], month["parts"]) == (meter["percent"], meter["tiny"], meter["parts"])
+    assert month["percent"] == 100 and sum(part["percent"] for part in month["parts"]) == 100  # passou do incluído
+    assert set(month) == {"period", "percent", "tiny", "parts", "createdAt", "updatedAt"}
+    assert set(data["company"]) == {
+        "name", "site", "segment", "learningSleep", "learningNetwork", "learningChangedAt", "learningPausedUntil",
+        "internal",
+    }
 
 
 def test_delete_account_erases_the_learning_rows_and_keeps_the_system_rows(client: TestClient, session_factory) -> None:
@@ -241,7 +372,7 @@ def test_delete_account_erases_the_learning_rows_and_keeps_the_system_rows(clien
     assert client.request("DELETE", "/api/account", json={"password": PASSWORD}).status_code == 204
 
     with session_factory() as db:
-        for model in (LearningRun, AIBatchItem, AIUsage, MiraAction, MiraSignal, BrainFact):
+        for model in (LearningRun, AIBatchItem, AIUsage, MiraAction, MiraSignal, BrainFact, WorkspaceSpendCounter):
             assert db.scalar(select(func.count()).select_from(model).where(model.workspace_id == wid)) == 0
             assert db.scalar(select(func.count()).select_from(model).where(model.workspace_id == other)) >= 1
         # O lote fica (sem empresa): o ciclo dos lotes cancela e apaga na Anthropic o que ficou sem item.

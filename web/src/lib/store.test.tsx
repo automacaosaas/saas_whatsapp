@@ -44,7 +44,7 @@ afterEach(() => {
   Reflect.deleteProperty(document, 'visibilityState')
 })
 
-describe('vigia da Mira na loja', () => {
+describe('vigia da Luvela na loja', () => {
   it('verifica ao entrar e a cada minuto, só com a tela à vista', async () => {
     const api = server()
     const notices = () => api.called('GET', '/api/notices').length
@@ -206,7 +206,7 @@ describe('loja: conexões e leitura do site', () => {
     expect(brainCalls).toBe(2)
   })
 
-  it('conectar mostra como feito o pedido da Mira no chat que já estava aberto', async () => {
+  it('conectar mostra como feito o pedido da Luvela no chat que já estava aberto', async () => {
     let connected = false
     const thread = (id: string, connectorId: string, status: string) => ({
       id,

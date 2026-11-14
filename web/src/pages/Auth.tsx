@@ -3,7 +3,6 @@ import { motion } from 'motion/react'
 import { useId, useRef, useState } from 'react'
 import type { FormEvent, Ref } from 'react'
 import { flushSync } from 'react-dom'
-import { Aurora } from '../components/Aurora'
 import { Logo } from '../components/Logo'
 import { PasswordField } from '../components/privacy/PasswordField'
 import { Sheet } from '../components/Sheet'
@@ -162,19 +161,22 @@ export function Auth({ initialMode, onModeChange }: AuthProps = {}) {
 
   return (
     <div className="relative min-h-full overflow-hidden">
-      <Aurora />
       {/* A tela já pinta pronta, sem entrar em fade: o texto aparece assim que o app abre (o maior texto da tela era o
           último a aparecer no celular). */}
       <main className="relative flex min-h-full flex-col items-center px-4 pb-8 pt-[max(2rem,env(safe-area-inset-top))]">
-        <Logo size={32} />
+        {/* A assinatura em cores: aqui a luz da tela é a do logo. */}
+        <Logo size={32} tone="color" />
 
         <div className="mt-12 w-full max-w-md text-center sm:mt-16">
-          <h1 className="text-[34px] font-bold leading-tight tracking-tight sm:text-[40px]">Oi! Eu sou a Mira.</h1>
+          {/* Ela sempre se apresenta como IA. O título na voz da marca (Newsreader). */}
+          <h1 className="font-serif text-[38px] font-normal leading-[1.05] tracking-[-0.02em] sm:text-[48px]">
+            Oi! Eu sou a Luvela, uma IA.
+          </h1>
           <p className="mt-3 text-[15px] text-slate-700">Eu aprendo como sua empresa funciona e fico de olho por você.</p>
         </div>
 
         {pending && (
-          <p className="mt-6 w-full max-w-md break-words rounded-2xl bg-white/80 px-4 py-3 text-left text-[15px] leading-relaxed text-slate-700 ring-1 ring-mira-blue/15">
+          <p className="mt-6 w-full max-w-md break-words rounded-2xl bg-white px-4 py-3 text-left text-[15px] leading-relaxed text-slate-700 ring-1 ring-black/5">
             <span className="font-semibold text-mira-ink">Seu pedido:</span> “{preview(pending)}” — começamos por ele.
           </p>
         )}
@@ -316,7 +318,7 @@ export function Auth({ initialMode, onModeChange }: AuthProps = {}) {
             <li key={text} className="flex items-start gap-3 text-[15px] leading-relaxed text-slate-700">
               <span
                 aria-hidden="true"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-mira-blue/10 text-mira-blue"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-mira-ink/[.06] text-mira-ink"
               >
                 <Icon size={17} />
               </span>

@@ -1,16 +1,16 @@
 /**
- * A Íris (o olho do logo da Mira ganhando vida) e o que cada estado dela diz em palavras. O desenho é decoração
+ * Os estados do robô da Luvela (no código, a "Íris") e o que cada um diz em palavras. O desenho é decoração
  * (`MiraOrb`, sempre `aria-hidden`); o estado sempre existe em texto, no rótulo de um botão ou numa região
- * `role="status"` de quem usa. Os textos são os do plano da Mira (docs/MIRA_BRAIN_PLAN.md, seção 3.2).
+ * `role="status"` de quem usa. Os textos são os do plano (docs/MIRA_BRAIN_PLAN.md, seção 3.2).
  */
 
 /**
  * - `idle` (repouso): nada acontecendo; nada se move sozinho.
  * - `attention` (tem algo para você): aviso, lembrete vencendo, proposta esperando ou uma resposta nova.
  * - `listening` (ouvindo): gravando um áudio; o tamanho segue o volume da voz.
- * - `thinking` (pensando): esperando a resposta da Mira.
+ * - `thinking` (pensando): esperando a resposta da Luvela.
  * - `acting` (agindo): fazendo algo que o dono aprovou.
- * - `done` (feito): terminou; fica 600 ms e volta.
+ * - `done` (feito): concluiu uma tarefa (anotou, corrigiu, marcou um lembrete); fica 600 ms e volta.
  * - `error` (não deu): erro ou sem internet.
  */
 export type IrisState = 'idle' | 'attention' | 'listening' | 'thinking' | 'acting' | 'done' | 'error'
@@ -52,10 +52,10 @@ export interface IrisInfo {
 export function irisText(state: IrisState, info: IrisInfo = {}): string {
   switch (state) {
     case 'idle':
-      return 'Falar com a Mira'
+      return 'Falar com a Luvela'
     case 'attention': {
       const count = info.count ?? 0
-      return count > 0 ? `Falar com a Mira · ${noticeCount(count)}` : 'Falar com a Mira'
+      return count > 0 ? `Falar com a Luvela · ${noticeCount(count)}` : 'Falar com a Luvela'
     }
     case 'listening':
       return `Gravando áudio · ${clockText(info.seconds ?? 0)}`

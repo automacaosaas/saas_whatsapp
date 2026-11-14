@@ -1,13 +1,17 @@
-"""Planos da Mira: preços, franquias do mês e os avisos de uso. Cada plano inclui tudo do anterior: studio ⊃ pro ⊃ free.
+"""Planos da Luvela: preços, o uso do mês e os avisos de uso. Cada plano inclui tudo do anterior: studio ⊃ pro ⊃ free.
 
 Lançamento (docs/MIRA_BRAIN_PLAN.md §6.1; Decisão 1, aprovada em 08/11/2026): R$ 0, R$ 97 e R$ 197 por mês; no anual,
 2 meses grátis; os primeiros clientes ficam com o preço de fundador por 12 meses. A assinatura pelo app ainda não
-existe (a tela diz "em breve"). Este módulo é a fonte única dos preços; as franquias moram em quota.PLAN_LIMITS, e as
-duas saem juntas em GET /api/plans.
+existe (a tela diz "em breve"). Este módulo é a fonte única dos preços e do que cada plano inclui; os trilhos moram em
+quota.PLAN_LIMITS, e tudo sai junto em GET /api/plans (menos o valor incluído, que é interno).
 
-Medidas que a tela mostra: só 3 (atendimentos, pedidos e carrosséis). Notas, áudio e leituras do site ficam em "uso
-justo", com os limites internos de quota.PLAN_LIMITS. Atendimentos só contam com o WhatsApp de verdade (Fase 2); até
-lá, a tela diz "em breve" e as sugestões de resposta da tela Conversas contam como pedidos à Mira.
+O limite do mês é a lua (app/services/business/spend.py): o gasto de IA que a empresa pede contra o que o plano inclui
+(PLAN_ALLOWANCE_MICRO_USD, em micro-dólares internos, nunca mostrados nem serializados). Cheia, o Pro e o Studio seguem
+no modo econômico até ECONOMY_BAND_PERCENT acima; o Grátis para em 100%. As medidas de quota.PLAN_LIMITS viram
+trilhos escondidos de uso justo (a lua para antes deles), menos duas regras de produto que a tela mostra: os carrosséis
+do Studio (20 por mês, até 5 no capricho máximo, à parte da lua) e as leituras do site. Atendimentos só contam com o
+WhatsApp de verdade (Fase 2) e ainda não têm número prometido: `limits.customer_replies` continua saindo em GET
+/api/plans (o nome do campo não muda), mas é só um trilho interno; a tela diz "Em breve: WhatsApp Business", sem número.
 """
 
 from dataclasses import dataclass
@@ -24,7 +28,17 @@ ANNUAL_MONTHS_FREE = 2  # o anual custa 10 mensalidades
 FOUNDER_PRICE_MONTHS = 12  # quem assinar primeiro mantém o preço por 12 meses
 SUBSCRIPTION_OPEN = False  # ainda não dá para assinar pelo app
 CURRENCY = "BRL"
-METERS: tuple[str, ...] = ("customer_replies", "owner_requests", "carousels")
+# O que a lua de cada plano inclui por mês (100%), em micro-dólares internos: US$ 0,05, 3,00 e 5,25 (decisão do Luiz,
+# 09/11/2026; quem enche a lua ainda deixa 60% ou mais de margem no mensal e no anual). Assinante anual tem a mesma
+# lua por mês; workspaces.ai_allowance_micro_usd troca o valor de uma empresa. Nunca vai para a API nem para a tela.
+PLAN_ALLOWANCE_MICRO_USD: dict[str, int] = {"free": 50_000, "pro": 3_000_000, "studio": 5_250_000}
+# Quanto acima de 100% o modo econômico vai antes da pausa (o Grátis para em 100%).
+ECONOMY_BAND_PERCENT: dict[str, int] = {"free": 0, "pro": 15, "studio": 15}
+# A única medida que a tela mostra em números: os carrosséis do Studio contam à parte da lua.
+METERS: tuple[str, ...] = ("carousels",)
+# O Studio dá quase o dobro do uso do Pro. Do Grátis para o Pro a rota muda (Haiku → Sonnet): a razão em dólar
+# enganaria, então o Pro fica sem número.
+USAGE_RATIO_PLANS = frozenset({"studio"})
 # O que já conta de verdade. Atendimento é uma conversa com um cliente no WhatsApp: só existe na Fase 2.
 LIVE_METRICS = frozenset(metric for metric in quota.METRICS if metric != "customer_replies")
 WARNING_PERCENT = quota.WARNING_PERCENT
@@ -61,8 +75,25 @@ def next_plan(plan: str) -> str | None:
     return PLANS[index + 1] if index + 1 < len(PLANS) else None
 
 
+def allowance_micro(plan: str) -> int:
+    """O que a lua do plano inclui por mês, em micro-dólares internos (nunca serializado)."""
+    if plan not in PLANS:
+        raise ValueError(f"plano inválido: {plan!r}")
+    return PLAN_ALLOWANCE_MICRO_USD[plan]
+
+
+def usage_vs_previous(plan: str) -> float | None:
+    """Quantas vezes o uso do plano anterior este plano inclui (Studio: 1.75, "quase o dobro do uso do Pro"), com 2
+    casas. None no Grátis e no Pro: entre eles a rota muda, e a razão em dólar enganaria."""
+    index = PLANS.index(plan)
+    if plan not in USAGE_RATIO_PLANS or index == 0:
+        return None
+    return round(allowance_micro(plan) / allowance_micro(PLANS[index - 1]), 2)
+
+
 def catalog() -> dict:
-    """Planos, preços e franquias, para a tela Planos (GET /api/plans). Preços em centavos de real."""
+    """Planos, preços e trilhos, para a tela Planos (GET /api/plans). Preços em centavos de real. O valor incluído na
+    lua nunca sai daqui: só a razão de uso entre os planos (`usageVsPrevious`)."""
     return {
         "currency": CURRENCY,
         "annualMonthsFree": ANNUAL_MONTHS_FREE,
@@ -77,16 +108,34 @@ def catalog() -> dict:
                 "monthlyCents": MONTHLY_PRICE_CENTS[plan],
                 "annualCents": annual_price_cents(plan),
                 "limits": dict(quota.PLAN_LIMITS[plan]),
+                "usageVsPrevious": usage_vs_previous(plan),
             }
             for plan in PLANS
         ],
     }
 
 
-# ---------- mensagens da franquia ----------
+# ---------- mensagens dos trilhos e das regras de produto ----------
+
+# Os trilhos de uso justo: a lua para antes deles, então só um abuso (ou uma conta errada) chega aqui.
+FAIR_USE_METRICS = frozenset({"owner_requests", "documents", "voice_seconds"})
+# Releitura do site no Grátis (402): só a primeira leitura, a do cadastro, faz parte do Grátis.
+SITE_REREAD_PRO_ONLY = "Ler o site de novo faz parte do plano Pro."
+
+
+def reset_day(period: str) -> str:
+    """"1º de dezembro": o dia em que o mês `period` renova, para as frases."""
+    return f"1º de {MONTHS_PT[resets_on(period).month - 1]}"
+
+
+def fair_use_message(period: str | None = None) -> str:
+    """O 429 de um trilho de uso justo (pedidos, notas, áudio), sem número de teto."""
+    back = reset_day(period or quota.period_for())
+    return f"Chegamos ao limite de uso justo deste mês. Volta ao normal no dia {back}."
+
 
 def _upgrade_hint(metric: str, plan: str, noun: str) -> str:
-    """"; no Pro, são 300 por mês": o próximo plano, quando ele dá mais desta medida."""
+    """"; no Pro, são 4 por mês": o próximo plano, quando ele dá mais desta medida."""
     upper = next_plan(plan)
     if upper is None:
         return ""
@@ -96,19 +145,21 @@ def _upgrade_hint(metric: str, plan: str, noun: str) -> str:
     return f"; no {PLAN_NAMES[upper]}, são {more} {noun} por mês"
 
 
-def limit_message(metric: str, plan: str) -> str:
-    """O 429 da franquia do mês, na voz da Mira."""
+def limit_message(metric: str, plan: str, *, period: str | None = None) -> str:
+    """O 429 de um trilho do mês, na voz da Luvela. Os de uso justo não dizem número; `period` (o mês do pedido; sem
+    ele, o de agora) dá a data de volta."""
     limit = quota.limit_for(plan, metric)
     name = PLAN_NAMES[plan]
-    if metric == "owner_requests":
-        hint = _upgrade_hint(metric, plan, "pedidos")
-        return f"Já atendi os {limit} pedidos deste mês no plano {name}. A franquia renova no dia 1º{hint}."
+    if metric in FAIR_USE_METRICS:
+        return fair_use_message(period)
     if metric == "customer_replies":
-        hint = _upgrade_hint(metric, plan, "atendimentos")
-        return f"Já fiz os {limit} atendimentos deste mês no plano {name}. A franquia renova no dia 1º{hint}."
+        # O WhatsApp da Fase 2 ainda não tem número prometido (decisão de 12/11/2026: a tela diz só "Em breve: WhatsApp
+        # Business", sem "400/800 atendimentos por mês"). O contador continua um trilho interno: a frase nunca diz o
+        # teto dele nem o do plano de cima.
+        return fair_use_message(period)
     if metric == "carousels":
         return (
-            f"Já criei os {limit} carrosséis deste mês. A franquia renova no dia 1º, e os que você já tem continuam "
+            f"Já criei os {limit} carrosséis deste mês. Seu mês renova no dia 1º, e os que você já tem continuam "
             "aqui para ver e editar."
         )
     if metric == "carousels_premium":
@@ -116,12 +167,6 @@ def limit_message(metric: str, plan: str) -> str:
             f"Já usei os {limit} carrosséis em capricho máximo deste mês. Dá para criar no capricho normal, e o máximo "
             "volta no dia 1º."
         )
-    if metric == "documents":
-        hint = _upgrade_hint(metric, plan, "notas")
-        return f"Já li as {limit} notas deste mês no plano {name}. No dia 1º eu leio mais{hint}."
-    if metric == "voice_seconds":
-        minutes = (limit or 0) // 60
-        return f"Já ouvi os {minutes} minutos de áudio deste mês. Até o dia 1º, me escreve que eu respondo."
     if metric == "site_reads":
         times = "vez" if limit == 1 else "vezes"
         hint = _upgrade_hint(metric, plan, "leituras")
@@ -133,7 +178,7 @@ def limit_message(metric: str, plan: str) -> str:
 
 
 NOT_INCLUDED = {
-    "customer_replies": "Atendimentos pela Mira fazem parte do plano Pro.",
+    "customer_replies": "Atendimentos pela Luvela fazem parte do plano Pro.",
     "carousels": "Carrosséis fazem parte do plano Studio.",
     "carousels_premium": "O capricho máximo faz parte do plano Studio.",
     "documents": "Ler notas fiscais faz parte do plano Pro.",
@@ -152,7 +197,7 @@ def month_name(period: str) -> str:
 
 
 def resets_on(period: str) -> date:
-    """Quando a franquia renova: o dia 1º do mês seguinte (em São Paulo)."""
+    """Quando o mês renova: o dia 1º do mês seguinte (em São Paulo)."""
     year, month = int(period[:4]), int(period[5:7])
     return date(year + 1, 1, 1) if month == 12 else date(year, month + 1, 1)
 
@@ -218,13 +263,13 @@ def _alert_texts(metric: str, plan: str, used: int, limit: int, month: str, full
                 "Os carrosséis do mês acabaram",
                 f"Criei os {limit} carrosséis de {month}. No dia 1º eu volto a criar; os que você já tem continuam aqui.",
             )
-        return ("Já usei 80% dos carrosséis do mês", f"Foram {used} de {limit} carrosséis em {month}. A franquia renova no dia 1º.")
+        return ("Já usei 80% dos carrosséis do mês", f"Foram {used} de {limit} carrosséis em {month}. Seu mês renova no dia 1º.")
     if full:
         return (
             f"Os {noun} do mês acabaram",
-            f"Usei os {limit} {noun} de {month}. A franquia renova no dia 1º{hint}.",
+            f"Usei os {limit} {noun} de {month}. Seu mês renova no dia 1º{hint}.",
         )
-    return (f"Já usei 80% dos {noun} do mês", f"Foram {used} de {limit} {noun} em {month}. A franquia renova no dia 1º{hint}.")
+    return (f"Já usei 80% dos {noun} do mês", f"Foram {used} de {limit} {noun} em {month}. Seu mês renova no dia 1º{hint}.")
 
 
 def usage_alerts(

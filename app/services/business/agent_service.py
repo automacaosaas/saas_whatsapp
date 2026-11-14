@@ -31,7 +31,7 @@ from app.models.mira_action import MiraAction
 from app.models.mira_signal import MiraSignal
 from app.schemas.business import AgentTurn, Proposal, ScreenContextIn, TurnAction, TurnGap
 from app.services.business import actions, ai_router, brain, company, conversation, plans, playbooks, reminders
-from app.services.business import untrusted
+from app.services.business import spend, untrusted
 from app.services.business import workspace_state as ws
 from app.services.business.activity import log_activity
 from app.services.business.catalog import CONNECTORS_BY_ID, LAYERS
@@ -836,8 +836,11 @@ def _agent_turn(db: Session, account: Account, thread: AgentThread, now: datetim
     messages = list(thread.messages)
     if settings.agent_ai_enabled:
         frozen = conversation.frozen_photo(db, account, thread)
-        # O modelo da conversa vem do roteador, pelo plano (no Grátis, o Haiku: as notas vão no texto do turno).
-        model = ai_router.route("owner_chat", plan=account.plan).model
+        # A lua cheia (Pro e Studio, de 100% a 115%): o modo econômico, decidido ANTES de montar o histórico, que
+        # depende do modelo (no Haiku, as notas vão no texto do turno).
+        economy = spend.mode(db, account.workspace_id, account.plan) == "economy"
+        # O modelo da conversa vem do roteador, pelo plano e pelo modo (no Grátis e no econômico, o Haiku).
+        model = ai_router.route("owner_chat", plan=account.plan, economy=economy).model
         history = conversation.build_messages(messages, annotations=_annotations(db, thread), model=model)
         playbook = playbooks.for_segment(company.segment_of(account.workspace))
         return claude_turn(
@@ -848,6 +851,7 @@ def _agent_turn(db: Session, account: Account, thread: AgentThread, now: datetim
             plan=account.plan,
             db=db,
             workspace_id=account.workspace_id,
+            economy=economy,
         )
     last_user = next(m.text for m in reversed(messages) if m.role == "user")
     previous = messages[-2] if len(messages) >= 2 and messages[-2].role == "assistant" else None
@@ -1051,8 +1055,51 @@ _DELETED_RECEIPTS = {
     "create_reminder": "Lembrete marcado",
     "create_payable": "Conta a pagar marcada",
 }
-# Inclui os campos dos cartões da noite ("quote" é a frase do dono; "texts" e "factText", os fatos que eles mostram).
-_PAYLOAD_TEXT_FIELDS = ("text", "match", "title", "payee", "goal", "question", "quote", "texts", "factText")
+# Inclui os campos dos cartões da noite ("quote" é a frase do dono; "texts" e "factText", os fatos que eles mostram) e
+# os do cartão de resposta no WhatsApp ("customerText" é o que o cliente escreveu; "customerLabel" leva o nome dele).
+_PAYLOAD_TEXT_FIELDS = (
+    "text", "match", "title", "payee", "goal", "question", "quote", "texts", "factText", "customerText", "customerLabel",
+)
+
+
+def _close_customer_notices(db: Session, account: Account, thread_id: str, now: datetime) -> None:
+    """A conversa apagada era a do dono com um cliente do WhatsApp ("WhatsApp · cliente final 1234"): o aviso "Um
+    cliente espera sua resposta" dela se fecha, como se o dono tivesse tocado no X. Apagar a conversa é uma decisão
+    dele sobre o que está ali agora; uma mensagem nova do cliente, ou outra resposta que não chegue, abre outro aviso
+    (a chave do aviso leva a linha da conversa: watch.whatsapp_waiting_key)."""
+    from app.models.customer_conversation import CustomerConversation  # aqui: tabelas do WhatsApp (0027)
+    from app.services.business import watch  # aqui: o vigia usa os módulos de baixo, não o contrário
+
+    workspace_id = account.workspace_id
+    conversation_ids = db.scalars(
+        select(CustomerConversation.id).where(
+            CustomerConversation.workspace_id == workspace_id, CustomerConversation.owner_thread_id == thread_id
+        )
+    ).all()
+    if not conversation_ids:
+        return
+    # O aviso do que acabou de acontecer (uma resposta que não chegou há um instante) pode ainda não existir: sem ele
+    # aqui, a próxima verificação o criaria aberto, depois de a conversa ter sido apagada.
+    try:
+        with db.begin_nested():
+            watch.scan_workspace(db, account)
+            db.flush()
+    except IntegrityError:
+        pass  # outra verificação criou os mesmos avisos neste instante: eles já existem para a busca de baixo
+    except Exception:  # noqa: BLE001 - o aviso é um detalhe: a conversa é apagada do mesmo jeito
+        logger.exception("notice scan failed while deleting a customer thread workspace=%s", workspace_id)
+    for conversation_id in conversation_ids:
+        prefix = f"whatsapp_waiting:{conversation_id}:"
+        open_notices = db.scalars(
+            select(AgentNotice).where(
+                AgentNotice.workspace_id == workspace_id,
+                AgentNotice.dedupe_key.startswith(prefix, autoescape=True),
+                AgentNotice.resolved_at.is_(None),
+                AgentNotice.dismissed_at.is_(None),
+            )
+        )
+        for notice in open_notices:
+            notice.dismissed_at = now
 
 
 def delete_thread(db: Session, account: Account, thread_id: str) -> None:
@@ -1060,6 +1107,7 @@ def delete_thread(db: Session, account: Account, thread_id: str) -> None:
     ações que nasceram nela continuam no Histórico sem o texto da conversa; os cartões que esperavam o ok são
     descartados, inclusive os cartões da noite (que ficam na conversa "Enquanto você dormia") que nasceram de uma
     mensagem desta conversa. O que foi anotado no Cérebro e os lembretes continuam lá: o dono apaga por lá, se quiser.
+    Se era a conversa de um cliente do WhatsApp, o aviso "Um cliente espera sua resposta" dela se fecha.
     Levanta NotFound (de outra empresa também). Quem chama faz o commit."""
     from app.services.business import learning  # aqui: o Sono da Mira fica numa camada de cima (lotes, orçamento)
 
@@ -1091,6 +1139,8 @@ def delete_thread(db: Session, account: Account, thread_id: str) -> None:
             AgentNotice.workspace_id == workspace_id, AgentNotice.dedupe_key == f"proposal_waiting:{thread.id}"
         )
     )
+    db.flush()  # os cartões já descartados e sem texto: o vigia, logo abaixo, olha o estado de depois de apagar
+    _close_customer_notices(db, account, thread.id, now)
     db.delete(thread)  # as mensagens vão junto (a conversa as leva); as ações ficam sem a conversa
     log_activity(db, workspace_id, "owner", "thread_deleted", "Conversa apagada")
     db.flush()

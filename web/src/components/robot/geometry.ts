@@ -1,18 +1,19 @@
 /**
- * Geometria do robô da marca (o rosto em que os pontos do site se transformam). Fonte única para os dois desenhos:
- * o SVG (`RobotFace`) e as partículas do herói do site (o sampler de `web/src/site/particles`). Os dois leem os mesmos
- * números daqui, então o robô de partículas e o robô desenhado batem ponto a ponto: na troca de um pelo outro, nada
- * pula. Spec: docs/MIRA_SITE.md, seção 5.
+ * Geometria do robô da marca: o rosto da Luvela (brand/persona/README.md), em que os pontos do site se transformam.
+ * Fonte única para os dois desenhos: o SVG (`RobotFace`) e as partículas do herói do site (o sampler de
+ * `web/src/site/particles`). Os dois leem os mesmos números daqui, então o robô de partículas e o robô desenhado batem
+ * ponto a ponto: na troca de um pelo outro, nada pula. Spec: docs/MIRA_SITE.md, seção 5, e os SVGs de brand/persona,
+ * que são a referência exata (os caminhos das luas foram copiados de lá, e os testes conferem).
  *
  * Unidades do viewBox 0 0 120 120, com y para baixo. Nada aqui usa DOM, React ou `Math.random`: roda igual no build
  * (SSR), no navegador e num worker, e o resultado é sempre o mesmo (o HTML do servidor e o do navegador coincidem).
  *
- * Duas variantes, com o mesmo esqueleto (cabeça, olhos, boca e antena nos mesmos lugares):
+ * Duas variantes, com o mesmo esqueleto (cabeça, olhos, boca e antena nos mesmos lugares), em cores chapadas:
  * - **pontos** (64 px ou mais: herói, "Por onde começamos?", centro do nexo): a cabeça é um contorno de 48 pontos, os
- *   olhos são o olho do logo como no app (`MiraOrb`: disco com a aurora, anel branco e pupila), a boca é um traço
- *   tinta e a ponta da antena é a luz de status (cor de destaque).
- * - **cheia** (menos de 64 px: botão flutuante, avatar): a cabeça é a superelipse cheia com o degradê do logo, e os
- *   olhos, a boca e a antena viram branco, como o logo.
+ *   olhos são luas cheias noite com o brilho luar, a boca é a lua deitada em noite e a ponta da antena é a luz de
+ *   status (urucum).
+ * - **cheia** (menos de 64 px: botão flutuante, avatar): a cabeça é a superelipse anil-noite com as orelhas noite; os
+ *   olhos (luas cheias luar com a pupila noite) e a boca são luar.
  */
 
 export interface Point {
@@ -24,13 +25,6 @@ export interface Circle extends Point {
   readonly r: number
 }
 
-/** Curva quadrática: de `from` a `to`, puxada por `control`. */
-export interface Quad {
-  readonly from: Point
-  readonly control: Point
-  readonly to: Point
-}
-
 /** Lado do quadro, em unidades. */
 export const ROBOT_SIZE = 120
 export const ROBOT_VIEWBOX = '0 0 120 120'
@@ -38,27 +32,24 @@ export const ROBOT_VIEWBOX = '0 0 120 120'
 /** Abaixo desse tamanho na tela (px), use a variante cheia: os pontos ficam finos demais. */
 export const DOTS_MIN_PX = 64
 
-/** Cores do robô. Os tokens do site (`web/src/site/brand.ts`) usam estes mesmos valores. */
+/**
+ * Cores do robô (brand/tokens/colors.json). `ink`, `accent`, `done` e `error` são também tokens do site
+ * (`web/src/site/brand.ts`).
+ */
 export const ROBOT_COLORS = {
+  /** Noite: os pontos, os olhos e a boca da variante pontos; as orelhas e as pupilas da cheia. */
   ink: '#0B1530',
-  /** A luz de status na ponta da antena ("urucum"). Fica cinza no erro e verde no "feito". */
+  /** Luar: os olhos e a boca da variante cheia, e o brilho dos olhos na de pontos. */
+  luar: '#F6EDD8',
+  /** Anil-noite: a cabeça e a haste da variante cheia (e a ponta da antena dela, apagada). */
+  anilNoite: '#14215A',
+  /** A luz de status na ponta da antena (urucum), a única luz do rosto. Fica cinza no erro e verde no "feito". */
   accent: '#D9481C',
   done: '#10B981',
   error: '#7A7970',
-  white: '#FFFFFF',
-  /** O miolo da pupila, como no logo. */
-  glint: '#1D4ED8',
-  /** O degradê do logo, na diagonal (variante cheia). */
-  logo: ['#2563EB', '#14B8A6', '#10B981'],
+  /** O azul da interface: o arco do "agindo" na variante pontos. */
+  blue: '#2563EB',
 } as const
-
-/** A aurora dentro de cada olho: o degradê de base da Íris (web/src/components/MiraOrb.tsx), do alto à esquerda. */
-export const EYE_GRADIENT: readonly (readonly [offset: number, color: string])[] = [
-  [0, '#38BDF8'],
-  [0.42, '#2563EB'],
-  [0.75, '#14B8A6'],
-  [1, '#10B981'],
-]
 
 /**
  * O passo dos pontos: o mesmo espaço entre as bordas de dois pontos vizinhos em todo o robô (cabeça, orelhas,
@@ -198,24 +189,21 @@ export const EYE_CENTERS = {
 } as const satisfies Record<string, Point>
 
 /**
- * Cada olho é o olho do logo em miniatura (como o `MiraOrb` do app): o disco com a aurora (`EYE_GRADIENT`), o anel
- * branco e a pupila branca com o miolo azul, deslocada para cima e para a direita como no logo. Medidas relativas ao
- * centro do olho.
+ * Cada olho da variante pontos é uma lua cheia: o disco noite com o brilho luar, deslocado para cima e para a direita
+ * (brand/persona/rosto-pontos.svg). Medidas relativas ao centro do olho.
  *
- * O olhar: o centro da pupila anda no máximo `pupilTravel` a partir do centro do olho (não do repouso). Assim a
- * pupila nunca encosta no anel: a borda interna do anel fica em ringR - ringWidth/2 = 6,3, e a pupila mais longe
- * chega a 2,5 + 3,2 = 5,7.
+ * O olhar: o centro do brilho anda no máximo `pupilTravel` a partir do centro do olho (não do repouso, que fica a 3,26
+ * dele: o alcance é maior que o repouso, senão seguir o ponteiro puxaria o brilho para dentro). O brilho mais longe
+ * chega a 4,677 + 3,9 = 8,58 do centro, bem dentro do disco.
  */
 export const EYE = {
   discR: 12.5,
-  ringR: 7.6,
-  ringWidth: 2.6,
-  pupilR: 3.2,
-  pupilRest: { x: 1.6, y: -1.4 },
-  pupilTravel: 2.5,
-  glintR: 1,
-  /** O miolo azul, relativo ao centro da pupila (para cima e para a esquerda, como no logo). */
-  glintOffset: { x: -1.1, y: -1.1 },
+  /** O brilho luar: a "pupila" que o olhar move. */
+  pupilR: 3.9,
+  pupilRest: { x: 2.4, y: -2.2 },
+  pupilTravel: 4.677,
+  /** O raio de fora da pálpebra de lua (`EYE_LID`). */
+  lidR: 11.5,
 } as const
 
 /**
@@ -241,32 +229,42 @@ export function pupilOffset(
 /** Piscar: os olhos achatam até esta escala vertical, em volta do centro de cada olho. */
 export const BLINK_SCALE_Y = 0.08
 
-/** "^ ^" (feito) e a piscadela: um arco sobre o centro do olho, relativo a ele. Traço branco sobre o disco. */
-export const EYE_ARC: Quad = { from: { x: -6.5, y: 2 }, control: { x: 0, y: -6 }, to: { x: 6.5, y: 2 } }
-export const EYE_ARC_WIDTH = 2.8
+/**
+ * A pálpebra de lua da variante pontos (a piscadinha e o "feito"): a lua de cabeça para baixo, um crescente de raio
+ * `EYE.lidR` com o corte embaixo e as pontas redondas, relativo ao centro do olho. No olho esquerdo,
+ * `offsetPath(EYE_LID, 43, 66)` é o `eye-left` de brand/persona/rosto-pontos-piscadinha.svg, número a número.
+ */
+export const EYE_LID =
+  'M-11.126 6.232A11.5 11.5 0 1 1 11.126 6.232A1.1 1.1 0 0 1 8.988 6.189A9.2 9.2 0 0 0 -8.988 6.189A1.1 1.1 0 0 1 -11.126 6.232Z'
 
 // ---------- boca ----------
 
-/** Traço da boca (tinta, pontas redondas). */
+/** Traço da boca reta (pensando) na variante pontos, pontas redondas. */
 export const MOUTH_WIDTH = 3
 
 /**
- * As bocas de cada estado (docs/MIRA_SITE.md, seção 5.3). `smile` é a do repouso e a que as partículas desenham.
- * - smile: sorriso; wide: sorriso largo (feito); flat: reta (pensando); frown: leve tristeza (erro);
+ * As bocas de cada estado (brand/persona/README.md). As luas são caminhos cheios, copiados dos SVGs de brand/persona:
+ * - smile: a lua deitada do repouso (o crescente do símbolo, sem a inclinação): raio 11 com a base em y ≈ 95,5, o
+ *   corte de raio 9,24 e as pontas de raio 1,3. É a que as partículas desenham (`ROBOT_PARTS`);
+ * - wide: a lua deitada maior do "feito" (raio 12,5, base em y ≈ 97);
+ * - flat: a reta do "pensando" (o único traço);
+ * - frown: a lua de cabeça para baixo do "não deu" (a deitada a 84%, virada);
  * - open: um "o" pequeno (ouvindo); talk: a elipse que abre e fecha enquanto fala (ry entre ryMin e ryMax).
  */
 export const MOUTH = {
-  smile: { from: { x: 51, y: 90 }, control: { x: 60, y: 97 }, to: { x: 69, y: 90 } },
-  wide: { from: { x: 48, y: 88 }, control: { x: 60, y: 100 }, to: { x: 72, y: 88 } },
-  flat: { from: { x: 52, y: 92 }, control: { x: 60, y: 92 }, to: { x: 68, y: 92 } },
-  frown: { from: { x: 52, y: 94 }, control: { x: 60, y: 88.5 }, to: { x: 68, y: 94 } },
-  open: { x: 60, y: 92, r: 3.2 },
-  talk: { cx: 60, cy: 92, rx: 7, ryMin: 1, ryMax: 4.5 },
+  smile:
+    'M70.991 84.957A11 11 0 0 1 49.009 84.957A1.3 1.3 0 0 1 51.504 84.392A9.24 9.24 0 0 0 68.496 84.392A1.3 1.3 0 0 1 70.991 84.957Z',
+  wide: 'M72.487 83.94A12.5 12.5 0 1 1 47.513 83.94A1.3 1.3 0 0 1 50.044 83.586A10.5 10.5 0 0 0 69.956 83.586A1.3 1.3 0 0 1 72.487 83.94Z',
+  flat: 'M53 91H67',
+  frown:
+    'M50.768 96.926A9.24 9.24 0 0 1 69.232 96.926A1.092 1.092 0 0 1 67.137 97.401A7.762 7.762 0 0 0 52.863 97.401A1.092 1.092 0 0 1 50.768 96.926Z',
+  open: { x: 60, y: 91, r: 3.2 },
+  talk: { cx: 60, cy: 90.5, rx: 7, ryMin: 1, ryMax: 4.5 },
 } as const satisfies {
-  smile: Quad
-  wide: Quad
-  flat: Quad
-  frown: Quad
+  smile: string
+  wide: string
+  flat: string
+  frown: string
   open: Circle
   talk: { cx: number; cy: number; rx: number; ryMin: number; ryMax: number }
 }
@@ -274,64 +272,179 @@ export const MOUTH = {
 // ---------- variante cheia (menos de 64 px) ----------
 
 /**
- * Variante cheia: a cabeça (`HEAD_PATH`) pintada com o degradê do logo; os olhos são o anel e a pupila do logo, em
- * branco, sem o disco; a boca é branca; a antena é um traço curto com a luz na ponta. Traços mais grossos, para ler
- * bem a 40–56 px.
+ * Variante cheia (brand/persona/rosto-cheio.svg): a cabeça (`HEAD_PATH`) em anil-noite, as orelhas em noite, os olhos
+ * luas cheias luar com a pupila noite, a boca luar e a antena um traço anil-noite com a luz na ponta. Medidas maiores,
+ * para ler bem a 22–56 px.
  */
 export const SOLID = {
-  eyeRingR: 8.6,
-  eyeRingWidth: 3.6,
-  pupilR: 3.9,
-  pupilRest: { x: 1.8, y: -1.6 },
-  /** Como em `EYE.pupilTravel`: borda interna do anel em 6,8; a pupila mais longe chega a 2,4 + 3,9 = 6,3. */
-  pupilTravel: 2.4,
-  glintR: 1.2,
-  glintOffset: { x: -1.3, y: -1.3 },
+  eyeDiscR: 10,
+  pupilR: 4.4,
+  pupilRest: { x: 2.1, y: -1.9 },
+  /** Como em `EYE.pupilTravel`: a pupila mais longe chega a 4,677 + 4,4 = 9,08 do centro, dentro do disco de raio 10. */
+  pupilTravel: 4.677,
+  /** A pálpebra de lua da cheia (raio 9,6), relativa ao centro do olho: o `eye-left` de rosto-cheio-piscadinha.svg. */
+  lid: 'M-9.466 4.379A9.6 9.6 0 1 1 9.466 4.379A1.1 1.1 0 0 1 7.331 4.524A7.68 7.68 0 0 0 -7.331 4.524A1.1 1.1 0 0 1 -9.466 4.379Z',
   mouthWidth: 4,
   stem: { from: { x: HEAD.cx, y: headTop + 1 }, to: { x: HEAD.cx, y: 17 }, width: 3.6 },
   tip: { x: HEAD.cx, y: 13, r: 5.2 },
-  /** Orelhas: retângulos arredondados colados à cabeça, no azul fundo da marca. */
+  /** Orelhas: retângulos arredondados colados à cabeça, em noite (`ROBOT_COLORS.ink`). */
   ears: [
     { x: 7, y: 60, width: 8, height: 20, r: 4 },
     { x: 105, y: 60, width: 8, height: 20, r: 4 },
   ],
-  earColor: '#1D4ED8',
 } as const
 
-// ---------- amostragem (partículas e testes) ----------
+// ---------- caminhos (as luas da boca e das pálpebras) ----------
 
-/** O ponto da curva `q` em t ∈ [0, 1]. */
-export function quadPoint(q: Quad, t: number): Point {
-  const u = 1 - t
-  return {
-    x: u * u * q.from.x + 2 * u * t * q.control.x + t * t * q.to.x,
-    y: u * u * q.from.y + 2 * u * t * q.control.y + t * t * q.to.y,
-  }
+interface PathCommand {
+  readonly op: string
+  readonly args: readonly number[]
 }
 
-/** Pontos ao longo de `q`, a cada `spacing` unidades (pelo comprimento), incluindo as duas pontas. */
-export function sampleQuad(q: Quad, spacing: number): Point[] {
-  if (!(spacing > 0)) throw new Error('sampleQuad: spacing precisa ser maior que zero')
-  const steps = 512
-  const raw: Point[] = []
-  const lengths: number[] = [0]
-  for (let i = 0; i <= steps; i += 1) {
-    raw.push(quadPoint(q, i / steps))
-    if (i > 0) lengths.push(lengths[i - 1] + Math.hypot(raw[i].x - raw[i - 1].x, raw[i].y - raw[i - 1].y))
-  }
-  const total = lengths[steps]
-  const count = Math.max(2, Math.round(total / spacing) + 1)
-  const out: Point[] = []
-  let j = 1
-  for (let k = 0; k < count; k += 1) {
-    const target = (total * k) / (count - 1)
-    while (j < steps && lengths[j] < target) j += 1
-    const span = lengths[j] - lengths[j - 1] || 1
-    const f = Math.min(1, Math.max(0, (target - lengths[j - 1]) / span))
-    out.push(pt(raw[j - 1].x + (raw[j].x - raw[j - 1].x) * f, raw[j - 1].y + (raw[j].y - raw[j - 1].y) * f))
+/** Quantos números cada comando leva. Só os absolutos que as luas usam. */
+const PATH_ARITY: Readonly<Record<string, number>> = { M: 2, L: 2, H: 1, V: 1, A: 7, Z: 0 }
+
+function parsePath(d: string): PathCommand[] {
+  const tokens = d.match(/[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)/g) ?? []
+  const out: PathCommand[] = []
+  let i = 0
+  while (i < tokens.length) {
+    const op = tokens[i]
+    const arity = PATH_ARITY[op]
+    if (arity === undefined) throw new Error(`caminho: só M, L, H, V, A e Z absolutos (veio "${op}")`)
+    const args = tokens.slice(i + 1, i + 1 + arity).map(Number)
+    if (args.length !== arity || args.some((v) => !Number.isFinite(v))) throw new Error(`caminho: "${op}" pede ${arity} números`)
+    out.push({ op, args })
+    i += 1 + arity
   }
   return out
 }
+
+/**
+ * O caminho `d` deslocado de (dx, dy), escrito como nos SVGs de brand/persona (até 3 casas): as pálpebras, relativas
+ * ao centro do olho, vão para cada olho.
+ */
+export function offsetPath(d: string, dx: number, dy: number): string {
+  return parsePath(d)
+    .map(({ op, args }) => {
+      const moved = args.map((v, k) => {
+        if (op === 'H') return v + dx
+        if (op === 'V') return v + dy
+        // No arco, só o ponto final (os dois últimos números) anda; raios, giro e flags ficam.
+        const at = op === 'A' ? k - 5 : k
+        if (at < 0) return v
+        return v + (at % 2 === 0 ? dx : dy)
+      })
+      return op + moved.map((v) => String(round(v))).join(' ')
+    })
+    .join('')
+}
+
+/** Os pontos do arco de círculo de `from` a `to` (as flags do SVG), sem o primeiro e com o último, a cada `step`. */
+function arcPoints(from: Point, to: Point, r: number, large: boolean, sweep: boolean, step: number): Point[] {
+  // A conversão do SVG (SVG 1.1, anexo F.6.5) para um círculo sem giro.
+  const hx = (from.x - to.x) / 2
+  const hy = (from.y - to.y) / 2
+  const h2 = hx * hx + hy * hy
+  if (h2 === 0) return []
+  // Raio pequeno demais para ligar os dois pontos: o SVG aumenta até caber.
+  const radius = Math.max(r, Math.sqrt(h2))
+  const k = (large !== sweep ? 1 : -1) * Math.sqrt(Math.max(0, (radius * radius - h2) / h2))
+  const cx = k * hy + (from.x + to.x) / 2
+  const cy = -k * hx + (from.y + to.y) / 2
+  const start = Math.atan2(from.y - cy, from.x - cx)
+  let delta = Math.atan2(to.y - cy, to.x - cx) - start
+  if (sweep && delta < 0) delta += 2 * Math.PI
+  if (!sweep && delta > 0) delta -= 2 * Math.PI
+  const n = Math.max(1, Math.ceil((Math.abs(delta) * radius) / step))
+  const out: Point[] = []
+  for (let i = 1; i < n; i += 1) {
+    const a = start + (delta * i) / n
+    out.push({ x: cx + radius * Math.cos(a), y: cy + radius * Math.sin(a) })
+  }
+  out.push(to)
+  return out
+}
+
+/**
+ * O contorno de um caminho fechado de um subcaminho só (as luas de `MOUTH` e as pálpebras) como polígono, com os arcos
+ * em pontos a cada `step` unidades no máximo. Para saber o que fica dentro da lua: as partículas da boca e os testes.
+ */
+export function pathPolygon(d: string, step = 0.2): Point[] {
+  if (!(step > 0)) throw new Error('pathPolygon: step precisa ser maior que zero')
+  const out: Point[] = []
+  let at: Point = { x: 0, y: 0 }
+  for (const { op, args } of parsePath(d)) {
+    switch (op) {
+      case 'M':
+        if (out.length > 0) throw new Error('pathPolygon: um subcaminho só')
+        at = { x: args[0], y: args[1] }
+        out.push(at)
+        break
+      case 'L':
+        at = { x: args[0], y: args[1] }
+        out.push(at)
+        break
+      case 'H':
+        at = { x: args[0], y: at.y }
+        out.push(at)
+        break
+      case 'V':
+        at = { x: at.x, y: args[0] }
+        out.push(at)
+        break
+      case 'A': {
+        if (args[0] !== args[1] || args[2] !== 0) throw new Error('pathPolygon: só arcos de círculo, sem giro')
+        const to = { x: args[5], y: args[6] }
+        out.push(...arcPoints(at, to, args[0], args[3] === 1, args[4] === 1, step))
+        at = to
+        break
+      }
+    }
+  }
+  return out
+}
+
+/** Se `p` cai dentro do polígono (regra par ou ímpar). */
+export function insidePolygon(p: Point, polygon: readonly Point[]): boolean {
+  let inside = false
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
+    const a = polygon[i]
+    const b = polygon[j]
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside
+  }
+  return inside
+}
+
+/**
+ * Pontos de uma grade hexagonal dentro do caminho fechado `d` (o preenchimento da boca pelas partículas), como
+ * `discGrid` faz no disco: fileiras a partir do pé da forma e colunas espelhadas em volta de x = `axis`, então a lua
+ * deitada sai simétrica. Só pontos de dentro da lua de verdade, sem os chifres que os círculos dela teriam.
+ */
+export function pathGrid(d: string, spacing: number, axis: number = HEAD.cx): Point[] {
+  if (!(spacing > 0)) throw new Error('pathGrid: spacing precisa ser maior que zero')
+  const polygon = pathPolygon(d)
+  const xs = polygon.map((p) => p.x)
+  const ys = polygon.map((p) => p.y)
+  // A caixa em 2 casas: a grade não depende do último bit do seno e do cosseno (servidor e navegador dão o mesmo).
+  const top = round(Math.min(...ys), 2)
+  const bottom = round(Math.max(...ys), 2)
+  const reach = round(Math.max(axis - Math.min(...xs), Math.max(...xs) - axis), 2)
+  const rowStep = (spacing * Math.sqrt(3)) / 2
+  const out: Point[] = []
+  for (let row = 0; bottom - rowStep * (row + 0.5) >= top; row += 1) {
+    const y = bottom - rowStep * (row + 0.5)
+    const shift = row % 2 === 1 ? spacing / 2 : 0
+    const cols = Math.ceil(reach / spacing) + 1
+    for (let col = -cols; col <= cols; col += 1) {
+      const p = pt(axis + col * spacing + shift, y)
+      if (insidePolygon(p, polygon)) out.push(p)
+    }
+  }
+  return out
+}
+
+// ---------- amostragem (partículas e testes) ----------
 
 /** Pontos de uma grade hexagonal dentro do disco `c` (preenchimento dos olhos pelas partículas). */
 export function discGrid(c: Circle, spacing: number): Point[] {
@@ -349,17 +462,6 @@ export function discGrid(c: Circle, spacing: number): Point[] {
     }
   }
   return out
-}
-
-/** Caminho SVG de uma curva quadrática. */
-export function quadPath(q: Quad): string {
-  return `M${q.from.x} ${q.from.y}Q${q.control.x} ${q.control.y} ${q.to.x} ${q.to.y}`
-}
-
-/** A mesma curva deslocada para (dx, dy): os arcos dos olhos ficam relativos ao centro de cada olho. */
-export function offsetQuad(q: Quad, dx: number, dy: number): Quad {
-  const move = (p: Point) => ({ x: round(p.x + dx), y: round(p.y + dy) })
-  return { from: move(q.from), control: move(q.control), to: move(q.to) }
 }
 
 /**
@@ -388,40 +490,53 @@ export function fitToStage(width: number, height: number, padding: number = STAG
 // ---------- as partes que os dois desenhos compartilham ----------
 
 /** De que cor cada parte é pintada (e para qual classe de cor as partículas dela vão). */
-export type RobotPartColor = 'ink' | 'eye' | 'accent'
+export type RobotPartColor = 'ink' | 'accent'
 
 export interface RobotPart {
   readonly id: 'head' | 'ears' | 'stem' | 'tip' | 'eye-left' | 'eye-right' | 'mouth'
-  /** `dots`: um ponto em cada posição; `disc`: área cheia (as partículas preenchem com `discGrid`); `stroke`: traço. */
-  readonly kind: 'dots' | 'disc' | 'stroke'
+  /**
+   * `dots`: um ponto em cada posição; `disc`: área cheia (as partículas preenchem com `discGrid`), menos o furo `hole`;
+   * `moon`: a lua deitada da boca, cheia (`points` é a grade de `pathGrid(MOUTH.smile)`; outra grade sai da mesma conta).
+   */
+  readonly kind: 'dots' | 'disc' | 'moon'
   readonly color: RobotPartColor
-  /** Posições (dots e stroke) ou o centro (disc). */
+  /** Posições (dots e moon) ou o centro (disc). */
   readonly points: readonly Point[]
-  /** Raio de cada ponto (dots), do disco (disc) ou meia largura do traço (stroke). */
+  /** Raio de cada ponto (dots e moon) ou do disco (disc). */
   readonly r: number
   readonly opacity: number
+  /** O furo do disco: o brilho luar do olho em repouso (centro + `EYE.pupilRest`, raio `EYE.pupilR`). */
+  readonly hole?: Circle
 }
 
-/** Espaço entre as amostras da boca para as partículas (unidades). */
+/** Espaço entre os pontos da grade da boca nas partículas (unidades). */
 export const MOUTH_SAMPLE_SPACING = 1.5
+/** Raio de cada ponto da boca nas partículas: 42% do passo da grade, como os pontos dos olhos no herói. */
+export const MOUTH_DOT_R = round(0.42 * MOUTH_SAMPLE_SPACING)
+
+function eyePart(id: 'eye-left' | 'eye-right', c: Point): RobotPart {
+  const hole = { ...pt(c.x + EYE.pupilRest.x, c.y + EYE.pupilRest.y), r: EYE.pupilR }
+  return { id, kind: 'disc', color: 'ink', points: [c], r: EYE.discR, opacity: 1, hole }
+}
 
 /**
  * O rosto em repouso como uma lista de partes: o `RobotFace` (variante pontos) desenha exatamente isto, e o sampler
- * das partículas usa as mesmas posições como alvo (os discos dos olhos são preenchidos com `discGrid`). A ordem é a do
- * "acordar" no herói: contorno, orelhas, haste, olhos, boca e, por último, a luz da antena.
+ * das partículas usa as mesmas posições como alvo (os discos dos olhos preenchidos com `discGrid`, sem o brilho; a
+ * boca, a grade dentro da lua). A ordem é a do "acordar" no herói: contorno, orelhas, haste, olhos, boca e, por último,
+ * a luz da antena.
  */
 export const ROBOT_PARTS: readonly RobotPart[] = [
   { id: 'head', kind: 'dots', color: 'ink', points: headDots, r: HEAD_DOT_R, opacity: HEAD_DOT_OPACITY },
   { id: 'ears', kind: 'dots', color: 'ink', points: EARS.dots, r: EARS.r, opacity: EARS.opacity },
   { id: 'stem', kind: 'dots', color: 'ink', points: ANTENNA.stem, r: ANTENNA.stemR, opacity: ANTENNA.stemOpacity },
-  { id: 'eye-left', kind: 'disc', color: 'eye', points: [EYE_CENTERS.left], r: EYE.discR, opacity: 1 },
-  { id: 'eye-right', kind: 'disc', color: 'eye', points: [EYE_CENTERS.right], r: EYE.discR, opacity: 1 },
+  eyePart('eye-left', EYE_CENTERS.left),
+  eyePart('eye-right', EYE_CENTERS.right),
   {
     id: 'mouth',
-    kind: 'stroke',
+    kind: 'moon',
     color: 'ink',
-    points: sampleQuad(MOUTH.smile, MOUTH_SAMPLE_SPACING),
-    r: MOUTH_WIDTH / 2,
+    points: pathGrid(MOUTH.smile, MOUTH_SAMPLE_SPACING),
+    r: MOUTH_DOT_R,
     opacity: 1,
   },
   { id: 'tip', kind: 'dots', color: 'accent', points: [ANTENNA.tip], r: ANTENNA.tip.r, opacity: 1 },

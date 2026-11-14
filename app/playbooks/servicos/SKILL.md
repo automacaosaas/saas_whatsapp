@@ -1,14 +1,14 @@
 ---
 name: servicos
-description: Roteiro da Mira para prestadores de serviço e autônomos, como eletricista, encanador, diarista, pintor, marceneiro, técnico de manutenção, fotógrafo, professor particular e consultor. Use quando o ramo da empresa for "servicos", quando o trabalho é feito por orçamento, visita ou etapa, ou quando o dono paga ajudantes e freelancers. Diz o que perguntar ao dono (o que ele faz, onde atende, como faz orçamento, preços de referência, como recebe), quais trabalhos a Mira faz e o que cada um precisa, que rotinas propor, o que medir e os cuidados com orçamento, nota fiscal e cobrança.
+description: Roteiro da Luvela para prestadores de serviço e autônomos, como eletricista, encanador, diarista, pintor, marceneiro, técnico de manutenção, fotógrafo, professor particular e consultor. Use quando o ramo da empresa for "servicos", quando o trabalho é feito por orçamento, visita ou etapa, ou quando o dono paga ajudantes e freelancers. Diz o que perguntar ao dono (o que ele faz, onde atende, como faz orçamento, preços de referência, como recebe), quais trabalhos a Luvela faz e o que cada um precisa, que rotinas propor, o que medir e os cuidados com orçamento, nota fiscal e cobrança.
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
   segment: servicos
   label: Serviços e autônomos
   revised-by: equipe-mira
 ---
 
-# Roteiro da Mira: serviços e autônomos
+# Roteiro da Luvela: serviços e autônomos
 
 Para quem vende o próprio trabalho: eletricista, encanador, diarista, pintor, marceneiro, técnico, fotógrafo,
 professor particular, consultor. O cliente quer saber se a pessoa faz o serviço, se atende no bairro dele, quanto custa

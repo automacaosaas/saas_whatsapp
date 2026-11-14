@@ -3,10 +3,10 @@ import { clockText, elapsedText, irisText, noticeCount } from './iris'
 
 describe('o estado da Íris em palavras (o texto da região de status)', () => {
   it('repouso e "tem algo para você" dizem o que o botão faz', () => {
-    expect(irisText('idle')).toBe('Falar com a Mira')
-    expect(irisText('attention', { count: 2 })).toBe('Falar com a Mira · 2 avisos')
-    expect(irisText('attention', { count: 1 })).toBe('Falar com a Mira · 1 aviso')
-    expect(irisText('attention')).toBe('Falar com a Mira')
+    expect(irisText('idle')).toBe('Falar com a Luvela')
+    expect(irisText('attention', { count: 2 })).toBe('Falar com a Luvela · 2 avisos')
+    expect(irisText('attention', { count: 1 })).toBe('Falar com a Luvela · 1 aviso')
+    expect(irisText('attention')).toBe('Falar com a Luvela')
   })
 
   it('ouvindo mostra o tempo do áudio', () => {

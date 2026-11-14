@@ -1,5 +1,9 @@
 # Mira — o plano do cérebro
 
+> O produto agora se chama Luvela; Mira ficou só nos nomes internos (tabelas, cookies, arquivos). Este documento fica como foi escrito: onde o texto diz "a Mira", leia "a Luvela".
+> A "Íris" deste plano virou o robô da própria Luvela (`brand/persona/README.md`). As partes que mudaram depois têm
+> uma nota datada ("Atualização de 12/11/2026"): o uso do mês medido pela lua, nas seções 5.4 e 6.
+
 > **O que é:** o plano único que transforma a visão do Luiz (08/11/2026) num produto que a equipe consegue construir,
 > testar e vender. Junta as nove pesquisas de `docs/research/`, o `docs/MIRA_PRODUCT.md` (especificação), o
 > `docs/MIRA_UI_REFERENCES.md` (telas), o código lido em 08/11/2026 e a referência oficial da API do Claude (skill
@@ -709,6 +713,15 @@ cache é por modelo). Hoje o código usa Opus 5.5 no chat do dono e na leitura d
    do prompt e do roteiro, motivo de parada, resultado, tempo), **sem o conteúdo**, guardado 90 dias e apagado com a conta.
    É o que transforma estas estimativas em medição.
 
+> **Atualização de 12/11/2026 — a lua do mês (itens 1 e 2).** O limite de cada empresa deixou de ser uma contagem de
+> pedidos e passou a ser o **uso do mês por gasto**: o gasto real de IA do que a empresa pede (conversa, áudio, notas,
+> releitura do site) contra o que o plano inclui (por mês: Grátis US$ 0,05, Pro US$ 3,00, Studio US$ 5,25; nunca
+> aparece para o cliente, que vê uma lua e uma porcentagem). Para o dono, em 100% o Pro e o Studio seguem no **modo
+> econômico até 115%** (o modelo rápido, respostas mais simples) e só então a conversa pausa até o dia 1º; o Grátis
+> pausa em 100%. As contagens do item 1 viraram trilhos altos e escondidos de uso justo; carrosséis e leituras do site
+> continuam regra de produto. **A resposta a cliente da Fase 2 fica num balde próprio e nunca recebe 429**: o cliente
+> nunca fica sem resposta por causa da lua do dono. A regra inteira está em `docs/MIRA_PRODUCT.md` §5.
+
 ### 5.5 Regras técnicas que não mudam
 
 Valem para todo código que chama o Claude (a maior parte já está no `ai_router.py`): nunca mandar o parâmetro `thinking`
@@ -753,6 +766,21 @@ Detalhe, premissas e fontes: [pesquisa 08 — preços e custos](research/08-prec
 entende; "token" e "mensagem" nunca aparecem para ele. Na tela de Planos, só **3 medidores**: atendimentos, pedidos e
 carrosséis; o resto fica em "uso justo", com limites internos.
 
+> **Atualização de 12/11/2026 — a lua do mês.** A tabela acima é a de 08/11. O que mudou:
+>
+> | | Grátis | Pro | Studio |
+> |---|---|---|---|
+> | Uso do mês (no lugar de "Pedidos à Mira") | para conhecer a Luvela | bem mais que o Grátis | quase o dobro do Pro |
+> | Incluído por mês, interno (nunca aparece) | US$ 0,05 | US$ 3,00 | US$ 5,25 |
+> | Quando enche | para até o dia 1º | modo econômico até 115%, depois pausa | igual ao Pro |
+> | Carrosséis | — | — | 20/mês, até 5 em capricho máximo, **contados à parte** |
+> | Leituras do site | só a do cadastro (não conta no mês) | reler: até 4/mês | reler: até 6/mês |
+> | Trilhos de uso justo, escondidos (pedidos · notas · áudio) | 400 · 0 · 15 min | 3.000 · 1.000 · 300 min | 5.000 · 2.000 · 600 min |
+>
+> Na tela de Planos há **uma medida só**, a lua do uso do mês, mais os carrosséis do Studio; os "3 medidores" saíram.
+> O WhatsApp aparece como "Em breve: WhatsApp Business", **sem a promessa de 400/800 atendimentos** (a decisão do
+> número fica para depois do piloto: quem enche a lua e usa 400 atendimentos deixaria só cerca de 50% de margem).
+
 **Hoje** a tela de Planos promete **1.000 e 3.000 conversas** (`web/src/config.ts`), mas "conversa" não é definida nem
 contada, e essas franquias **não cabem** nos preços: mesmo com o roteamento certo, o custo de IA no teto seria ~R$ 98 no Pro
 e ~R$ 281 no Studio. A tela muda antes de qualquer cobrança. Extras: teste do Pro por 7 dias (até 50 atendimentos; ~R$ 5
@@ -773,6 +801,10 @@ Pacotes só entram com o ok do dono, nunca sozinhos.
 
 No limite, valem as travas da seção 5.4 (aviso em 80%, modo econômico em 100%, nunca deixar cliente sem resposta).
 
+> **Atualização de 12/11/2026.** O pacote "+100 pedidos à Mira" vira **"+50% do uso do mês"**: Pro R$ 29, Studio
+> R$ 49, margem de cerca de 62 a 63%. Só entra quando a cobrança existir, e sempre com o ok do dono; até lá a tela não
+> oferece pacote nenhum (o servidor já tem a coluna pronta, `bonus_micro_usd`).
+
 ### 6.3 A conta
 
 Margem de contribuição = (preço − imposto 6% − taxa de pagamento 5% − infraestrutura R$ 4 − IA e transcrição) ÷ preço.
@@ -792,6 +824,30 @@ Usos (pedidos / atendimentos / notas): Pro leve 50/60/10, típico 150/200/40, te
 5 carrosséis, típico 300/400/80 com 12, teto 600/800/200 com 20. **Grátis:** ~R$ 1,81 por conta ativa por mês, mais
 R$ 0,60 do estudo inicial; 100 contas grátis ativas (~R$ 180) são pagas por 3 a 4 clientes Pro. **Com o roteamento de
 hoje** (Opus no dono, Sonnet nos clientes, Fable nos carrosséis), o Pro dá −30% e o Studio −37% já no uso típico.
+
+> **Atualização de 12/11/2026 — a conta com a lua do mês.** Com o limite por gasto, a margem deixa de depender de
+> quantos pedidos a empresa faz. Margem de contribuição sobre o preço cheio (mensal / anual), com o dólar a R$ 5,49,
+> Simples de 6%, taxas de pagamento, nota de serviço, infraestrutura de R$ 4 e a reserva do segundo plano. Não inclui o
+> WhatsApp da Fase 2.
+>
+> | Plano | Cliente | Lua | Margem (mensal / anual) |
+> |---|---|---:|---:|
+> | Pro | leve (50 pedidos, 10 min de áudio, 10 notas) | 14% | 79,8% / 78,6% |
+> | Pro | típico (150 pedidos, 30 min, 40 notas, 1 releitura) | 54% | 72,8% / 70,2% |
+> | Pro | pesado (enche no dia ~15 e termina no econômico) | — | 62,4% / 57,6% |
+> | Pro | **lua cheia (100%)** | 100% | **64,8% / 60,6%** |
+> | Pro | teto (115%) | 115% | 62,2% / 57,4% |
+> | Studio | leve (+5 carrosséis) | 18% | 83,0% / 81,2% |
+> | Studio | típico (300 pedidos, 60 min, 80 notas, 12 carrosséis) | 59% | 74,3% / 70,8% |
+> | Studio | pesado (+20 carrosséis) | — | 63,4% / 57,7% |
+> | Studio | **lua cheia + os 20 carrosséis** | 100% | **65,4% / 60,1%** |
+> | Studio | teto (115%) + 20 carrosséis | 115% | 63,2% / 57,4% |
+> | Grátis | lua cheia | 100% | custo de R$ 1,43 por conta ativa no mês |
+>
+> A regra que escolheu os números: quem enche a lua deixa pelo menos 60% no mensal e no anual. Um caso raro passa do
+> teto: uma releitura do site aceita logo abaixo de 100% pode terminar perto de 124% (Pro: 60,6% / 55,6%). O que mexe
+> nesta conta é câmbio e imposto: com o dólar a R$ 6,50, a lua cheia do Pro cai para 60,0% / 54,8%; no Anexo V do
+> Simples, para 55,3% / 51,1%.
 
 ### 6.4 Sensibilidade (o que pode estragar a conta)
 

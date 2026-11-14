@@ -178,16 +178,16 @@ def _replace(path: Path, old: str, new: str) -> None:
     "edit",
     [
         lambda p: _replace(p / "SKILL.md", "name: beleza", "name: salao"),  # nome diferente da pasta
-        lambda p: _replace(p / "SKILL.md", 'version: "0.1.0"', 'version: "0.1"'),
+        lambda p: _replace(p / "SKILL.md", 'version: "0.1.1"', 'version: "0.1"'),
         lambda p: _replace(p / "SKILL.md", "description: ", "description: " + "x" * 1025),
-        lambda p: _replace(p / "places.yaml", 'version: "0.1.0"', 'version: "0.2.0"'),  # versões diferentes
+        lambda p: _replace(p / "places.yaml", 'version: "0.1.1"', 'version: "0.2.0"'),  # versões diferentes
         lambda p: _replace(p / "places.yaml", "importance: high", "importance: urgente"),
         lambda p: _replace(p / "places.yaml", "signals: [agendamento,", "signals: [agendação,"),  # sinal com acento
         lambda p: _replace(p / "places.yaml", "done_when: [\"place:booking.how\"]", "done_when: [\"place:nao.existe\"]"),
         lambda p: _replace(p / "places.yaml", "  - id: carousels\n", "  - id: carrosseis\n"),  # falta um trabalho comum
         lambda p: _replace(p / "places.yaml", "connectors: [google_maps]", "connectors: [telegram]"),
         lambda p: (p / "evals" / "evals.json").write_text(
-            json.dumps({"playbook": "beleza", "version": "0.1.0", "scenarios": []}), encoding="utf-8"
+            json.dumps({"playbook": "beleza", "version": "0.1.1", "scenarios": []}), encoding="utf-8"
         ),
     ],
 )

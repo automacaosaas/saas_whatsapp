@@ -15,14 +15,14 @@ describe('atualização do app (service worker)', () => {
     expect(pwa.registerSW).toHaveBeenCalledOnce()
     const options = pwa.registerSW.mock.calls[0][0] as { immediate: boolean; onNeedReload: () => void }
     expect(options.immediate).toBe(true)
-    expect(screen.queryByText('Chegou uma versão nova da Mira.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Chegou uma versão nova da Luvela.')).not.toBeInTheDocument()
 
     act(() => options.onNeedReload())
 
-    expect(screen.getByRole('status').textContent).toContain('Chegou uma versão nova da Mira.')
+    expect(screen.getByRole('status').textContent).toContain('Chegou uma versão nova da Luvela.')
     expect(screen.getByRole('button', { name: /Atualizar/ })).toHaveClass('min-h-11')
 
     await userEvent.click(screen.getByRole('button', { name: 'Fechar aviso de versão nova' }))
-    expect(screen.queryByText('Chegou uma versão nova da Mira.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Chegou uma versão nova da Luvela.')).not.toBeInTheDocument()
   })
 })

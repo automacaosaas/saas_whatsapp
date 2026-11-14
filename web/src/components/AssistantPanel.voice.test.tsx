@@ -1,4 +1,4 @@
-// O microfone no painel da Mira (W1), com a loja de verdade, o servidor e o microfone de mentira: fechar o painel (que
+// O microfone no painel da Luvela (W1), com a loja de verdade, o servidor e o microfone de mentira: fechar o painel (que
 // só some, sem desmontar) desliga o microfone na hora e não manda nada; o Esc no meio da gravação cancela a gravação e
 // deixa o painel aberto (o Esc seguinte fecha).
 import { render, screen, waitFor, within } from '@testing-library/react'
@@ -45,7 +45,7 @@ function renderPanel() {
   return server
 }
 
-const panel = () => screen.queryByRole('complementary', { name: 'Mira' })
+const panel = () => screen.queryByRole('complementary', { name: 'Luvela' })
 
 async function startRecording() {
   const media = installMedia()
@@ -85,7 +85,7 @@ describe('o microfone no painel (W1)', () => {
 
     expect(media.streams[0].tracks[0].stopped).toBe(true)
     expect(panel()).toBeInTheDocument()
-    expect(within(panel()!).getByRole('textbox', { name: 'Mensagem para a Mira' })).toBeInTheDocument()
+    expect(within(panel()!).getByRole('textbox', { name: 'Mensagem para a Luvela' })).toBeInTheDocument()
 
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(panel()).not.toBeInTheDocument())

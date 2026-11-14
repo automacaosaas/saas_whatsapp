@@ -39,6 +39,23 @@ def test_refused_attempts_do_not_count(clock: list[float]) -> None:
     assert rate_limit.hit("k", 1, 10)
 
 
+def test_full_only_looks_and_follows_the_window(clock: list[float]) -> None:
+    """Para os limites que só contam o que deu errado: `full` confere antes do trabalho, sem gastar uma tentativa."""
+    assert not rate_limit.full("k", 2, 10)  # chave nunca usada
+    assert "k" not in rate_limit._buckets  # conferir não cria nem conta nada
+    assert rate_limit.hit("k", 2, 10)
+    assert [rate_limit.full("k", 2, 10) for _ in range(5)] == [False] * 5
+    clock[0] += 4
+    assert rate_limit.hit("k", 2, 10)
+    assert rate_limit.full("k", 2, 10) and rate_limit.full("k", 2, 10)
+    assert not rate_limit.hit("k", 2, 10)
+    clock[0] += 6  # a primeira saiu da janela
+    assert not rate_limit.full("k", 2, 10)
+    rate_limit.refund("k")  # devolvida a que sobrou, a chave fica vazia
+    assert not rate_limit.full("k", 1, 10)
+    assert rate_limit.full("nunca", 0, 10)  # limite zero: sempre cheio
+
+
 def test_keys_are_independent_and_reset_clears_one() -> None:
     assert rate_limit.hit("a", 1, 60)
     assert not rate_limit.hit("a", 1, 60)

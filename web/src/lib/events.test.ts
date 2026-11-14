@@ -12,7 +12,7 @@ afterEach(() => {
   stops.splice(0).forEach((stop) => stop())
 })
 
-describe('abrir a Mira de qualquer tela', () => {
+describe('abrir a Luvela de qualquer tela', () => {
   it('sem ninguém escutando (o painel não está na tela), diz que ninguém atendeu', () => {
     expect(openMira({ screen: 'conexoes' })).toBe(false)
   })

@@ -1,4 +1,32 @@
-import type { Carousel, Me, Notice } from '../lib/types'
+import type { Carousel, Me, Notice, UsageMeter } from '../lib/types'
+
+/**
+ * A lua do mês como o servidor manda (GET /usage/meter): Pro em 37%, como o exemplo da especificação. Só a
+ * porcentagem, as datas e o estado; nunca dinheiro.
+ */
+export function makeMeter(overrides: Partial<UsageMeter> = {}): UsageMeter {
+  return {
+    plan: 'pro',
+    period: '2026-11',
+    resetsOn: '2026-12-01',
+    percent: 37,
+    tiny: false,
+    state: 'ok',
+    economyReserve: null,
+    parts: [
+      { key: 'chat', percent: 29, tiny: false },
+      { key: 'voice', percent: 3, tiny: false },
+      { key: 'documents', percent: 4, tiny: false },
+      { key: 'site', percent: 1, tiny: false },
+    ],
+    paused: [],
+    carousels: null,
+    fillsAround: null,
+    siteRead: { firstIsFree: false, inPlan: true, percent: 5 },
+    demo: false,
+    ...overrides,
+  }
+}
 
 export function makeMe(overrides: Partial<Me> = {}): Me {
   return {

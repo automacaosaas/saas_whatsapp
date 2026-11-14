@@ -200,7 +200,7 @@ def test_falha_do_transcritor_devolve_os_segundos(db, owner):
 
 def test_mes_sem_segundos_nem_chama_o_transcritor(db, owner, caplog):
     caplog.set_level(logging.INFO, logger="app.services.voice.transcription")
-    quota.consume(db, owner.workspace_id, "voice_seconds", 600, plan="free", now=NOW)
+    quota.consume(db, owner.workspace_id, "voice_seconds", 900, plan="free", now=NOW)
     db.commit()
     fake = FakeSpeechToText()
 
@@ -209,28 +209,28 @@ def test_mes_sem_segundos_nem_chama_o_transcritor(db, owner, caplog):
 
     assert error.value.remaining == 0
     assert fake.calls == []
-    assert used(db, owner.workspace_id) == 600
+    assert used(db, owner.workspace_id) == 900
     assert "outcome=quota" in caplog.text
 
 
 def test_o_que_sobrou_nao_cabe_este_audio(db, owner):
-    quota.consume(db, owner.workspace_id, "voice_seconds", 590, plan="free", now=NOW)
+    quota.consume(db, owner.workspace_id, "voice_seconds", 890, plan="free", now=NOW)
     db.commit()
 
     with pytest.raises(transcription.VoiceQuotaExhausted) as error:
         transcribe(db, owner, FakeSpeechToText(), declared=20)
 
     assert error.value.remaining == 10
-    assert used(db, owner.workspace_id) == 590
+    assert used(db, owner.workspace_id) == 890
 
 
 def test_audio_mais_longo_que_o_declarado_no_fim_do_mes_conta_ate_o_teto(db, owner):
-    quota.consume(db, owner.workspace_id, "voice_seconds", 595, plan="free", now=NOW)
+    quota.consume(db, owner.workspace_id, "voice_seconds", 895, plan="free", now=NOW)
     db.commit()
 
     transcribe(db, owner, FakeSpeechToText(duration_seconds=30), declared=1)
 
-    assert used(db, owner.workspace_id) == 600  # já foi transcrito: conta o que cabe, e o próximo encontra o mês cheio
+    assert used(db, owner.workspace_id) == 900  # já foi transcrito: conta o que cabe, e o próximo encontra o mês cheio
 
 
 def test_plano_maior_tem_mais_segundos(db, owner):
@@ -423,3 +423,58 @@ def test_mensagem_do_dono_aceita_so_texto_ou_voz():
     assert messages.OwnerMessageIn(text="oi", via="voice").via == "voice"
     with pytest.raises(ValueError):
         messages.OwnerMessageIn(text="oi", via="telepatia")
+
+
+# ---------- a lua do mês: o custo da voz, por empresa ----------
+
+def _moon(db: Session, workspace_id: int):
+    from app.models.ai_usage import WorkspaceSpendCounter
+
+    db.expire_all()
+    return db.scalar(
+        select(WorkspaceSpendCounter).where(
+            WorkspaceSpendCounter.workspace_id == workspace_id, WorkspaceSpendCounter.period == "2026-11"
+        )
+    )
+
+
+def test_the_voice_cost_goes_to_the_company_moon(db, owner):
+    from app.services.voice import deepgram
+
+    transcribe(db, owner, FakeSpeechToText(duration_seconds=7.6), declared=3)  # cobrado pelos 8 s medidos
+    moon = _moon(db, owner.workspace_id)
+    expected = deepgram.cost_micro_usd(8, keyterms=True)
+    assert (moon.voice_micro_usd, moon.counted_micro_usd, moon.system_micro_usd) == (expected, expected, 0)
+    assert FakeSpeechToText().cost_micro_usd(60, keyterms=True) == 5_600  # US$ 0,0056 por minuto
+    assert DeepgramSpeechToText("dg-chave").cost_micro_usd(60, keyterms=False) == 4_300
+
+
+def test_failed_transcription_costs_nothing_but_no_speech_counts(db, owner):
+    with pytest.raises(TranscriptionError):
+        transcribe(db, owner, FakeSpeechToText(error=TranscriptionError("fora do ar")), declared=30)
+    assert _moon(db, owner.workspace_id) is None
+    with pytest.raises(transcription.NoSpeech):
+        transcribe(db, owner, FakeSpeechToText(text="  ", duration_seconds=5.0))  # o Deepgram cobrou
+    assert _moon(db, owner.workspace_id).voice_micro_usd == 467
+
+
+def test_at_the_cap_the_transcriber_is_never_called(db, owner, caplog):
+    from app.services.business import spend
+
+    caplog.set_level(logging.INFO, logger="app.services.voice.transcription")
+    spend.add_cost(db, workspace_id=owner.workspace_id, period="2026-11", category="chat", micro_usd=50_000)
+    db.commit()
+    fake = FakeSpeechToText()
+    with pytest.raises(transcription.VoicePaused) as paused:
+        transcribe(db, owner, fake)
+    assert str(paused.value).startswith("O uso grátis de novembro acabou.")
+    assert fake.calls == [] and used(db, owner.workspace_id) == 0
+    assert "outcome=usage_paused" in caplog.text
+    # Com o interruptor desligado, a lua só mede: a voz segue.
+    settings_before = settings.usage_meter_enforced
+    try:
+        settings.usage_meter_enforced = False
+        transcribe(db, owner, fake)
+    finally:
+        settings.usage_meter_enforced = settings_before
+    assert len(fake.calls) == 1

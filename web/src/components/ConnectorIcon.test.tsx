@@ -20,7 +20,7 @@ describe('ConnectorIcon', () => {
     expect(logo.querySelector('path')).toHaveAttribute('d', mark.path)
   })
 
-  it('usa a cor da própria marca (o verde do WhatsApp), não uma cor da Mira', () => {
+  it('usa a cor da própria marca (o verde do WhatsApp), não uma cor da Luvela', () => {
     render(<ConnectorIcon id="whatsapp" />)
     expect(screen.getByRole('img', { name: 'Logo do WhatsApp' })).toHaveAttribute('fill', '#25D366')
   })

@@ -118,3 +118,43 @@ describe('revelar ao entrar na tela', () => {
     expect(FakeObserver.last?.targets.size).toBe(0)
   })
 })
+
+describe('poeira de dados: os rótulos se resolvem ao entrar', () => {
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  beforeEach(() => {
+    // Quadros na mão do teste: o rótulo fica "no meio" até o teste soltar.
+    vi.stubGlobal('requestAnimationFrame', () => 1)
+    vi.stubGlobal('cancelAnimationFrame', () => undefined)
+    window.requestAnimationFrame = globalThis.requestAnimationFrame
+    window.cancelAnimationFrame = globalThis.cancelAnimationFrame
+    items[0].innerHTML = '<span data-decode="">Visível</span>'
+    items[1].innerHTML = '<p class="t-label"><span data-decode="">Planos</span></p>'
+  })
+
+  it('só o que entra depois se resolve de 0s e 1s; o texto de verdade fica para o leitor de tela', async () => {
+    reveal(root, FULL)
+    const observer = FakeObserver.last as FakeObserver
+    observer.enter([items[1]])
+    await wait(15)
+    const label = items[1].querySelector('[data-decode]') as HTMLElement
+    expect(label.querySelector('.sr-only')?.textContent).toBe('Planos')
+    expect(label.querySelector('[aria-hidden="true"]')?.textContent).toMatch(/^[01]{6}$/)
+    // O que já estava à vista quando a página abriu não pisca nem se resolve.
+    expect(items[0].innerHTML).toBe('<span data-decode="">Visível</span>')
+  })
+
+  it('desligado no meio, o rótulo volta ao texto na hora', async () => {
+    const cleanup = reveal(root, FULL)
+    ;(FakeObserver.last as FakeObserver).enter([items[1]])
+    await wait(15)
+    cleanup()
+    expect(items[1].innerHTML).toBe('<p class="t-label"><span data-decode="">Planos</span></p>')
+  })
+
+  it('com menos movimento, nada se resolve', async () => {
+    reveal(root, REDUCED)
+    await wait(15)
+    expect(items[1].innerHTML).toBe('<p class="t-label"><span data-decode="">Planos</span></p>')
+  })
+})

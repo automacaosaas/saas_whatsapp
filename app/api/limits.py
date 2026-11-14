@@ -18,10 +18,11 @@ ASSIST_REPLY = "assist_reply"
 CAROUSEL = "carousel"
 OWNER_CHAT = "owner_chat"
 SITE_READ = "site_read"
+SITE_READ_FAILED = "site_read_failed"  # leituras do site que não deram certo (e custaram), por dia
 PASSWORD = "password"
 VOICE = "voice"  # áudios para transcrever, por minuto
 DOCUMENTS = "documents"  # notas enviadas, por hora (contra abuso; a franquia do mês fica no banco)
-ACCOUNT_LIMITS = (ASSIST_REPLY, CAROUSEL, OWNER_CHAT, SITE_READ, PASSWORD, VOICE, DOCUMENTS)
+ACCOUNT_LIMITS = (ASSIST_REPLY, CAROUSEL, OWNER_CHAT, SITE_READ, SITE_READ_FAILED, PASSWORD, VOICE, DOCUMENTS)
 
 
 def client_ip(request: Request) -> str:

@@ -194,7 +194,7 @@ def upgraded(tmp_path):
 
 def test_upgrade_keeps_the_0024_data_and_fills_the_new_columns(upgraded) -> None:
     with connect(upgraded) as connection:
-        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == CURRENT_HEAD == REVISION_0025
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == CURRENT_HEAD  # 0026 por cima
         assert NEW_TABLES <= names(connection, "table")
         assert NEW_INDEXES | KEPT_INDEXES <= names(connection, "index")
         sql = schema_sql(connection)
@@ -342,7 +342,7 @@ def test_learning_and_rede_tables_enforce_their_rules(upgraded) -> None:
         with pytest.raises(sqlite3.IntegrityError, match="ck_learning_runs_status"):
             _run(connection, "run-5", "2026-11-12", status="ingested")
         with pytest.raises(sqlite3.IntegrityError, match="ck_mira_actions_origin"):
-            connection.execute("UPDATE mira_actions SET origin = 'whatsapp' WHERE id = 'a-chat'")
+            connection.execute("UPDATE mira_actions SET origin = 'cron' WHERE id = 'a-chat'")  # whatsapp vale (0027)
         connection.execute("UPDATE mira_actions SET origin = 'sleep', run_id = 'run-1' WHERE id = 'a-doc'")
         with pytest.raises(sqlite3.IntegrityError, match="FOREIGN KEY"):
             connection.execute("UPDATE mira_actions SET run_id = 'nao-existe' WHERE id = 'a-chat'")
@@ -442,7 +442,7 @@ def test_downgrade_returns_to_0024_with_the_old_data_and_reupgrade_restores(upgr
     run_alembic(upgraded, "upgrade", "head")
 
     with connect(upgraded) as connection:
-        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == REVISION_0025
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == CURRENT_HEAD
         assert NEW_TABLES <= names(connection, "table") and NEW_INDEXES <= names(connection, "index")
         # A origem volta pela regra do upgrade: a da noite se perdeu no downgrade (anotado no docstring da migração).
         assert connection.execute("SELECT id, origin FROM mira_actions ORDER BY id").fetchall() == [

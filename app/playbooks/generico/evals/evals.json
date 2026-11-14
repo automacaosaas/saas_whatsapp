@@ -1,6 +1,6 @@
 {
   "playbook": "generico",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "notes": "Casos sintéticos, escritos para o roteiro (nunca conversas reais do WhatsApp). O Luiz aprova os casos e o jeito de dar nota antes da primeira rodada paga (docs/MIRA_BRAIN_PLAN.md, seção 2.6).",
   "scenarios": [
     {

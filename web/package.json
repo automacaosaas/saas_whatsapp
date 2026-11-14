@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:vitrine": "tsc -b && vite build --mode vitrine --outDir dist-vitrine --emptyOutDir",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
@@ -15,8 +16,7 @@
     "e2e:flows": "playwright test --project=flows",
     "e2e:site": "playwright test --project=site",
     "e2e:typecheck": "tsc -p tsconfig.e2e.json --noEmit",
-    "lighthouse": "node e2e/lighthouse.ts",
-    "icons": "pwa-assets-generator"
+    "lighthouse": "node e2e/lighthouse.ts"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "5.3.0",

@@ -23,7 +23,7 @@ export function CarouselList({ items, activeId, onDelete }: Props) {
           <StaggerItem
             key={c.id}
             className={`flex items-center gap-1 rounded-2xl bg-white py-1.5 pl-2 pr-1 ring-1 transition-shadow hover:shadow-soft ${
-              c.id === activeId ? 'ring-2 ring-mira-blue' : 'ring-black/10'
+              c.id === activeId ? 'ring-2 ring-mira-ink' : 'ring-black/10'
             }`}
           >
             <Link
@@ -33,7 +33,7 @@ export function CarouselList({ items, activeId, onDelete }: Props) {
             >
               <span
                 aria-hidden="true"
-                className={`h-12 w-[38px] shrink-0 rounded-lg ${styles.find((s) => s.id === c.style)?.swatch ?? 'brand-gradient'}`}
+                className={`h-12 w-[38px] shrink-0 rounded-lg ${styles.find((s) => s.id === c.style)?.swatch ?? 'bg-luvela-luar ring-1 ring-inset ring-black/10'}`}
               />
               <span className="min-w-0">
                 <span className="block truncate text-sm font-semibold">{c.title}</span>

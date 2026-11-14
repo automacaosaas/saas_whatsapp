@@ -1,6 +1,6 @@
 """Catálogo fixo das camadas do cérebro, dos conectores e do que já existe de verdade no app.
 
-Regra da casa: a tela e a Mira só afirmam o que o código faz. Por isso cada conector diz se a ligação de verdade
+Regra da casa: a tela e a Luvela só afirmam o que o código faz. Por isso cada conector diz se a ligação de verdade
 já existe (`live`) e cada recurso também (FEATURES). O que ainda não existe aparece como "em breve", nunca como pronto.
 """
 
@@ -14,7 +14,7 @@ LAYERS: list[dict[str, str]] = [
     {"id": "customers", "title": "Clientes", "description": "Quem são, o que já pediram e o que está pendente."},
     # A cobrança de cada cliente (quem deve, quanto, quando) nunca mora aqui: esta camada pode aparecer para clientes.
     {"id": "finance", "title": "Financeiro", "description": "Preços, planos e formas de pagamento."},
-    {"id": "routines", "title": "Rotinas", "description": "O que a Mira vai fazer sozinha, quando você aprovar."},
+    {"id": "routines", "title": "Rotinas", "description": "O que a Luvela vai fazer sozinha, quando você aprovar."},
 ]
 
 
@@ -37,23 +37,23 @@ SOON = "quando a ligação de verdade chegar"
 CONNECTORS: list[ConnectorInfo] = [
     # O site é lido pelo link que o dono passa no Cérebro (com a IA ligada); conectar o cartão não lê nada sozinho.
     ConnectorInfo(
-        "site", "Site e links", "A Mira lê seu site, cardápio, catálogo ou qualquer link público.",
+        "site", "Site e links", "A Luvela lê seu site, cardápio, catálogo ou qualquer link público.",
         "Identidade, Canais e Financeiro (pelo link no Cérebro)", "read", False,
     ),
     ConnectorInfo(
         "google_maps", "Google Maps",
-        "Em breve, a Mira vai ler endereço, horários e avaliações do seu Perfil da Empresa.",
+        "Em breve, a Luvela vai ler endereço, horários e avaliações do seu Perfil da Empresa.",
         f"Identidade, {SOON}", "read", False,
     ),
     # Sem a ligação de verdade ainda (conectar só guarda a permissão), o texto fala do que vem, nunca de algo que já roda.
     ConnectorInfo(
         "whatsapp", "WhatsApp Business",
-        "Em breve, a Mira vai atender, confirmar horários e enviar cobranças pelo número oficial.",
+        "Em breve, a Luvela vai atender, confirmar horários e enviar cobranças pelo número oficial.",
         f"Canais e Clientes, {SOON}", "approve", True,
     ),
     ConnectorInfo(
         "payments", "Pagamentos",
-        "Em breve, a Mira vai cobrar seus clientes por Pix e boleto, com a sua conta Asaas, Mercado Pago ou Efí.",
+        "Em breve, a Luvela vai cobrar seus clientes por Pix e boleto, com a sua conta Asaas, Mercado Pago ou Efí.",
         f"Financeiro, {SOON}", "suggest", True,
     ),
     ConnectorInfo(
@@ -61,7 +61,7 @@ CONNECTORS: list[ConnectorInfo] = [
         f"Canais, {SOON}", "suggest", True, coming_soon=True,
     ),
     ConnectorInfo(
-        "instagram", "Instagram", "Mensagens diretas e comentários respondidos pela Mira.",
+        "instagram", "Instagram", "Mensagens diretas e comentários respondidos pela Luvela.",
         f"Canais, {SOON}", "suggest", True, coming_soon=True,
     ),
 ]

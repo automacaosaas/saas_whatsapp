@@ -1,27 +1,25 @@
 /**
- * As seções da página, na ordem (docs/MIRA_SITE.md, seção 3). A navegação, os cabeçalhos ("01 · POR QUÊ"), o rodapé e
- * o fio do nexo leem daqui: mudar a ordem ou um rótulo é mudar só esta lista.
+ * As seções da página, na ordem (spec v2, D12). A página (`Site.tsx`), a navegação, o rodapé e os testes leem daqui:
+ * mudar a ordem ou um rótulo é mudar só esta lista. Sem números: a v2 não numera as seções.
  */
 
 export interface SiteSection {
-  /** O id da âncora (`#por-que`). */
+  /** O id da âncora (`#acao`). O título da seção tem o id `<id>-titulo`. */
   readonly id: string
-  /** O número do rótulo ("01"). */
-  readonly n: string
-  /** O nome no rótulo, em caixa normal (o CSS põe em maiúsculas). */
+  /** O nome curto, em caixa normal (rótulos mono: o CSS põe em maiúsculas). */
   readonly label: string
 }
 
 export const SECTIONS = [
-  { id: 'por-que', n: '01', label: 'Por quê' },
-  { id: 'para-quem', n: '02', label: 'Para quem' },
-  { id: 'como-funciona', n: '03', label: 'Como funciona' },
-  { id: 'numeros', n: '04', label: 'Números' },
-  { id: 'conexoes', n: '05', label: 'Conexões' },
-  { id: 'confianca', n: '06', label: 'Confiança' },
-  { id: 'planos', n: '07', label: 'Planos' },
-  { id: 'perguntas', n: '08', label: 'Perguntas' },
-  { id: 'comecar', n: '09', label: 'Começar' },
+  { id: 'inicio', label: 'Início' },
+  { id: 'acao', label: 'Em ação' },
+  { id: 'orbita', label: 'O dia a dia' },
+  { id: 'tudo', label: 'O que ela faz' },
+  { id: 'cerebro', label: 'Cérebro' },
+  { id: 'confianca', label: 'Confiança' },
+  { id: 'planos', label: 'Planos' },
+  { id: 'perguntas', label: 'Perguntas' },
+  { id: 'comecar', label: 'Começar' },
 ] as const satisfies readonly SiteSection[]
 
 export type SectionId = (typeof SECTIONS)[number]['id']
@@ -36,16 +34,13 @@ export function sectionById(id: SectionId): SiteSection {
   return found
 }
 
-/** "01 · Por quê" (o rótulo inteiro, em caixa normal). */
-export function sectionLabel(id: SectionId): string {
-  const s = sectionById(id)
-  return `${s.n} · ${s.label}`
-}
+/** O id do título de uma seção (`aria-labelledby`). */
+export const titleId = (id: SectionId) => `${id}-titulo`
 
-/** Os links da navegação de cima (a partir de 1200 px), na ordem do Antimetal: produto, preço, confiança, dúvidas. */
+/** Os links da navegação de cima (a partir de 1200 px) e do rodapé, na ordem. */
 export const NAV_LINKS = [
-  { href: '#como-funciona', label: 'Como funciona' },
+  { href: '#acao', label: 'Em ação' },
+  { href: '#tudo', label: 'O que ela faz' },
   { href: '#planos', label: 'Planos' },
-  { href: '#confianca', label: 'Segurança' },
   { href: '#perguntas', label: 'Perguntas' },
 ] as const

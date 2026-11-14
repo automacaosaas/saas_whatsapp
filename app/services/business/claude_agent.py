@@ -19,7 +19,15 @@ from sqlalchemy.orm import Session
 
 from app import prompts
 from app.schemas.business import AgentTurn
-from app.services.business.ai_router import AIError, AIInvalidOutput, AIRefused, AITimeout, AIUnavailable, run_structured
+from app.services.business.ai_router import (
+    AIError,
+    AIInvalidOutput,
+    AIRefused,
+    AITimeout,
+    AIUnavailable,
+    AIUsagePaused,
+    run_structured,
+)
 from app.services.business.company import SEGMENTS
 from app.services.business.screens import SCREENS
 
@@ -167,10 +175,13 @@ def claude_turn(
     plan: str | None = None,
     db: Session | None = None,
     workspace_id: int | None = None,
+    economy: bool | None = None,
 ) -> AgentTurn:
     """Um turno da conversa com o dono: a foto congelada e o roteiro do ramo vão nas camadas em cache; o histórico (com
-    as notas) em `history`. Falha da IA vira a própria resposta da Mira, em pt-BR, com o motivo em `failure` (para o
-    sinal de falha; nunca vai para a tela)."""
+    as notas) em `history`. `economy` diz para que modelo o histórico foi montado (o modo econômico da lua: Haiku).
+    Falha da IA vira a própria resposta da Luvela, em pt-BR, com o motivo em `failure` (para o sinal de falha; nunca vai
+    para a tela). A lua que encheu no meio do caminho (rara: a rota já conferiu) vira a frase dela, e o pedido volta para
+    o trilho ("unavailable")."""
     try:
         return run_structured(
             "owner_chat",
@@ -186,7 +197,10 @@ def claude_turn(
             playbook_version=playbook_version,
             db=db,
             workspace_id=workspace_id,
+            economy=economy,
         )
+    except AIUsagePaused as exc:
+        return AgentTurn(reply=str(exc), failure="unavailable")
     except AIRefused as exc:
         return AgentTurn(
             reply="Esse pedido eu não consigo fazer. Posso te ajudar com outra coisa da empresa?", failure=_failure_code(exc)
@@ -220,7 +234,12 @@ def read_site(url: str, host: str, company: str, *, plan: str | None = None) -> 
                     "max_content_tokens": SITE_PAGE_MAX_TOKENS,
                 }
             ],
+            # A resposta veio, mas o site não deu para ler: é uma leitura que falhou (ai_usage.outcome "unreadable"),
+            # medida como toda chamada que falha (por nossa conta até a cortesia do mês; depois, conta na lua).
+            outcome_of=lambda facts: None if facts.readable else "unreadable",
         )
+    except AIUsagePaused as exc:  # a lua encheu entre a conferência da rota e a chamada: a frase dela
+        raise SiteReadError(str(exc)) from exc
     except AIRefused as exc:
         raise SiteReadError("Não consegui ler esse site.") from exc
     except AIInvalidOutput as exc:

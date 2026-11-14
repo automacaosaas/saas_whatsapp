@@ -1,57 +1,43 @@
 /**
- * Motor WebGL (docs/MIRA_SITE.md, seção 5.1). Frente HERO.
+ * Motor WebGL (spec v2, 1.7).
  *
  * - Contexto `webgl2` (sem ele, `webgl`): os shaders são GLSL ES 1.00, que rodam nos dois. `antialias: false`,
  *   `powerPreference: 'low-power'`, alfa pré-multiplicado e `failIfMajorPerformanceCaveat` (sem GPU de verdade, o
  *   Canvas 2D desenha melhor que o WebGL em software).
- * - `GL_POINTS` com pontos redondos no fragment shader; atributos de/para, tamanho, opacidade, atraso, semente, efeito e
- *   cor; a transformação inteira roda na GPU, ponto a ponto. A CPU só atualiza uniforms: um `drawArrays(POINTS)` por
- *   quadro (e, no nexo, um de triângulos para a camada das ligações, que se desenha do centro para fora e apaga).
+ * - `GL_POINTS`: cada partícula é um sprite. Enquanto é dígito, o fragmento lê um atlas de duas casas ("0" e "1",
+ *   desenhado uma vez num canvas 2D: particles/glyphs.ts); o número `glyph` (1 → 0) de cada partícula mistura o dígito
+ *   com o disco em que ele se desfaz. A transformação inteira roda na GPU, partícula a partícula; a CPU só atualiza
+ *   três uniforms por quadro: um `drawArrays(POINTS)`.
  * - Shaders compilados com `KHR_parallel_shader_compile` quando houver (nenhuma tarefa longa na página).
+ * - No fim, os recursos da GPU são apagados e o contexto é devolvido (ver `destroy`).
+ *
+ * A conta do vertex shader é a de `particleState` (plan.ts), que o Canvas 2D usa e os testes conferem.
  */
-import { COLORS } from '../brand'
+import { PARTICLES } from '../hero/config'
 import { createCore } from './core'
 import type { FrameState, Renderer } from './core'
 import type { EngineOptions, ParticleEngine } from './engine'
-import { F1, F3_NEXO, nexoLinks } from './formations'
+import { glyphAtlas } from './glyphs'
+import { ARC, EASE_ITERATIONS } from './motion'
 import { STRIDE } from './plan'
 import type { Plan } from './plan'
-import { signalState } from './timeline'
 
-/** Os três sinais do nexo vão na frente dos pontos, no mesmo buffer (efeito 5). */
-const SIGNALS = 3
-const FX_SIGNAL = 5
-/** Opacidade da camada das ligações (tinta). */
-const LINE_ALPHA = 0.2
-const LINE_WIDTH_PX = 1
+const f = (value: number) => (Number.isInteger(value) ? value.toFixed(1) : String(value))
 
 const POINTS_VS = `
 precision highp float;
-const vec2 HUB = vec2(${F3_NEXO.hub.x.toFixed(1)}, ${F3_NEXO.hub.y.toFixed(1)});
 attribute vec4 aPos;
 attribute vec4 aSize;
 attribute vec4 aMix;
-attribute vec2 aFx;
-attribute vec3 aColor;
+attribute vec4 aTint;
 uniform float uProgress;
 uniform float uSpan;
 uniform float uTime;
-uniform vec3 uFit;
-uniform vec2 uView;
+uniform float uScale;
 uniform float uDpr;
-uniform vec4 uPointer;
-uniform vec4 uRing;
-uniform vec2 uDrift;
-uniform vec3 uSpin;
-uniform vec4 uFx;
-uniform vec4 uSig0;
-uniform vec4 uSig1;
-uniform vec4 uSig2;
-uniform vec3 uBlue;
-uniform vec3 uGreen;
+uniform vec2 uView;
 varying vec4 vColor;
-varying float vRadius;
-varying float vSize;
+varying vec4 vShape;
 
 float bez(float a, float b, float s) { float u = 1.0 - s; return 3.0 * u * u * s * a + 3.0 * u * s * s * b + s * s * s; }
 float bezSlope(float a, float b, float s) { float u = 1.0 - s; return 3.0 * u * u * a + 6.0 * u * s * (b - a) + 3.0 * s * s * (1.0 - b); }
@@ -59,182 +45,85 @@ float easeMorph(float x) {
   if (x <= 0.0) return 0.0;
   if (x >= 1.0) return 1.0;
   float s = x;
-  for (int i = 0; i < 6; i++) {
+  for (int i = 0; i < ${EASE_ITERATIONS}; i++) {
     s = clamp(s - (bez(0.65, 0.35, s) - x) / max(bezSlope(0.65, 0.35, s), 0.0001), 0.0, 1.0);
   }
   return bez(0.0, 1.0, s);
 }
 
 void main() {
-  vec2 pos;
-  float radius;
-  float alpha;
-  vec3 color = aColor;
-  if (aFx.x > 4.5) {
-    vec4 s = aFx.y < 0.5 ? uSig0 : (aFx.y < 1.5 ? uSig1 : uSig2);
-    pos = uFit.xy + s.xy * uFit.z;
-    radius = 2.4;
-    alpha = s.z;
-    color = mix(uBlue, uGreen, s.w);
-  } else {
-    float t = uSpan > 0.0 ? clamp((uProgress - aMix.z) / uSpan, 0.0, 1.0) : step(aMix.z, uProgress);
-    float e = easeMorph(t);
-    vec2 d = aPos.zw - aPos.xy;
-    float len = length(d);
-    vec2 p = aPos.xy + d * e;
-    if (len > 0.001) {
-      float side = aMix.w < 0.5 ? -1.0 : 1.0;
-      p += vec2(-d.y, d.x) / len * (0.15 * len * sin(3.14159265 * e) * side);
-    }
-    if (uSpin.z != 0.0) {
-      vec2 q = p - uSpin.xy;
-      float c = cos(uSpin.z);
-      float sn = sin(uSpin.z);
-      p = uSpin.xy + vec2(q.x * c - q.y * sn, q.x * sn + q.y * c);
-    }
-    radius = mix(aSize.x + aSize.y * uFit.z, aSize.z + aSize.w * uFit.z, e);
-    alpha = mix(aMix.x, aMix.y, e);
-    if (abs(aFx.x - 3.0) < 0.5) {
-      p = HUB + (p - HUB) * (1.0 + (uFx.z - 1.0) * e);
-    } else if (abs(aFx.x - 1.0) < 0.5) {
-      alpha *= 0.35 + 0.65 * uFx.x;
-      radius *= (0.75 + 0.25 * uFx.x) * (1.0 + 0.5 * uFx.w);
-    } else if (abs(aFx.x - 2.0) < 0.5) {
-      float k = (aFx.y - uFx.y) / 0.07;
-      float g = exp(-k * k);
-      color = mix(color, vec3(1.0), 0.45 * g);
-      radius *= 1.0 + 0.3 * g;
-    }
-    pos = uFit.xy + p * uFit.z;
-    float amp = mix(uDrift.x, uDrift.y, e);
-    if (amp != 0.0) {
-      float w1 = 6.2831853 / (6.0 + 4.0 * fract(aMix.w * 13.7));
-      float w2 = 6.2831853 / (6.0 + 4.0 * fract(aMix.w * 29.3));
-      float p1 = aMix.w * 43.1;
-      float p2 = aMix.w * 71.7;
-      pos += amp * vec2(sin(uTime * w1 + p1) - sin(p1), sin(uTime * w2 + p2) - sin(p2));
-    }
+  float t = uSpan > 0.0 ? clamp((uProgress - aMix.z) / uSpan, 0.0, 1.0) : step(aMix.z, uProgress);
+  float e = easeMorph(t);
+  float still = 1.0 - e;
+  float seed = aMix.w;
+  vec2 d = aPos.zw - aPos.xy;
+  float len = length(d);
+  vec2 p = aPos.xy + d * e;
+  if (len > 0.001) {
+    float side = seed < 0.5 ? -1.0 : 1.0;
+    p += vec2(-d.y, d.x) / len * (${f(ARC)} * len * sin(3.14159265 * e) * side);
   }
-  vec2 v = pos - uPointer.xy;
-  float dist = length(v);
-  if (uPointer.z > 0.0 && dist < uPointer.w && dist > 0.001) {
-    float f = 1.0 - dist / uPointer.w;
-    pos += v / dist * uPointer.z * f * f;
+  vec2 pos = p * uScale;
+  float amp = ${f(PARTICLES.driftPx)} * still * smoothstep(${f(PARTICLES.driftRampS[0])}, ${f(PARTICLES.driftRampS[1])}, uTime);
+  if (amp > 0.0) {
+    float w1 = 6.2831853 / (1.6 + fract(seed * 13.7));
+    float w2 = 6.2831853 / (1.6 + fract(seed * 29.3));
+    float p1 = seed * 43.1;
+    float p2 = seed * 71.7;
+    pos += amp * vec2(sin(uTime * w1 + p1) - sin(p1), sin(uTime * w2 + p2) - sin(p2));
   }
-  if (uRing.w > 0.0) {
-    vec2 rv = pos - uRing.xy;
-    float rd = length(rv);
-    if (rd > 0.001) {
-      float k = (rd - uRing.z) / 14.0;
-      pos += rv / rd * uRing.w * exp(-k * k);
-    }
-  }
+  float w3 = 6.2831853 / (0.9 + fract(seed * 7.3));
+  float twinkle = ${f(PARTICLES.twinkle[1])} - ${f((PARTICLES.twinkle[1] - PARTICLES.twinkle[0]) * 0.5)} * (1.0 - cos(uTime * w3));
+  float radius = mix(aSize.x, aSize.y + aSize.z * uScale, aSize.w < 0.0 ? e * e * e : e);
+  float alpha = mix(aMix.x, aMix.y, e) * (1.0 - (1.0 - twinkle) * still);
+  float glyph = aSize.w < 0.0 ? 0.0 : clamp(1.0 - t / ${f(PARTICLES.glyphFadeUntil)}, 0.0, 1.0);
+  float digit = aSize.w;
+  if (aTint.x >= 0.0 && uTime >= aTint.x) digit = 1.0 - digit;
   if (alpha < 0.003) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     gl_PointSize = 1.0;
     vColor = vec4(0.0);
-    vRadius = 0.0;
-    vSize = 1.0;
+    vShape = vec4(0.0, 1.0, 0.0, 0.0);
     return;
   }
-  vSize = (2.0 * radius + 2.0) * uDpr;
-  vRadius = radius * uDpr;
-  vColor = vec4(color * alpha, alpha);
-  gl_PointSize = vSize;
+  float size = (glyph > 0.0 ? max(${f(PARTICLES.glyphCellPx)}, 2.0 * radius + 2.0) : 2.0 * radius + 2.0) * uDpr;
+  vShape = vec4(radius * uDpr, size, glyph, digit);
+  vColor = vec4(aTint.yzw * alpha, alpha);
+  gl_PointSize = size;
   gl_Position = vec4(pos.x / uView.x * 2.0 - 1.0, 1.0 - pos.y / uView.y * 2.0, 0.0, 1.0);
 }
 `
 
 const POINTS_FS = `
 precision mediump float;
+uniform sampler2D uAtlas;
+uniform float uCell;
 varying vec4 vColor;
-varying float vRadius;
-varying float vSize;
+varying vec4 vShape;
 void main() {
-  float d = length(gl_PointCoord - vec2(0.5)) * vSize;
-  float a = clamp(vRadius - d + 0.5, 0.0, 1.0);
+  vec2 c = (gl_PointCoord - vec2(0.5)) * vShape.y;
+  float a = clamp(vShape.x - length(c) + 0.5, 0.0, 1.0);
+  if (vShape.z > 0.0) {
+    vec2 uv = c / uCell + vec2(0.5);
+    float ink = 0.0;
+    if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) ink = texture2D(uAtlas, vec2((uv.x + vShape.w) * 0.5, uv.y)).a;
+    a = mix(a, ink, vShape.z);
+  }
   if (a <= 0.0) discard;
   gl_FragColor = vColor * a;
 }
 `
 
-const LINES_VS = `
-precision highp float;
-attribute vec4 aSeg;
-attribute vec3 aCorner;
-uniform vec3 uFit;
-uniform vec2 uView;
-uniform float uReveal;
-uniform float uHalf;
-varying float vSide;
-varying float vAlpha;
-void main() {
-  vec2 a = uFit.xy + aSeg.xy * uFit.z;
-  vec2 b = uFit.xy + aSeg.zw * uFit.z;
-  vec2 d = b - a;
-  float len = max(length(d), 0.001);
-  vec2 n = vec2(-d.y, d.x) / len;
-  vec2 p = a + d * min(aCorner.x, uReveal) + n * aCorner.y * uHalf;
-  vSide = aCorner.y * uHalf;
-  vAlpha = aCorner.z;
-  gl_Position = vec4(p.x / uView.x * 2.0 - 1.0, 1.0 - p.y / uView.y * 2.0, 0.0, 1.0);
-}
-`
-
-const LINES_FS = `
-precision mediump float;
-uniform vec3 uColor;
-uniform float uAlpha;
-uniform float uWidth;
-uniform float uDpr;
-varying float vSide;
-varying float vAlpha;
-void main() {
-  float cover = clamp((uWidth * 0.5 - abs(vSide)) * uDpr + 0.5, 0.0, 1.0);
-  float a = uAlpha * vAlpha * cover;
-  gl_FragColor = vec4(uColor * a, a);
-}
-`
-
-const POINT_ATTRIBS = ['aPos', 'aSize', 'aMix', 'aFx', 'aColor'] as const
-const POINT_LAYOUT: readonly (readonly [size: number, offset: number])[] = [
-  [4, 0],
-  [4, 4],
-  [4, 8],
-  [2, 12],
-  [3, 14],
-]
-const LINE_ATTRIBS = ['aSeg', 'aCorner'] as const
-const LINE_STRIDE = 7
+const ATTRIBS = ['aPos', 'aSize', 'aMix', 'aTint'] as const
+const UNIFORMS = ['uProgress', 'uSpan', 'uTime', 'uScale', 'uDpr', 'uView', 'uAtlas', 'uCell'] as const
 
 const COMPLETION_STATUS_KHR = 0x91b1
 
-const rgb = (hex: string): [number, number, number] => {
-  const v = Number.parseInt(hex.slice(1), 16)
-  return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255]
-}
+/** O maior sprite é a luz no fim (0,2 R de raio: até 44 px de CSS de diâmetro, vezes o dpr). */
+const MIN_POINT_SIZE = 96
 
-/** A camada das ligações do nexo: um quadrilátero fino por ligação (6 vértices), do centro para fora. */
-function lineVertices(): Float32Array {
-  const corners = [
-    [0, -1],
-    [1, -1],
-    [1, 1],
-    [0, -1],
-    [1, 1],
-    [0, 1],
-  ]
-  const links = nexoLinks()
-  const out = new Float32Array(links.length * corners.length * LINE_STRIDE)
-  let o = 0
-  for (const link of links) {
-    for (const [along, side] of corners) {
-      out.set([link.from.x, link.from.y, link.to.x, link.to.y, along, side, link.soon ? 0.45 : 1], o)
-      o += LINE_STRIDE
-    }
-  }
-  return out
-}
+/** A GPU ainda está acordada se o último quadro saiu há menos que isto (ms). */
+const AWAKE_MS = 120
 
 export function createWebglRenderer(canvas: HTMLCanvasElement): Renderer | null {
   const attrs: WebGLContextAttributes = {
@@ -255,13 +144,8 @@ export function createWebglRenderer(canvas: HTMLCanvasElement): Renderer | null 
   }
   if (!gl) return null
   const g = gl
-  const loseExt = g.getExtension('WEBGL_lose_context')
   const range = g.getParameter(g.ALIASED_POINT_SIZE_RANGE) as Float32Array | null
-  // O maior ponto (a luz da antena com o clarão) passa de 30 px CSS: sem esse tamanho, fica o Canvas 2D.
-  if (!range || range[1] < 64) {
-    loseExt?.loseContext()
-    return null
-  }
+  if (!range || range[1] < MIN_POINT_SIZE) return null
 
   let destroyed = false
   let lost = false
@@ -283,106 +167,63 @@ export function createWebglRenderer(canvas: HTMLCanvasElement): Renderer | null 
     shaders.push(s)
     return s
   }
-  const link = (vs: string, fs: string, attribs: readonly string[]) => {
+
+  let program: WebGLProgram
+  try {
     const p = g.createProgram()
     if (!p) throw new Error('program')
-    g.attachShader(p, compile(g.VERTEX_SHADER, vs))
-    g.attachShader(p, compile(g.FRAGMENT_SHADER, fs))
-    attribs.forEach((name, i) => g.bindAttribLocation(p, i, name))
+    g.attachShader(p, compile(g.VERTEX_SHADER, POINTS_VS))
+    g.attachShader(p, compile(g.FRAGMENT_SHADER, POINTS_FS))
+    ATTRIBS.forEach((name, i) => g.bindAttribLocation(p, i, name))
     g.linkProgram(p)
-    return p
-  }
-
-  let points: WebGLProgram
-  let lines: WebGLProgram
-  try {
-    points = link(POINTS_VS, POINTS_FS, POINT_ATTRIBS)
-    lines = link(LINES_VS, LINES_FS, LINE_ATTRIBS)
+    program = p
   } catch {
-    loseExt?.loseContext()
     return null
   }
 
-  const pointBuffer = g.createBuffer()
-  const lineBuffer = g.createBuffer()
-  const lineData = lineVertices()
-  const lineCount = lineData.length / LINE_STRIDE
-  let u: Record<string, WebGLUniformLocation | null> = {}
-  let l: Record<string, WebGLUniformLocation | null> = {}
+  const buffer = g.createBuffer()
+  const texture = g.createTexture()
+  let u: Partial<Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>> = {}
   let ready = false
   let pending: Plan | null = null
   let count = 0
   let width = 0
   let height = 0
   let dpr = 1
-
-  const uniforms = (program: WebGLProgram, names: readonly string[]) =>
-    Object.fromEntries(names.map((n) => [n, g.getUniformLocation(program, n)]))
+  let atlasDpr = 0
+  let lastDraw = Number.NEGATIVE_INFINITY
 
   const send = (plan: Plan) => {
-    const data = new Float32Array((SIGNALS + plan.n) * STRIDE)
-    for (let k = 0; k < SIGNALS; k += 1) {
-      data[k * STRIDE + 12] = FX_SIGNAL
-      data[k * STRIDE + 13] = k
-    }
-    data.set(plan.data, SIGNALS * STRIDE)
-    g.bindBuffer(g.ARRAY_BUFFER, pointBuffer)
-    g.bufferData(g.ARRAY_BUFFER, data, g.DYNAMIC_DRAW)
-    count = SIGNALS + plan.n
+    g.bindBuffer(g.ARRAY_BUFFER, buffer)
+    g.bufferData(g.ARRAY_BUFFER, plan.data, g.STATIC_DRAW)
+    count = plan.n
+  }
+
+  /** O atlas dos dois dígitos, na resolução do aparelho (refeito se o dpr mudar). */
+  const atlas = () => {
+    if (atlasDpr === dpr) return
+    const image = glyphAtlas(canvas.ownerDocument, dpr)
+    if (!image) return
+    atlasDpr = dpr
+    g.bindTexture(g.TEXTURE_2D, texture)
+    g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1)
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, image)
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR)
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR)
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE)
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE)
   }
 
   const setup = () => {
-    u = uniforms(points, [
-      'uProgress',
-      'uSpan',
-      'uTime',
-      'uFit',
-      'uView',
-      'uDpr',
-      'uPointer',
-      'uRing',
-      'uDrift',
-      'uSpin',
-      'uFx',
-      'uSig0',
-      'uSig1',
-      'uSig2',
-      'uBlue',
-      'uGreen',
-    ])
-    l = uniforms(lines, ['uFit', 'uView', 'uReveal', 'uHalf', 'uColor', 'uAlpha', 'uWidth', 'uDpr'])
-    g.useProgram(points)
-    g.uniform3f(u.uBlue, ...rgb(COLORS.blue))
-    g.uniform3f(u.uGreen, ...rgb(COLORS.green))
-    g.useProgram(lines)
-    g.uniform3f(l.uColor, ...rgb(COLORS.ink))
-    g.bindBuffer(g.ARRAY_BUFFER, lineBuffer)
-    g.bufferData(g.ARRAY_BUFFER, lineData, g.STATIC_DRAW)
+    u = Object.fromEntries(UNIFORMS.map((name) => [name, g.getUniformLocation(program, name)]))
+    g.useProgram(program)
+    g.uniform1i(u.uAtlas ?? null, 0)
     g.disable(g.DEPTH_TEST)
     g.enable(g.BLEND)
     g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA)
     ready = true
     if (pending) send(pending)
     pending = null
-  }
-
-  const bindPoints = () => {
-    g.useProgram(points)
-    g.bindBuffer(g.ARRAY_BUFFER, pointBuffer)
-    POINT_LAYOUT.forEach(([size, offset], i) => {
-      g.enableVertexAttribArray(i)
-      g.vertexAttribPointer(i, size, g.FLOAT, false, STRIDE * 4, offset * 4)
-    })
-  }
-
-  const bindLines = () => {
-    g.useProgram(lines)
-    g.bindBuffer(g.ARRAY_BUFFER, lineBuffer)
-    g.enableVertexAttribArray(0)
-    g.vertexAttribPointer(0, 4, g.FLOAT, false, LINE_STRIDE * 4, 0)
-    g.enableVertexAttribArray(1)
-    g.vertexAttribPointer(1, 3, g.FLOAT, false, LINE_STRIDE * 4, 16)
-    for (let i = 2; i < POINT_ATTRIBS.length; i += 1) g.disableVertexAttribArray(i)
   }
 
   const renderer: Renderer = {
@@ -394,11 +235,11 @@ export function createWebglRenderer(canvas: HTMLCanvasElement): Renderer | null 
             reject(new Error('webgl: contexto perdido'))
             return
           }
-          if (parallel && !(g.getProgramParameter(points, COMPLETION_STATUS_KHR) && g.getProgramParameter(lines, COMPLETION_STATUS_KHR))) {
+          if (parallel && !g.getProgramParameter(program, COMPLETION_STATUS_KHR)) {
             requestAnimationFrame(poll)
             return
           }
-          if (!g.getProgramParameter(points, g.LINK_STATUS) || !g.getProgramParameter(lines, g.LINK_STATUS)) {
+          if (!g.getProgramParameter(program, g.LINK_STATUS)) {
             reject(new Error('webgl: shaders não ligaram'))
             return
           }
@@ -423,61 +264,43 @@ export function createWebglRenderer(canvas: HTMLCanvasElement): Renderer | null 
     },
     draw(frame: FrameState) {
       if (!ready || destroyed || lost || width === 0) return
-      const { effects, fit } = frame
+      atlas()
       g.viewport(0, 0, canvas.width, canvas.height)
       g.clearColor(0, 0, 0, 0)
       g.clear(g.COLOR_BUFFER_BIT)
-
-      if (effects.lineAlpha > 0.003 && effects.lineReveal > 0) {
-        bindLines()
-        g.uniform3f(l.uFit, fit.left, fit.top, fit.scale)
-        g.uniform2f(l.uView, width, height)
-        g.uniform1f(l.uReveal, effects.lineReveal)
-        g.uniform1f(l.uHalf, LINE_WIDTH_PX / 2 + 1 / dpr)
-        g.uniform1f(l.uAlpha, LINE_ALPHA * effects.lineAlpha)
-        g.uniform1f(l.uWidth, LINE_WIDTH_PX)
-        g.uniform1f(l.uDpr, dpr)
-        g.drawArrays(g.TRIANGLES, 0, lineCount)
+      g.useProgram(program)
+      g.activeTexture(g.TEXTURE0)
+      g.bindTexture(g.TEXTURE_2D, texture)
+      g.bindBuffer(g.ARRAY_BUFFER, buffer)
+      for (let i = 0; i < ATTRIBS.length; i += 1) {
+        g.enableVertexAttribArray(i)
+        g.vertexAttribPointer(i, 4, g.FLOAT, false, STRIDE * 4, i * 16)
       }
-
-      bindPoints()
-      const plan = frame.plan
-      g.uniform1f(u.uProgress, frame.progress)
-      g.uniform1f(u.uSpan, 1 - plan.maxDelay)
-      g.uniform1f(u.uTime, frame.timeS)
-      g.uniform3f(u.uFit, fit.left, fit.top, fit.scale)
-      g.uniform2f(u.uView, width, height)
-      g.uniform1f(u.uDpr, dpr)
-      g.uniform4f(u.uPointer, frame.pointer.x, frame.pointer.y, frame.pointer.push, frame.pointer.radius)
-      g.uniform4f(u.uRing, frame.ring.x, frame.ring.y, frame.ring.radius, frame.ring.push)
-      g.uniform2f(u.uDrift, effects.drift[0], effects.drift[1])
-      g.uniform3f(u.uSpin, F1.spinCenter.x, F1.spinCenter.y, effects.spin)
-      g.uniform4f(u.uFx, effects.lamp, effects.shimmer, effects.hubScale, effects.lampPulse)
-      const sigs = [u.uSig0, u.uSig1, u.uSig2]
-      for (let k = 0; k < SIGNALS; k += 1) {
-        const s = effects.signals[k]
-        if (s) {
-          const st = signalState(s)
-          g.uniform4f(sigs[k], st.x, st.y, st.alpha, st.green)
-        } else {
-          g.uniform4f(sigs[k], 0, 0, 0, 0)
-        }
-      }
+      g.uniform1f(u.uProgress ?? null, frame.progress)
+      g.uniform1f(u.uSpan ?? null, 1 - frame.plan.maxDelay)
+      g.uniform1f(u.uTime ?? null, frame.timeS)
+      g.uniform1f(u.uScale ?? null, frame.scale)
+      g.uniform1f(u.uDpr ?? null, dpr)
+      g.uniform1f(u.uCell ?? null, PARTICLES.glyphCellPx * dpr)
+      g.uniform2f(u.uView ?? null, width, height)
       g.drawArrays(g.POINTS, 0, count)
+      lastDraw = performance.now()
     },
     destroy() {
       if (destroyed) return
       destroyed = true
       canvas.removeEventListener('webglcontextlost', onContextLost)
       if (!lost) {
-        g.deleteBuffer(pointBuffer)
-        g.deleteBuffer(lineBuffer)
-        g.deleteProgram(points)
-        g.deleteProgram(lines)
+        g.deleteBuffer(buffer)
+        g.deleteTexture(texture)
+        g.deleteProgram(program)
         for (const s of shaders) g.deleteShader(s)
       }
-      // Devolve a GPU agora, sem esperar o coletor de lixo.
-      loseExt?.loseContext()
+      // Devolve a GPU agora, sem esperar o coletor de lixo, mas só se ela está acordada (acabou de desenhar: é o
+      // caminho normal, o miolo desliga logo depois do último quadro). Num contexto parado há mais tempo, perder o
+      // contexto é uma chamada síncrona que espera a GPU acordar (até meio segundo de página travada, medido): aí o
+      // contexto, já vazio, fica para o coletor de lixo.
+      if (performance.now() - lastDraw < AWAKE_MS) g.getExtension('WEBGL_lose_context')?.loseContext()
     },
     onLost(callback) {
       lostCallback = callback

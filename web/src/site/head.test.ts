@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { BRAND, fill } from './brand'
+import { BRAND, brandFor, fill } from './brand'
 import type { Brand } from './brand'
 import plans from './data/plans.json'
-import { escapeHtml, headHtml, jsonLd, robotsWithSitemap, scriptJson, siteUrl, sitemapXml } from './head'
+import { VITRINE_ROBOTS, escapeHtml, headHtml, jsonLd, robotsWithSitemap, scriptJson, siteUrl, sitemapXml } from './head'
 
 const withDomain: Brand = { ...BRAND, siteUrl: 'https://exemplo.com.br' }
 
@@ -13,14 +13,14 @@ function ldFrom(head: string): Record<string, unknown> {
   return JSON.parse(m?.[1] ?? '{}') as Record<string, unknown>
 }
 
-describe('head do site (seção 14)', () => {
+describe('head do site (spec v2, 6.3)', () => {
   it('título e descrição saem de BRAND, sem canonical nem og:url enquanto não há domínio', () => {
     const head = headHtml()
-    expect(head).toContain(`<title>${escapeHtml(fill('{nome} · a IA que aprende a sua empresa'))}</title>`)
+    expect(head).toContain(`<title>${escapeHtml('Luvela · a IA no centro da sua empresa')}</title>`)
     expect(head).toContain(`<meta name="description" content="${escapeHtml(fill(BRAND.description))}" />`)
     expect(head).toContain('<meta property="og:locale" content="pt_BR" />')
     expect(head).toContain('<meta name="twitter:card" content="summary" />')
-    expect(head).toContain('<meta name="theme-color" content="#E8E7E1" />')
+    expect(head).toContain('<meta name="theme-color" content="#0B1530" />')
     expect(head).not.toContain('rel="canonical"')
     expect(head).not.toContain('og:url')
     expect(head).not.toContain('og:image')
@@ -31,13 +31,30 @@ describe('head do site (seção 14)', () => {
     expect(head).toContain('<link rel="canonical" href="https://exemplo.com.br/" />')
     expect(head).toContain('<meta property="og:url" content="https://exemplo.com.br/" />')
     expect(ldFrom(head).url).toBe('https://exemplo.com.br/')
+    // Com endereço, a imagem das redes entra com largura, altura e descrição.
+    expect(head).toContain('<meta property="og:image" content="https://exemplo.com.br/og-image.png" />')
+    expect(head).toContain('<meta property="og:image:width" content="1200" />')
+    expect(head).toContain('<meta property="og:image:height" content="630" />')
+    expect(head).toContain('<meta property="og:image:alt" content="O logo da Luvela, uma lua deitada que segura uma luz acesa')
+    expect(head).toContain('<meta name="twitter:card" content="summary_large_image" />')
+  })
+
+  it('vitrine: o endereço público, a descrição sem "Comece grátis." e o robots próprio', () => {
+    const head = headHtml(brandFor('vitrine'))
+    expect(head).toContain('<link rel="canonical" href="https://luvela.com.br/" />')
+    expect(head).toContain('<meta property="og:url" content="https://luvela.com.br/" />')
+    expect(head).toContain('<meta property="og:image" content="https://luvela.com.br/og-image.png" />')
+    expect(head).toContain('content="A Luvela atende seus clientes, organiza a agenda, cobra no Pix e te avisa do que importa. Uma IA que pede o seu ok."')
+    expect(head).not.toContain('Comece grátis')
+    expect(robotsWithSitemap(VITRINE_ROBOTS, 'https://luvela.com.br/')).toBe('User-agent: *\nAllow: /\nSitemap: https://luvela.com.br/sitemap.xml\n')
+    expect(sitemapXml('https://luvela.com.br/', '2026-11-12')).toContain('<loc>https://luvela.com.br/</loc>')
   })
 
   it('troca de nome muda tudo junto (inclusive com nome masculino)', () => {
     const liro: Brand = { ...BRAND, name: 'Liro', article: 'o', pronoun: 'ele' }
     const head = headHtml(liro)
-    expect(head).toContain('<title>Liro · a IA que aprende a sua empresa</title>')
-    expect(head).toContain('o Liro anota')
+    expect(head).toContain('<title>Liro · a IA no centro da sua empresa</title>')
+    expect(head).toContain('O Liro atende seus clientes')
     expect(head).toContain('content="Liro"')
     expect(head).not.toMatch(new RegExp(`\\b${BRAND.name}\\b`))
   })

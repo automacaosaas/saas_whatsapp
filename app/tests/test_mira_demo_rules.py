@@ -138,7 +138,7 @@ def test_site_links_still_become_a_reading_proposal() -> None:
 
 def test_the_intro_only_claims_what_works_today_and_offers_quick_replies() -> None:
     result = turn("Oi")
-    assert result.reply.startswith("Oi! Eu sou a Mira") and "Pizzaria do João" in result.reply
+    assert result.reply.startswith("Oi! Eu sou a Luvela") and "Pizzaria do João" in result.reply
     for promise in ("atender clientes", "cobrar mensalidades", "WhatsApp", "avaliações"):
         assert promise not in result.reply
     assert "ainda não rodam" in result.reply

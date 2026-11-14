@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test'
 import { BASE_URL, REPORTS_DIR, STORAGE_STATE, TMP_DIR } from './e2e/support/env.ts'
 import type { SuiteOptions } from './e2e/support/fixtures.ts'
 
-// Suíte e2e da Mira (veja e2e/README.md). Alvo "de produção": o build numa pasta temporária, um banco SQLite novo e o
+// Suíte e2e da Luvela (veja e2e/README.md). Alvo "de produção": o build numa pasta temporária, um banco SQLite novo e o
 // backend do repositório na porta E2E_PORT (padrão 8150), subidos pelo globalSetup. Navegador: o Chrome instalado
 // (channel "chrome"); a suíte nunca baixa navegador.
 export default defineConfig<SuiteOptions>({
@@ -43,9 +43,9 @@ export default defineConfig<SuiteOptions>({
     { name: 'a11y', testMatch: /a11y\.e2e\.ts$/, dependencies: ['setup'], use: { storageState: STORAGE_STATE, trace: 'off' } },
     // Fluxos em modo demonstração: erro no console, aviso do React ou 5xx reprova.
     { name: 'flows', testMatch: /flows\.e2e\.ts$/, dependencies: ['setup'], use: { storageState: STORAGE_STATE, strictConsole: true } },
-    // O site de apresentação em "/" (docs/MIRA_SITE.md): o herói até o rosto, a passagem do chat para o cadastro, "/"
-    // com sessão e a versão parada. Erro no console, aviso do React ou 5xx reprova. (A acessibilidade do site fica no
-    // projeto "a11y", na matriz das três larguras.)
+    // O site de apresentação, versão 2 (docs/MIRA_SITE.md): a história do herói, "A Luvela em ação", as seções, a
+    // passagem para o cadastro, "/" com sessão, menos movimento, sem JavaScript e a vitrine (o build público). Erro no
+    // console, aviso do React ou 5xx reprova. (A acessibilidade do site fica no projeto "a11y", nas três larguras.)
     { name: 'site', testMatch: /site\.e2e\.ts$/, dependencies: ['setup'], use: { strictConsole: true } },
   ],
 })

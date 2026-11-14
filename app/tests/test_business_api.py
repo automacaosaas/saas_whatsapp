@@ -200,10 +200,10 @@ def test_agent_demo_flow_creates_automation_after_approval(client: TestClient) -
     assert [t["id"] for t in client.get("/api/threads").json()["threads"]] == [thread["id"]]
 
 
-def test_demo_agent_introduces_itself_as_mira(client: TestClient) -> None:
+def test_demo_agent_introduces_itself_as_luvela(client: TestClient) -> None:
     signup(client)
     reply = client.post("/api/threads", json={"text": "Oi"}).json()["messages"][-1]
-    assert reply["text"].startswith("Oi! Eu sou a Mira")
+    assert reply["text"].startswith("Oi! Eu sou a Luvela")
     assert "Clínica Sorriso" in reply["text"]
 
 
@@ -263,7 +263,7 @@ def test_site_url_normalization() -> None:
     assert normalize_site_url("Example.com/Servicos#x") == ("https://example.com/Servicos", "example.com")
 
 
-# ---------- Mira com IA (cliente falso, sem rede) ----------
+# ---------- Luvela com IA (cliente falso, sem rede) ----------
 
 def test_ai_agent_parses_structured_reply_and_sends_context(client: TestClient, monkeypatch) -> None:
     signup(client)
@@ -305,7 +305,7 @@ def test_ai_agent_parses_structured_reply_and_sends_context(client: TestClient, 
         "text": claude_agent.MIRA_SYSTEM,
         "cache_control": {"type": "ephemeral", "ttl": "1h"},
     }
-    assert call["system"][0]["text"].startswith("Você é a Mira")
+    assert call["system"][0]["text"].startswith("Você é a Luvela")
     context = next(block["text"] for block in call["system"] if block["text"].startswith(ai_router.CONTEXT_HEADER))
     assert "Clínica Sorriso" in context
     assert "Plano: Studio" in context
@@ -346,15 +346,13 @@ def test_ai_agent_failures_keep_friendly_replies(client: TestClient, monkeypatch
     signup(client)
     monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
     fake_ai(monkeypatch, error)
-    thread = client.post("/api/threads", json={"text": "Oi, Mira"})
+    thread = client.post("/api/threads", json={"text": "Oi, Luvela"})
     assert thread.status_code == 201
     assert thread.json()["messages"][-1]["text"] == expected
 
 
 def test_ai_site_reading_adds_facts_from_model(client: TestClient, monkeypatch) -> None:
     signup(client)
-    # Duas leituras neste teste: a franquia do Grátis (1 por mês) ganha folga, e o resto do Grátis vale.
-    monkeypatch.setitem(quota.PLAN_LIMITS["free"], "site_reads", 2)
     monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
     messages = fake_ai(
         monkeypatch,
@@ -388,6 +386,10 @@ def test_ai_site_reading_adds_facts_from_model(client: TestClient, monkeypatch) 
     assert call["system"][0]["text"] == claude_agent.SITE_SYSTEM
     assert "https://www.sorriso.com.br/" in call["messages"][0]["content"]
 
+    # Reler o site é do Pro: no Grátis, só a leitura do cadastro (402 antes de chamar a IA).
+    reread = client.post("/api/brain/site", json={"url": "https://www.sorriso.com.br"})
+    assert (reread.status_code, reread.json()["detail"]) == (402, "Ler o site de novo faz parte do plano Pro.")
+    assert client.post("/api/account/plan", json={"plan": "pro"}).status_code == 200
     fake_ai(monkeypatch, ai_response({"readable": False, "summary": "Página fora do ar", "identity": [], "channels": [], "finance": []}))
     failed = client.post("/api/brain/site", json={"url": "https://www.sorriso.com.br"})
     assert failed.status_code == 502
@@ -442,7 +444,7 @@ def test_owner_chat_is_limited_per_account(client: TestClient, monkeypatch) -> N
     now = [1000.0]
     monkeypatch.setattr(rate_limit, "_clock", lambda: now[0])
     signup(client)
-    # O Studio tem 600 pedidos no mês: aqui só conta o limite por hora (o Grátis pararia nos 30 do mês).
+    # No Studio: aqui só conta o limite por hora (nem a lua nem o trilho de uso justo chegam perto).
     assert client.post("/api/account/plan", json={"plan": "studio"}).status_code == 200
     monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
     messages = fake_ai(monkeypatch, ai_response({"reply": "Oi!", "proposal": None}))
@@ -473,10 +475,11 @@ def test_site_reads_share_one_daily_limit_with_site_proposals(client: TestClient
     now = [1000.0]
     monkeypatch.setattr(rate_limit, "_clock", lambda: now[0])
     signup(client)
+    # No Pro (reler o site é do Pro), com a contagem do mês folgada: aqui só conta o limite de 24 horas.
+    assert client.post("/api/account/plan", json={"plan": "pro"}).status_code == 200
     first_url, _ = site_proposal(client, "sorriso.com.br")
     second_url, second_thread = site_proposal(client, "sorriso-dois.com.br")
-    # A franquia do mês (1 leitura no Grátis) pararia antes: aqui só conta o limite de 24 horas.
-    monkeypatch.setitem(quota.PLAN_LIMITS["free"], "site_reads", 100)
+    monkeypatch.setitem(quota.PLAN_LIMITS["pro"], "site_reads", 100)
     monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
     messages = fake_ai(monkeypatch, ai_response(SITE_FACTS))
 
@@ -628,13 +631,13 @@ def test_demo_routine_reply_does_not_claim_it_already_runs(client: TestClient) -
     reply = client.post("/api/threads", json={"text": "Cobre quem está atrasado todo dia 5"}).json()["messages"][-1]
     assert reply["text"] == "Montei a rotina de cobrança. Ela começa a rodar quando o WhatsApp estiver conectado de verdade."
     layers = {layer["id"]: layer for layer in client.get("/api/brain").json()["layers"]}
-    assert layers["routines"]["description"] == "O que a Mira vai fazer sozinha, quando você aprovar."
+    assert layers["routines"]["description"] == "O que a Luvela vai fazer sozinha, quando você aprovar."
 
 
 def test_whatsapp_card_does_not_claim_mira_already_serves(client: TestClient) -> None:
-    # Conectar o WhatsApp ainda só guarda a permissão; o cartão de Conexões não pode dizer que a Mira já atende.
+    # Conectar o WhatsApp ainda só guarda a permissão; o cartão de Conexões não pode dizer que a Luvela já atende.
     signup(client)
     connectors = {c["id"]: c for c in client.get("/api/connections").json()["connectors"]}
     assert connectors["whatsapp"]["description"] == (
-        "Em breve, a Mira vai atender, confirmar horários e enviar cobranças pelo número oficial."
+        "Em breve, a Luvela vai atender, confirmar horários e enviar cobranças pelo número oficial."
     )

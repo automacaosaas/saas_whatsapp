@@ -35,7 +35,7 @@ const asApiError = (err: unknown) => (err instanceof ApiError ? err : new ApiErr
 let generation: { owner: string; promise: Promise<Carousel> } | null = null
 
 /**
- * Criar: no Studio, a Mira gera carrosséis para o Instagram. Nos outros planos, uma vitrine com um exemplo.
+ * Criar: no Studio, a Luvela gera carrosséis para o Instagram. Nos outros planos, uma vitrine com um exemplo.
  * Ver, editar e apagar carrosséis que já existem vale em qualquer plano (quem saiu do Studio não perde nada).
  */
 export function Create() {
@@ -95,7 +95,7 @@ export function Create() {
   )
 
   const saver = openId ? savers.get(openId) : undefined
-  // Com um carrossel aberto, a Mira sabe qual é (o servidor confere o id e que ele é desta empresa).
+  // Com um carrossel aberto, a Luvela sabe qual é (o servidor confere o id e que ele é desta empresa).
   useMiraScreen(openId && !missing ? { screen: 'criar', entityType: 'carousel', entityId: openId } : 'criar')
 
   // Aberto por link (?c=) ou pela lista: busca o carrossel inteiro, a não ser que o rascunho dele já esteja aqui.
@@ -127,7 +127,7 @@ export function Create() {
       setReady(null)
       try {
         const carousel = await promise
-        // Quem saiu do Criar enquanto a Mira escrevia não é puxado de volta: o carrossel aparece na lista depois.
+        // Quem saiu do Criar enquanto a Luvela escrevia não é puxado de volta: o carrossel aparece na lista depois.
         if (!alive.current || here.current.pathname !== '/criar') return
         keep(carousel)
         setList((all) => [summaryOf(carousel), ...all.filter((x) => x.id !== carousel.id)])
@@ -274,11 +274,11 @@ function StudioInvite() {
 
   return (
     <div className="flex flex-col items-center text-center">
-      <span className="flex items-center gap-1.5 rounded-full bg-mira-teal/10 px-3 py-1 text-xs font-semibold text-teal-700">
+      <span className="flex items-center gap-1.5 rounded-full bg-mira-ink/[.06] px-3 py-1 text-xs font-semibold text-mira-ink">
         <Sparkles size={13} aria-hidden="true" /> Plano Studio
       </span>
       <h1 className="mt-4 max-w-xl text-3xl font-bold tracking-tight sm:text-4xl">
-        Crie <span className="brand-text">carrosséis</span> com a Mira no plano Studio
+        Crie <span className="brand-text">carrosséis</span> com a Luvela no plano Studio
       </h1>
       <p className="mt-3 max-w-xl text-[15px] text-mira-muted">
         Você me conta o tema e eu monto as lâminas com a cara da sua empresa, com legenda e hashtags prontas para postar.

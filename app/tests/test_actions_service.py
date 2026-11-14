@@ -76,7 +76,7 @@ def test_catalog_levels_and_never_list() -> None:
     assert actions.PERMISSION_LEVELS == {"read": "N0", "suggest": "N1", "approve": "N2", "auto": "N3"}
     assert set(actions.ACTION_TYPES) == {
         "remember_fact", "correct_fact", "forget_fact", "create_reminder", "create_payable", "show_requirements",
-        "open_screen", "confirm_segment", "ingest_document", "accountant_package",
+        "open_screen", "confirm_segment", "ingest_document", "accountant_package", "whatsapp_reply",
     }
     assert actions.ACTION_TYPES["confirm_segment"].level == "N2"
     assert actions.ACTION_TYPES["show_requirements"].max_level == "N0"

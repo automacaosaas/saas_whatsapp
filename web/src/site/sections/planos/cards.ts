@@ -1,37 +1,32 @@
 /**
- * O texto dos cartões do 07 · Planos (docs/MIRA_SITE.md, seção 4.9), com os números de `data/plans.json` (gerado de
- * app/services/business/plans.py e quota.py): preços, pedidos, atendimentos, carrosséis e se a assinatura já abriu.
- * O que ainda não funciona (segundo `liveMetrics`) leva "Em breve:". Os limites de uso justo (notas, áudio, leituras do
- * site) não aparecem como número, como no app.
+ * O texto dos cartões de Planos (spec v2, 2.7), com os números de `data/plans.json` (gerado de
+ * app/services/business/plans.py por `python scripts/site_metrics.py plans --write`): preços, o anual, os carrosséis e
+ * a relação de uso entre os planos (`usageVsPrevious`).
+ *
+ * Cada plano tem um limite de uso por mês ("um uso por mês" lia como "uma vez por mês"), que o cliente acompanha numa
+ * lua ao lado da caixa de mensagem: a página nunca mostra
+ * contagem de pedidos nem de atendimentos, nem porcentagem. Tudo no presente, sem estado de lançamento: os cartões não
+ * têm botão (a ação da página é uma só, embaixo deles, e só no build do app).
  */
-import { BRAND, fill } from '../../brand'
+import { fill } from '../../brand'
 import data from '../../data/plans.json'
 
 export type PlanId = 'free' | 'pro' | 'studio'
 
-export interface PlanFeature {
-  readonly text: string
-  /** "Em breve: …": círculo tracejado e `muted`, nunca ✓. */
-  readonly soon: boolean
-}
-
 export interface PlanCardCopy {
   readonly id: PlanId
   readonly name: string
+  /** "R$ 97". */
   readonly price: string
   /** "/mês" depois do preço (só nos pagos). */
   readonly perMonth: boolean
+  /** "ou R$ 970 por ano (2 meses grátis)". */
   readonly annual: string | null
   readonly phrase: string
-  readonly features: readonly PlanFeature[]
-  /** "Assinatura em breve" nos pagos, enquanto a assinatura não abre. */
-  readonly status: string | null
-  readonly cta: { readonly label: string; readonly href: string; readonly variant: 'ink' | 'paper' }
+  readonly features: readonly string[]
 }
 
 interface PlanLimits {
-  readonly owner_requests?: number
-  readonly customer_replies?: number
   readonly carousels?: number
   readonly carousels_premium?: number
 }
@@ -42,13 +37,13 @@ interface PlanData {
   readonly monthlyCents: number
   readonly annualCents: number
   readonly limits: PlanLimits
+  /** Quantas vezes o uso do plano anterior (Studio sobre o Pro); nulo quando a comparação não vale. */
+  readonly usageVsPrevious: number | null
 }
 
 export interface PlansCatalog {
   readonly annualMonthsFree: number
   readonly founderMonths: number
-  readonly subscriptionOpen: boolean
-  readonly liveMetrics: readonly string[]
   readonly plans: readonly PlanData[]
 }
 
@@ -63,91 +58,87 @@ export function formatPrice(cents: number): string {
 
 const count = (n: number) => n.toLocaleString('pt-BR')
 
+/**
+ * A relação de uso com o plano anterior, em palavras (a mesma regra do app, `usageVsLine`): 1,95 ou mais é "O dobro",
+ * 1,7 ou mais é "Quase o dobro"; abaixo disso, "N× o uso". Nunca uma porcentagem.
+ */
+export function usageVsLine(ratio: number, previousName: string): string {
+  if (ratio >= 1.95) return `O dobro do uso do ${previousName}`
+  if (ratio >= 1.7) return `Quase o dobro do uso do ${previousName}`
+  return `${ratio.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}× o uso do ${previousName}`
+}
+
 const PHRASES: Record<PlanId, string> = {
   free: 'Para conhecer {a nome}',
   pro: '{A nome} cuidando da sua empresa',
   studio: 'Para aparecer mais nas redes',
 }
 
-const live = (catalog: PlansCatalog, metric: string) => catalog.liveMetrics.includes(metric)
-
-function feature(text: string): PlanFeature {
-  return { text: fill(text), soon: text.startsWith('Em breve:') }
-}
-
-function featuresOf(plan: PlanData, catalog: PlansCatalog): PlanFeature[] {
-  const { limits } = plan
-  const requests = `${count(limits.owner_requests ?? 0)} pedidos {à nome} por mês`
-  const replies = `WhatsApp Business, com ${count(limits.customer_replies ?? 0)} atendimentos por mês`
-  const whatsapp = live(catalog, 'customer_replies') ? replies : `Em breve: ${replies}`
+function featuresOf(plan: PlanData, previous: PlanData | undefined): string[] {
   if (plan.id === 'free') {
     return [
-      requests,
+      'Conversa por texto e áudio, com um limite de uso por mês para conhecer {a nome}',
       'Cérebro montado a partir do seu site',
-      'Avisos: {a nome} fica de olho e te conta o que importa',
-      'Conversas de exemplo, para ver como vai ser o atendimento',
-    ].map(feature)
+      'Lembretes e avisos: ela fica de olho e te conta o que importa',
+    ]
   }
   if (plan.id === 'pro') {
     return [
       'Tudo do Grátis',
-      requests,
-      ...(live(catalog, 'documents') ? ['Leitura de notas fiscais e pacote para o contador'] : []),
-      whatsapp,
-      'Em breve: pagamentos com boletos, Pix e assinaturas',
-      'Em breve: rotinas automáticas de cobranças, lembretes e confirmações',
-    ].map(feature)
+      'Bem mais uso por mês que no Grátis, com uma IA mais capaz nas conversas',
+      'Atendimento aos seus clientes no WhatsApp',
+      'Agenda e cobranças no Pix, sempre com o seu ok',
+      'Leitura de notas fiscais e pacote para o contador',
+    ]
   }
-  const premium = limits.carousels_premium ?? 0
-  const carousels = `Criar: ${count(limits.carousels ?? 0)} carrosséis por mês, com legenda e hashtags prontas para postar`
+  const carousels = plan.limits.carousels ?? 0
+  const premium = plan.limits.carousels_premium ?? 0
+  const previousName = previous?.name ?? 'Pro'
   return [
-    'Tudo do Pro',
-    requests,
-    whatsapp,
-    live(catalog, 'carousels') ? carousels : `Em breve: ${carousels.replace('Criar: ', 'criar ')}`,
-    ...(premium > 0 && live(catalog, 'carousels_premium') ? [`Capricho máximo: a IA mais capaz em até ${count(premium)} deles`] : []),
-  ].map(feature)
+    `Tudo do ${previousName}`,
+    ...(plan.usageVsPrevious ? [usageVsLine(plan.usageVsPrevious, previousName)] : []),
+    ...(carousels > 0 ? [`Criar: ${count(carousels)} carrosséis por mês, com legenda e hashtags prontas para postar`] : []),
+    ...(carousels > 0 && premium > 0 ? [`Capricho máximo: a IA mais capaz em até ${count(premium)} deles`] : []),
+    'Seu perfil no Google e no Instagram em dia',
+  ]
 }
 
 const isPlanId = (id: string): id is PlanId => id === 'free' || id === 'pro' || id === 'studio'
 
 /** Os três cartões, na ordem do catálogo. */
 export function planCards(catalog: PlansCatalog = PLANS_CATALOG): PlanCardCopy[] {
-  return catalog.plans.filter((plan) => isPlanId(plan.id)).map((plan) => {
+  const plans = catalog.plans.filter((plan) => isPlanId(plan.id))
+  return plans.map((plan, index) => {
     const id = plan.id as PlanId
     const paid = plan.monthlyCents > 0
-    const annual =
-      paid && catalog.annualMonthsFree > 0
-        ? `ou ${formatPrice(plan.annualCents)} por ano (${catalog.annualMonthsFree} meses grátis)`
-        : null
-    const cta: PlanCardCopy['cta'] = !paid
-      ? { label: 'Criar conta grátis', href: BRAND.links.signUp, variant: 'ink' }
-      : catalog.subscriptionOpen
-        ? { label: `Assinar o ${plan.name}`, href: BRAND.links.signUp, variant: 'paper' }
-        : { label: 'Começar no Grátis', href: BRAND.links.signUp, variant: 'paper' }
     return {
       id,
       name: plan.name,
       price: formatPrice(plan.monthlyCents),
       perMonth: paid,
-      annual,
+      annual: paid && catalog.annualMonthsFree > 0 ? `ou ${formatPrice(plan.annualCents)} por ano (${catalog.annualMonthsFree} meses grátis)` : null,
       phrase: fill(PHRASES[id]),
-      features: featuresOf(plan, catalog),
-      status: paid && !catalog.subscriptionOpen ? 'Assinatura em breve' : null,
-      cta,
+      features: featuresOf(plan, plans[index - 1]).map((text) => fill(text)),
     }
   })
 }
 
-/** O sub do 07, com os números do catálogo. */
+/** O subtítulo da seção, com os números do catálogo. */
 export function plansSub(catalog: PlansCatalog = PLANS_CATALOG): string {
   const annual = catalog.annualMonthsFree > 0 ? ` No anual, ${catalog.annualMonthsFree} meses grátis.` : ''
-  const founder =
-    catalog.founderMonths > 0
-      ? ` Quando a assinatura abrir, quem assinar primeiro fica com o preço de fundador por ${catalog.founderMonths} meses.`
-      : ''
+  const founder = catalog.founderMonths > 0 ? ` Quem assina primeiro fica com o preço de fundador por ${catalog.founderMonths} meses.` : ''
   return `Preços por mês, em reais.${annual}${founder}`
 }
 
-export const ALL_PLANS_LINE = 'Em todos os planos: conversa por texto e áudio · lembretes · Cérebro · avisos · app no celular'
-export const SUBSCRIPTION_NOTE = 'A assinatura do Pro e do Studio pelo app chega em breve. Hoje, todo mundo começa no Grátis.'
+/** A nota embaixo dos cartões: como o uso do mês funciona. */
+export const USAGE_NOTE =
+  'Cada plano tem um limite de uso por mês, que você acompanha numa lua ao lado da caixa de mensagem. Quando enche, o Pro e o Studio seguem no modo econômico até o dia 1º; o Grátis para até lá.'
+
+/** A linha ao lado do botão (só no build do app). */
+export const START_LINE = 'Todo mundo começa no Grátis e muda de plano dentro do app.'
+
+/** Os preços dos planos pagos, para a pergunta "Quanto custa?": `{ pro: 'R$ 97', studio: 'R$ 197' }`. */
+export function paidPrices(catalog: PlansCatalog = PLANS_CATALOG): Record<'pro' | 'studio', string> {
+  const price = (id: string) => formatPrice(catalog.plans.find((plan) => plan.id === id)?.monthlyCents ?? 0)
+  return { pro: price('pro'), studio: price('studio') }
+}

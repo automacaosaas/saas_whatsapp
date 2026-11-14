@@ -1,5 +1,5 @@
 """Rotas do aprendizado da empresa: as chaves do dono em Privacidade e segurança, seção "Como eu fico melhor"
-("Organizar meu Cérebro à noite" e "Ajudar a melhorar a Mira"). Veja app/services/business/learning.py.
+("Organizar meu Cérebro à noite" e "Ajudar a melhorar a Luvela"). Veja app/services/business/learning.py.
 
 A empresa vem sempre da sessão (get_current_account), nunca do corpo do pedido. Mudar uma chave deixa uma linha no
 Histórico; desligar a noite cancela a rodada em andamento e descarta o pedido dela que ainda está num lote.

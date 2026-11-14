@@ -1,5 +1,5 @@
 """Confere uma saída contra o JSON Schema estrito que o app manda para a API (o pedaço do padrão que os esquemas da
-Mira usam: object, array, string, integer, number, boolean, null, enum, anyOf, required e additionalProperties).
+Luvela usam: object, array, string, integer, number, boolean, null, enum, anyOf, required e additionalProperties).
 
 O autoteste usa isto para garantir que as respostas escritas à mão são respostas que a API poderia devolver: uma
 referência fora do esquema testaria o avaliador com algo que nunca acontece.

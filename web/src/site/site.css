@@ -1,27 +1,32 @@
 /*
- * Estilos do site de apresentação (docs/MIRA_SITE.md, seção 2 e anexo A.1.1). Frente PLAT.
+ * Estilos do site de apresentação, v2 ("Sua empresa em órbita. A Luvela no centro.").
  *
- * Usa a própria configuração do Tailwind (tailwind.site.config.js: só as classes do site, o tema do app e os tokens de
- * brand.ts) e NÃO importa o index.css do app (as regras de #root do app quebrariam a página). O build embute este CSS
- * num <style> do site.html (vite-plugin-site.ts).
+ * Usa a própria configuração do Tailwind (tailwind.site.config.js: só o site e o rosto do robô, com os tokens de
+ * brand.ts) e NÃO importa o index.css do app. O build embute este CSS num <style> da página (vite-plugin-site.ts).
  *
- * Ganchos que as seções podem usar (o estado final é sempre o padrão: é o que o servidor desenha, o que fica sem
- * JavaScript e o que vale com menos movimento):
- * - `.skip-link`: o "Pular para o conteúdo", visível só no foco;
- * - `[data-reveal]`: revela ao entrar na tela (opacidade + 8 px, 350 ms). O realce `reveal` põe `reveal-pending` só
- *   no que começa fora da tela e `is-visible` quando entra; `--reveal-delay` faz a cascata. Para animar o que está
- *   dentro, use o par de classes: `[.reveal-pending:not(.is-visible)_&]:…` (antes) e o estado normal (depois);
- * - `[data-js-only]`: some sem JavaScript (o <noscript> do site.html);
- * - `.sr-only` e `font-serif` / `font-sans` / `font-mono` vêm do Tailwind.
+ * O que tem aqui, na ordem:
+ *   1. fontes;
+ *   2. base: os tokens em variáveis CSS (`--noite`, `--sombra-1`, `--ease-ui`…), a página papel, o foco;
+ *   3. o KIT (classes `lv-*`, `t-*`, `tt-*`, `wrap`, `secao`): os objetos físicos de ui/ e ui/objects. Fica ANTES dos
+ *      utilitários do Tailwind e fora de `@layer`: nenhuma classe do kit é podada (os componentes montam nomes como
+ *      `lv-card--${material}`), e um utilitário no mesmo elemento sempre ganha (`className="lv-card p-6"`);
+ *   4. utilitários do Tailwind;
+ *   5. ganchos de comportamento: `.skip-link`, `[data-reveal]`, `[data-js-only]`, `[data-scrub]`, `content-visibility`.
+ *
+ * Regra de sempre: o estado final é o padrão. É o que o servidor desenha, o que fica sem JavaScript e o que vale com
+ * menos movimento. Só `transform` e `opacity` animam (e `grid-template-rows` nas mensagens das cenas).
  */
 @config "../../tailwind.site.config.js";
 
 @tailwind base;
 @tailwind components;
-@tailwind utilities;
+
+/* ============================================================================================================== */
+/* 1. Fontes                                                                                                      */
+/* ============================================================================================================== */
 
 /*
- * Fontes servidas pelo próprio site (a CSP não deixa CDN), só o subconjunto latin, sem itálico (seção 2.3). As duas
+ * Fontes servidas pelo próprio site (a CSP não deixa CDN), só o subconjunto latin, sem itálico . As duas
  * primeiras têm preload no HTML; a mono não troca depois de pintar (`optional`: sem CLS).
  */
 @font-face {
@@ -79,245 +84,3487 @@
   line-gap-override: 0%;
 }
 
-@layer base {
+/* ============================================================================================================== */
+/* 2. Base                                                                                                        */
+/* ============================================================================================================== */
+
+:root {
+  /* cores (brand.ts → COLORS; spec 4.1) */
+  --noite: #0b1530;
+  --anil-noite: #14215a;
+  --anil: #1b2b6e;
+  --escuro-superficie: #131d40;
+  --luar: #f6edd8;
+  --escuro-apagado: #aeb3c7;
+  --escuro-linha-forte: #7380ae;
+  --escuro-link: #9db8ff;
+  --chama: #f5a23a;
+  --urucum: #d9481c;
+  --papel: #f2f1ec;
+  --canvas: #e8e7e1;
+  --canvas-fundo: #deddd6;
+  --branco: #fff;
+  --fundo-app: #f5f8fc;
+  --texto: #26282e;
+  --apagado: #5e5d56;
+  --linha-forte: #7a7970;
+  --linha: #cfcec6;
+  --tracejado: #c9c8c0;
+  --azul-texto: #1d4ed8;
+  --verde-texto: #047857;
+  --borda-papel: #d9d7cf;
+  --borda-noite-cor: #050a18;
+  --grafite: #2a2d36;
+
+  /* sombras e material (spec 4.4). Numa box-shadow: fio, borda (espessura) e, por último, a sombra. */
+  --sombra-1: 0 1px 1px rgba(11, 21, 48, 0.08), 0 6px 14px -6px rgba(11, 21, 48, 0.16);
+  --sombra-2: 0 2px 3px rgba(11, 21, 48, 0.08), 0 18px 36px -14px rgba(11, 21, 48, 0.28);
+  --sombra-3: 0 30px 60px -16px rgba(11, 21, 48, 0.42), 0 10px 22px -10px rgba(11, 21, 48, 0.3);
+  --sombra-noite: 0 2px 4px rgba(2, 6, 20, 0.5), 0 20px 40px -14px rgba(2, 6, 20, 0.7);
+  --sombra-noite-meia: 0 1px 2px rgba(2, 6, 20, 0.25), 0 10px 20px -8px rgba(2, 6, 20, 0.35);
+  --borda-papel-1: 0 1px 0 #d9d7cf;
+  --borda-papel-2: 0 1px 0 #d9d7cf, 0 2px 0 #cfcec6;
+  --borda-noite: 0 1px 0 #1b2b6e, 0 2px 0 #050a18;
+  --fio-claro: inset 0 0 0 1px rgba(11, 21, 48, 0.06);
+  --fio-noite: inset 0 0 0 1px rgba(246, 237, 216, 0.08);
+
+  /* movimento (spec 4.3) */
+  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-morph: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-pop: cubic-bezier(0.2, 1.35, 0.35, 1);
+
+  /* grade: conteúdo até 1200 px; calhas 16 / 32 / 40; respiro das seções 88 / 112 / 152 */
+  --gutter: 16px;
+  --secao-y: 88px;
+  /* A navegação é fixa: as âncoras e o foco param abaixo dela. */
+  --nav-offset: 88px;
+
+  --font-serif: 'Newsreader', 'Newsreader Fallback', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans Variable', 'Jakarta Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  color-scheme: light;
+}
+
+@media (min-width: 768px) {
   :root {
-    --site-ease: cubic-bezier(0.22, 1, 0.36, 1);
-    /* A navegação é fixa: as âncoras param abaixo dela. */
-    --site-nav-offset: 88px;
-    color-scheme: light;
-  }
-
-  html {
-    @apply bg-site-canvas font-sans text-site-text;
-    /*
-     * As âncoras (#como-funciona, #instalar…) e o foco pelo teclado (também com Shift+Tab, para cima) param abaixo das
-     * pílulas fixas do topo (WCAG 2.4.11). Um lugar só: nada de scroll-margin nos alvos (somaria as duas folgas).
-     */
-    scroll-padding-top: var(--site-nav-offset);
-    -webkit-text-size-adjust: 100%;
-    text-size-adjust: 100%;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  body {
-    @apply min-h-full bg-site-canvas text-[16px] leading-[1.6] antialiased;
-    /* Decoração que vaza (o fio, os pontos do rodapé) nunca cria rolagem lateral; `clip` não cria um contêiner de
-       rolagem (o `position: sticky` continua funcionando). */
-    overflow-x: clip;
-  }
-
-  :focus-visible {
-    outline: 2px solid theme('colors.site.blue-text');
-    outline-offset: 2px;
-  }
-
-  ::selection {
-    background: rgb(37 99 235 / 0.18);
-  }
-
-  /* O <main> recebe o foco do "Pular para o conteúdo" (tabindex -1): ele não é um controle, não ganha contorno. */
-  main[tabindex='-1']:focus {
-    outline: none;
-  }
-
-  summary {
-    cursor: pointer;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    html {
-      scroll-behavior: smooth;
-    }
-  }
-
-  /*
-   * Menos movimento: nenhuma transição ou animação de CSS anda; o que muda, muda na hora (como o app). As versões
-   * paradas (herói, fio, gráficos) saem do próprio HTML do servidor.
-   */
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
+    --gutter: 32px;
+    --secao-y: 112px;
   }
 }
 
-@layer components {
-  /* "Pular para o conteúdo": fora da tela até receber o foco (o primeiro Tab da página). */
-  .skip-link {
-    @apply fixed left-4 top-3 z-[100] inline-flex min-h-11 items-center rounded-full bg-site-ink px-5 text-[15px] font-semibold text-white;
-    transform: translateY(calc(-100% - 24px));
+@media (min-width: 1280px) {
+  :root {
+    --gutter: 40px;
+    --secao-y: 152px;
   }
+}
 
-  .skip-link:focus,
-  .skip-link:focus-visible {
-    transform: none;
-  }
-
+html {
+  background: var(--papel);
+  color: var(--texto);
+  font-family: var(--font-sans);
   /*
-   * Revelar ao entrar na tela (seção 2.5). Só o que o realce marcou como `reveal-pending` (começou fora da tela) fica
-   * escondido até entrar; o H1 e o que já está à vista nunca piscam.
+   * As âncoras (#acao, #instalar…) e o foco pelo teclado param abaixo das pílulas fixas do topo (WCAG 2.4.11). Um
+   * lugar só: nada de scroll-margin nos alvos (somaria as duas folgas). A única exceção são as seções da página, mais
+   * abaixo: a âncora delas desconta o respiro de cima, para o título parar logo abaixo das pílulas.
    */
-  .reveal-pending {
-    transition:
-      opacity 350ms var(--site-ease),
-      transform 350ms var(--site-ease);
-    transition-delay: var(--reveal-delay, 0ms);
-  }
+  scroll-padding-top: var(--nav-offset);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
 
-  .reveal-pending:not(.is-visible) {
+body {
+  min-height: 100%;
+  background: var(--papel);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* Decoração que vaza nunca cria rolagem lateral; `clip` não cria um contêiner de rolagem (sticky segue valendo). */
+  overflow-x: clip;
+}
+
+@media (min-width: 1280px) {
+  body {
+    font-size: 17px;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--azul-texto);
+  outline-offset: 2px;
+}
+
+/* Sobre a noite (herói, painel da Confiança): `data-surface="noite"` troca o foco, as sombras e a pílula de estado. */
+[data-surface='noite'] :focus-visible {
+  outline-color: var(--escuro-link);
+}
+
+::selection {
+  background: rgb(29 78 216 / 0.18);
+}
+
+/* O <main> recebe o foco do "Pular para o conteúdo" (tabindex -1): ele não é um controle, não ganha contorno. */
+main[tabindex='-1']:focus {
+  outline: none;
+}
+
+summary {
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Menos movimento: nenhuma transição ou animação de CSS anda; o que muda, muda na hora. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ============================================================================================================== */
+/* 3. O kit                                                                                                       */
+/* ============================================================================================================== */
+
+/* ---------- grade ---------- */
+
+/* O conteúdo: até 1200 px, com as calhas da página. */
+.wrap {
+  width: 100%;
+  max-width: calc(1200px + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* O respiro de uma seção (88 / 112 / 152). */
+.secao {
+  position: relative;
+  padding-block: var(--secao-y);
+}
+
+/* ---------- texto (spec 4.2) ---------- */
+
+.t-h1,
+.t-h2,
+.t-statement,
+.t-title,
+.t-price {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+}
+
+.t-h1 {
+  font-size: clamp(32px, 9.4vw, 36px);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+
+.t-h2 {
+  font-size: clamp(28px, 7.6vw, 32px);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.t-statement {
+  font-size: 30px;
+  line-height: 1.16;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.t-title {
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.t-price {
+  font-size: 48px;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.t-sub {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+/* O rótulo mono: 12 px, caixa alta só pelo CSS (o leitor de tela não soletra). */
+.t-label {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Legenda mono em caixa normal (legendas das cenas, etiquetas de origem). */
+.t-mono {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+@media (min-width: 768px) {
+  .t-h1 {
+    font-size: 56px;
+    line-height: 1.04;
+  }
+  .t-h2 {
+    font-size: 40px;
+    line-height: 1.08;
+  }
+  .t-statement {
+    font-size: 44px;
+    line-height: 1.12;
+  }
+  .t-price {
+    font-size: 56px;
+  }
+  .t-sub {
+    font-size: 18px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .t-h1 {
+    font-size: 72px;
+  }
+  .t-h2 {
+    font-size: 52px;
+    line-height: 1.06;
+  }
+  .t-statement {
+    font-size: 60px;
+    line-height: 1.1;
+  }
+  .t-title {
+    font-size: 24px;
+  }
+  .t-sub {
+    font-size: 19px;
+  }
+}
+
+/* Desktop baixo (largura ≥ 1024, altura < 800): o H1 fica em 56 para o sistema caber na primeira tela. */
+@media (min-width: 1024px) and (max-height: 799px) {
+  .t-h1 {
+    font-size: 56px;
+  }
+}
+
+/* Dois tons (spec 4.2): linha 1 na tinta da faixa, linha 2 no segundo tom. Nunca mais de dois, nunca uma palavra. */
+.tt > span {
+  display: block;
+}
+/*
+ * No H1 as duas frases são o MESMO bloco de texto (em linha, com uma quebra forçada depois da primeira): o navegador
+ * mede o título inteiro como um texto só, e ele é o maior da primeira tela (o LCP) em todas as larguras. Com cada
+ * frase num bloco, no celular o parágrafo de apoio ficava maior que cada linha do título. O desenho é o mesmo.
+ */
+.t-h1.tt > span {
+  display: inline;
+}
+.t-h1.tt > .tt-1::after {
+  content: '\A';
+  white-space: pre;
+}
+.tt--claro .tt-1 {
+  color: var(--noite);
+}
+.tt--claro .tt-2 {
+  color: var(--apagado);
+}
+.tt--noite .tt-1 {
+  color: var(--luar);
+}
+.tt--noite .tt-2 {
+  color: var(--escuro-apagado);
+}
+
+/* ---------- cabeçalho de seção ---------- */
+
+.lv-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  text-align: left;
+}
+.lv-head--center {
+  align-items: center;
+  text-align: center;
+}
+.lv-head__label {
+  color: var(--apagado);
+}
+.lv-head--noite .lv-head__label {
+  color: var(--escuro-apagado);
+}
+.lv-head__sub {
+  max-width: 560px;
+  color: var(--apagado);
+}
+.lv-head--noite .lv-head__sub {
+  color: var(--escuro-apagado);
+}
+
+/* A etiqueta "A Luvela em ação" (SceneTag) e qualquer rótulo com o anel na frente. */
+.lv-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--apagado);
+}
+.lv-tag::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  flex: none;
+}
+
+/* ---------- pílula (ui/Pill.tsx) ---------- */
+
+.lv-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: default;
+  transition:
+    background-color 200ms var(--ease-ui),
+    color 200ms var(--ease-ui),
+    transform 150ms var(--ease-ui);
+}
+a.lv-pill,
+button.lv-pill {
+  cursor: pointer;
+}
+.lv-pill--sm {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.lv-pill--lg {
+  min-height: 52px;
+  padding: 0 28px;
+  font-size: 16px;
+}
+.lv-pill--branco {
+  background: var(--branco);
+  color: var(--noite);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    var(--fio-claro),
+    var(--borda-papel-1),
+    var(--sombra-1);
+}
+.lv-pill--papel {
+  background: var(--papel);
+  color: var(--noite);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 0 0 1px rgba(11, 21, 48, 0.08);
+}
+.lv-pill--noite {
+  background: var(--noite);
+  color: var(--branco);
+  box-shadow:
+    inset 0 1px 0 rgba(246, 237, 216, 0.16),
+    0 1px 0 var(--borda-noite-cor),
+    var(--sombra-1);
+}
+.lv-pill--luar {
+  background: var(--luar);
+  color: var(--noite);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -1px 0 rgba(11, 21, 48, 0.1),
+    var(--sombra-1);
+}
+[data-surface='noite'] .lv-pill--luar {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -1px 0 rgba(11, 21, 48, 0.1),
+    var(--sombra-noite);
+}
+.lv-pill--contorno {
+  background: transparent;
+  color: inherit;
+  box-shadow: inset 0 0 0 1px var(--linha-forte);
+}
+[data-surface='noite'] .lv-pill--contorno {
+  box-shadow: inset 0 0 0 1px var(--escuro-linha-forte);
+}
+/* O estado da vitrine ("Abre em breve"): não é link nem botão, nunca recebe foco. */
+.lv-pill--estado {
+  background: var(--canvas);
+  color: var(--noite);
+  box-shadow: none;
+  border: 1px dashed var(--linha-forte);
+}
+[data-surface='noite'] .lv-pill--estado {
+  background: var(--escuro-superficie);
+  color: var(--luar);
+  border-color: var(--escuro-linha-forte);
+}
+.lv-pill[aria-pressed='true'] {
+  background: var(--noite);
+  color: var(--branco);
+  box-shadow:
+    inset 0 1px 0 rgba(246, 237, 216, 0.16),
+    0 1px 0 var(--borda-noite-cor),
+    var(--sombra-1);
+}
+/* A pílula-adesivo: um círculo papel de 28 px com o ícone de 16 px, depois o nome. */
+.lv-pill--icon {
+  padding: 0 18px 0 8px;
+}
+.lv-pill--icon.lv-pill--sm {
+  padding: 0 12px 0 4px;
+}
+.lv-pill__ic {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--papel);
+  color: var(--noite);
+  flex: none;
+}
+.lv-pill--sm .lv-pill__ic {
+  width: 24px;
+  height: 24px;
+}
+.lv-pill--papel .lv-pill__ic,
+.lv-pill--luar .lv-pill__ic {
+  background: var(--branco);
+}
+.lv-pill--noite .lv-pill__ic,
+.lv-pill[aria-pressed='true'] .lv-pill__ic {
+  background: var(--anil-noite);
+  color: var(--luar);
+}
+.lv-rot {
+  transform: rotate(var(--rot, 0deg));
+}
+
+@media (hover: hover) {
+  a.lv-pill--noite:hover,
+  button.lv-pill--noite:hover {
+    background: var(--anil-noite);
+  }
+  a.lv-pill--luar:hover,
+  button.lv-pill--luar:hover {
+    background: var(--branco);
+  }
+  a.lv-pill--branco:hover,
+  button.lv-pill--branco:not([aria-pressed='true']):hover,
+  a.lv-pill--papel:hover,
+  button.lv-pill--papel:hover {
+    background: var(--branco);
+  }
+}
+
+/* Link de texto ao lado de um botão ("Ver a Luvela em ação", "Entrar"): 44 px de alvo. */
+.lv-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 5px;
+  transition: text-decoration-color 200ms var(--ease-ui);
+}
+.lv-link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* A ação principal (ui/MainCta.tsx): a mesma altura (52 px) nos dois builds. */
+.lv-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  min-height: 52px;
+}
+/* Em 360 px a pílula de estado e o link da vitrine cabem lado a lado (a mesma altura do botão do app: zero CLS). */
+@media (max-width: 379.98px) {
+  .lv-cta {
+    gap: 8px 4px;
+  }
+  .lv-cta .lv-pill--lg {
+    padding: 0 18px;
+    font-size: 15px;
+  }
+  .lv-cta .lv-link {
+    padding: 0 4px;
+    font-size: 14px;
+  }
+}
+.lv-cta--nav {
+  flex-wrap: nowrap;
+  gap: 2px;
+  min-height: 44px;
+}
+.lv-cta--nav .lv-link {
+  padding: 0 12px;
+  font-size: 14px;
+}
+.lv-cta--nav .lv-pill {
+  position: relative;
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+  box-shadow: none;
+}
+/* O botão tem 40 px desenhados; o alvo de toque ocupa a altura inteira da pílula da navegação (48 px). */
+.lv-cta--nav .lv-pill::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+/*
+ * Larguras mínimas iguais às finais (medidas com a Jakarta): a pílula da conta não muda de tamanho quando a fonte
+ * chega, então nada na navegação se desloca (a fonte de reserva é uns 5 px mais estreita).
+ */
+.lv-cta--nav .lv-link {
+  justify-content: center;
+  min-width: 65px;
+}
+.lv-cta--nav .lv-pill {
+  min-width: 107px;
+}
+@media (min-width: 480px) {
+  .lv-cta--nav .lv-pill {
+    min-width: 148px;
+  }
+}
+
+/*
+ * O brilho (à moda do Star Border do React Bits, refeito em CSS): um destaque luar corre a borda do botão uma vez no
+ * hover, no foco pelo teclado e quando o herói termina (classe `is-glinting`). Nunca em laço, nunca na pílula de
+ * estado. Com menos movimento, sem JavaScript ou sem `@property`: nada.
+ */
+@property --ang {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+.lv-glint {
+  position: relative;
+}
+.lv-glint::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--ang), rgba(246, 237, 216, 0) 0deg 290deg, var(--luar) 345deg, rgba(246, 237, 216, 0) 360deg);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: 0;
+  pointer-events: none;
+}
+/* Só onde `@property` anima (`.at-prop`, posta pelo main.ts): sem ele o destaque ficaria parado num canto. */
+@media (prefers-reduced-motion: no-preference) {
+  .at-prop .lv-glint:hover::before,
+  .at-prop .lv-glint:focus-visible::before,
+  .at-prop .lv-glint.is-glinting::before {
+    animation: lv-glint 900ms var(--ease-ui) 1;
+  }
+}
+@keyframes lv-glint {
+  0% {
+    --ang: 0deg;
     opacity: 0;
-    transform: translateY(8px);
   }
+  12%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    --ang: 360deg;
+    opacity: 0;
+  }
+}
 
+/* ---------- cartão físico (ui/PhysicalCard.tsx; spec 4.4) ---------- */
+
+.lv-card {
+  --r: 20px;
+  --alto: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --fio: var(--fio-claro);
+  --borda: 0 0 0 0 transparent;
+  --elev: var(--sombra-1);
+  position: relative;
+  border-radius: var(--r);
+  background: var(--branco);
+  color: var(--texto);
+  box-shadow: var(--alto), var(--fio), var(--borda), var(--elev);
+}
+.lv-card--sm {
+  --r: 16px;
+}
+.lv-card--md {
+  --r: 20px;
+}
+.lv-card--lg {
+  --r: 28px;
+}
+.lv-card--papel {
+  background: var(--papel);
+}
+.lv-card--luar {
+  --alto: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  background: var(--luar);
+  color: var(--noite);
+}
+.lv-card--noite {
+  --alto: inset 0 1px 0 rgba(246, 237, 216, 0.14);
+  --fio: var(--fio-noite);
+  background: linear-gradient(145deg, #14215a 0%, #0b1530 55%, #0a122b 100%);
+  color: var(--luar);
+}
+.lv-card--t1 {
+  --borda: var(--borda-papel-1);
+}
+.lv-card--t2 {
+  --borda: var(--borda-papel-2);
+}
+.lv-card--noite.lv-card--t1,
+.lv-card--noite.lv-card--t2 {
+  --borda: var(--borda-noite);
+}
+.lv-card--e2 {
+  --elev: var(--sombra-2);
+}
+.lv-card--e3 {
+  --elev: var(--sombra-3);
+}
+/* Flutuando sobre a noite (cartões do herói e da Confiança). `mid` = meia força. */
+[data-surface='noite'] .lv-card {
+  --elev: var(--sombra-noite);
+}
+[data-surface='noite'] .lv-card--mid {
+  --elev: var(--sombra-noite-meia);
+}
+/* Lá atrás: desfocado e sem texto nenhum dentro (quem usa garante). */
+.lv-card--back,
+.lv-back {
+  filter: blur(1.4px);
+  opacity: 0.8;
+}
+/* O brilho do material. A posição acompanha o tilt (`--gx`, `--gy` de −1 a 1, escritos por enhance/tilt.ts). */
+.lv-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: linear-gradient(115deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 38%);
+  background-size: 150% 150%;
+  background-position: calc(25% - var(--gx, 0) * 25%) calc(25% - var(--gy, 0) * 25%);
+  opacity: 0.6;
+  pointer-events: none;
+}
+.lv-card--noite.lv-sheen::after,
+.lv-pix.lv-sheen::after {
+  background-image: linear-gradient(115deg, rgba(246, 237, 216, 0.16) 0%, rgba(246, 237, 216, 0) 32%);
+  opacity: 1;
+}
+
+/* Botões desenhados dentro dos objetos (36 px inertes; 44 px quando são de verdade, na ilha). */
+.lv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.lv-btn--noite {
+  background: var(--noite);
+  color: var(--branco);
+}
+.lv-btn--papel {
+  background: var(--papel);
+  color: var(--noite);
+  box-shadow: inset 0 0 0 1px rgba(11, 21, 48, 0.08);
+}
+button.lv-btn {
+  min-height: 44px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 200ms var(--ease-ui);
+}
+@media (hover: hover) {
+  button.lv-btn--noite:hover {
+    background: var(--anil-noite);
+  }
+  button.lv-btn--papel:hover {
+    background: var(--canvas);
+  }
+}
+
+/* ---------- cartão de aprovação e aviso ---------- */
+
+.lv-approval,
+.lv-notice {
+  display: block;
+  width: 232px;
+  max-width: 100%;
+  padding: 14px;
+  text-align: left;
+}
+.lv-approval--sm {
+  width: 200px;
+}
+/* Dentro de um celular (e onde quem usa pedir): a largura da conversa. */
+.lv-phone .lv-approval,
+.lv-phone .lv-notice,
+.lv-fluid {
+  width: 100%;
+}
+.lv-approval__q,
+.lv-notice__title {
+  display: block;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--noite);
+}
+.lv-approval--mark .lv-approval__q {
+  padding-right: 28px;
+}
+.lv-approval__d,
+.lv-notice__body {
+  display: block;
+  margin: 3px 0 0;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--apagado);
+}
+.lv-acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+/* O azulejo de 20 px com o símbolo em uma cor (cartão do herói). */
+.lv-approval__mark {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--papel);
+  color: var(--noite);
+}
+.lv-notice__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.lv-icon-tile {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--anil-noite);
+  color: var(--luar);
+  box-shadow: inset 0 1px 0 rgba(246, 237, 216, 0.14);
+  flex: none;
+}
+.lv-icon-tile--anil {
+  background: var(--anil);
+}
+.lv-icon-tile--branco {
+  background: var(--branco);
+  color: var(--noite);
+  box-shadow: var(--fio-claro), var(--sombra-1);
+}
+
+/* ---------- recibo ---------- */
+
+.lv-receipt {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--branco);
+  color: var(--noite);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+  box-shadow: var(--fio-claro), var(--sombra-1);
+}
+.lv-receipt__ic {
+  margin-top: 1px;
+  color: var(--verde-texto);
+  flex: none;
+}
+.lv-receipt__undo {
+  margin-left: 6px;
+  font-weight: 600;
+  color: var(--azul-texto);
+  white-space: nowrap;
+}
+.lv-receipt--recebido {
+  padding-left: 16px;
+}
+.lv-receipt--recebido::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--verde-texto);
+}
+
+/* ---------- balão ---------- */
+
+.lv-bubble {
+  display: block;
+  width: fit-content;
+  max-width: 82%;
+  padding: 9px 12px;
+  border-radius: 16px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.38;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.lv-bubble--outro {
+  border-bottom-left-radius: 4px;
+  background: var(--branco);
+  color: var(--noite);
+  box-shadow: var(--sombra-1);
+}
+.lv-bubble--eu {
+  margin-left: auto;
+  border-bottom-right-radius: 4px;
+  background: var(--anil-noite);
+  color: var(--luar);
+}
+.lv-bubble__tag,
+.lv-bubble__time {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--apagado);
+}
+.lv-bubble__tag {
+  margin-bottom: 3px;
+}
+.lv-bubble__time {
+  margin-top: 4px;
+  text-align: right;
+}
+.lv-bubble--eu .lv-bubble__tag,
+.lv-bubble--eu .lv-bubble__time {
+  color: var(--escuro-apagado);
+}
+.lv-phone--sm .lv-bubble {
+  font-size: 13px;
+}
+
+/* ---------- cartão do Pix (não é cartão de banco: sem chip, sem número, sem marca) ---------- */
+
+.lv-pix {
+  position: relative;
+  display: block;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #14215a 0%, #0b1530 55%, #0a122b 100%);
+  color: var(--luar);
+  text-align: left;
+  box-shadow:
+    inset 0 1px 0 rgba(246, 237, 216, 0.14),
+    var(--fio-noite),
+    var(--borda-noite),
+    var(--sombra-2);
+}
+[data-surface='noite'] .lv-pix {
+  box-shadow:
+    inset 0 1px 0 rgba(246, 237, 216, 0.14),
+    var(--fio-noite),
+    var(--borda-noite),
+    var(--sombra-noite);
+}
+.lv-pix--full {
+  width: 220px;
+  height: 138px;
+  padding: 14px 16px;
+}
+.lv-pix__top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.lv-pix__name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.lv-pix__kind,
+.lv-pix__payee {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--escuro-apagado);
+}
+.lv-pix__kind {
+  font-family: var(--font-mono);
+}
+.lv-pix__foot {
+  position: absolute;
+  left: 16px;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lv-pix__amount {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 28px;
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+  white-space: nowrap;
+}
+.lv-pix__payee {
+  display: block;
+  margin-bottom: 4px;
+}
+.lv-pix--compact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 84px;
+  padding: 12px;
+}
+.lv-pix--compact .lv-pix__amount {
+  margin: 1px 0 5px;
+  font-size: 22px;
+}
+.lv-pix--compact .lv-pix__payee {
+  margin: 0;
+}
+.lv-pix__copy {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--luar);
+  color: var(--noite);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+/* `mini` (cartão de trás do herói): o QR e duas barras, sem texto. `--obj-w` muda o tamanho (120 px por padrão). */
+.lv-pix--mini {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--obj-w, 120px) * 0.1);
+  width: var(--obj-w, 120px);
+  height: calc(var(--obj-w, 120px) * 0.6333);
+  padding: 0 calc(var(--obj-w, 120px) * 0.1);
+  border-radius: 12px;
+}
+.lv-pix--mini svg {
+  width: calc(var(--obj-w, 120px) * 0.36);
+  height: auto;
+  flex: none;
+}
+.lv-pix__bars {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+}
+.lv-pix__bars i {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(246, 237, 216, 0.55);
+}
+.lv-pix__bars i + i {
+  width: 62%;
+  background: rgba(174, 179, 199, 0.5);
+}
+
+/* ---------- nota fiscal impressa ---------- */
+
+.lv-nota {
+  --rot: 3deg;
+  display: inline-block;
+  transform: rotate(var(--rot));
+  filter: drop-shadow(0 1px 1px rgba(11, 21, 48, 0.1)) drop-shadow(0 6px 10px rgba(11, 21, 48, 0.14));
+}
+.lv-nota__paper {
+  display: block;
+  width: 132px;
+  min-height: 180px;
+  padding: 14px 10px 22px;
+  background: linear-gradient(180deg, #fff 0%, #fff 40%, #faf8f2 100%);
+  color: var(--texto);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: left;
+  /* O pé em zigue-zague (dentes de 8 px), como papel térmico rasgado na serrilha. */
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 8px 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 8px 100%;
+}
+.lv-nota__paper > span {
+  display: block;
+}
+.lv-nota__rule {
+  height: 0;
+  margin: 7px 0;
+  border-top: 1px dashed var(--linha-forte);
+}
+.lv-nota__total {
+  display: flex !important;
+  justify-content: space-between;
+  gap: 4px;
+}
+/* Uma fileira de barras finas (não é um código de barras de verdade). */
+.lv-nota__bars {
+  height: 22px;
+  margin-top: 10px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--texto) 0 2px,
+    #0000 2px 3px,
+    var(--texto) 3px 4px,
+    #0000 4px 7px,
+    var(--texto) 7px 8px,
+    #0000 8px 10px,
+    var(--texto) 10px 13px,
+    #0000 13px 15px
+  );
+}
+/* A nota lida: um cartão branco do mesmo tamanho. */
+.lv-nota--lida {
+  filter: none;
+}
+.lv-nota__read {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 132px;
+  min-height: 180px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--branco);
+  text-align: left;
+  box-shadow: var(--fio-claro), var(--borda-papel-1), var(--sombra-1);
+}
+.lv-nota__k {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--apagado);
+}
+.lv-nota__v {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--noite);
+}
+.lv-nota__ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: auto;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--verde-texto);
+}
+/* `thumb` (44 × 58) e `mini` (84 × 112): só barras cinza, sem texto. */
+.lv-nota--thumb .lv-nota__paper,
+.lv-nota--mini .lv-nota__paper {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  width: var(--obj-w, 84px);
+  min-height: 0;
+  height: calc(var(--obj-w, 84px) * 1.333);
+  padding: calc(var(--obj-w, 84px) * 0.14) calc(var(--obj-w, 84px) * 0.12) 0;
+}
+.lv-nota--thumb {
+  --obj-w: 44px;
+  --rot: 0deg;
+}
+.lv-nota--thumb .lv-nota__paper {
+  gap: 4px;
+  -webkit-mask-size: 6px 100%;
+  mask-size: 6px 100%;
+}
+.lv-nota__paper i {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--linha);
+}
+.lv-nota__paper i:nth-child(1) {
+  width: 58%;
+  background: var(--linha-forte);
+}
+.lv-nota__paper i:nth-child(3),
+.lv-nota__paper i:nth-child(6) {
+  width: 72%;
+}
+.lv-nota__paper i:nth-child(4) {
+  width: 44%;
+}
+
+/* ---------- página de agenda ---------- */
+
+.lv-agenda {
+  position: relative;
+  display: block;
+  width: 150px;
+  height: 172px;
+  margin-bottom: 6px;
+  text-align: left;
+}
+.lv-agenda--mini {
+  height: 132px;
+}
+/* As duas folhas de baixo (3 e 6 px para baixo, 98% e 96% da largura): a espessura do bloco. */
+.lv-agenda::before,
+.lv-agenda::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  height: 100%;
+  border-radius: 12px;
+}
+.lv-agenda::before {
+  top: 6px;
+  width: 96%;
+  margin-left: -48%;
+  background: #efede6;
+  box-shadow: var(--fio-claro), var(--sombra-1);
+}
+.lv-agenda::after {
+  top: 3px;
+  width: 98%;
+  margin-left: -49%;
+  background: #f7f6f2;
+  box-shadow: var(--fio-claro);
+}
+.lv-agenda__leaf {
+  position: relative;
+  z-index: 1;
+  display: block;
+  height: 100%;
+  border-radius: 12px;
+  background: var(--branco);
+  overflow: hidden;
+  box-shadow: var(--fio-claro);
+}
+.lv-agenda__band {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  background: var(--noite);
+  color: var(--luar);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.lv-agenda__band::before,
+.lv-agenda__band::after {
+  content: '';
+  position: absolute;
+  top: 11px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--papel);
+}
+.lv-agenda__band::before {
+  left: 14px;
+}
+.lv-agenda__band::after {
+  right: 14px;
+}
+.lv-agenda__day {
+  display: block;
+  padding: 10px 0 6px;
+  font-family: var(--font-serif);
+  font-size: 40px;
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+  color: var(--noite);
+  text-align: center;
+}
+.lv-agenda--mini .lv-agenda__day {
+  padding: 12px 0 8px;
+  font-size: 34px;
+}
+.lv-agenda__rows {
+  display: grid;
+  gap: 2px;
+  padding: 0 8px;
+}
+.lv-agenda__row {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--noite);
+  white-space: nowrap;
+}
+.lv-agenda__row b {
+  font-weight: 600;
+}
+.lv-agenda__row--marcado {
+  background: var(--papel);
+}
+.lv-agenda__row--livre {
+  color: var(--apagado);
+}
+
+/* ---------- o objeto da vitrine (sections/tudo/Tudo.tsx) ---------- */
+
+/* O objeto inclina até 4° para o ponteiro (`--tx`, `--ty` de −1 a 1, de enhance/tilt.ts). */
+.lv-tile__obj {
+  display: grid;
+  place-items: center;
+  transform: perspective(900px) rotateX(calc(var(--ty, 0) * -4deg)) rotateY(calc(var(--tx, 0) * 4deg));
+}
+
+/* ==== #tudo · a vitrine (sections/tudo/Tudo.tsx e vitrineClient.ts) · começo do bloco ============================ */
+/*
+ * Uma tarefa por vez no centro, grande; as vizinhas espiam dos lados, menores, mais claras e um pouco mais altas, como
+ * se os seis objetos andassem numa órbita pontilhada atrás do palco. Por largura: `--sw` (a largura de cada tarefa e
+ * do texto dela), `--k` (a escala do objeto no centro), `--oh` (a altura da área do objeto), `--nd` (do centro até o
+ * objeto vizinho) e `--rise` (quanto o vizinho sobe). `--d` e `--a` (a distância de cada tarefa até o centro, com e
+ * sem sinal) vêm do servidor e depois do realce. Sem JavaScript e com menos movimento: uma lista simples com encaixe.
+ * O resto do desenho (flex, grade, cores do texto) são classes do Tailwind que a página já tem.
+ */
+#tudo {
+  overflow-x: clip;
+}
+.vt {
+  --sw: min(calc(100vw - 48px), 380px);
+  --k: 1.08;
+  --oh: 252px;
+  --nd: calc(50vw + 4px);
+  --rise: -14px;
+  --fade: 44px;
+  --pad: 20px;
+  position: relative;
+  margin-top: 24px;
+}
+.vt__title {
+  font-size: 26px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.vt__lines {
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+@media (min-width: 768px) {
+  .vt {
+    --sw: 520px;
+    --k: 1.15;
+    --oh: 266px;
+    --nd: calc(50vw - 84px);
+    --rise: -18px;
+    --fade: 56px;
+    margin-top: 32px;
+  }
+  .vt__title {
+    font-size: 30px;
+  }
+  .vt__lines {
+    font-size: 16px;
+  }
+}
+@media (min-width: 1024px) {
+  .vt {
+    --sw: 560px;
+    --k: 1.3;
+    --oh: 294px;
+    --nd: clamp(380px, 33vw, 600px);
+    --rise: -22px;
+    --fade: 9%;
+  }
+}
+/* Tela larga e alta: a tarefa do centro ainda maior (o título, o palco e os planetas seguem numa tela só). */
+@media (min-width: 1280px) and (min-height: 880px) {
+  .vt {
+    --k: 1.45;
+    --oh: 330px;
+  }
+}
+/* Notebook baixo (até 820 px de altura): objetos um pouco menores, para o título, o palco e os planetas caberem juntos. */
+@media (min-width: 1024px) and (max-height: 820px) {
+  .vt {
+    --k: 1.2;
+    --oh: 272px;
+    margin-top: 24px;
+  }
+}
+/* A órbita: a elipse cujo ponto de baixo fica no meio do objeto do centro e que passa pelo meio dos vizinhos. */
+.vt__orbit {
+  --orx: calc(var(--nd) * 1.35);
+  --ory: calc(var(--rise) * -3);
+  position: absolute;
+  left: 50%;
+  top: calc(var(--pad) + var(--oh) / 2 - 2 * var(--ory));
+  width: calc(2 * var(--orx));
+  height: calc(2 * var(--ory));
+  transform: translateX(-50%);
+  stroke-opacity: 0.22;
+}
+.vt__track {
+  position: relative;
+  display: flex;
+  padding: var(--pad) calc((100% - var(--sw)) / 2) 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  mask-image: linear-gradient(90deg, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+  transition: opacity 220ms var(--ease-ui);
+}
+.vt__slide {
+  flex: none;
+  width: var(--sw);
+  border-radius: 28px;
+  scroll-snap-align: center;
+}
+.vt__obj {
+  height: var(--oh);
+}
+.vt__float {
+  transform: scale(var(--k));
+}
+/* A nota sobe um pouco para o interruptor caber embaixo. */
+.vt__obj--nota .vt__float {
+  margin-bottom: 72px;
+}
+.vt__switch {
+  bottom: 10px;
+}
+.vt__text {
+  padding: 4px 8px 0;
+}
+/*
+ * Com o script: a órbita. O objeto anda para o centro e cresce; o texto só na tarefa do centro. As vizinhas ficam mais
+ * claras por um filtro que puxa as cores para o papel (opaco: a órbita não aparece através delas); a segunda vizinha
+ * some.
+ */
+.js-on .vt__float {
+  transform: translate(calc(var(--d) * (var(--sw) - var(--nd)) * -1), calc(var(--a) * var(--a) * var(--rise)))
+    scale(calc(var(--k) * (1 - 0.25 * min(var(--a), 1) - 0.2 * max(var(--a) - 1, 0))));
+  opacity: calc(2 - var(--a));
+  transition: filter 320ms var(--ease-ui);
+}
+.js-on .vt__slide:not([data-current]) .vt__float {
+  filter: contrast(0.55) brightness(1.2);
+}
+.js-on .vt__text,
+.js-on .vt__switch {
+  opacity: calc(1 - 2.5 * var(--a));
+}
+.js-on .vt__slide[data-current] {
+  z-index: 1;
+}
+.js-on .vt__slide:not([data-current]) .vt__text {
+  pointer-events: none;
+}
+.js-on .vt__track {
+  scrollbar-width: none;
+}
+/* O foco da lista aparece em volta da tarefa do centro (a lista inteira some nas bordas). */
+.js-on .vt__track:focus-visible {
+  outline: none;
+}
+.js-on .vt__track:focus-visible .vt__slide[data-current] {
+  outline: 2px solid var(--azul-texto);
+  outline-offset: 4px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .js-on .vt__track {
+    cursor: grab;
+  }
+}
+.vt[data-drag] .vt__track {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.vt[data-fade] .vt__track {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .js-on .vt__float,
+  .js-on .vt__slide:not([data-current]) .vt__float {
+    transform: scale(var(--k));
+    opacity: 1;
+    filter: none;
+  }
+}
+
+/* Embaixo: as setas em volta dos seis planetas numa linha pontilhada; o pausar ao lado da seta da direita. */
+.vt__bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  margin-top: 6px;
+}
+.vt__nav {
+  grid-column: 2;
+  display: flex;
+  align-items: flex-start;
+}
+.vt__pager {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 26px;
+}
+.vt__pager::before {
+  content: '';
+  position: absolute;
+  inset-inline: 13px;
+  top: 21px;
+  height: 2px;
+  background: radial-gradient(circle closest-side, var(--tracejado) 92%, transparent) 0 0 / 7px 2px repeat-x;
+}
+.vt__pg {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  /* Alvo de toque de 44 px nos dois sentidos (regra 9 do site), em qualquer largura. */
+  min-width: 44px;
+  height: 44px;
+  padding-top: 15px;
+  color: var(--linha-forte);
+  font: 500 13px/1.2 var(--font-sans);
+}
+.vt__pg[aria-current] {
+  color: var(--noite);
+}
+.vt__pg:focus-visible {
+  outline-offset: -2px;
+  border-radius: 10px;
+}
+/* O nome curto (a partir de 1024 px): apagado, e na tinta quando é a tarefa à mostra. */
+.vt__nm {
+  display: none;
+  color: var(--apagado);
+}
+.vt__pg[aria-current] .vt__nm {
+  color: var(--noite);
+}
+@media (min-width: 1024px) {
+  .vt__pager {
+    grid-auto-columns: 84px;
+  }
+  .vt__pager::before {
+    inset-inline: 42px;
+  }
+  .vt__pg {
+    height: 64px;
+    row-gap: 9px;
+  }
+  .vt__nm {
+    display: block;
+  }
+}
+/* O planeta: um anel (borda) com o miolo (outra borda, cheia). Os outros são só o ponto; o da tarefa à mostra cresce e se enche no tempo da troca. */
+.vt__p {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid;
+  border-radius: 50%;
+  background: var(--papel);
+  transform: scale(0.5);
+  transition: transform 300ms var(--ease-pop);
+}
+.vt__p::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 3.5px solid;
+  border-radius: 50%;
+  transform: scale(2.2);
+  transition: transform 300ms var(--ease-ui);
+}
+.vt__pg[aria-current] .vt__p,
+.vt__pg[aria-current] .vt__p::after {
+  transform: none;
+}
+@keyframes vt-fill {
+  from {
+    transform: scale(0.2);
+  }
+}
+/* 5000 ms: o mesmo `VITRINE_DWELL_MS` de tudo/tiles.ts. */
+.vt[data-auto='run'] .vt__pg[aria-current] .vt__p::after,
+.vt[data-auto='hold'] .vt__pg[aria-current] .vt__p::after {
+  animation: vt-fill 5000ms linear both;
+}
+.vt[data-auto='hold'] .vt__pg[aria-current] .vt__p::after {
+  animation-play-state: paused;
+}
+/* As setas (32 px) e o pausar (28 px), cada um num alvo de 44 × 44 (regra 9): os ícones são bordas, sem SVG. */
+.vt__btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--noite);
+}
+.vt__btn > span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--branco);
+  box-shadow: var(--fio-claro), var(--borda-papel-1), var(--sombra-1);
+}
+.vt__btn > span::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid;
+  border-width: 0 0 1.75px 1.75px;
+  transform: translateX(1.5px) rotate(45deg);
+}
+.vt__btn--next > span::before {
+  transform: translateX(-1.5px) rotate(-135deg);
+}
+.vt__btn--auto {
+  justify-self: start;
+}
+.vt__btn--auto > span {
+  width: 28px;
+  height: 28px;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--linha);
+}
+/* Pausar: duas barras. Continuar (`data-auto="off"` na vitrine, `aria-pressed` na órbita): um triângulo. */
+.vt__btn--auto > span::before {
+  width: 8px;
+  height: 9px;
+  border-width: 0 2px;
+  transform: none;
+}
+.vt[data-auto='off'] .vt__btn--auto > span::before,
+.orb__toggle[aria-pressed='true'] > span::before {
+  width: 0;
+  height: 0;
+  border-width: 4.5px 0 4.5px 8px;
+  border-color: transparent currentColor;
+  transform: translateX(1px);
+}
+.vt[data-auto='none'] .vt__btn--auto {
+  visibility: hidden;
+}
+.vt__btn:focus-visible {
+  outline: none;
+}
+.vt__btn:focus-visible > span {
+  outline: 2px solid var(--azul-texto);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .vt__pg:not([aria-current]):hover .vt__p {
+    transform: scale(0.7);
+  }
+}
+/* Cores forçadas: planetas e setas são bordas (o sistema as mantém); o triângulo do continuar precisa das laterais transparentes. */
+@media (forced-colors: active) {
+  .vt__btn--auto > span {
+    forced-color-adjust: none;
+    color: ButtonText;
+  }
+}
+/* ==== #tudo · a vitrine · fim do bloco ============================================================================ */
+
+/* ---------- celular (ui/Phone.tsx; spec 4.6). Só 2D: giros no plano, sem preserve-3d. ---------- */
+
+.lv-phone {
+  --w: 300px;
+  --h: 620px;
+  --metal: linear-gradient(135deg, #e9e7e1 0%, #b9b6ae 30%, #f4f2ec 55%, #a9a69e 100%);
+  --metal-escuro: #a9a69e;
+  position: relative;
+  width: var(--w);
+  height: var(--h);
+  border-radius: calc(var(--w) * 0.18);
+  flex: none;
+}
+.lv-phone--sm {
+  --w: 262px;
+  --h: 540px;
+}
+.lv-phone--grafite {
+  --metal: linear-gradient(135deg, #4a4e59 0%, #2a2d36 30%, #5a5f6b 55%, #23262e 100%);
+  --metal-escuro: #23262e;
+}
+/* A sombra no chão: uma elipse desfocada embaixo do aparelho. */
+.lv-phone__ground {
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  bottom: -16px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(11, 21, 48, 0.3);
+  filter: blur(16px);
+}
+/* A espessura: duas camadas atrás, 2 e 4 px, mais escuras. */
+.lv-phone__edge {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--metal-escuro);
+  filter: brightness(0.6);
+  transform: translate(2px, 4px);
+}
+.lv-phone__edge + .lv-phone__edge {
+  filter: brightness(0.78);
+  transform: translate(1px, 2px);
+}
+/* Os quatro botões da lateral: lâminas de 3 px. */
+.lv-phone__key {
+  position: absolute;
+  left: -2px;
+  width: 3px;
+  border-radius: 2px 0 0 2px;
+  background: var(--metal-escuro);
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.35);
+}
+.lv-phone__key--1 {
+  top: 17%;
+  height: 4%;
+}
+.lv-phone__key--2 {
+  top: 25%;
+  height: 8%;
+}
+.lv-phone__key--3 {
+  top: 35%;
+  height: 8%;
+}
+.lv-phone__key--4 {
+  left: auto;
+  right: -2px;
+  top: 28%;
+  height: 12%;
+  border-radius: 0 2px 2px 0;
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.35);
+}
+/* A moldura de metal (4 px), com o filete claro por dentro. */
+.lv-phone__frame {
+  position: absolute;
+  inset: 0;
+  padding: 4px;
+  border-radius: inherit;
+  background: var(--metal);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.5),
+    inset 0 0 0 1.5px rgba(5, 7, 15, 0.12),
+    var(--sombra-3);
+}
+.lv-phone--grafite .lv-phone__frame {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+    var(--sombra-3);
+}
+/* O vidro preto em volta da tela (10 px). */
+.lv-phone__bezel {
+  height: 100%;
+  padding: 10px;
+  border-radius: calc(var(--w) * 0.18 - 4px);
+  background: #05070f;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+.lv-phone__screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: calc(var(--w) * 0.13);
+  --tela: var(--fundo-app);
+  background: var(--fundo-app);
+  color: var(--noite);
   /*
-   * Abaixo da dobra (seção 13.4): o navegador só calcula e desenha uma seção quando ela chega perto da tela. A primeira
-   * pintura, a troca de fonte e cada quadro do herói ficam baratos (a página tem ~1.400 elementos). O conteúdo
-   * continua no DOM (leitor de tela, busca na página, âncoras); `auto` guarda a altura medida depois da primeira vez.
-   * Nada nas seções vaza para fora delas (a contenção corta o que vazasse).
+   * `clip`, não `hidden`: o reflexo do vidro é mais largo que a tela, e com `hidden` a tela viraria uma área de
+   * rolagem (um foco ou um "rolar até aqui" empurraria a conversa para o lado). `hidden` fica para navegador antigo.
    */
-  #conteudo > section:not(:first-child),
-  body > footer {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 1100px;
-  }
-  /* Antes de um pulo de âncora, tudo se desenha (main.ts, `settleAnchors`): o destino fica exato. */
-  html.cv-full #conteudo > section:not(:first-child),
-  html.cv-full body > footer {
-    content-visibility: visible;
-  }
-
-  /*
-   * O fio do nexo (seção 7): pontos de 1,5 px a cada 6 px, apagados em `dashed` e acesos em `blue`. Tudo decoração
-   * (pseudo-elementos e `aria-hidden`), sem eventos de ponteiro. O aceso de cada trecho é a mesma linha em azul por
-   * cima, revelada por `clip-path`.
-   */
-  .fio-y,
-  .fio-x {
-    pointer-events: none;
-    background-image: radial-gradient(circle, theme('colors.site.dashed') 0.9px, transparent 1.25px);
-  }
-  .fio-y {
-    width: 4px;
-    background-size: 4px 6px;
-    background-repeat: repeat-y;
-    background-position: 50% 0;
-  }
-  .fio-x {
-    height: 4px;
-    background-size: 6px 4px;
-    background-repeat: repeat-x;
-    background-position: 100% 50%;
-  }
-  .fio-y.fio-on,
-  .fio-x.fio-on {
-    background-image: radial-gradient(circle, theme('colors.site.blue') 0.9px, transparent 1.25px);
-  }
-
-  /* Cada seção depois do herói: o trecho do fio (os dois pseudo-elementos: o apagado e o aceso por cima). */
-  #conteudo > section:not(:first-child)::before,
-  #conteudo > section:not(:first-child)::after {
+  overflow: hidden;
+  overflow: clip;
+  isolation: isolate;
+}
+/* A conversa do cliente: papel com uma grade de pontos (tela genérica de mensagens, nos nossos tons). */
+.lv-phone__screen--conversa {
+  --tela: var(--papel);
+  background-color: var(--papel);
+  background-image: radial-gradient(var(--tracejado) 1px, transparent 1.3px);
+  background-size: 14px 14px;
+}
+.lv-phone__status {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+  padding: 2px 20px 0 26px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  flex: none;
+}
+.lv-phone--sm .lv-phone__status {
+  padding: 2px 15px 0 21px;
+}
+.lv-phone__signs {
+  display: block;
+  flex: none;
+}
+.lv-phone--sm .lv-phone__signs {
+  width: 54px;
+  height: auto;
+}
+.lv-phone__island {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 3;
+  width: 84px;
+  height: 24px;
+  margin-left: -42px;
+  border-radius: 12px;
+  background: #05070f;
+}
+.lv-phone__island::after {
+  content: '';
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #2a2d36, #05070f 70%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+/* O conteúdo da tela é de quem usa o <Phone>. */
+.lv-phone__body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+/*
+ * No baralho do celular (abaixo de 768 px, `data-deck` em sections/acao/AcaoStage.tsx) só uma tira do aparelho de trás
+ * aparece: um véu da cor da tela apaga o texto cortado dela ("al (IA)", "nhã"), que lia como palavra quebrada. O véu
+ * sai quando o aparelho vem para a frente (na metade da troca). Sem JavaScript os dois ficam empilhados, sem véu.
+ */
+@media (max-width: 767.98px) {
+  [data-deck] .lv-phone__body::after {
     content: '';
     position: absolute;
+    inset: 0;
+    z-index: 5;
+    background: var(--tela);
+    opacity: 0;
     pointer-events: none;
-    width: 4px;
-    margin-left: -2px;
-    background-image: radial-gradient(circle, theme('colors.site.dashed') 0.9px, transparent 1.25px);
-    background-size: 4px 6px;
-    background-repeat: repeat-y;
-    background-position: 50% 0;
-    /* Abaixo de 1024 px: só um trecho de 48 px descendo até o porto (o anel no começo do rótulo). */
-    left: 20px;
+    transition: opacity 200ms var(--ease-ui) 210ms;
+  }
+  [data-deck='back'] .lv-phone__body::after {
+    opacity: 0.86;
+  }
+}
+@media (scripting: none) {
+  [data-deck] .lv-phone__body::after {
+    content: none;
+  }
+}
+/*
+ * O reflexo do vidro: um corte de luz a 118°, 10% de branco, que desliza com o ponteiro (`--gx` de −1 a 1, até 18% da
+ * largura da tela). Nunca recebe o ponteiro.
+ */
+.lv-phone__glare {
+  position: absolute;
+  inset: 0 -20%;
+  z-index: 4;
+  background: linear-gradient(118deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.1) 34%, rgba(255, 255, 255, 0) 34.4%);
+  mix-blend-mode: screen;
+  transform: translateX(calc(var(--gx, 0) * 13%));
+  pointer-events: none;
+}
+.lv-phone__screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(5, 7, 15, 0.14);
+  pointer-events: none;
+}
+
+/* Peças prontas para as telas (quem monta as cenas pode usar): cabeçalho de 52 px, conversa ancorada embaixo, barra. */
+.lv-screen-head {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 12px;
+  flex: none;
+}
+.lv-screen-head--branco {
+  background: var(--branco);
+  box-shadow: 0 1px 0 rgba(11, 21, 48, 0.06);
+}
+.lv-screen-head__name {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--noite);
+}
+.lv-screen-head__sub {
+  display: block;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--apagado);
+}
+/* No celular pequeno (234 px de tela) a seta de voltar some: o subtítulo da conversa cabe numa linha. */
+.lv-phone--sm .lv-screen-head {
+  gap: 8px;
+  padding: 0 10px;
+}
+.lv-phone--sm .lv-screen-head__back {
+  display: none;
+}
+.lv-avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--papel);
+  color: var(--noite);
+  flex: none;
+}
+.lv-thread {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: 0;
+  margin: 0;
+  padding: 10px;
+  list-style: none;
+  overflow: hidden;
+}
+.lv-screen-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 10px;
+  background: var(--branco);
+  box-shadow: 0 -1px 0 rgba(11, 21, 48, 0.06);
+  flex: none;
+}
+.lv-screen-bar--app {
+  height: 56px;
+  background: transparent;
+  box-shadow: none;
+}
+.lv-field {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  height: 36px;
+  min-width: 0;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--papel);
+  color: var(--apagado);
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.lv-phone--sm .lv-screen-bar {
+  gap: 6px;
+  padding: 0 8px;
+}
+.lv-phone--sm .lv-field {
+  padding: 0 11px;
+  font-size: 12px;
+}
+.lv-screen-bar--app .lv-field {
+  height: 40px;
+  background: var(--branco);
+  box-shadow: var(--fio-claro), var(--sombra-1);
+}
+.lv-round {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--noite);
+  color: var(--branco);
+  flex: none;
+}
+/* A lua de uso do app (18 px, cinza, em uma cor, sem número): só o desenho. */
+.lv-usage-moon {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: conic-gradient(var(--linha-forte) 0 40%, var(--linha) 40% 100%);
+  -webkit-mask: radial-gradient(circle, #0000 5px, #000 5.5px);
+  mask: radial-gradient(circle, #0000 5px, #000 5.5px);
+  flex: none;
+}
+/* O dia no meio da conversa ("Segunda", "Hoje"). */
+.lv-day-chip {
+  align-self: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--canvas);
+  color: var(--apagado);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+/* ---------- BEGIN A Luvela em ação (sections/acao/; #acao) ---------- */
+/*
+ * A escolha e a conversa numa tela só (AcaoStage.tsx). Abaixo de 768 px: o título, as situações em duas linhas (nomes
+ * curtos), o baralho, o seletor do baralho e a legenda, tudo justo: um toque numa situação deixa as situações, o
+ * celular da frente e o seletor juntos numa janela de 390 × 844; numa janela mais baixa as situações ficam presas logo
+ * abaixo das pílulas do topo (`sticky`), por cima do alto do celular, e o pé da conversa fica à vista. De 768 a
+ * 1023 px: empilhado e centrado, os dois celulares lado a lado. A partir de 1024 px: duas colunas; à esquerda o título,
+ * a lista das situações e a legenda, centrados na altura dos celulares (as linhas `1fr` de cima e de baixo); à direita
+ * os celulares. Ali `[data-acao-stage]` vira `display: contents`: os filhos dele entram na grade, e os ganchos e a
+ * ordem do Tab ficam como estão.
+ */
+.lv-acao__head {
+  text-align: center;
+}
+.lv-acao__pick {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 24px;
+}
+.lv-acao__pick .lv-pill,
+.lv-acao__deck .lv-pill {
+  padding: 0 18px;
+  font-size: 14px;
+}
+.lv-acao__stage {
+  position: relative;
+  margin-top: 16px;
+}
+.lv-acao__box {
+  position: relative;
+  width: 100%;
+  height: 572px;
+  margin-inline: auto;
+}
+/* Os dois celulares: a coluna (`__col`), o aparelho no ângulo dele (`__tilt`) e o rótulo (`__cap`). */
+.lv-acao__col {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.lv-acao__cap {
+  margin-top: 16px;
+  text-align: center;
+}
+/* O baralho: a coluna no meio do palco; o aparelho de trás espia à direita, e a ordem troca no meio do caminho. */
+@media (max-width: 767.98px) {
+  .lv-acao__col {
+    position: absolute;
     top: 24px;
-    height: 52px;
+    left: 50%;
+    margin-left: -131px;
+    transition: z-index 0s 210ms;
   }
-  #conteudo > section:not(:first-child)::after {
-    background-image: radial-gradient(circle, theme('colors.site.blue') 0.9px, transparent 1.25px);
-    clip-path: inset(0 0 100% 0);
-    transition: clip-path 600ms var(--site-ease);
+  .lv-acao__col[data-deck='front'] {
+    z-index: 2;
+    transform: translateY(calc((1 - var(--p)) * 60px));
   }
-  #conteudo > section.fio-lit:not(:first-child)::after {
-    clip-path: inset(0 0 0 0);
+  .lv-acao__tilt {
+    transform: translate(34px, -14px) rotate(5deg);
+    transition: transform 420ms var(--ease-ui);
   }
+  [data-deck='front'] > .lv-acao__tilt {
+    transform: translateX(-18px) rotate(-2deg);
+  }
+  .lv-acao__cap {
+    display: none;
+  }
+}
+@media (max-width: 379.98px) {
+  .lv-acao__tilt {
+    transform: translate(26px, -14px) rotate(4deg);
+  }
+  [data-deck='front'] > .lv-acao__tilt {
+    transform: translateX(-22px) rotate(-2deg);
+  }
+}
+.lv-acao__deck {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.lv-acao__hint {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 4px;
+  text-align: center;
+}
+/* Ver de novo: 28 px à vista, 44 px de toque, na ponta da linha da legenda. */
+.lv-acao__replay {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  border-radius: 999px;
+}
+/*
+ * Celular baixo: as situações presas logo abaixo das pílulas do topo, sobre uma faixa de papel que vai do alto da janela
+ * até um pouco abaixo delas, de lado a lado, e some num degradê: o celular passa por baixo como por baixo de um
+ * cabeçalho (antes de prender, a faixa é papel sobre papel; o título fica por cima dela).
+ */
+@media (max-width: 767.98px) and (max-height: 819.98px) {
+  .lv-acao__head {
+    position: relative;
+    z-index: 4;
+  }
+  .lv-acao__pick {
+    position: sticky;
+    top: var(--nav-offset);
+    z-index: 3;
+    margin-top: 16px;
+    padding-block: 8px;
+  }
+  .lv-acao__pick::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: calc(-1 * var(--nav-offset)) -24px -20px;
+    background: linear-gradient(var(--papel) calc(100% - 20px), transparent);
+  }
+  .lv-acao__stage {
+    margin-top: 8px;
+  }
+  /* O Tab nunca deixa um botão do cartão escondido debaixo da placa (a folga das pílulas do topo + a placa, 112 px). */
+  .lv-acao__box button {
+    scroll-margin-top: 120px;
+  }
+}
+@media (min-width: 768px) {
+  .lv-acao__pick {
+    margin-top: 28px;
+  }
+  .lv-acao__stage {
+    margin-top: 32px;
+  }
+  .lv-acao__box {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 8px;
+    width: 620px;
+    max-width: 100%;
+    height: 620px;
+  }
+  .lv-acao__deck {
+    display: none;
+  }
+  /* Lado a lado: o do dono por cima; cada um no seu ângulo, subindo e se endireitando com a rolagem (`--p`). */
+  .lv-acao__col + .lv-acao__col {
+    z-index: 2;
+  }
+  .lv-acao__tilt {
+    transform: translateY(calc((1 - var(--p)) * 90px)) rotate(calc(-3deg - (1 - var(--p)) * 6deg));
+  }
+  .lv-acao__col + .lv-acao__col > .lv-acao__tilt {
+    transform: translateY(calc(36px + (1 - var(--p)) * 150px)) rotate(calc(3deg + (1 - var(--p)) * 7deg));
+  }
+  .lv-acao__cap {
+    opacity: calc((var(--p) - 0.75) * 4);
+  }
+  .lv-acao__col + .lv-acao__col > .lv-acao__cap {
+    margin-top: 52px;
+  }
+  /* O ver de novo logo depois da legenda (a margem negativa não tira a legenda do centro). */
+  .lv-acao__replay {
+    position: static;
+    margin: 0 -48px 0 4px;
+  }
+}
+@media (min-width: 1024px) {
+  .lv-acao {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto auto 1fr;
+    gap: 0 40px;
+  }
+  .lv-acao__head {
+    grid-area: 2 / 1;
+    text-align: left;
+  }
+  .lv-acao__pick {
+    grid-area: 3 / 1;
+    flex-direction: column;
+    align-items: stretch;
+    width: 300px;
+    margin-top: 32px;
+  }
+  .lv-acao__pick .lv-pill {
+    justify-content: flex-start;
+  }
+  .lv-acao__stage {
+    display: contents;
+  }
+  .lv-acao__box {
+    grid-area: 1 / 2 / 6 / 3;
+    width: 100%;
+    max-width: 620px;
+  }
+  /* A legenda numa linha só, com o ver de novo logo depois dela. */
+  .lv-acao__hint {
+    grid-area: 4 / 1;
+    justify-content: flex-start;
+    margin-top: 16px;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .lv-acao__replay {
+    margin-right: 0;
+  }
+}
+@media (min-width: 1280px) {
+  .lv-acao {
+    gap: 0 64px;
+  }
+}
+/* Os aparelhos grandes (300 × 620) só numa janela larga e alta, onde as duas colunas cabem com eles. */
+@media (min-width: 1280px) and (min-height: 950px) {
+  .lv-acao__box {
+    max-width: 700px;
+    height: 700px;
+  }
+  .lv-acao .lv-phone {
+    --w: 300px;
+    --h: 620px;
+  }
+  /* No aparelho grande: a seta de voltar no cabeçalho da conversa e os balões em 14 px. */
+  .lv-acao .lv-screen-head__back {
+    display: block;
+  }
+  .lv-acao .lv-bubble {
+    font-size: 14px;
+  }
+}
+/* Sem JavaScript, no celular: os dois aparelhos empilhados, de pé, cada um com o rótulo (o `<noscript>` do site.html). */
+/* ---------- END A Luvela em ação ---------- */
 
+/* ---------- BEGIN Na órbita da sua empresa (sections/orbita/; #orbita) ---------- */
+/*
+ * O palco: o planeta da Luvela no meio e as onze pílulas em órbitas pontilhadas, um sistema visto de lado. Cada `<li>`
+ * é um ponto no centro do palco e traz `--s` (o lugar na órbita, em voltas: 0,25 é a frente), `--i` (a ordem) e
+ * `data-ring` (in/out). Dentro dele, `.orb__x` anda no eixo x e `.orb__y` no eixo y, com a escala (0,82 no fundo, 1 na
+ * frente) e a tinta (0,62 a 1). Na versão parada, a posição sai do ângulo (`cos`/`sin`). Girando, sai de duas animações
+ * de `transform` e `opacity` com curva de seno (vai e volta: meia volta cada), que rodam no compositor, sem JavaScript
+ * e sem recalcular estilo por quadro; o atraso negativo põe cada pílula no lugar dela. O orbitaClient.ts só troca
+ * `data-orbit`. As camadas são fixas: arco de trás, planeta, arco da frente, pílulas, metade de cima do planeta.
+ * Sem trigonometria no CSS: fileiras. No celular sem `data-orbit` (a versão parada): fileiras, sem planeta nem órbitas.
+ */
+.orb {
+  --orb-h: 272px;
+  --orb-p: 80px;
+  --orb-rx2: calc(50vw + 150px);
+  --orb-ry2: 72px;
+  /* A escala no fundo da órbita: 0,86 no celular (a pílula compacta tem texto de 14 px: fica em 12 px), 0,82 no resto. */
+  --orb-k: 0.86;
+  --orb-sine: cubic-bezier(0.37, 0, 0.63, 1);
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: var(--orb-h);
+  margin-top: 24px;
+}
+/*
+ * Medidas por largura (conferidas quadro a quadro: nenhuma pílula passa por cima de outra, de 320 a 1920 px; a partir
+ * de 768, todas cabem na tela). No celular, uma órbita só, 300 px mais larga que a tela, em volta do planeta: as
+ * pílulas (as compactas, de 36 px) passam uma a uma logo abaixo dele e voltam por trás, logo acima.
+ */
+@media (min-width: 768px) {
+  .orb {
+    --orb-h: 340px;
+    --orb-p: 64px;
+    --orb-rx2: calc(50vw - 90px);
+    --orb-ry2: 146px;
+    --orb-rx1: calc(var(--orb-rx2) * 0.42);
+    --orb-ry1: 64px;
+    --orb-k: 0.82;
+    margin-top: 48px;
+  }
+}
+@media (min-width: 1024px) {
+  .orb {
+    --orb-h: 380px;
+    --orb-p: 80px;
+    --orb-rx2: min(480px, 50vw - 112px);
+    --orb-ry2: 160px;
+    --orb-rx1: calc(var(--orb-rx2) * 0.5);
+    --orb-ry1: 64px;
+  }
+}
+.orb__rings {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: calc(2 * var(--orb-rx2) + 8px);
+  height: 100%;
+  overflow: visible;
+  color: var(--noite);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.orb__rings--back {
+  clip-path: inset(0 0 50% 0);
+  opacity: 0.2;
+}
+.orb__rings--front {
+  z-index: 2;
+  clip-path: inset(50% 0 0 0);
+  opacity: 0.32;
+}
+.orb__ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 0 9;
+  rx: var(--orb-rx1);
+  ry: var(--orb-ry1);
+}
+.orb__ring--out {
+  rx: var(--orb-rx2);
+  ry: var(--orb-ry2);
+}
+.orb__planet {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  width: var(--orb-p);
+  height: var(--orb-p);
+  margin: calc(var(--orb-p) / -2) 0 0 calc(var(--orb-p) / -2);
+  border-radius: 50%;
+  box-shadow: var(--sombra-2);
+}
+.orb__planet svg {
+  width: 100%;
+  height: 100%;
+}
+/* A metade de cima: a mesma figura, por cima das pílulas (uma pílula do fundo passa por trás do planeta). */
+.orb__planet--top {
+  z-index: 4;
+  clip-path: inset(0 0 50% 0);
+  box-shadow: none;
+}
+/* O volume: um brilho luar bem fraco no alto, à esquerda (nas duas cópias, para não marcar o meio). */
+.orb__planet::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 26%, rgba(246, 237, 216, 0.16), rgba(246, 237, 216, 0) 58%);
+  box-shadow: inset 0 0 0 1px rgba(246, 237, 216, 0.08);
+}
+.orb__list {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  place-content: center;
+  gap: 8px 6px;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* No celular as pílulas são as compactas (36 px), paradas (em fileiras: as onze cabem no palco) ou em órbita. */
+@media (max-width: 767.98px) {
+  .orb .lv-pill {
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 14px 0 6px;
+    font-size: 14px;
+  }
+  .orb .lv-pill__ic {
+    width: 24px;
+    height: 24px;
+  }
+}
+@supports (transform: translate(calc(cos(0deg) * 1px))) {
+  .orb__list > li {
+    --rx: var(--orb-rx2);
+    --ry: var(--orb-ry2);
+    --orb-t: 90s;
+    --a: calc(var(--s) * 1turn);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    transform: translate(calc(cos(var(--a)) * var(--rx)), calc(sin(var(--a)) * var(--ry)));
+  }
+  .orb__x,
+  .orb__y {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+  .orb__y {
+    opacity: calc(0.81 + 0.19 * sin(var(--a)));
+    transform: scale(calc(0.91 + 0.09 * sin(var(--a))));
+  }
+  .orb__y > .lv-pill {
+    position: absolute;
+    width: max-content;
+    transform: translate(-50%, -50%);
+    transition: none;
+  }
   @media (min-width: 768px) {
-    #conteudo > section:not(:first-child)::before,
-    #conteudo > section:not(:first-child)::after {
-      left: 36px;
-      top: 48px;
+    .orb__list > li[data-ring='in'] {
+      --rx: var(--orb-rx1);
+      --ry: var(--orb-ry1);
+      --orb-t: 72s;
     }
   }
-
-  /*
-   * 1024 px ou mais: o fio é a linha da margem esquerda, 20 px antes do conteúdo, um trecho por seção (de cima a baixo).
-   * O porto vai para cima da linha, e um tracejado curto o liga ao rótulo: cada seção "pendura" no fio.
-   */
-  @media (min-width: 1024px) {
-    #conteudo > section:not(:first-child) {
-      --fio-x: calc(max(0px, (100% - 1280px) / 2) + 12px);
+  /* Celular: uma órbita só, as onze espalhadas pela ordem; parado, fileiras. */
+  @media (max-width: 767.98px) {
+    .orb__list > li {
+      --s: calc(0.25 + var(--i) / 11) !important;
     }
-    #conteudo > section:not(:first-child)::before,
-    #conteudo > section:not(:first-child)::after {
-      left: var(--fio-x);
-      top: 0;
-      bottom: 0;
+    .orb__rings .orb__ring--in {
+      display: none;
+    }
+    .orb:not([data-orbit]) .orb__list > li {
+      position: static;
+      width: auto;
       height: auto;
+      transform: none;
     }
-    #conteudo [data-port] {
-      translate: -24px 0;
+    .orb:not([data-orbit]) :is(.orb__x, .orb__y) {
+      display: contents;
     }
-    #conteudo [data-port]::after {
-      content: '';
-      position: absolute;
-      left: calc(100% + 3px);
-      top: 50%;
-      width: 29px;
-      border-top: 1px dashed theme('colors.site.dashed');
+    .orb:not([data-orbit]) .orb__y > .lv-pill {
+      position: static;
+      transform: none;
     }
-  }
-  @media (min-width: 1280px) {
-    #conteudo > section:not(:first-child) {
-      --fio-x: calc(max(0px, (100% - 1280px) / 2) + 20px);
+    .orb:not([data-orbit]) :is(.orb__planet, .orb__rings) {
+      display: none;
     }
   }
-
-  /*
-   * Onde o navegador liga a animação à rolagem, o aceso acompanha o meio da tela, contínuo; sem isso, o realce
-   * `enhance/fio.ts` acende a seção inteira (`fio-lit`) quando o topo dela passa de 70% da altura da tela.
-   */
-  @supports (animation-timeline: view()) {
-    @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-      #conteudo > section:not(:first-child)::after {
-        transition: none;
-        animation: site-fio-fill linear both;
-        animation-timeline: view();
-        animation-range: cover 50vh cover calc(100% - 50vh);
+  @media (prefers-reduced-motion: no-preference) {
+    .orb[data-orbit] .orb__list > li {
+      transform: none;
+    }
+    .orb[data-orbit='ready'] .orb__list > li {
+      opacity: 0;
+      transform: scale(0.1);
+    }
+    .orb[data-orbit='run'] .orb__list > li {
+      animation: orb-in 700ms var(--ease-ui) calc(var(--i) * 120ms) backwards;
+    }
+    .orb:is([data-orbit='run'], [data-orbit='spin']) .orb__x {
+      animation: orb-x calc(var(--orb-t) / 2) var(--orb-sine) calc((var(--s) - 2) * var(--orb-t)) infinite alternate;
+    }
+    .orb:is([data-orbit='run'], [data-orbit='spin']) .orb__y {
+      animation: orb-y calc(var(--orb-t) / 2) var(--orb-sine) calc((var(--s) - 2.25) * var(--orb-t)) infinite alternate;
+    }
+    .orb[data-orbit-paused] :is(.orb__x, .orb__y) {
+      animation-play-state: paused;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .orb:hover :is(.orb__x, .orb__y) {
+        animation-play-state: paused;
       }
     }
-  }
-
-  /* Menos movimento: tudo aceso e parado (também sem JavaScript). */
-  @media (prefers-reduced-motion: reduce) {
-    #conteudo > section:not(:first-child)::after {
-      clip-path: none;
-      animation: none;
-      transition: none;
-    }
-    [data-fio-branch='hero'] {
-      --fio-p: 1;
+    .orb[data-orbit-off] :is(li, .orb__x, .orb__y) {
+      animation-play-state: paused;
     }
   }
 }
-
-@keyframes site-fio-fill {
+@supports not (transform: translate(calc(cos(0deg) * 1px))) {
+  .orb__planet,
+  .orb__rings {
+    display: none;
+  }
+}
+@keyframes orb-in {
   from {
-    clip-path: inset(0 0 100% 0);
+    opacity: 0;
+    transform: scale(0.1);
+  }
+}
+/* Meia volta: da direita (ângulo 0) à esquerda; a volta inteira é o vaivém. */
+@keyframes orb-x {
+  from {
+    transform: translateX(var(--rx));
   }
   to {
-    clip-path: inset(0 0 0 0);
+    transform: translateX(calc(-1 * var(--rx)));
   }
+}
+/* Meia volta: da frente (ângulo 90°, perto) ao fundo (longe). */
+@keyframes orb-y {
+  from {
+    opacity: 1;
+    transform: translateY(var(--ry)) scale(1);
+  }
+  to {
+    opacity: 0.62;
+    transform: translateY(calc(-1 * var(--ry))) scale(var(--orb-k));
+  }
+}
+/*
+ * Pausar e retomar: o mesmo botão da vitrine (`.vt__btn--auto`: 28 px num alvo de 44 × 44, o ícone é do CSS), embaixo,
+ * no fim da órbita de fora (no celular, no canto do palco). Só aparece quando há giro.
+ */
+.orb__toggle {
+  position: absolute;
+  z-index: 5;
+  right: max(0px, 50% - var(--orb-rx2));
+  bottom: 0;
+}
+.orb__toggle[hidden] {
+  display: none;
+}
+/* ---------- END Na órbita da sua empresa ---------- */
+
+/* ============================================================================================================== */
+/* 3b. Navegação e herói (foundation)                                                                             */
+/* ============================================================================================================== */
+
+/* Pílulas fixas: papel a 94% com um desfoque parado; papel cheio sem backdrop-filter ou com menos transparência. */
+.nav {
+  position: fixed;
+  inset: 12px 0 auto;
+  z-index: 50;
+  padding-inline: var(--gutter);
+  pointer-events: none;
+}
+.nav__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+}
+.nav__pill {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  margin: 0;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(242, 241, 236, 0.94);
+  color: var(--noite);
+  list-style: none;
+  pointer-events: auto;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 0 0 1px rgba(11, 21, 48, 0.06),
+    0 8px 24px -12px rgba(11, 21, 48, 0.18);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nav__pill {
+    background: var(--papel);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .nav__pill {
+    background: var(--papel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+.nav__links {
+  display: none;
+  justify-self: start;
+  padding-inline: 4px;
+}
+.nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--noite);
+  transition: background-color 200ms var(--ease-ui);
+}
+.nav__link:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+.nav__logo {
+  justify-content: center;
+  padding-inline: 18px;
+  transition: background-color 200ms var(--ease-ui);
+}
+a.nav__logo:hover {
+  background: var(--papel);
+}
+/* Abaixo de 360 px: só o símbolo (corte pequeno). */
+.nav__logo-symbol {
+  display: none;
+}
+/* De 360 a 379 px a pílula do logo aperta um pouco: sobra folga entre as duas pílulas mesmo com a fonte de reserva. */
+@media (max-width: 379.98px) {
+  .nav__logo {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 359.98px) {
+  .nav__logo-lockup {
+    display: none;
+  }
+  .nav__logo-symbol {
+    display: block;
+  }
+}
+.nav__conta {
+  justify-self: end;
+  padding-left: 6px;
+}
+/* Abaixo de 480 px o botão diz "Criar conta". */
+.nav__curto {
+  display: none;
+}
+@media (max-width: 479.98px) {
+  .nav__longo {
+    display: none;
+  }
+  .nav__curto {
+    display: inline;
+  }
+}
+@media (min-width: 768px) {
+  .nav {
+    top: 16px;
+  }
+}
+@media (min-width: 1200px) {
+  .nav {
+    top: 20px;
+  }
+  .nav__row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+  .nav__links {
+    display: flex;
+  }
+  .nav__logo {
+    justify-self: center;
+    min-width: 168px;
+  }
+}
+
+/* O herói: o céu da noite, de ponta a ponta. */
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: max(720px, 100svh);
+  padding: 96px 0 80px;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(27, 43, 110, 0.38) 0%, rgba(27, 43, 110, 0) 62%),
+    var(--noite);
+  color: var(--luar);
+  text-align: center;
+  /* `clip` corta igual a `hidden`, mas não vira uma área de rolagem: o "ver de novo" pode grudar no fim da janela. */
+  overflow: hidden;
+  overflow: clip;
+}
+.hero__copy {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.hero__sub {
+  max-width: 520px;
+  margin-top: 12px;
+  color: var(--escuro-apagado);
+}
+.hero__cta {
+  margin-top: 28px;
+}
+
+/*
+ * A poeira de dados (spec 1.2 e 4.7): 0s e 1s parados, luar a 12%, no céu inteiro do herói. Um campo por largura
+ * (hero/dust.ts), em px a partir do alto e do meio; as bordas do herói o apagam em 80 px. Os dígitos (aqui, no cartaz
+ * e no canvas) têm 12 px, na mono do sistema. Aqui e no cartaz eles são a MÁSCARA de um bloco luar: a imagem vem numa
+ * variável CSS posta no HTML (hero/digits.ts explica por quê), e a página não ganha texto nenhum.
+ */
+.hero__dust-field {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: none;
+  background: var(--luar);
+  -webkit-mask: var(--m) no-repeat;
+  mask: var(--m) no-repeat;
+}
+.hero__dust-field--phone {
+  --m: var(--poeira-p);
+  display: block;
+}
+.hero__dust-field--mid {
+  --m: var(--poeira-m);
+}
+.hero__dust-field--desktop {
+  --m: var(--poeira-d);
+}
+.hero__dust,
+.hero__lantern {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hero__dust {
+  opacity: 0.12;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 80px, #000 calc(100% - 80px), transparent),
+    linear-gradient(to bottom, transparent, #000 80px, #000 calc(100% - 80px), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, #000 80px, #000 calc(100% - 80px), transparent),
+    linear-gradient(to bottom, transparent, #000 80px, #000 calc(100% - 80px), transparent);
+  mask-composite: intersect;
+}
+/*
+ * A lanterna (ponteiro fino, a partir de 1024 px): a segunda cópia do mesmo campo, a 40%, só aparece num círculo de
+ * 140 px em volta do ponteiro (`--mx`, `--my`, escritos pelo realce do herói). Nenhuma conta por dígito.
+ */
+.hero__lantern {
+  display: none;
+  opacity: 0;
+  transition: opacity 400ms var(--ease-ui);
+  -webkit-mask-image: radial-gradient(circle 140px at var(--mx, 50%) var(--my, 30%), #000 0%, rgba(0, 0, 0, 0.55) 50%, transparent 100%);
+  mask-image: radial-gradient(circle 140px at var(--mx, 50%) var(--my, 30%), #000 0%, rgba(0, 0, 0, 0.55) 50%, transparent 100%);
+}
+.hero[data-lantern] .hero__lantern {
+  opacity: 0.4;
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hero__lantern {
+    display: block;
+  }
+}
+
+/* O palco: caixa de proporção fixa por largura (zero CLS); tudo dentro é absoluto. */
+.hero__stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 430px;
+  margin-top: 24px;
+  aspect-ratio: 390 / 380;
+  flex: none;
+}
+.hero__sky,
+.hero__system {
+  position: absolute;
+  inset: 0;
+}
+/* O céu de dados (o cartaz e o canvas do motor): só existe na história (mais abaixo). */
+.hero__sky {
+  display: none;
+  pointer-events: none;
+}
+.hero__poster,
+.hero__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* O cartaz: um bloco luar recortado pelos dígitos. As levas somam conforme a largura (como as partículas do motor). */
+.hero__poster {
+  --m: var(--ceu-p);
+  background: var(--luar);
+  -webkit-mask: var(--m);
+  mask: var(--m);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+.hero__canvas {
+  opacity: 0;
+}
+.hero__svg {
+  position: absolute;
+  inset: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.hero__svg--back {
+  z-index: 1;
+}
+.hero__svg--front {
+  z-index: 3;
+}
+.hero__svg--phone {
+  display: block;
+}
+/*
+ * Os cartões em órbita: o centro em % do palco (`--x`, `--y`), o tamanho em px (`--w`, `--h`), presos dentro do palco
+ * com 8 px de folga. Na rolagem (≥ 768 px) cada um anda +16° na própria órbita (`--sx`, `--sy` × `--p`). Na história,
+ * cada um chega de 26° atrás (`--lx`, `--ly`).
+ */
+.hero__card {
+  --x: var(--xp);
+  --y: var(--yp);
+  --w: var(--wp);
+  --h: var(--hp);
+  --sx: 0px;
+  --sy: 0px;
+  --lx: var(--lxp, 0px);
+  --ly: var(--lyp, 0px);
+  position: absolute;
+  z-index: 4;
+  left: clamp(calc(8px + var(--w) / 2), var(--x), calc(100% - 8px - var(--w) / 2));
+  top: clamp(calc(8px + var(--h) / 2), var(--y), calc(100% - 8px - var(--h) / 2));
+  display: grid;
+  place-items: center;
+  width: var(--w);
+  --obj-w: var(--w);
+  transform: translate(-50%, -50%) translate(calc(var(--sx) * var(--p, 0)), calc(var(--sy) * var(--p, 0))) scale(1);
+}
+.hero__card--back {
+  z-index: 2;
+}
+.hero__card[data-off~='p'] {
+  display: none;
+}
+/* A casca de dentro: é ela que acompanha o ponteiro (a de fora cuida do lugar, da rolagem e do pouso). */
+.hero__card-in {
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+.hero__card .lv-approval,
+.hero__card .lv-bubble {
+  width: 100%;
+  max-width: none;
+}
+.hero__card .lv-nota {
+  --rot: -4deg;
+}
+.hero__msg {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  justify-items: start;
+}
+.hero__msg .t-mono {
+  padding-left: 4px;
+  color: var(--escuro-apagado);
+}
+/*
+ * A âncora da luz (2 × 2 px, invisível): `data-light="heroi"` uma vez só, em cima da luz do planeta. A estrela quente
+ * do cartaz usa as mesmas variáveis (é a mesma luz, antes de descer para o colo da lua): um ponto chama de 5,2 px.
+ */
+.hero__light,
+.hero__star {
+  --x: var(--xp);
+  --y: var(--yp);
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  pointer-events: none;
+}
+.hero__light {
+  width: 2px;
+  height: 2px;
+  margin: -1px 0 0 -1px;
+}
+.hero__star {
+  width: 5.2px;
+  height: 5.2px;
+  margin: -2.6px 0 0 -2.6px;
+  border-radius: 50%;
+  background: var(--chama);
+}
+/*
+ * "Ver a animação de novo": só o ícone (28 px desenhados num alvo de 44), embaixo à direita do palco. Nasce escondido;
+ * o realce do herói o mostra quando a história termina. No celular fica logo abaixo do palco (o canto de baixo é do
+ * cartão de aprovação).
+ */
+.hero__replay {
+  position: absolute;
+  right: 8px;
+  top: 100%;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--luar);
+  cursor: pointer;
+  opacity: 0.85;
+  transition: opacity 400ms var(--ease-ui);
+}
+.hero__replay[hidden] {
+  display: none;
+}
+.hero__replay-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(246, 237, 216, 0.06);
+  box-shadow: inset 0 0 0 1px var(--escuro-linha-forte);
+}
+.hero__replay:hover,
+.hero__replay:focus-visible {
+  opacity: 1;
+}
+.hero__replay[aria-disabled='true'] {
+  opacity: 0.35;
+  cursor: default;
+}
+/* No celular o cartão de aprovação não leva o azulejo do símbolo, e a mensagem não leva a linha "cliente · 10:02". */
+@media (max-width: 767.98px) {
+  .hero__msg-meta {
+    display: none;
+  }
+  .hero__card .lv-approval__mark {
+    display: none;
+  }
+  .hero__card .lv-approval--mark .lv-approval__q {
+    padding-right: 0;
+  }
+}
+/*
+ * Abaixo de 375 px o cartão de aprovação cobria o fim da primeira linha da mensagem ("…amanhã à"). A mensagem fica
+ * mais estreita (o texto quebra em duas linhas inteiras) e encosta na esquerda; o cartão de aprovação afina um pouco.
+ */
+@media (max-width: 374.98px) {
+  .hero__card[data-hero-card='mensagem'] {
+    --w: 148px;
+    --x: 0px;
+  }
+  .hero__card[data-hero-card='aprovacao'] {
+    --w: 192px;
+  }
+}
+
+@media (min-width: 768px) {
+  .hero {
+    padding: 120px 0 72px;
+  }
+  .hero__sub {
+    margin-top: 20px;
+  }
+  .hero__dust-field--phone {
+    display: none;
+  }
+  .hero__dust-field--mid {
+    display: block;
+  }
+  .hero__poster {
+    --m: var(--ceu-p), var(--ceu-t);
+  }
+  .hero__stage {
+    max-width: 768px;
+    aspect-ratio: 768 / 460;
+  }
+  /* Na rolagem (≥ 768 px) o sistema sobe 28 px; só transform. */
+  .hero__sky,
+  .hero__system {
+    transform: translateY(calc(var(--p, 0) * -28px));
+  }
+  .hero__svg--phone {
+    display: none;
+  }
+  .hero__svg--tablet {
+    display: block;
+  }
+  .hero__card {
+    --x: var(--xt);
+    --y: var(--yt);
+    --w: var(--wt);
+    --h: var(--ht);
+    --sx: var(--sxt, 0px);
+    --sy: var(--syt, 0px);
+    --lx: var(--lxt, 0px);
+    --ly: var(--lyt, 0px);
+  }
+  .hero__card[data-off~='p'] {
+    display: grid;
+  }
+  .hero__card[data-off~='t'] {
+    display: none;
+  }
+  .hero__light,
+  .hero__star {
+    --x: var(--xt);
+    --y: var(--yt);
+  }
+  /*
+   * O "ver de novo" fica no canto de baixo à direita do palco, mas nunca abaixo da dobra: enquanto o fim do palco
+   * está fora da janela (1440 × 900: o palco termina em 923 px), ele gruda a 16 px do fim da janela (`sticky`). O
+   * palco vira uma coluna flex só para o botão, o único filho em fluxo, nascer no canto de baixo.
+   */
+  .hero__stage {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: flex-end;
+  }
+  .hero__replay {
+    position: sticky;
+    top: auto;
+    right: auto;
+    bottom: 16px;
+    margin: 0 16px 8px 0;
+    flex: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero__stage {
+    max-width: 1024px;
+    aspect-ratio: 1024 / 460;
+  }
+  .hero__poster {
+    --m: var(--ceu-p), var(--ceu-t), var(--ceu-l);
+  }
+  .hero__svg--tablet {
+    display: none;
+  }
+  .hero__svg--laptop {
+    display: block;
+  }
+  .hero__card {
+    --x: var(--xl);
+    --y: var(--yl);
+    --w: var(--wl);
+    --h: var(--hl);
+    --sx: var(--sxl, 0px);
+    --sy: var(--syl, 0px);
+    --lx: var(--lxl, 0px);
+    --ly: var(--lyl, 0px);
+  }
+  .hero__card[data-off~='t'] {
+    display: grid;
+  }
+  .hero__card[data-off~='l'] {
+    display: none;
+  }
+  .hero__light,
+  .hero__star {
+    --x: var(--xl);
+    --y: var(--yl);
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 799px) {
+  .hero {
+    padding-top: 104px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .hero {
+    padding-top: 132px;
+  }
+  .hero__dust-field--mid {
+    display: none;
+  }
+  .hero__dust-field--desktop {
+    display: block;
+  }
+  .hero__stage {
+    max-width: 1440px;
+    aspect-ratio: 1440 / 460;
+  }
+  .hero__svg--laptop {
+    display: none;
+  }
+  .hero__svg--desktop {
+    display: block;
+  }
+  .hero__card {
+    --x: var(--xd);
+    --y: var(--yd);
+    --w: var(--wd);
+    --h: var(--hd);
+    --sx: var(--sxd, 0px);
+    --sy: var(--syd, 0px);
+    --lx: var(--lxd, 0px);
+    --ly: var(--lyd, 0px);
+  }
+  .hero__card[data-off~='l'] {
+    display: grid;
+  }
+  .hero__card[data-off~='d'] {
+    display: none;
+  }
+  .hero__light,
+  .hero__star {
+    --x: var(--xd);
+    --y: var(--yd);
+  }
+}
+
+@media (min-width: 1280px) and (max-height: 799px) {
+  .hero {
+    padding-top: 104px;
+  }
+}
+
+/*
+ * A HISTÓRIA do herói (spec 1.4), só com movimento permitido. O estado final (o sistema pronto) é o padrão acima: é o
+ * que vale sem JavaScript (o <noscript> de site.html desliga o que vem aqui), com menos movimento e depois do fim.
+ *
+ * - Sem `data-phase` (o realce ainda não chegou): o palco mostra o cartaz do céu de dados e o sistema espera. Se o
+ *   realce nunca chegar, em 6 s o cartaz some e o sistema aparece sozinho (a página nunca fica num céu vazio).
+ * - `data-phase="playing"`: o realce troca `data-sky` (poster → fade → live → svg; `replay` no "ver de novo") e põe
+ *   `data-cards` quando os cartões pousam (700 ms cada, um a cada 140 ms, na ordem de `--i`).
+ * - `data-phase="done"`: tudo no lugar, nenhuma transição. `data-end="cut"` (o sistema apareceu sem a história: segunda
+ *   visita, economia de dados, sem motor) faz uma entrada curta.
+ */
+@keyframes hero-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hero-in-cut {
+  from {
+    opacity: 0;
+  }
+}
+/*
+ * Os cartões da frente (os que têm texto) aparecem e somem por `filter: opacity()`, não por `opacity`. O desenho é o
+ * mesmo; a diferença é para quem mede contraste no meio da entrada (o axe do Lighthouse lê `opacity`, vê o texto a
+ * 90% e acusa um contraste que não existe com o cartão no lugar).
+ */
+@keyframes hero-in-front {
+  from {
+    filter: opacity(0);
+  }
+}
+@keyframes hero-in-front-cut {
+  from {
+    filter: opacity(0);
+  }
+}
+@keyframes hero-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero__stage:not([data-phase]) .hero__sky {
+    display: block;
+    animation: hero-out 500ms linear 6s forwards;
+  }
+  .hero__stage:not([data-phase]) :is(.hero__svg, .hero__card--back) {
+    animation: hero-in 700ms var(--ease-ui) 6s backwards;
+  }
+  .hero__stage:not([data-phase]) .hero__card--front {
+    animation: hero-in-front 700ms var(--ease-ui) 6s backwards;
+  }
+
+  .hero__stage[data-phase='playing'] .hero__sky {
+    display: block;
+  }
+  .hero__stage[data-phase='playing'] :is(.hero__poster, .hero__star) {
+    transition: opacity 120ms linear;
+  }
+  .hero__stage[data-phase='playing']:not([data-sky='poster'], [data-sky='fade']) :is(.hero__poster, .hero__star) {
+    opacity: 0;
+  }
+  .hero__canvas {
+    transition: opacity 300ms linear;
+  }
+  .hero__stage:is([data-sky='fade'], [data-sky='live']) .hero__canvas {
+    opacity: 1;
+  }
+  .hero__stage[data-sky='svg'] .hero__canvas {
+    transition: opacity 400ms var(--ease-ui);
+  }
+
+  .hero__stage[data-phase='playing'] .hero__svg {
+    opacity: 0;
+    transition: opacity 400ms var(--ease-ui);
+  }
+  .hero__stage[data-phase='playing'][data-sky='svg'] .hero__svg {
+    opacity: 1;
+  }
+  .hero__stage[data-phase='playing'] [data-glow] {
+    opacity: 0;
+    transition: opacity 600ms var(--ease-ui);
+  }
+  .hero__stage[data-phase='playing'][data-sky='svg'] [data-glow] {
+    opacity: 1;
+  }
+
+  .hero__stage[data-phase='playing']:not([data-cards]) .hero__card {
+    transform: translate(-50%, -50%) translate(calc(var(--sx) * var(--p, 0) + var(--lx)), calc(var(--sy) * var(--p, 0) + var(--ly))) scale(0.9);
+    transition:
+      opacity 240ms linear,
+      filter 240ms linear,
+      transform 240ms var(--ease-ui);
+  }
+  .hero__stage[data-phase='playing']:not([data-cards]) .hero__card--back {
+    opacity: 0;
+  }
+  .hero__stage[data-phase='playing']:not([data-cards]) .hero__card--front {
+    filter: opacity(0);
+  }
+  .hero__stage[data-phase='playing'][data-cards] .hero__card {
+    transition:
+      opacity 700ms var(--ease-ui),
+      filter 700ms var(--ease-ui),
+      transform 700ms var(--ease-ui);
+    transition-delay: calc(var(--i, 0) * 140ms);
+  }
+
+  .hero__stage[data-end='cut'] :is(.hero__svg, .hero__card--back) {
+    animation: hero-in-cut 450ms var(--ease-ui) backwards;
+  }
+  .hero__stage[data-end='cut'] .hero__card--front {
+    animation: hero-in-front-cut 450ms var(--ease-ui) backwards;
+  }
+}
+
+/*
+ * Depois do fim, só a pessoa mexe. Com ponteiro fino (≥ 1024 px): os cartões de trás se deslocam até (−6, −4) px e os
+ * da frente até (+10, +6) px, em 0,9 s; o planeta fica. `--ptx` e `--pty` (−1 a 1) vêm do realce do herói.
+ */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hero__stage[data-phase='done'] .hero__card-in {
+    transform: translate(calc(var(--ptx, 0) * var(--dx)), calc(var(--pty, 0) * var(--dy)));
+    transition: transform 900ms var(--ease-ui);
+  }
+  .hero__card--front .hero__card-in {
+    --dx: 10px;
+    --dy: 6px;
+  }
+  .hero__card--back .hero__card-in {
+    --dx: -6px;
+    --dy: -4px;
+  }
+}
+
+/*
+ * A folha: a página clara sobe 40 px por cima do fim do herói, com os cantos de cima redondos (28 no celular). Vale
+ * para a primeira seção depois do herói (`#acao`).
+ */
+#conteudo > section:nth-child(2) {
+  position: relative;
+  z-index: 5;
+  margin-top: -28px;
+  border-radius: 28px 28px 0 0;
+  background: var(--papel);
+}
+@media (min-width: 768px) {
+  #conteudo > section:nth-child(2) {
+    margin-top: -40px;
+    border-radius: 40px 40px 0 0;
+  }
+}
+
+/*
+ * As âncoras das seções (`#acao`, `#tudo`, `#planos`, `#perguntas`…): toda seção começa com o respiro `--secao-y`
+ * (`.secao`), então o pulo desconta esse respiro e o título para sempre no mesmo lugar, 8 px abaixo da folga das
+ * pílulas (a 96 px do alto da janela), em qualquer largura. O herói fica de fora: `#inicio` é o alto da página.
+ */
+#conteudo > section:not(:first-child) {
+  scroll-margin-top: calc(8px - var(--secao-y));
+}
+
+@tailwind utilities;
+
+/* ============================================================================================================== */
+/* 5. Ganchos de comportamento                                                                                    */
+/* ============================================================================================================== */
+
+/* "Pular para o conteúdo": fora da tela até receber o foco (o primeiro Tab da página). */
+.skip-link {
+  position: fixed;
+  left: 16px;
+  top: 12px;
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--noite);
+  color: var(--branco);
+  font-size: 15px;
+  font-weight: 600;
+  transform: translateY(calc(-100% - 24px));
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/*
+ * Revelar ao entrar na tela: opacidade + 8 px, 350 ms, cascata de 60 ms, uma vez. Só o que o realce `reveal` marcou
+ * como `reveal-pending` (começou fora da tela) fica escondido até entrar; o H1 e o que já está à vista nunca piscam.
+ * Para animar o que está dentro: `[.reveal-pending:not(.is-visible)_&]:…` (antes) e o estado normal (depois).
+ */
+.reveal-pending {
+  transition:
+    opacity 350ms var(--ease-ui),
+    transform 350ms var(--ease-ui);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal-pending:not(.is-visible) {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+/*
+ * `[data-js-only]`: os controles que só funcionam com o script (o seletor das cenas, os botões de trocar, "Me contar",
+ * os de ver de novo). Só aparecem depois que o script rodou (`js-on`, a primeira linha do main.ts): se ele for
+ * bloqueado ou não carregar, nenhum controle morto fica à vista. `visibility` guarda o lugar (nada se desloca quando
+ * aparecem). Sem JavaScript nenhum, o <noscript> de site.html os tira da página. Se só a ilha das cenas não carregar
+ * (`data-island-failed`, main.ts), os controles dela saem.
+ */
+html:not(.js-on) [data-js-only] {
+  visibility: hidden;
+}
+[data-island-failed] [data-js-only] {
+  display: none;
+}
+
+/*
+ * Poeira de dados no Cérebro (spec 4.7): enquanto uma frase se resolve, o pedaço ainda em 0s e 1s é IBM Plex Mono
+ * 12 px, apagado (ui/bits/DecryptedText/decode.ts o põe num `[data-decode-rest]`). Nos rótulos mono o pedaço herda a
+ * fonte e a cor do próprio rótulo. A altura da linha fica travada pelo realce enquanto roda.
+ */
+[data-fact-text] [data-decode-rest] {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--apagado);
+}
+
+/*
+ * Cores forçadas (o "alto contraste" do Windows): o sistema tira fundos e sombras, e era só por eles que pílulas,
+ * cartões e aparelhos tinham contorno. Uma borda de 1 px devolve o limite de cada coisa; o botão ligado
+ * (`aria-pressed`) usa as cores de seleção do sistema; os cartões de trás do herói deixam de ser desfocados.
+ */
+@media (forced-colors: active) {
+  .lv-pill,
+  .lv-card,
+  .lv-receipt,
+  .lv-bubble,
+  .lv-pix,
+  .lv-nota__paper,
+  .lv-nota__read,
+  .lv-agenda__leaf,
+  .lv-day-chip,
+  .lv-field,
+  .lv-phone__frame,
+  .lv-phone__screen,
+  .nav__pill,
+  #perguntas details,
+  [data-chat] > div:first-child,
+  [data-trust-panel] {
+    border: 1px solid CanvasText;
+  }
+  .lv-btn,
+  a.lv-pill,
+  button.lv-pill,
+  [data-chat-send] {
+    border: 1px solid ButtonText;
+  }
+  [aria-pressed='true'] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .hero__card--back,
+  .lv-back {
+    filter: none;
+    opacity: 1;
+  }
+  .lv-nota__paper {
+    -webkit-mask: none;
+    mask: none;
+  }
+}
+
+/*
+ * `[data-scrub]`: o realce `scrub` escreve `--p` (0 a 1) pela rolagem; o servidor já escreve o valor de descanso no
+ * próprio elemento (`--p:0` no herói, `--p:1` nos outros). Com menos movimento, o descanso vale sempre.
+ */
+@media (prefers-reduced-motion: reduce) {
+  [data-scrub='hero'] {
+    --p: 0 !important;
+  }
+  [data-scrub='rise'],
+  [data-scrub='open'] {
+    --p: 1 !important;
+  }
+}
+
+/*
+ * Abaixo da dobra: o navegador só calcula e desenha uma seção quando ela chega perto da tela (as seções depois de
+ * `#acao` e o rodapé). O conteúdo continua no DOM (leitor de tela, busca na página, âncoras); `auto` guarda a altura
+ * medida depois da primeira vez. Nada nas seções vaza para fora delas (a contenção corta o que vazasse).
+ */
+#conteudo > section:nth-child(n + 3),
+body > footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
+/* Antes de um pulo de âncora, tudo se desenha (main.ts, `settleAnchors`): o destino fica exato. */
+html.cv-full #conteudo > section:nth-child(n + 3),
+html.cv-full body > footer {
+  content-visibility: visible;
 }

@@ -1,4 +1,4 @@
-// A conversa com a Mira fora da página do Chat (como o painel da Mira vai usar), com a loja de verdade e o servidor de
+// A conversa com a Luvela fora da página do Chat (como o painel da Luvela vai usar), com a loja de verdade e o servidor de
 // mentira: conversa nova, contexto da tela, layout compacto e conectar uma ferramenta sem sair da conversa.
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -24,8 +24,8 @@ const user = (id: string, text: string): ChatMessage => ({ id, role: 'user', tex
 const mira = (id: string, text: string, proposal: Proposal | null = null): ChatMessage => ({ id, role: 'assistant', text, proposal })
 const thread = (id: string, ...messages: ChatMessage[]): Thread => ({ id, title: messages[0]?.text ?? 'Conversa', messages })
 
-const box = () => screen.getByRole('textbox', { name: 'Mensagem para a Mira' })
-const log = () => screen.getByRole('log', { name: 'Conversa com a Mira' })
+const box = () => screen.getByRole('textbox', { name: 'Mensagem para a Luvela' })
+const log = () => screen.getByRole('log', { name: 'Conversa com a Luvela' })
 const where = () => screen.getByTestId('location').textContent
 
 function renderWithStore(ui: ReactElement, path = '/chat/abc') {
@@ -50,7 +50,7 @@ interface PanelProps {
   onCreated?: (thread: Thread) => void
 }
 
-/** Como o painel da Mira vai usar a conversa: começa sem nenhuma e guarda o id quando ela nasce. */
+/** Como o painel da Luvela vai usar a conversa: começa sem nenhuma e guarda o id quando ela nasce. */
 function Panel({ context, handle, onStart, onCreated }: PanelProps) {
   const [id, setId] = useState<string | null>(null)
   return (
@@ -115,7 +115,7 @@ describe('conversa nova, fora da página do Chat', () => {
     expect(server.called('POST', '/api/threads/t1/messages').map((c) => c.body)).toEqual([{ text: 'E o Pix?', context }])
   })
 
-  it('quem usa começa a conversa e envia por fora da caixa; enquanto a Mira responde, outro pedido espera', async () => {
+  it('quem usa começa a conversa e envia por fora da caixa; enquanto a Luvela responde, outro pedido espera', async () => {
     const reply = deferred<Reply>()
     mockApi({
       ...routes(),
@@ -200,7 +200,7 @@ describe('conectar sem sair da conversa', () => {
   const tool = (overrides: Partial<Connector>): Connector => ({
     id: 'whatsapp',
     name: 'WhatsApp Business',
-    description: 'Em breve, a Mira vai atender pelo número oficial.',
+    description: 'Em breve, a Luvela vai atender pelo número oficial.',
     feeds: 'Canais e Clientes',
     connected: false,
     permission: 'approve',

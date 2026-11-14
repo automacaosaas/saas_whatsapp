@@ -1,4 +1,4 @@
-"""O aprendizado de cada empresa: as rodadas do "Sono da Mira" (toda noite) e do resumo "Sua semana com a Mira".
+"""O aprendizado de cada empresa: as rodadas do "Sono da Mira" (toda noite) e do resumo "Sua semana com a Luvela".
 
 Uma rodada nunca muda o Cérebro sozinha: o que ela acha vira cartão (N2) para o dono decidir. Nenhuma coluna guarda
 texto livre: `input_refs` só tem ids e chaves do que foi lido (mensagens, fatos, lacunas) e `counts`, só números.

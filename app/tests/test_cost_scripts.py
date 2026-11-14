@@ -13,7 +13,7 @@ import pytest
 
 from app.core.config import settings
 from app.models.ai_batch import AIBatchItem
-from app.models.ai_usage import AISpendCounter, AIUsage
+from app.models.ai_usage import AISpendCounter, AIUsage, WorkspaceSpendCounter
 from app.models.business_brain import AgentMessage, AgentThread
 from app.services.business import ai_router
 from app.tests.business_support import FakeMessages
@@ -148,6 +148,142 @@ def test_report_shows_the_advisor_the_cascade_the_batch_the_origins_and_the_budg
         'Atenção: o orçamento do mês está no nível "aviso"',
     ):
         assert part in text, part
+
+
+def test_report_shows_each_company_moon_and_the_paid_moons_against_the_budget(session_factory, monkeypatch) -> None:
+    monkeypatch.setattr(settings, "ai_monthly_budget_usd", 2.0)
+    november = datetime(2026, 11, 8, 12, tzinfo=SP)
+    with session_factory() as db:
+        pro = make_company(db, email="pro@example.com", plan="pro", name="Clínica Sorriso")
+        studio = make_company(db, email="studio@example.com", plan="studio", name="Padaria Exemplo")
+        make_company(db, email="free@example.com", plan="free", name="Grátis")
+        db.commit()
+        pro_id, studio_id = pro.workspace_id, studio.workspace_id
+        db.add_all(
+            [
+                _row(pro.workspace_id, "owner_chat", 3_000_000, when=november),
+                # A lua do mês: o que enche (chat + voz), o custo da Luvela; a Padaria só usou áudio (fora de ai_usage).
+                WorkspaceSpendCounter(workspace_id=pro.workspace_id, period="2026-11", counted_micro_usd=3_100_000,
+                                      chat_micro_usd=3_000_000, voice_micro_usd=100_000, system_micro_usd=50_000),
+                WorkspaceSpendCounter(workspace_id=studio.workspace_id, period="2026-11", counted_micro_usd=56_000,
+                                      voice_micro_usd=56_000),
+            ]
+        )
+        db.commit()
+        report = cost_report.build_report(db, "2026-11")
+        text = cost_report.render(report)
+
+    companies = {c["workspaceId"]: c for c in report["companies"]}
+    moon = companies[pro_id]["moon"]
+    assert (moon["percent"], moon["state"], moon["realMicroUsd"], moon["overCap"]) == (103, "economy", 3_150_000, False)
+    assert (moon["allowanceMicroUsd"], moon["hardCapMicroUsd"]) == (3_000_000, 3_450_000)
+    assert companies[pro_id]["realCostMicroUsd"] == 3_150_000  # o custo de verdade inclui a voz
+    assert companies[pro_id]["alarm"] is False
+    padaria = companies[studio_id]  # só voz: entra pelo contador da lua
+    assert (padaria["calls"], padaria["costMicroUsd"], padaria["moon"]["percent"]) == (0, 0, 1)
+    moons = report["moons"]
+    assert (moons["paidCompanies"], moons["paidAllowanceMicroUsd"]) == (2, 8_250_000)
+    assert (moons["expectedLowMicroUsd"], moons["expectedHighMicroUsd"]) == (3_300_000, 4_125_000)
+    assert moons["budgetCoversExpected"] is False
+    assert "passou do teto" not in text
+    for part in (
+        "Lua do mês por empresa",
+        "lua  103% (modo econômico); custo de verdade US$ 3.1500",
+        "Soma das luas pagas: US$ 8.2500 em 2 empresa(s)",
+        "Atenção: AI_MONTHLY_BUDGET_USD está abaixo do uso esperado das luas pagas",
+    ):
+        assert part in text, part
+
+
+def test_report_flags_a_moon_only_when_it_passes_the_cap_by_more_than_the_last_call(session_factory) -> None:
+    """A última chamada do mês entra com o gasto assentado abaixo do teto e passa dele pelo custo dela (uma resposta no
+    Haiku, uma nota, um áudio): isso é o esperado, não um alarme. "Passou do teto" é mais que isso."""
+    cap = 3_450_000
+    with session_factory() as db:
+        usual = make_company(db, email="usual@example.com", plan="pro", name="Pausou no teto").workspace_id
+        odd = make_company(db, email="odd@example.com", plan="pro", name="Passou de verdade").workspace_id
+        db.add_all(
+            [
+                WorkspaceSpendCounter(workspace_id=usual, period="2026-11", counted_micro_usd=cap + 5_000,
+                                      chat_micro_usd=cap + 5_000),
+                WorkspaceSpendCounter(workspace_id=odd, period="2026-11", counted_micro_usd=cap + 300_000,
+                                      site_micro_usd=cap + 300_000),
+            ]
+        )
+        db.commit()
+        report = cost_report.build_report(db, "2026-11")
+        text = cost_report.render(report)
+    moons = {c["workspaceId"]: c["moon"] for c in report["companies"]}
+    assert (moons[usual]["state"], moons[usual]["overCap"]) == ("paused", False)
+    assert (moons[odd]["state"], moons[odd]["overCap"]) == ("paused", True)
+    assert text.count("← passou do teto") == 1
+
+
+def test_report_shows_how_much_of_the_failure_courtesy_each_company_used(session_factory) -> None:
+    """As chamadas que falharam ficam por nossa conta só até 5% do incluído no mês: o operador vê, por empresa, quanto
+    dessa cortesia já foi (dentro do custo da Luvela) e quando ela acabou (daí em diante as falhas contam na lua)."""
+    from app.services.business import spend
+
+    with session_factory() as db:
+        some = make_company(db, email="some@example.com", plan="pro", name="Algumas falhas").workspace_id
+        gone = make_company(db, email="gone@example.com", plan="studio", name="Cortesia no fim").workspace_id
+        none = make_company(db, email="none@example.com", plan="free", name="Sem falhas").workspace_id
+        own = make_company(db, email="own@example.com", plan="pro", name="Valor proprio")
+        own.workspace.ai_allowance_micro_usd = 1_000_000  # a cortesia acompanha o incluído da empresa: 50.000
+        own = own.workspace_id
+        db.commit()
+        for workspace_id, plan, micro in ((some, "pro", 88_000), (gone, "studio", 600_000), (own, "pro", 40_000)):
+            spend.add_call_cost(
+                db, workspace_id=workspace_id, period="2026-11", task="owner_chat", origin="request",
+                outcome="truncated", micro_usd=micro, plan=plan,
+            )
+        spend.add_cost(db, workspace_id=none, period="2026-11", category="chat", micro_usd=10_000)
+        db.commit()
+        report = cost_report.build_report(db, "2026-11")
+        text = cost_report.render(report)
+
+    moons = {c["workspaceId"]: c["moon"] for c in report["companies"]}
+    assert (moons[some]["courtesyMicroUsd"], moons[some]["courtesyLimitMicroUsd"]) == (88_000, 150_000)
+    assert (moons[some]["courtesyShare"], moons[some]["courtesyUsedUp"]) == (0.5867, False)
+    assert (moons[some]["countedMicroUsd"], moons[some]["systemMicroUsd"], moons[some]["percent"]) == (0, 88_000, 0)
+    # Passou da cortesia do Studio (262.500): o resto (337.500) já encheu a lua da empresa.
+    assert (moons[gone]["courtesyMicroUsd"], moons[gone]["courtesyLimitMicroUsd"]) == (262_500, 262_500)
+    assert (moons[gone]["courtesyShare"], moons[gone]["courtesyUsedUp"]) == (1.0, True)
+    assert (moons[gone]["countedMicroUsd"], moons[gone]["percent"]) == (337_500, 6)
+    assert (moons[none]["courtesyMicroUsd"], moons[none]["courtesyLimitMicroUsd"]) == (0, 2_500)
+    assert (moons[none]["courtesyShare"], moons[none]["courtesyUsedUp"]) == (0.0, False)
+    assert (moons[own]["courtesyMicroUsd"], moons[own]["courtesyLimitMicroUsd"], moons[own]["courtesyShare"]) == (
+        40_000, 50_000, 0.8
+    )
+    # O custo de verdade não soma a cortesia de novo: ela já está dentro do custo da Luvela.
+    assert moons[gone]["realMicroUsd"] == 600_000 and moons[some]["realMicroUsd"] == 88_000
+    for part in (
+        "falhas por nossa conta (cortesia do mês): US$ 0.0880 de US$ 0.1500 (59%)",
+        "falhas por nossa conta (cortesia do mês): US$ 0.2625 de US$ 0.2625 (100%): acabou, as próximas falhas contam na lua",
+        "falhas por nossa conta (cortesia do mês): US$ 0.0400 de US$ 0.0500 (80%)",
+    ):
+        assert part in text, part
+    assert text.count("falhas por nossa conta (cortesia do mês)") == 3  # quem não teve falha não ganha a linha
+
+
+def test_report_keeps_the_real_moon_percent_when_the_meter_is_not_enforced(session_factory, monkeypatch) -> None:
+    """Com USAGE_METER_ENFORCED=false a tela para em "perto do limite" e 99%; o relatório continua com o valor de
+    verdade (120%, pausada pelo gasto), que é o que o operador precisa ver enquanto o interruptor está desligado."""
+    from app.services.business import spend
+
+    monkeypatch.setattr(settings, "usage_meter_enforced", False)
+    with session_factory() as db:
+        account = make_company(db, email="cheia@example.com", plan="pro", name="Lua cheia")
+        db.commit()
+        spend.add_cost(db, workspace_id=account.workspace_id, period="2026-11", category="chat", micro_usd=3_600_000)
+        db.commit()
+        shown = spend.meter_for(db, account.workspace_id, "pro", now=datetime(2026, 11, 20, 12, tzinfo=SP))
+        report = cost_report.build_report(db, "2026-11")
+        text = cost_report.render(report)
+    assert (shown["percent"], shown["state"]) == (99, "warning")
+    [company] = report["companies"]
+    assert (company["moon"]["percent"], company["moon"]["state"], company["moon"]["overCap"]) == (120, "paused", True)
+    assert "lua  120% (pausada)" in text
 
 
 def test_budget_levels_follow_the_brake_thresholds(monkeypatch) -> None:

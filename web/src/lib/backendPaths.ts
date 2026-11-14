@@ -2,7 +2,7 @@
  * Caminhos que são do backend, nunca telas do app. Igual a BACKEND_PREFIXES em app/core/web_build.py (um teste
  * confere): o service worker não troca a navegação para eles pelo index.html.
  */
-export const BACKEND_PREFIXES = ['/api', '/webhook', '/health', '/docs', '/redoc', '/openapi.json']
+export const BACKEND_PREFIXES = ['/api', '/webhook', '/webhooks', '/health', '/docs', '/redoc', '/openapi.json']
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 

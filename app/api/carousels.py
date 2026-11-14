@@ -1,5 +1,6 @@
-"""Criar: carrosséis do Instagram. Gerar exige o plano Studio e cabe na franquia do mês (20 carrosséis, até 5 em
-"capricho máximo"); ver, editar e apagar valem sempre."""
+"""Criar: carrosséis do Instagram. Gerar exige o plano Studio e cabe na contagem do mês (20 carrosséis, até 5 em
+"capricho máximo"), que é à parte da lua: nem o modo econômico nem a lua cheia param os carrosséis. Ver, editar e
+apagar valem sempre."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -44,7 +45,9 @@ def create_carousel(
     key = limits.account_key(limits.CAROUSEL, account.id)
     limits.enforce(key, CAROUSELS_PER_DAY, 86400, DAILY_LIMIT)
     try:
-        spent = charge(db, account, *(("carousels", "carousels_premium") if body.premium else ("carousels",)))
+        # Os carrosséis contam à parte da lua (a contagem 20/5 é o limite): a conferência da lua deixa passar.
+        metrics = ("carousels", "carousels_premium") if body.premium else ("carousels",)
+        spent = charge(db, account, *metrics, task="carousel_premium" if body.premium else "carousel")
     except HTTPException:
         rate_limit.refund(key)  # barrado pela franquia do mês: a tentativa não gasta o limite do dia
         raise

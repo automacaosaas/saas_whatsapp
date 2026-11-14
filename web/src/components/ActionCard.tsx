@@ -11,14 +11,15 @@ import { useStore } from '../lib/store'
 import type { DismissReason, MessageFeedback, MiraAction, RequirementItem } from '../lib/types'
 
 /*
- * As ações tipadas da Mira dentro da conversa (F1.3). Quem decide e executa é o servidor; aqui só se mostra o que ele
+ * As ações tipadas da Luvela dentro da conversa (F1.3). Quem decide e executa é o servidor; aqui só se mostra o que ele
  * disse que aconteceu, com uma decisão por cartão:
  * - recibo de uma linha do que já foi feito (anotar, lembrete, conta a pagar), com "Corrigir" e "Desfazer" quando dá;
  * - cartão de aprovação (N2) com uma linha do que está em jogo, o botão principal e "Agora não" (com o motivo de um
  *   toque, opcional, depois);
  * - o cartão "o que falta", calculado pelo servidor, com "Quero quando ficar pronto" quando algo chega em breve;
  * - "Abrir <tela>" como botão.
- * Nunca diz que algo foi enviado ou cobrado: nenhuma ação daqui fala com clientes nem mexe em dinheiro.
+ * Nunca diz que algo foi enviado ou cobrado por conta própria: o único cartão que fala com um cliente (a resposta no
+ * WhatsApp) só sai com o "Enviar" do dono, e o recibo é o que o servidor disse que aconteceu (enviado ou simulado).
  */
 
 const asApiError = (err: unknown) => (err instanceof ApiError ? err : new ApiError(0, 'Algo deu errado. Tente de novo.'))
@@ -58,7 +59,7 @@ function useLatest(action: MiraAction): MiraAction {
 }
 
 const brainTypes = new Set(['remember_fact', 'correct_fact', 'forget_fact'])
-// Recibos de anotações já vistos nesta sessão: a primeira vez, o Cérebro da tela é buscado de novo (a Mira mudou algo
+// Recibos de anotações já vistos nesta sessão: a primeira vez, o Cérebro da tela é buscado de novo (a Luvela mudou algo
 // lá pela conversa). Um pedido só, mesmo com vários recibos na tela.
 const brainSynced = new Set<string>()
 let brainTimer: ReturnType<typeof setTimeout> | undefined
@@ -81,7 +82,7 @@ const secondary = `${pill} min-w-fit flex-1 font-medium text-slate-600 ring-1 ri
 const textButton =
   'inline-flex min-h-11 items-center font-medium text-mira-blue hover:underline disabled:pointer-events-none disabled:text-slate-400'
 
-/** As ações de uma resposta da Mira, na ordem em que vieram. */
+/** As ações de uma resposta da Luvela, na ordem em que vieram. */
 export function ActionList({ actions }: { actions: MiraAction[] }) {
   const { refreshBrain } = useStore()
   useEffect(() => {
@@ -182,7 +183,7 @@ function Receipt({ action }: { action: MiraAction }) {
 
   if (action.status === 'failed') {
     return (
-      <p role="status" className="flex items-start gap-1.5 text-sm text-amber-800">
+      <p role="status" className="flex items-start gap-1.5 text-sm text-luvela-atencao-texto">
         <CircleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
         <span>
           <span className="font-medium">Não deu:</span> {action.error ?? 'não consegui fazer isso agora.'}
@@ -319,11 +320,21 @@ function dueText(action: MiraAction): string {
   return Number.isNaN(date.getTime()) ? '' : describeWhen(date, new Date())
 }
 
-type CardText = { question: string; detail?: string; stake?: string; accept: string }
+type CardText = {
+  question: string
+  detail?: string
+  stake?: string
+  accept: string
+  busy?: string
+  // O texto que vai para um cliente sai com as quebras de linha: o cartão mostra o mesmo desenho que ele recebe.
+  keepLines?: boolean
+  // Até quando o WhatsApp aceita texto livre (ISO). Só informa: quem decide se ainda dá é o servidor.
+  windowClosesAt?: string
+}
 
 /**
  * O que o cartão diz, por tipo: a pergunta, o que está em jogo (o texto exato que entra ou sai) e o botão. Os
- * cartões de anotar, corrigir, apagar, lembrete e conta a pagar aparecem quando a Mira precisa do seu ok: apagar
+ * cartões de anotar, corrigir, apagar, lembrete e conta a pagar aparecem quando a Luvela precisa do seu ok: apagar
  * sempre; dado de pagamento sempre; e o que não saiu das suas palavras naquela conversa.
  */
 function cardOf(action: MiraAction): CardText {
@@ -376,9 +387,32 @@ function cardOf(action: MiraAction): CardText {
         stake: 'Eu só lembro você na hora marcada: não pago nada.',
         accept: 'Marcar',
       }
+    case 'whatsapp_reply': {
+      // A resposta que eu preparei para um cliente: só sai com o "Enviar", e sai exatamente este texto.
+      const customer = textOf(action, 'customerLabel') || 'o cliente'
+      const quote = textOf(action, 'customerText')
+      return {
+        question: `Enviar esta resposta para ${customer}?`,
+        detail: textOf(action, 'text'),
+        stake: quote ? `${customer} escreveu: “${quote}”. ${routeOf(action)}` : routeOf(action),
+        accept: 'Enviar',
+        busy: 'Enviando…',
+        keepLines: true,
+        windowClosesAt: textOf(action, 'windowClosesAt') || undefined,
+      }
+    }
     default:
       return { question: questionOf(action), accept: 'Pode fazer' }
   }
+}
+
+/**
+ * Por onde a resposta sai. No modo simulado (o servidor diz em `simulated`, quando o cartão nasce), nada sai: o cartão
+ * não pode prometer o número de teste nem o da empresa.
+ */
+function routeOf(action: MiraAction): string {
+  if (action.payload.simulated === true) return 'Modo simulado: ao enviar, nada sai de verdade.'
+  return textOf(action, 'mode') === 'test' ? 'Sai pelo número de teste do WhatsApp.' : 'Sai pelo WhatsApp da empresa.'
 }
 
 function questionOf(action: MiraAction): string {
@@ -407,7 +441,7 @@ function Approval({ action }: { action: MiraAction }) {
       remember(decided)
       // "Sim, acertou" mudou o ramo: os Primeiros passos do Início e o "Tipo de negócio" do Cérebro mostram o novo já.
       if (decided.type === 'confirm_segment' && decided.status === 'executed') companyChanged()
-      // Aprovado: o Cérebro e a lista de lembretes abertos na tela buscam de novo (a Mira anotou, corrigiu ou apagou).
+      // Aprovado: o Cérebro e a lista de lembretes abertos na tela buscam de novo (a Luvela anotou, corrigiu ou apagou).
       if (decided.status === 'executed' && brainTypes.has(decided.type)) void refreshBrain()
       if (decided.status === 'executed' && reminderTypes.has(decided.type)) remindersChanged()
       void refreshNotices()
@@ -424,19 +458,20 @@ function Approval({ action }: { action: MiraAction }) {
   const danger = action.type === 'forget_fact'
   return (
     <div className="overflow-hidden rounded-2xl bg-white shadow-soft ring-1 ring-black/10">
-      <div className={`border-l-4 px-4 py-3 ${danger ? 'border-red-500 bg-red-50' : 'border-mira-blue bg-mira-blue/5'}`}>
+      <div className={`border-l-4 px-4 py-3 ${danger ? 'border-red-500 bg-red-50' : 'border-mira-ink bg-mira-ink/[.04]'}`}>
         <p className="text-sm font-semibold">{card.question}</p>
         {card.detail && (
-          <p className="mt-1 text-sm text-slate-800 [overflow-wrap:anywhere]">
+          <p className={`mt-1 text-sm text-slate-800 [overflow-wrap:anywhere] ${card.keepLines ? 'whitespace-pre-wrap' : ''}`}>
             <q>{card.detail}</q>
           </p>
         )}
       </div>
       <div className="border-t border-slate-100 px-4 py-3">
         {card.stake && <p className="mb-2.5 text-xs text-mira-muted">{card.stake}</p>}
+        {card.windowClosesAt && <WindowDeadline closesAt={card.windowClosesAt} />}
         {busy === 'accept' ? (
           <p data-anchor tabIndex={-1} role="status" className="flex min-h-11 items-center text-sm font-medium text-mira-muted">
-            {danger ? 'Apagando…' : 'Salvando…'}
+            {card.busy ?? (danger ? 'Apagando…' : 'Salvando…')}
           </p>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
@@ -457,6 +492,54 @@ function Approval({ action }: { action: MiraAction }) {
         {error && <CardError error={error} />}
       </div>
     </div>
+  )
+}
+
+// "sáb., 18:00", no fuso de São Paulo (o mesmo dos contadores e dos lembretes), em qualquer aparelho.
+const WINDOW_TIME = new Intl.DateTimeFormat('pt-BR', {
+  weekday: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'America/Sao_Paulo',
+})
+// O setTimeout do navegador não espera mais que isso (uns 24 dias); a janela tem 24 horas, mas fica o limite.
+const MAX_DELAY = 2 ** 31 - 1
+
+/**
+ * Até quando dá para responder por aqui (a janela de 24 horas do WhatsApp) e, passado o prazo, que ela fechou. O cartão
+ * aberto troca a frase sozinho na hora. O botão continua: o servidor é quem confere a janela e recusa, se for o caso.
+ */
+function WindowDeadline({ closesAt }: { closesAt: string }) {
+  const closes = /^\d{4}-\d{2}-\d{2}T/.test(closesAt) ? Date.parse(closesAt) : Number.NaN
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    if (Number.isNaN(closes)) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const wait = (from: number) => Math.min(Math.max(closes - from, 50), MAX_DELAY)
+    const check = () => {
+      const current = Date.now()
+      setNow(current)
+      // O relógio pode disparar um pouco antes: confere de novo em vez de ficar parado.
+      if (current < closes) timer = setTimeout(check, wait(current))
+    }
+    if (Date.now() < closes) timer = setTimeout(check, wait(Date.now()))
+    return () => clearTimeout(timer)
+  }, [closes])
+
+  if (Number.isNaN(closes)) return null
+  if (now >= closes) {
+    return (
+      <p className="mb-2.5 flex items-start gap-1.5 text-xs font-medium text-luvela-atencao-texto">
+        <Clock size={14} aria-hidden="true" className="shrink-0" />
+        <span>A janela de 24 horas fechou: responda pelo celular.</span>
+      </p>
+    )
+  }
+  return (
+    <p className="mb-2.5 flex items-start gap-1.5 text-xs text-mira-muted">
+      <Clock size={14} aria-hidden="true" className="shrink-0" />
+      <span>Dá para responder por aqui até {WINDOW_TIME.format(closes)}.</span>
+    </p>
   )
 }
 
@@ -515,7 +598,7 @@ export function DismissReasons({ onPick }: { onPick: (reason: DismissReason) => 
         </button>
       ))}
       {state === 'failed' && (
-        <span role="alert" className="text-xs text-amber-800">
+        <span role="alert" className="text-xs text-luvela-atencao-texto">
           Não consegui guardar agora.
         </span>
       )}
@@ -593,7 +676,7 @@ function Requirements({ action }: { action: MiraAction }) {
         <div className="mt-2">
           {interested ? (
             <p ref={noted} data-anchor tabIndex={-1} role="status" className="text-xs text-mira-muted">
-              Anotei que você quer isso. A equipe da Mira usa esses pedidos para decidir o que vem primeiro.
+              Anotei que você quer isso. A equipe da Luvela usa esses pedidos para decidir o que vem primeiro.
             </p>
           ) : (
             <button type="button" data-anchor disabled={busy} onClick={() => void want()} className={secondary}>
@@ -662,7 +745,7 @@ export function QuickReplies({ suggestions, onPick }: { suggestions: string[]; o
           key={text}
           type="button"
           onClick={() => onPick(text)}
-          className="inline-flex min-h-11 items-center rounded-full bg-white px-4 text-sm font-medium text-mira-ink ring-1 ring-mira-blue/30 transition-colors hover:bg-mira-blue/5"
+          className="inline-flex min-h-11 items-center rounded-full bg-white px-4 text-sm font-medium text-mira-ink ring-1 ring-mira-ink/20 transition-colors hover:bg-mira-ink/5"
         >
           {text}
         </button>
@@ -713,7 +796,7 @@ export function FeedbackButtons({
       aria-pressed={current === kind}
       onClick={() => give(kind)}
       className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-slate-100 ${
-        current === kind ? 'text-mira-blue' : 'text-slate-500 hover:text-slate-700'
+        current === kind ? 'text-mira-ink' : 'text-slate-500 hover:text-slate-700'
       }`}
     >
       <Icon size={16} aria-hidden="true" fill={current === kind ? 'currentColor' : 'none'} />
@@ -730,7 +813,7 @@ export function FeedbackButtons({
         </span>
       )}
       {failed && (
-        <span role="alert" className="ml-1 text-xs text-amber-800">
+        <span role="alert" className="ml-1 text-xs text-luvela-atencao-texto">
           Não consegui guardar agora.
         </span>
       )}
@@ -740,7 +823,7 @@ export function FeedbackButtons({
 
 function CardError({ error }: { error: ApiError }) {
   return (
-    <p role="alert" className={`mt-2 text-sm ${isRateLimited(error) ? 'text-amber-800' : 'text-red-600'}`}>
+    <p role="alert" className={`mt-2 text-sm ${isRateLimited(error) ? 'text-luvela-atencao-texto' : 'text-red-600'}`}>
       {error.message}
       {error.status === 402 && (
         <>

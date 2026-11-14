@@ -1,4 +1,4 @@
-"""As avaliações da Mira (F1.9): `python scripts/run_evals.py --help`.
+"""As avaliações da Luvela (F1.9): `python scripts/run_evals.py --help`.
 
 Antes de carregar o app, este script aponta o banco para um arquivo temporário: as avaliações nunca abrem o app.db
 (cada caso cria o próprio banco SQLite, que some no fim). A rodada paga só roda com MIRA_EVALS_PAID=1; o resto é de

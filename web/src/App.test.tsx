@@ -43,7 +43,7 @@ describe('rotas do app', () => {
     renderAt(<AppRoutes />, '/criar')
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Crie carrosséis com a Mira no plano Studio' }),
+      await screen.findByRole('heading', { level: 1, name: 'Crie carrosséis com a Luvela no plano Studio' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Conhecer o Studio/ })).toHaveAttribute('href', '/planos')
   })
@@ -54,7 +54,7 @@ describe('rotas do app', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Oi, Luiz! Como posso ajudar?' })).toBeInTheDocument()
   })
 
-  it('as sugestões da tela inicial só pedem o que a Mira consegue guardar hoje, com toque de 44 px', async () => {
+  it('as sugestões da tela inicial só pedem o que a Luvela consegue guardar hoje, com toque de 44 px', async () => {
     renderAt(<AppRoutes />, '/')
 
     const chip = await screen.findByRole('button', { name: 'Cobre quem está atrasado todo dia 5' })

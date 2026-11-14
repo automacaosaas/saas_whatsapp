@@ -1,6 +1,6 @@
 // Os cartões que pedem o ok do dono antes de mexer no Cérebro ou nos lembretes (rodada de segurança da IA, decisões D1
 // e D3): apagar mostra o texto exato e o botão vermelho; anotar mostra o texto e a camada; a conta a pagar mostra o
-// valor e diz que a Mira não paga nada. Aprovar busca o Cérebro de novo; "Agora não" deixa o texto no descarte.
+// valor e diz que a Luvela não paga nada. Aprovar busca o Cérebro de novo; "Agora não" deixa o texto no descarte.
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -120,7 +120,7 @@ describe('cartões que pedem o seu ok', () => {
     expect(screen.getByText(`Anotar em Financeiro? ${PIX}`)).toBeInTheDocument()
   })
 
-  it('a conta a pagar mostra o valor e para quem, e diz que a Mira não paga nada', async () => {
+  it('a conta a pagar mostra o valor e para quem, e diz que a Luvela não paga nada', async () => {
     const action = card('create_payable', {
       title: 'boleto do Moinho Sul',
       dueAt: '2027-03-05T09:00',

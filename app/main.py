@@ -18,6 +18,7 @@ from app.api.reminders import router as reminders_router
 from app.api.usage import router as usage_router
 from app.api.voice import router as voice_router
 from app.api.webhook import router as webhook_router
+from app.api.whatsapp_webhook import router as whatsapp_webhook_router
 from app.core.config import log_production_warnings, settings
 from app.core.database import init_db
 from app.core.logging import configure_logging
@@ -64,6 +65,7 @@ app.add_exception_handler(AccountGone, account_gone_handler)
 app.add_exception_handler(PasswordCheckBusy, password_check_busy_handler)  # fila das senhas cheia: 429 na hora
 app.include_router(health_router)
 app.include_router(webhook_router)
+app.include_router(whatsapp_webhook_router)  # o webhook multiempresa (/webhooks/whatsapp)
 app.include_router(business_router)
 app.include_router(account_router)
 app.include_router(notices_router)

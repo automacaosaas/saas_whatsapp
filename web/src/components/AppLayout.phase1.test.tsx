@@ -1,5 +1,5 @@
 // O que a integração da Fase 1 montou na moldura do app: a folha das notas fiscais atende o "+" de qualquer tela, a
-// folha de avisos (aberta pela pílula "De olho" fora do Início) mostra o resumo da Mira, e o número da pílula segue a
+// folha de avisos (aberta pela pílula "De olho" fora do Início) mostra o resumo da Luvela, e o número da pílula segue a
 // mesma lista dos avisos. A loja é a de verdade; o servidor, de mentira.
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -66,7 +66,7 @@ describe('as notas fiscais na moldura do app', () => {
 })
 
 describe('a folha de avisos fora do Início', () => {
-  it('mostra o resumo da Mira junto dos avisos', async () => {
+  it('mostra o resumo da Luvela junto dos avisos', async () => {
     phone()
     const notice = makeNotice()
     mockApi(routes([notice], 'Separei 1 aviso para você. O mais importante: falta conectar o WhatsApp.'))

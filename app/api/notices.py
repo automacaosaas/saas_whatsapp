@@ -1,4 +1,4 @@
-"""Avisos ("A Mira está de olho"). A verificação roda a cada consulta, antes de responder."""
+"""Avisos ("A Luvela está de olho"). A verificação roda a cada consulta, antes de responder."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session

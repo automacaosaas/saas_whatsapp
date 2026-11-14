@@ -5,7 +5,7 @@ import { checkChoice, defaultChoice, inputValue, latestChoice, snoozeOptions } f
 import { useNow } from '../lib/useNow'
 
 const option =
-  'flex min-h-11 w-full items-center gap-3 rounded-2xl bg-white px-4 py-2.5 text-left text-sm font-medium ring-1 ring-slate-200 transition-colors duration-200 ease-mira hover:bg-mira-bg hover:ring-mira-blue/30 disabled:pointer-events-none disabled:text-slate-400'
+  'flex min-h-11 w-full items-center gap-3 rounded-2xl bg-white px-4 py-2.5 text-left text-sm font-medium ring-1 ring-slate-200 transition-colors duration-200 ease-mira hover:bg-mira-bg hover:ring-mira-ink/25 disabled:pointer-events-none disabled:text-slate-400'
 
 interface Props {
   /** Enquanto o servidor guarda: os botões ficam desligados. */
@@ -48,7 +48,7 @@ export function SnoozeOptions({ busy, onPick, label = 'Quando eu te lembro de no
         {snoozeOptions(now).map((o) => (
           <li key={o.id}>
             <button type="button" disabled={busy} onClick={() => onPick(o.until)} className={option}>
-              <Clock size={16} aria-hidden="true" className="shrink-0 text-mira-blue" />
+              <Clock size={16} aria-hidden="true" className="shrink-0 text-mira-ink" />
               {o.label}
             </button>
           </li>
@@ -62,7 +62,7 @@ export function SnoozeOptions({ busy, onPick, label = 'Quando eu te lembro de no
             onClick={() => setChoosing((c) => !c)}
             className={option}
           >
-            <CalendarClock size={16} aria-hidden="true" className="shrink-0 text-mira-blue" />
+            <CalendarClock size={16} aria-hidden="true" className="shrink-0 text-mira-ink" />
             Escolher…
           </button>
         </li>

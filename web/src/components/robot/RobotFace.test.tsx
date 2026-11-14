@@ -1,11 +1,16 @@
 import { render } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import cheiaPiscadinhaSvg from '../../../../brand/persona/rosto-cheio-piscadinha.svg?raw'
+import cheiaSvg from '../../../../brand/persona/rosto-cheio.svg?raw'
+import pontosPiscadinhaSvg from '../../../../brand/persona/rosto-pontos-piscadinha.svg?raw'
+import pontosSvg from '../../../../brand/persona/rosto-pontos.svg?raw'
 import {
   ANTENNA,
   EARS,
   EYE,
   EYE_CENTERS,
+  EYE_LID,
   HEAD_DOT_R,
   HEAD_PATH,
   MOUTH,
@@ -15,10 +20,10 @@ import {
   SOLID,
   circlesPath,
   headDots,
-  quadPath,
+  offsetPath,
 } from './geometry'
 import { ROBOT_STATES } from './look'
-import type { RobotState } from './look'
+import type { RobotState, RobotVariant } from './look'
 import { RobotFace } from './RobotFace'
 import { createRobotController } from './robotController'
 
@@ -26,16 +31,40 @@ const svgOf = (container: HTMLElement) => container.querySelector<SVGSVGElement>
 const part = (svg: Element, name: string) => svg.querySelector(`[data-part="${name}"]`)!
 const shown = (el: Element) => el.getAttribute('display') !== 'none'
 
-/** O desenho inteiro, parte por parte (sem os ids, que são de cada cópia). */
+/** O desenho inteiro, parte por parte. */
 function drawing(svg: Element) {
   const parts: Record<string, Record<string, string>> = {}
   for (const el of svg.querySelectorAll('[data-part]')) {
     const attrs: Record<string, string> = {}
-    for (const a of Array.from(el.attributes)) attrs[a.name] = a.value.replace(/robot[A-Za-z0-9]+/g, 'ID')
+    for (const a of Array.from(el.attributes)) attrs[a.name] = a.value
     parts[el.getAttribute('data-part')!] = attrs
   }
   const dots = [...svg.querySelectorAll('[data-part="thought"] circle')].map((c) => c.getAttribute('opacity'))
-  return { state: svg.getAttribute('data-state'), parts, dots }
+  return { state: svg.getAttribute('data-state'), lit: svg.getAttribute('data-lit'), parts, dots }
+}
+
+/** Um SVG de brand/persona, para comparar parte por parte (`data-part` igual ao do `RobotFace`). */
+const brand = (raw: string) => new DOMParser().parseFromString(raw, 'image/svg+xml').documentElement
+/** Os círculos de um caminho como os de brand/persona ("M{x − r} {y}a{r} {r} 0 1 0 {2r} 0…"), em centro e raio. */
+const circles = (d: string | null) =>
+  Array.from(d?.matchAll(/M(-?[\d.]+) (-?[\d.]+)a([\d.]+) /g) ?? [], (m) => ({
+    x: Math.round((Number(m[1]) + Number(m[3])) * 1000) / 1000,
+    y: Number(m[2]),
+    r: Number(m[3]),
+  }))
+/** Onde a pupila do `RobotFace` está: o translate do grupo, com o raio do círculo de dentro. */
+const pupilCircle = (svg: Element, side: 'left' | 'right') => {
+  const g = part(svg, `pupil-${side}`)
+  const m = /^translate\(([-\d.]+) ([-\d.]+)\)$/.exec(g.getAttribute('transform')!)!
+  return { x: Number(m[1]), y: Number(m[2]), r: Number(g.querySelector('circle')!.getAttribute('r')) }
+}
+const discCircle = (svg: Element, side: 'left' | 'right') => {
+  const c = part(svg, `open-${side}`).querySelector(':scope > circle')!
+  return { x: Number(c.getAttribute('cx')), y: Number(c.getAttribute('cy')), r: Number(c.getAttribute('r')) }
+}
+const tipCircleOf = (svg: Element) => {
+  const c = part(svg, 'tip')
+  return { x: Number(c.getAttribute('cx')), y: Number(c.getAttribute('cy')), r: Number(c.getAttribute('r')) }
 }
 
 describe('RobotFace', () => {
@@ -64,26 +93,26 @@ describe('RobotFace', () => {
     expect(part(svg, 'ears')).toHaveAttribute('d', circlesPath(EARS.dots, EARS.r))
     expect(part(svg, 'stem')).toHaveAttribute('d', circlesPath(ANTENNA.stem, ANTENNA.stemR))
     for (const side of ['left', 'right'] as const) {
-      const disc = part(svg, `eye-${side}`).querySelector('circle')!
-      expect([disc.getAttribute('cx'), disc.getAttribute('cy'), disc.getAttribute('r')]).toEqual(
-        [EYE_CENTERS[side].x, EYE_CENTERS[side].y, EYE.discR].map(String),
-      )
+      const eye = ROBOT_PARTS.find((p) => p.id === `eye-${side}`)!
+      expect(discCircle(svg, side)).toEqual({ ...eye.points[0], r: eye.r })
+      expect(part(svg, `open-${side}`).querySelector(':scope > circle')).toHaveAttribute('fill', ROBOT_COLORS.ink)
+      // O furo das partículas é o brilho luar em repouso.
+      expect(pupilCircle(svg, side)).toEqual(eye.hole)
     }
-    expect(part(svg, 'mouth')).toHaveAttribute('d', quadPath(MOUTH.smile))
-    const tip = part(svg, 'tip')
-    expect([tip.getAttribute('cx'), tip.getAttribute('cy'), tip.getAttribute('r')]).toEqual(
-      [ANTENNA.tip.x, ANTENNA.tip.y, ANTENNA.tip.r].map(String),
-    )
-    expect(tip).toHaveAttribute('fill', ROBOT_COLORS.accent)
+    expect(part(svg, 'mouth')).toHaveAttribute('d', MOUTH.smile)
+    expect(part(svg, 'mouth')).toHaveAttribute('fill', ROBOT_COLORS.ink)
+    expect(tipCircleOf(svg)).toEqual({ x: ANTENNA.tip.x, y: ANTENNA.tip.y, r: ANTENNA.tip.r })
+    expect(part(svg, 'tip')).toHaveAttribute('fill', ROBOT_COLORS.accent)
   })
 
-  it('em repouso: pupilas como no logo (em cima à direita), olhos e boca sem transform', () => {
+  it('em repouso: luas cheias olhando para cima e à direita, olhos e boca sem transform', () => {
     const svg = svgOf(render(<RobotFace size={112} />).container)
 
     expect(part(svg, 'pupil-left')).toHaveAttribute(
       'transform',
       `translate(${EYE_CENTERS.left.x + EYE.pupilRest.x} ${EYE_CENTERS.left.y + EYE.pupilRest.y})`,
     )
+    expect(part(svg, 'pupil-left').querySelector('circle')).toHaveAttribute('fill', ROBOT_COLORS.luar)
     expect(part(svg, 'eye-left')).not.toHaveAttribute('transform')
     expect(part(svg, 'mouth')).not.toHaveAttribute('transform')
     expect(shown(part(svg, 'open-left'))).toBe(true)
@@ -93,17 +122,37 @@ describe('RobotFace', () => {
     expect(shown(part(svg, 'thought'))).toBe(false)
   })
 
-  it('a variante cheia é o logo com dois olhos: cabeça com o degradê, rosto branco, orelhas azuis', () => {
+  it('a variante cheia: cabeça e haste anil-noite, orelhas noite, olhos e boca luar com a pupila noite', () => {
     const svg = svgOf(render(<RobotFace size={52} />).container)
 
     expect(part(svg, 'head')).toHaveAttribute('d', HEAD_PATH)
-    expect(part(svg, 'head').getAttribute('fill')).toMatch(/^url\(#robot[A-Za-z0-9]+-paint\)$/)
-    expect(part(svg, 'mouth')).toHaveAttribute('stroke', ROBOT_COLORS.white)
-    expect(part(svg, 'ears')).toHaveAttribute('fill', SOLID.earColor)
+    expect(part(svg, 'head')).toHaveAttribute('fill', ROBOT_COLORS.anilNoite)
+    expect(part(svg, 'stem')).toHaveAttribute('stroke', ROBOT_COLORS.anilNoite)
+    expect(part(svg, 'ears')).toHaveAttribute('fill', ROBOT_COLORS.ink)
+    expect(part(svg, 'mouth')).toHaveAttribute('fill', ROBOT_COLORS.luar)
     expect(part(svg, 'tip')).toHaveAttribute('r', String(SOLID.tip.r))
-    // Sem o disco da aurora e sem os pontinhos do "pensando".
+    expect(discCircle(svg, 'left')).toEqual({ ...EYE_CENTERS.left, r: SOLID.eyeDiscR })
+    expect(part(svg, 'open-left').querySelector(':scope > circle')).toHaveAttribute('fill', ROBOT_COLORS.luar)
+    expect(part(svg, 'pupil-left').querySelector('circle')).toHaveAttribute('fill', ROBOT_COLORS.ink)
+    expect(part(svg, 'pupil-left').querySelector('circle')).toHaveAttribute('r', String(SOLID.pupilR))
+    // O disco fica dentro de `open-*`: a pálpebra troca o olho inteiro. Sem os pontinhos do "pensando".
     expect(part(svg, 'eye-left').querySelectorAll(':scope > circle')).toHaveLength(0)
     expect(svg.querySelector('[data-part="thought"]')).toBeNull()
+  })
+
+  it('cores chapadas, sem degradê, filtro ou id: muitos robôs na mesma tela não dividem nada', () => {
+    const { container } = render(
+      <>
+        <RobotFace size={112} state="error" />
+        <RobotFace size={28} state="error" />
+      </>,
+    )
+    const tags = new Set([...container.querySelectorAll('svg *')].map((el) => el.tagName.toLowerCase()))
+
+    // Só formas: nada de <defs>, degradê ou filtro.
+    expect([...tags].sort()).toEqual(['circle', 'g', 'path', 'rect'])
+    expect(container.querySelectorAll('[id]')).toHaveLength(0)
+    expect(container.querySelectorAll('[fill^="url("], [stroke^="url("], [filter]')).toHaveLength(0)
   })
 
   it.each<[RobotState, (svg: Element) => void]>([
@@ -111,24 +160,29 @@ describe('RobotFace', () => {
     ['thinking', (svg) => {
       expect(shown(part(svg, 'thought'))).toBe(true)
       expect(part(svg, 'tip')).toHaveAttribute('opacity', '0.4')
-      expect(part(svg, 'mouth')).toHaveAttribute('d', quadPath(MOUTH.flat))
+      expect(part(svg, 'mouth')).toHaveAttribute('d', MOUTH.flat)
+      expect(part(svg, 'mouth')).toHaveAttribute('stroke', ROBOT_COLORS.ink)
     }],
     ['speaking', (svg) => expect(part(svg, 'mouth')).toHaveAttribute('fill', ROBOT_COLORS.ink)],
     ['acting', (svg) => {
       expect(shown(part(svg, 'ring'))).toBe(true)
+      expect(part(svg, 'ring')).toHaveAttribute('stroke', ROBOT_COLORS.blue)
       expect(part(svg, 'eye-left').getAttribute('transform')).toMatch(/^matrix\(1 0 0 0\.7 /)
     }],
     ['done', (svg) => {
       expect(shown(part(svg, 'arc-left')) && shown(part(svg, 'arc-right'))).toBe(true)
       expect(shown(part(svg, 'open-left'))).toBe(false)
+      expect(part(svg, 'arc-left')).toHaveAttribute('fill', ROBOT_COLORS.ink)
       expect(part(svg, 'tip')).toHaveAttribute('fill', ROBOT_COLORS.done)
-      expect(part(svg, 'mouth')).toHaveAttribute('d', quadPath(MOUTH.wide))
+      expect(part(svg, 'mouth')).toHaveAttribute('d', MOUTH.wide)
     }],
     ['error', (svg) => {
       expect(shown(part(svg, 'line-left'))).toBe(true)
+      expect(shown(part(svg, 'open-left'))).toBe(false)
       expect(part(svg, 'face')).toHaveAttribute('opacity', '0.75')
-      expect(part(svg, 'face').getAttribute('filter')).toMatch(/^url\(#robot[A-Za-z0-9]+-gray\)$/)
+      expect(part(svg, 'face')).not.toHaveAttribute('filter')
       expect(part(svg, 'tip')).toHaveAttribute('fill', ROBOT_COLORS.error)
+      expect(part(svg, 'mouth')).toHaveAttribute('d', MOUTH.frown)
     }],
   ])('desenha o estado %s', (state, check) => {
     const svg = svgOf(render(<RobotFace size={112} state={state} />).container)
@@ -137,20 +191,38 @@ describe('RobotFace', () => {
     check(svg)
   })
 
-  it('cada cópia tem os próprios ids (um degradê escondido não apaga as outras), e as referências existem', () => {
-    const { container } = render(
-      <>
-        <RobotFace size={112} />
-        <RobotFace size={28} />
-      </>,
-    )
-    const ids = [...container.querySelectorAll('[id]')].map((el) => el.id)
+  it('agindo na variante cheia: o arco corre por dentro da cabeça, em luar', () => {
+    const svg = svgOf(render(<RobotFace size={40} state="acting" />).container)
 
-    expect(new Set(ids).size).toBe(ids.length)
-    expect(ids.every((id) => /^[a-zA-Z0-9-]+$/.test(id))).toBe(true)
-    for (const el of container.querySelectorAll('[fill^="url(#"], [filter^="url(#"]')) {
-      const ref = /url\(#([^)]+)\)/.exec(el.getAttribute('fill') ?? el.getAttribute('filter')!)![1]
-      expect(el.closest('svg')!.querySelector(`#${ref}`)).not.toBeNull()
+    expect(shown(part(svg, 'ring'))).toBe(true)
+    expect(part(svg, 'ring')).toHaveAttribute('stroke', ROBOT_COLORS.luar)
+    expect(part(svg, 'ring')).toHaveAttribute('stroke-opacity', '0.9')
+    expect(part(svg, 'ring')).toHaveAttribute('stroke-width', '6')
+  })
+
+  it('a luz acesa é o padrão (sem `data-lit`); o anel do "tem algo para você" sai dela', () => {
+    const svg = svgOf(render(<RobotFace size={112} />).container)
+
+    expect(svg).not.toHaveAttribute('data-lit')
+    expect(part(svg, 'tip')).toHaveAttribute('fill', ROBOT_COLORS.accent)
+    expect(part(svg, 'halo')).toHaveAttribute('stroke', ROBOT_COLORS.accent)
+  })
+
+  it.each<[RobotVariant, number, string, string | null]>([
+    ['solid', 28, ROBOT_COLORS.anilNoite, null],
+    ['dots', 112, ROBOT_COLORS.ink, String(ANTENNA.stemOpacity)],
+  ])('%s apagada (`lit={false}`): a ponta é da cor do corpo em todos os estados, e o resto do rosto é o mesmo', (variant, size, color, opacity) => {
+    for (const state of ROBOT_STATES) {
+      const unlit = svgOf(render(<RobotFace size={size} state={state} lit={false} />).container)
+      const lit = svgOf(render(<RobotFace size={size} state={state} />).container)
+
+      expect(unlit).toHaveAttribute('data-variant', variant)
+      expect(unlit).toHaveAttribute('data-lit', 'false')
+      expect(part(unlit, 'tip')).toHaveAttribute('fill', color)
+      expect(part(unlit, 'tip').getAttribute('opacity'), state).toBe(opacity)
+      const { parts: a } = drawing(unlit)
+      const { parts: b } = drawing(lit)
+      expect({ ...a, tip: b.tip }, state).toEqual(b)
     }
   })
 
@@ -160,27 +232,86 @@ describe('RobotFace', () => {
     expect(html).toContain('data-robot=""')
     expect(html).toContain('data-state="idle"')
     expect(html).not.toContain('style=')
+    expect(html).not.toContain('data-lit')
+    expect(renderToString(<RobotFace size={28} lit={false} />)).toContain('data-lit="false"')
   })
 
-  it.each(ROBOT_STATES)('%s: o desenho do servidor é o mesmo que o controlador aplica (sem pulo na troca)', (state) => {
-    const fromServer = svgOf(render(<RobotFace size={112} state={state} />).container)
-    const live = svgOf(render(<RobotFace size={112} />).container)
-    const robot = createRobotController(live, { motion: 'reduced', doneMs: null })
+  describe.each<[string, boolean]>([
+    ['acesa', true],
+    ['apagada', false],
+  ])('luz %s', (_, lit) => {
+    it.each(ROBOT_STATES)('%s: o desenho do servidor é o mesmo que o controlador aplica (sem pulo na troca)', (state) => {
+      const fromServer = svgOf(render(<RobotFace size={112} state={state} lit={lit} />).container)
+      const live = svgOf(render(<RobotFace size={112} lit={lit} />).container)
+      const robot = createRobotController(live, { motion: 'reduced', doneMs: null })
 
-    robot.setState(state)
+      robot.setState(state)
 
-    expect(drawing(live)).toEqual(drawing(fromServer))
-    robot.destroy()
+      expect(drawing(live)).toEqual(drawing(fromServer))
+      robot.destroy()
+    })
+
+    it.each(ROBOT_STATES)('%s também na variante cheia', (state) => {
+      const fromServer = svgOf(render(<RobotFace size={40} state={state} lit={lit} />).container)
+      const live = svgOf(render(<RobotFace size={40} lit={lit} />).container)
+      const robot = createRobotController(live, { motion: 'reduced', doneMs: null })
+
+      robot.setState(state)
+
+      expect(drawing(live)).toEqual(drawing(fromServer))
+      robot.destroy()
+    })
+  })
+})
+
+describe('o desenho é o de brand/persona (os SVGs de referência da marca)', () => {
+  it.each<[string, string, number]>([
+    ['rosto-cheio.svg', cheiaSvg, 40],
+    ['rosto-pontos.svg', pontosSvg, 112],
+  ])('%s: a boca, as cores, a luz e os círculos de cada parte', (_, raw, size) => {
+    const ref = brand(raw)
+    const svg = svgOf(render(<RobotFace size={size} />).container)
+    const solid = size < 64
+
+    for (const name of ['head', 'ears', 'stem', 'tip', 'mouth']) {
+      for (const attr of ['fill', 'stroke', 'stroke-width']) {
+        const want = ref.querySelector(`[data-part="${name}"]`)!.getAttribute(attr)
+        if (want !== null) expect(part(svg, name).getAttribute(attr), `${name} ${attr}`).toBe(want)
+      }
+    }
+    expect(part(svg, 'mouth')).toHaveAttribute('d', ref.querySelector('[data-part="mouth"]')!.getAttribute('d'))
+    expect(tipCircleOf(svg)).toEqual(circles(ref.querySelector('[data-part="tip"]')!.getAttribute('d'))[0])
+    for (const side of ['left', 'right'] as const) {
+      const eye = ref.querySelector(`[data-part="eye-${side}"]`)!
+      const disc = eye.querySelector(':scope > path:not([data-part])')!
+      const pupil = eye.querySelector(`[data-part="pupil-${side}"]`)!
+      expect(discCircle(svg, side)).toEqual(circles(disc.getAttribute('d'))[0])
+      expect(pupilCircle(svg, side)).toEqual(circles(pupil.getAttribute('d'))[0])
+      expect(part(svg, `open-${side}`).querySelector(':scope > circle')).toHaveAttribute('fill', disc.getAttribute('fill'))
+      expect(part(svg, `pupil-${side}`).querySelector('circle')).toHaveAttribute('fill', pupil.getAttribute('fill'))
+    }
+    if (solid) {
+      expect(part(svg, 'head')).toHaveAttribute('d', ref.querySelector('[data-part="head"]')!.getAttribute('d'))
+      expect(part(svg, 'stem')).toHaveAttribute('d', ref.querySelector('[data-part="stem"]')!.getAttribute('d'))
+    } else {
+      for (const name of ['head', 'ears', 'stem']) {
+        const want = ref.querySelector(`[data-part="${name}"]`)!
+        expect(circles(part(svg, name).getAttribute('d')), name).toEqual(circles(want.getAttribute('d')))
+        expect(part(svg, name)).toHaveAttribute('fill-opacity', String(Number(want.getAttribute('fill-opacity'))))
+      }
+    }
   })
 
-  it.each(ROBOT_STATES)('%s também na variante cheia', (state) => {
-    const fromServer = svgOf(render(<RobotFace size={40} state={state} />).container)
-    const live = svgOf(render(<RobotFace size={40} />).container)
-    const robot = createRobotController(live, { motion: 'reduced', doneMs: null })
+  it.each<[string, string, number, string]>([
+    ['rosto-cheio-piscadinha.svg', cheiaPiscadinhaSvg, 40, SOLID.lid],
+    ['rosto-pontos-piscadinha.svg', pontosPiscadinhaSvg, 112, EYE_LID],
+  ])('%s: a pálpebra de lua da piscadinha é o caminho de lá, número a número', (_, raw, size, lid) => {
+    const ref = brand(raw).querySelector('[data-part="eye-left"]')!
+    const svg = svgOf(render(<RobotFace size={size} state="done" />).container)
 
-    robot.setState(state)
-
-    expect(drawing(live)).toEqual(drawing(fromServer))
-    robot.destroy()
+    expect(offsetPath(lid, EYE_CENTERS.left.x, EYE_CENTERS.left.y)).toBe(ref.getAttribute('d'))
+    expect(part(svg, 'arc-left')).toHaveAttribute('d', ref.getAttribute('d'))
+    expect(part(svg, 'arc-left')).toHaveAttribute('fill', ref.getAttribute('fill'))
+    expect(part(svg, 'arc-right')).toHaveAttribute('d', offsetPath(lid, EYE_CENTERS.right.x, EYE_CENTERS.right.y))
   })
 })

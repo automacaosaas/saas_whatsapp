@@ -14,7 +14,7 @@
 # jobs: o que a Mira faz e o que cada trabalho precisa (plano, conexões, recursos e lugares). O que já existe de
 #   verdade é decidido pelo código (app/services/business/catalog.py), nunca por este arquivo.
 # routines: rotinas para propor ao dono (ficam guardadas e só rodam quando a ligação de verdade existir).
-version: "0.1.0"
+version: "0.1.1"
 segment: generico
 
 places:

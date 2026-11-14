@@ -12,9 +12,10 @@ ACTION_LEVELS = ("N0", "N1", "N2", "N3")
 # pending: espera o ok do dono ou a execução; executing: o executor pegou; executed: feito, com recibo;
 # failed: não deu (dá para tentar de novo); dismissed: o dono disse "Agora não"; undone: o dono desfez.
 ACTION_STATUSES = ("pending", "executing", "executed", "failed", "dismissed", "undone")
-# De onde a ação veio: a conversa com o dono (chat), o "Sono da Mira" (sleep), uma nota fiscal (document) ou a revisão
-# semanal (review, Fase 2). Tudo que não vem da conversa é sempre cartão (N2).
-ACTION_ORIGINS = ("chat", "sleep", "document", "review")
+# De onde a ação veio: a conversa com o dono (chat), o "Sono da Mira" (sleep), uma nota fiscal (document), a revisão
+# semanal (review, Fase 2) ou uma mensagem de cliente no WhatsApp (whatsapp, migração 0027). Tudo que não vem da
+# conversa é sempre cartão (N2).
+ACTION_ORIGINS = ("chat", "sleep", "document", "review", "whatsapp")
 
 
 def _in(column: str, values: tuple[str, ...]) -> str:

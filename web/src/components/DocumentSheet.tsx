@@ -48,7 +48,7 @@ function titleOf(job: Job | null): string {
 }
 
 export function DocumentSheet() {
-  const { me } = useStore()
+  const { me, refreshMeter } = useStore()
   const [open, setOpen] = useState(false)
   const [job, setJob] = useState<Job | null>(null)
   // Leitura que terminou com a folha fechada: o próximo "+" mostra o resultado antes de abrir o seletor de novo.
@@ -127,6 +127,8 @@ export function DocumentSheet() {
       const doc: UploadedDocument = await documentsApi.upload(blob, name)
       next = { phase: 'ready', doc, arrival: doc.replaced ? 'replaced' : doc.duplicate ? 'duplicate' : 'new' }
       documentsChanged()
+      // Ler a nota conta no uso do mês (Notas fiscais): a lua é buscada de novo. Um erro que veio da lua já busca sozinho.
+      void refreshMeter()
     } catch (err) {
       next = { phase: 'error', error: asApiError(err) }
     }
@@ -208,7 +210,7 @@ function elapsedText(seconds: number) {
   return `${Math.floor(seconds / 60)} min${rest ? ` ${rest} s` : ''}`
 }
 
-/** A Mira lendo: os três pontos (parados para quem prefere menos movimento) e, depois de alguns segundos, o tempo. */
+/** A Luvela lendo: os três pontos (parados para quem prefere menos movimento) e, depois de alguns segundos, o tempo. */
 function Reading({ since }: { since: number }) {
   const now = useNow(true, 1000)
   const reduceMotion = useReducedMotion()
@@ -265,7 +267,7 @@ function ReadError({ error, onPick, demo }: { error: ApiError; onPick: () => voi
     <div className="mt-2 space-y-4">
       <p
         role="alert"
-        className={`rounded-xl px-4 py-3 text-sm ${calm ? 'bg-amber-50 text-amber-900 ring-1 ring-amber-200' : 'bg-red-50 text-red-700'}`}
+        className={`rounded-xl px-4 py-3 text-sm ${calm ? 'bg-luvela-atencao-fundo text-luvela-atencao-texto ring-1 ring-luvela-atencao-grafico/30' : 'bg-red-50 text-red-700'}`}
       >
         {error.message}
       </p>

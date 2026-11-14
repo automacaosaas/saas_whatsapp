@@ -121,7 +121,7 @@ describe('Auth', () => {
     expect(fake.store.readSite).not.toHaveBeenCalled()
   })
 
-  it('com o link, a Mira lê o site logo depois do cadastro, nunca antes', async () => {
+  it('com o link, a Luvela lê o site logo depois do cadastro, nunca antes', async () => {
     const signing = deferred<void>()
     fake.store.signUp.mockReturnValue(signing.promise)
     render(<Auth />)

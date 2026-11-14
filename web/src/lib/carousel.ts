@@ -18,7 +18,7 @@ export const goals: { id: CarouselGoal; label: string }[] = [
 ]
 
 export const styles: { id: CarouselStyle; label: string; swatch: string }[] = [
-  { id: 'mira', label: 'Mira', swatch: 'brand-gradient' },
+  { id: 'mira', label: 'Luar', swatch: 'bg-luvela-luar ring-1 ring-inset ring-black/10' },
   { id: 'light', label: 'Claro', swatch: 'bg-white ring-1 ring-inset ring-slate-300' },
   { id: 'night', label: 'Noite', swatch: 'bg-mira-ink' },
 ]

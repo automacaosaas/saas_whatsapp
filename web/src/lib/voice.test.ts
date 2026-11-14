@@ -1,4 +1,4 @@
-// A voz por dentro: o formato que cada navegador grava, os erros na voz da Mira, gravar e parar o microfone, o limite
+// A voz por dentro: o formato que cada navegador grava, os erros na voz da Luvela, gravar e parar o microfone, o limite
 // de tempo, o app indo para o fundo, o nível da voz, o envio ao servidor e o "Corrigir" indo para a caixa certa.
 import { renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -70,7 +70,7 @@ describe('o formato que este navegador grava', () => {
   })
 })
 
-describe('erros do navegador na voz da Mira', () => {
+describe('erros do navegador na voz da Luvela', () => {
   it.each([
     ['NotAllowedError', voiceCopy.denied],
     ['SecurityError', voiceCopy.denied],
@@ -178,7 +178,7 @@ describe('gravar', () => {
     expect(onInterrupt.mock.calls[0][0].message).toBe(voiceCopy.interrupted)
   })
 
-  it('permissão negada vira a frase da Mira e não deixa microfone ligado', async () => {
+  it('permissão negada vira a frase da Luvela e não deixa microfone ligado', async () => {
     installMedia({ getUserMedia: () => Promise.reject(domError('NotAllowedError')) })
 
     await expect(startRecording({ maxSeconds: 60 })).rejects.toThrow(voiceCopy.denied)

@@ -58,7 +58,7 @@ interface Receipt {
 interface Props {
   className?: string
   /**
-   * Mostra o resumo da Mira no painel. No Início ele fica no topo, sob a saudação (IN2), então o padrão é não repetir;
+   * Mostra o resumo da Luvela no painel. No Início ele fica no topo, sob a saudação (IN2), então o padrão é não repetir;
    * a folha de avisos, aberta de outras telas, pode pedir.
    */
   showBrief?: boolean
@@ -70,7 +70,7 @@ interface Props {
 }
 
 /**
- * "A Mira está de olho": os avisos abertos numa lista calma, na ordem do resumo (o servidor já manda assim), com uma
+ * "A Luvela está de olho": os avisos abertos numa lista calma, na ordem do resumo (o servidor já manda assim), com uma
  * ação por aviso e "Ver mais" depois de 3. O aviso de um lembrete tem "Feito" e "Adiar" com horários exatos.
  */
 export function NoticeFeed({ className = '', showBrief = false, firstSteps = false }: Props) {
@@ -205,8 +205,8 @@ function WatchTitle({ status }: { status: string | null }) {
   return (
     <div className="flex items-center justify-between gap-3 px-1 pt-0.5">
       <h2 id="watch-title" className="flex items-center gap-2 text-sm font-semibold">
-        <Eye size={16} className="text-mira-blue" aria-hidden="true" />
-        A Mira está de olho
+        <Eye size={16} className="text-mira-ink" aria-hidden="true" />
+        A Luvela está de olho
       </h2>
       {status && <span className="shrink-0 text-xs text-mira-muted">{status}</span>}
     </div>
@@ -229,10 +229,11 @@ function NoticeRow({ notice: n, strong, onDismiss, onSettled }: RowProps) {
   const label = reminder ? (reminder.kind === 'payable' ? 'Conta a pagar' : 'Lembrete') : tone.label
   return (
     <>
-      {/* Ícone neutro; âmbar só num aviso de atenção (um lembrete que chegou na hora também é um). */}
+      {/* Ícone neutro; o ocre de atenção só num aviso de atenção (um lembrete que chegou na hora também é um): nunca
+          uma segunda luz quente ao lado da antena do robô. */}
       <span
         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-          n.severity === 'warning' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600'
+          n.severity === 'warning' ? 'bg-luvela-atencao-fundo text-luvela-atencao-texto' : 'bg-slate-100 text-slate-600'
         }`}
       >
         <Icon size={19} aria-hidden="true" />

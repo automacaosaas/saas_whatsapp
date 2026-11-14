@@ -8,6 +8,7 @@ import { SnoozeOptions } from '../components/SnoozeOptions'
 import { Stagger, StaggerItem } from '../components/Stagger'
 import { ErrorAlert, PageHeader, Toggle } from '../components/ui'
 import type { ApiError } from '../lib/api'
+import { composerPaused } from '../lib/meter'
 import { NEW_CHAT_PATH, newChatState } from '../lib/newChat'
 import { hasPlan } from '../lib/plans'
 import {
@@ -53,7 +54,7 @@ function stoppedBy(routine: Automation, connectors: Connector[]): Stopped | null
 function RoutineStatus({ routine, stopped }: { routine: Automation; stopped: Stopped | null }) {
   if (stopped) {
     return (
-      <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-amber-800">
+      <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-luvela-atencao-texto">
         <span className="flex items-center gap-1">
           <PlugZap size={13} aria-hidden="true" className="shrink-0" />
           Parada: o {stopped.name} {stopped.comingSoon ? 'ainda não está disponível' : 'não está conectado'}
@@ -81,7 +82,9 @@ function RoutineStatus({ routine, stopped }: { routine: Automation; stopped: Sto
 }
 
 export function Automations() {
-  const { me, automations, connectors, toggleAutomation } = useStore()
+  const { me, meter, automations, connectors, toggleAutomation } = useStore()
+  // O mês encheu e a caixa virou o aviso: as ideias de um toque (que abrem um pedido no chat) saem até a lua nova.
+  const paused = composerPaused(meter)
   const navigate = useNavigate()
   const [error, setError] = useState<Error | null>(null)
 
@@ -117,16 +120,16 @@ export function Automations() {
         {!hasPlan(me?.plan, 'pro') && (
           <Link
             to="/planos"
-            className="group mb-4 flex items-center gap-3 rounded-2xl bg-mira-blue/5 p-4 ring-1 ring-mira-blue/15 transition-colors hover:bg-mira-blue/10"
+            className="group mb-4 flex items-center gap-3 rounded-2xl bg-mira-ink/[.04] p-4 ring-1 ring-mira-ink/10 transition-colors hover:bg-mira-ink/[.07]"
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-mira-blue shadow-soft">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-mira-ink shadow-soft">
               <Lock size={18} aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1 text-sm">
               <span className="block font-semibold">Rotinas automáticas fazem parte do plano Pro</span>
               <span className="block text-mira-muted">Pode me contar a ideia agora: ela fica guardada na conversa para você aprovar depois.</span>
             </span>
-            <ArrowRight size={17} aria-hidden="true" className="shrink-0 text-mira-blue transition-transform motion-safe:group-hover:translate-x-0.5" />
+            <ArrowRight size={17} aria-hidden="true" className="shrink-0 text-mira-ink transition-transform motion-safe:group-hover:translate-x-0.5" />
           </Link>
         )}
 
@@ -137,14 +140,18 @@ export function Automations() {
         <Stagger className="mt-6 space-y-3">
           {automations.length === 0 ? (
             <StaggerItem className="rounded-2xl border border-dashed border-slate-300 p-6 text-center sm:p-8">
-              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-mira-blue/10 text-mira-blue">
+              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-mira-ink/[.06] text-mira-ink">
                 <Zap size={22} aria-hidden="true" />
               </span>
               <p className="mt-3 font-semibold">Nenhuma rotina ainda</p>
-              <p className="mt-1 text-sm text-mira-muted">
-                Toque numa ideia: eu monto a rotina no chat e só guardo depois do seu ok.
-              </p>
-              <Ideas connectors={connectors} onPick={start} />
+              {!paused && (
+                <>
+                  <p className="mt-1 text-sm text-mira-muted">
+                    Toque numa ideia: eu monto a rotina no chat e só guardo depois do seu ok.
+                  </p>
+                  <Ideas connectors={connectors} onPick={start} />
+                </>
+              )}
             </StaggerItem>
           ) : (
             automations.map((a) => {
@@ -170,7 +177,7 @@ export function Automations() {
           )}
         </Stagger>
 
-        <Reminders onStart={start} />
+        <Reminders onStart={paused ? undefined : start} />
       </div>
     </div>
   )
@@ -187,7 +194,7 @@ function Ideas({ connectors, onPick }: { connectors: Connector[]; onPick: (text:
           <button
             type="button"
             onClick={() => onPick(idea.prompt)}
-            className="group flex h-full min-h-11 w-full items-center gap-3 rounded-2xl bg-white p-3.5 text-left ring-1 ring-black/10 transition duration-200 ease-mira hover:shadow-soft hover:ring-mira-blue/30 motion-safe:hover:-translate-y-0.5"
+            className="group flex h-full min-h-11 w-full items-center gap-3 rounded-2xl bg-white p-3.5 text-left ring-1 ring-black/10 transition duration-200 ease-mira hover:shadow-soft hover:ring-mira-ink/25 motion-safe:hover:-translate-y-0.5"
           >
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold">{idea.title}</span>
@@ -200,7 +207,7 @@ function Ideas({ connectors, onPick }: { connectors: Connector[]; onPick: (text:
             <ArrowRight
               size={16}
               aria-hidden="true"
-              className="shrink-0 text-mira-blue transition-transform motion-safe:group-hover:translate-x-0.5"
+              className="shrink-0 text-mira-ink transition-transform motion-safe:group-hover:translate-x-0.5"
             />
           </button>
         </li>
@@ -209,7 +216,7 @@ function Ideas({ connectors, onPick }: { connectors: Connector[]; onPick: (text:
   )
 }
 
-// ---------- Seus lembretes (F1.4): o que a Mira já executa de verdade ----------
+// ---------- Seus lembretes (F1.4): o que a Luvela já executa de verdade ----------
 
 /** O pedido de exemplo do vazio: o mesmo do roteiro de demonstração. */
 const REMINDER_EXAMPLE = 'Me lembre de pagar o freelancer sexta às 9h'
@@ -223,14 +230,14 @@ interface SheetState {
   mode: SheetMode
 }
 
-const stateTone = { late: 'font-medium text-amber-800', now: 'font-medium text-mira-ink', snoozed: 'text-mira-muted', upcoming: 'text-mira-muted' }
+const stateTone = { late: 'font-medium text-luvela-atencao-texto', now: 'font-medium text-mira-ink', snoozed: 'text-mira-muted', upcoming: 'text-mira-muted' }
 
 /**
  * Os lembretes e contas a pagar do dono, na ordem em que eu vou avisar. Cada um tem uma linha de estado, "Feito" na
  * linha e, ao tocar, uma folha com os detalhes, "Adiar" (quando já está avisando) e "Apagar". `#lembretes` rola até
  * aqui (o recibo do chat e o aviso do Início levam para cá).
  */
-function Reminders({ onStart }: { onStart: (text: string) => void }) {
+function Reminders({ onStart }: { onStart?: (text: string) => void }) {
   const { refreshNotices } = useStore()
   const { reminders, error, reload } = useReminders()
   const now = useNow(true, 30_000)
@@ -241,7 +248,7 @@ function Reminders({ onStart }: { onStart: (text: string) => void }) {
   const [failure, setFailure] = useState<{ id: string; error: ApiError } | null>(null)
   const [receipt, setReceipt] = useState<{ key: number; text: string } | null>(null)
   const focusReceipt = useRef(false)
-  // Com a folha de um lembrete aberta, a Mira sabe qual é (o servidor confere que ele é desta empresa).
+  // Com a folha de um lembrete aberta, a Luvela sabe qual é (o servidor confere que ele é desta empresa).
   const openReminder = sheet.open ? sheet.reminder : null
   useMiraScreen(openReminder ? { screen: 'rotinas', entityType: 'reminder', entityId: openReminder.id } : 'rotinas')
 
@@ -336,19 +343,24 @@ function Reminders({ onStart }: { onStart: (text: string) => void }) {
         )
       ) : reminders.length === 0 ? (
         <div className="mt-3 rounded-2xl border border-dashed border-slate-300 p-5 text-center sm:p-6">
-          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-mira-blue/10 text-mira-blue">
+          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-mira-ink/[.06] text-mira-ink">
             <BellRing size={20} aria-hidden="true" />
           </span>
           <p className="mt-3 font-semibold">Nenhum lembrete por enquanto</p>
           <p className="mt-1 text-sm text-mira-muted">É só me pedir no chat, do seu jeito. Por exemplo:</p>
-          <button
-            type="button"
-            onClick={() => onStart(REMINDER_EXAMPLE)}
-            className="group mt-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 py-2 text-left text-sm font-medium ring-1 ring-black/10 transition duration-200 ease-mira hover:shadow-soft hover:ring-mira-blue/30"
-          >
-            “{REMINDER_EXAMPLE}”
-            <ArrowRight size={15} aria-hidden="true" className="shrink-0 text-mira-blue transition-transform motion-safe:group-hover:translate-x-0.5" />
-          </button>
+          {onStart ? (
+            <button
+              type="button"
+              onClick={() => onStart(REMINDER_EXAMPLE)}
+              className="group mt-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 py-2 text-left text-sm font-medium ring-1 ring-black/10 transition duration-200 ease-mira hover:shadow-soft hover:ring-mira-ink/25"
+            >
+              “{REMINDER_EXAMPLE}”
+              <ArrowRight size={15} aria-hidden="true" className="shrink-0 text-mira-ink transition-transform motion-safe:group-hover:translate-x-0.5" />
+            </button>
+          ) : (
+            // O mês encheu: o exemplo fica só como texto (o toque abriria um pedido que eu não posso responder agora).
+            <p className="mt-2 text-sm font-medium text-slate-700">“{REMINDER_EXAMPLE}”</p>
+          )}
         </div>
       ) : (
         <ul aria-labelledby="reminders-title" className="mt-3 divide-y divide-slate-100 rounded-2xl ring-1 ring-black/10">
@@ -362,7 +374,7 @@ function Reminders({ onStart }: { onStart: (text: string) => void }) {
                 <div className="flex items-center gap-3">
                   <span
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                      state.tone === 'late' ? 'bg-amber-50 text-amber-700' : 'bg-mira-blue/10 text-mira-blue'
+                      state.tone === 'late' ? 'bg-luvela-atencao-fundo text-luvela-atencao-texto' : 'bg-mira-ink/[.06] text-mira-ink'
                     }`}
                   >
                     <Icon size={18} aria-hidden="true" />

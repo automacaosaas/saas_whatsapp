@@ -1,4 +1,4 @@
-"""Relatório de custo de IA da Mira (F1.1): por empresa, por tarefa e quanto da entrada saiu do cache.
+"""Relatório de custo de IA da Luvela (F1.1): por empresa, por tarefa e quanto da entrada saiu do cache.
 
 Lê só as tabelas ai_usage (que nunca guarda o conteúdo das conversas), ai_spend_counters e ai_batch_items (só números),
 com o plano e o nome de cada empresa.
@@ -15,6 +15,17 @@ A IA que evolui (docs/MIRA_IA_EVOLUCAO.md, anexo A.9) acrescenta: a parte do con
 chamadas que tinham o conselheiro no pedido, quantas consultaram), a taxa da escada na resposta a cliente (quantas
 subiram do Haiku para o Sonnet), quanto foi em lote, o gasto por origem (pedido, segundo plano, avaliação) e o nível do
 orçamento do mês (os mesmos limites de AI_BUDGET_*_PERCENT que o freio usa).
+
+A lua do mês (app/services/business/spend.py, tabela workspace_spend_counters): por empresa, quanto da lua já foi
+(pode passar de 100% no modo econômico), o custo de verdade do mês (o que enche a lua + carrosséis + atendimentos +
+o custo da Luvela, com a voz do Deepgram) contra o preço do plano (o alarme de 50% usa este custo quando a empresa tem
+o contador do mês) e a soma das luas pagas contra AI_MONTHLY_BUDGET_USD (que precisa cobrir o uso esperado delas, de
+40% a 50%, mais o aquecimento do cache e o segundo plano). Só para a equipe: aqui aparece dinheiro.
+
+As chamadas que falharam (recusa, saída inválida ou cortada, site que não deu para ler) ficam por nossa conta só até a
+cortesia do mês de cada empresa, 5% do incluído dela; depois disso contam na lua. O relatório mostra, por empresa,
+quanto da cortesia já foi usado (o cliente nunca vê isso). A porcentagem da lua aqui é sempre a de verdade, mesmo com
+USAGE_METER_ENFORCED=false (a tela, nesse caso, para em 99%).
 """
 
 from __future__ import annotations
@@ -25,6 +36,7 @@ import sys
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -34,12 +46,15 @@ from sqlalchemy.orm import Session  # noqa: E402
 
 from app.core.config import settings  # noqa: E402
 from app.models.account import Account  # noqa: E402
-from app.models.ai_usage import AI_ORIGINS, AISpendCounter, AIUsage  # noqa: E402
+from app.models.ai_usage import AI_ORIGINS, AISpendCounter, AIUsage, WorkspaceSpendCounter  # noqa: E402
 from app.models.workspace import Workspace  # noqa: E402
-from app.services.business import ai_budget, ai_router, plans, pricing, quota  # noqa: E402
+from app.services.business import ai_budget, ai_router, plans, pricing, quota, spend  # noqa: E402
 
 ALARM_SHARE = Decimal("0.5")  # custo de IA acima de 50% do preço do plano
 CACHE_TARGET = 0.8
+# O uso esperado das luas pagas no mês (o perfil típico enche ~54% a 59%; a média das contas fica em 40% a 50%).
+EXPECTED_MOON_USE = (40, 50)
+PAID_PLANS = ("pro", "studio")
 ORIGIN_NAMES = {"request": "pedido", "background": "segundo plano", "eval": "avaliação"}
 LEVEL_NAMES = {
     "ok": "ok", "warn": "aviso", "soft_stop": "parada parcial", "hard_stop": "parada total", "unset": "sem valor",
@@ -159,6 +174,74 @@ def _cascade(db: Session, in_month: tuple[Any, ...]) -> dict[str, Any]:
     }
 
 
+def _moon(db: Session, counter: WorkspaceSpendCounter, plan: str | None) -> dict[str, Any]:
+    """A lua do mês de uma empresa, pela linha do contador: quanto já foi (sem o teto de 100% da tela), o estado e o
+    custo de verdade do mês (counted + creation + customer + system)."""
+    real = counter.counted_micro_usd + counter.creation_micro_usd + counter.customer_micro_usd + counter.system_micro_usd
+    moon: dict[str, Any] = {
+        "countedMicroUsd": counter.counted_micro_usd,
+        "voiceMicroUsd": counter.voice_micro_usd,
+        "creationMicroUsd": counter.creation_micro_usd,
+        "customerMicroUsd": counter.customer_micro_usd,
+        "systemMicroUsd": counter.system_micro_usd,
+        "realMicroUsd": real,
+        "allowanceMicroUsd": None,
+        "hardCapMicroUsd": None,
+        "percent": None,
+        "state": None,
+        "overCap": False,
+        # A cortesia das chamadas que falharam: o que ficou por nossa conta no mês (já dentro de systemMicroUsd), o
+        # limite (5% do incluído) e a fração usada. Usada inteira: a próxima falha da empresa já conta na lua.
+        "courtesyMicroUsd": counter.courtesy_micro_usd,
+        "courtesyLimitMicroUsd": None,
+        "courtesyShare": None,
+        "courtesyUsedUp": False,
+    }
+    if plan in plans.PLAN_ALLOWANCE_MICRO_USD:
+        allowance, hard_cap = spend.limits_for(db, counter.workspace_id, plan, bonus=counter.bonus_micro_usd)
+        state = spend.state_for(counter.counted_micro_usd, allowance, hard_cap)
+        moon.update(
+            allowanceMicroUsd=allowance,
+            hardCapMicroUsd=hard_cap,
+            percent=counter.counted_micro_usd * 100 // allowance if allowance else None,
+            state=state,
+            # A última chamada do mês entra com o assentado ainda abaixo do teto e pode passar dele pelo custo dela
+            # (spec §11.9: "incluído × 1,15 (+ uma reserva)"): o alarme é só para o que passa disso.
+            overCap=counter.counted_micro_usd > hard_cap + spend.CAP_SLACK_MICRO_USD,
+        )
+        limit = spend.courtesy_limit(allowance)
+        moon.update(
+            courtesyLimitMicroUsd=limit,
+            courtesyShare=_ratio(counter.courtesy_micro_usd, limit),
+            courtesyUsedUp=counter.courtesy_micro_usd >= limit,
+        )
+    return moon
+
+
+def _moons(db: Session, period: str) -> dict[str, Any]:
+    """A soma das luas pagas do mês (o valor incluído de cada empresa paga, com o bônus do mês) contra o orçamento da
+    conta inteira, que precisa cobrir o uso esperado delas (EXPECTED_MOON_USE)."""
+    bonuses = dict(
+        db.execute(
+            select(WorkspaceSpendCounter.workspace_id, WorkspaceSpendCounter.bonus_micro_usd).where(
+                WorkspaceSpendCounter.period == period
+            )
+        ).all()
+    )
+    paid = db.execute(select(Account.workspace_id, Account.plan).where(Account.plan.in_(PAID_PLANS))).all()
+    total = sum(spend.limits_for(db, wid, plan, bonus=int(bonuses.get(wid, 0)))[0] for wid, plan in paid)
+    low, high = (total * share // 100 for share in EXPECTED_MOON_USE)
+    budget = settings.ai_monthly_budget_micro_usd
+    return {
+        "paidCompanies": len(paid),
+        "paidAllowanceMicroUsd": total,
+        "expectedLowMicroUsd": low,
+        "expectedHighMicroUsd": high,
+        "budgetMicroUsd": budget,
+        "budgetCoversExpected": None if budget <= 0 else budget >= high,
+    }
+
+
 def build_report(db: Session, period: str) -> dict:
     start, end = month_bounds(period)
     in_month = (AIUsage.created_at >= start, AIUsage.created_at < end)
@@ -171,11 +254,39 @@ def build_report(db: Session, period: str) -> dict:
         .group_by(AIUsage.workspace_id, Workspace.name, Account.plan)
         .order_by(func.sum(AIUsage.cost_micro_usd).desc())
     )
+    counters = {
+        counter.workspace_id: counter
+        for counter in db.scalars(select(WorkspaceSpendCounter).where(WorkspaceSpendCounter.period == period))
+    }
+    rows: list[Any] = list(db.execute(accounts))
+    seen = {row.workspace_id for row in rows}
+    # Empresas com gasto só fora de ai_usage (a voz do Deepgram) também entram.
+    only_counter = [wid for wid in counters if wid not in seen]
+    if only_counter:
+        extra_rows = db.execute(
+            select(Workspace.id.label("workspace_id"), Workspace.name, Account.plan)
+            .outerjoin(Account, Account.workspace_id == Workspace.id)
+            .where(Workspace.id.in_(only_counter))
+        ).all()
+        for row in extra_rows:
+            rows.append(
+                {
+                    "workspace_id": row.workspace_id, "name": row.name, "plan": row.plan, "calls": 0, "cost": 0,
+                    "failures": 0, "input_tokens": 0, "output_tokens": 0, "cache_read": 0, "cache_write_5m": 0,
+                    "cache_write_1h": 0,
+                }
+            )
     companies = []
-    for row in db.execute(accounts):
+    for raw in rows:
+        row = SimpleNamespace(**raw) if isinstance(raw, dict) else raw
+        counter = counters.get(row.workspace_id)
+        moon = _moon(db, counter, row.plan) if counter is not None else None
+        # O custo de verdade do mês: o do contador da lua (com a voz) quando a empresa tem; senão, a soma de ai_usage.
+        real = moon["realMicroUsd"] if moon is not None else int(row.cost)
         price_cents = plans.MONTHLY_PRICE_CENTS.get(row.plan or "", 0)
         cost_brl = pricing.brl(int(row.cost))
-        share = (cost_brl * 100 / Decimal(price_cents)) if price_cents else None  # fração do preço do plano
+        real_brl = pricing.brl(real)
+        share = (real_brl * 100 / Decimal(price_cents)) if price_cents else None  # fração do preço do plano
         companies.append(
             {
                 "workspaceId": row.workspace_id,
@@ -185,9 +296,12 @@ def build_report(db: Session, period: str) -> dict:
                 "failures": int(row.failures),
                 "costMicroUsd": int(row.cost),
                 "costBrl": str(cost_brl),
+                "realCostMicroUsd": real,
+                "realCostBrl": str(real_brl),
                 "planShare": None if share is None else float(share.quantize(Decimal("0.0001"), ROUND_HALF_UP)),
                 "cacheReadShare": _share(pricing.cache_read_share(_tokens(row))),
                 "alarm": share is not None and share >= ALARM_SHARE,
+                "moon": moon,
             }
         )
 
@@ -250,6 +364,7 @@ def build_report(db: Session, period: str) -> dict:
         },
         "origins": {origin: by_origin.get(origin, {"calls": 0, "costMicroUsd": 0}) for origin in AI_ORIGINS},
         "budget": _budget(db, period, total_cost),
+        "moons": _moons(db, period),
     }
 
 
@@ -298,8 +413,54 @@ def render(report: dict) -> str:
         lines.append("Atenção: menos de 80% da entrada saiu do cache. Algo pode estar quebrando o prefixo.")
     if report["alarms"]:
         lines.append(f"Alarme: {len(report['alarms'])} empresa(s) com custo de IA acima de 50% do preço do plano.")
-    lines += ["", *_evolution_lines(report)]
+    lines += ["", *_moon_lines(report), "", *_evolution_lines(report)]
     return "\n".join(lines)
+
+
+STATE_NAMES = {"ok": "ok", "warning": "perto do limite", "economy": "modo econômico", "paused": "pausada"}
+
+
+def _moon_lines(report: dict) -> list[str]:
+    """A lua do mês de cada empresa (o que já foi do incluído e o custo de verdade) e a soma das luas pagas."""
+    lines = [
+        "Lua do mês por empresa (custo de verdade = lua + carrosséis + atendimentos + custo da Luvela; as falhas ficam "
+        "por nossa conta até 5% do incluído no mês)"
+    ]
+    with_moon = [c for c in report["companies"] if c["moon"] is not None]
+    for c in with_moon:
+        moon = c["moon"]
+        name = f"#{c['workspaceId']} {c['name'] or '(sem empresa)'}"[:28]
+        plan = plans.PLAN_NAMES.get(c["plan"] or "", "—")
+        percent = "—" if moon["percent"] is None else f"{moon['percent']}%"
+        state = STATE_NAMES.get(moon["state"] or "", "—")
+        flag = "  ← passou do teto" if moon["overCap"] else ""
+        lines.append(
+            f"  {name:<28} {plan:<7} lua {percent:>5} ({state}); custo de verdade US$ {_usd(c['realCostMicroUsd'])} "
+            f"(R$ {c['realCostBrl'].replace('.', ',')}, {_pct(c['planShare'])} do plano){flag}"
+        )
+        if moon["courtesyMicroUsd"] or moon["courtesyUsedUp"]:
+            limit = moon["courtesyLimitMicroUsd"]
+            of_limit = "" if limit is None else f" de US$ {_usd(limit)} ({_pct(moon['courtesyShare'])})"
+            used_up = ": acabou, as próximas falhas contam na lua" if moon["courtesyUsedUp"] else ""
+            lines.append(
+                f"  {'':<28} {'':<7} falhas por nossa conta (cortesia do mês): US$ {_usd(moon['courtesyMicroUsd'])}"
+                f"{of_limit}{used_up}"
+            )
+    if not with_moon:
+        lines.append("  Nenhuma empresa com a lua do mês ainda.")
+    moons = report["moons"]
+    total = moons["paidAllowanceMicroUsd"]
+    lines.append(
+        f"Soma das luas pagas: US$ {_usd(total)} em {moons['paidCompanies']} empresa(s); uso esperado "
+        f"({EXPECTED_MOON_USE[0]}% a {EXPECTED_MOON_USE[1]}%): US$ {_usd(moons['expectedLowMicroUsd'])} a "
+        f"US$ {_usd(moons['expectedHighMicroUsd'])}."
+    )
+    if moons["budgetCoversExpected"] is False:
+        lines.append(
+            "Atenção: AI_MONTHLY_BUDGET_USD está abaixo do uso esperado das luas pagas (some ainda o aquecimento do "
+            "cache e o segundo plano)."
+        )
+    return lines
 
 
 def _brl(micro: int) -> str:
@@ -356,7 +517,7 @@ def _evolution_lines(report: dict) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Custo de IA da Mira por empresa e por tarefa.")
+    parser = argparse.ArgumentParser(description="Custo de IA da Luvela por empresa e por tarefa.")
     parser.add_argument("--month", help="mês AAAA-MM (padrão: o mês de agora em São Paulo)")
     parser.add_argument("--database-url", help="banco a ler (padrão: DATABASE_URL do .env)")
     parser.add_argument("--json", action="store_true", help="saída em JSON")

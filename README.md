@@ -13,10 +13,17 @@ MVP de um assistente de lembretes pelo WhatsApp. O foco atual é o fluxo de text
 - roda um scheduler com APScheduler para lembretes vencidos;
 - permite modo mock para desenvolvimento local sem token real.
 
-## Mira (painel)
+## Luvela (painel)
 
-O painel da Mira fica em `web/` (React + Vite) e conversa com esta API em `/api`, com a sessão num cookie httpOnly.
-A especificação do produto está em `docs/MIRA_PRODUCT.md`. Sem `ANTHROPIC_API_KEY`, a Mira roda em modo demonstração.
+O painel da Luvela fica em `web/` (React + Vite) e conversa com esta API em `/api`, com a sessão num cookie httpOnly.
+A especificação do produto está em `docs/MIRA_PRODUCT.md`. Sem `ANTHROPIC_API_KEY`, a Luvela roda em modo demonstração.
+O produto se chamava Mira: o nome antigo ficou só nos nomes internos (tabelas `mira_*`, cookie `mira_session`,
+variáveis `MIRA_*`, volume `mira-data`, arquivos `docs/MIRA_*.md`).
+
+O site de apresentação (a página em `/` para quem ainda não entrou) também mora em `web/`: a especificação está em
+`docs/MIRA_SITE.md`. Ele sai ainda como uma pasta estática, a **vitrine**, para `https://luvela.com.br`
+(`npm --prefix web run build:vitrine`); como conferir a pasta está em `web/README.md` e como publicar, em
+`docs/PUBLICAR_VITRINE.md`.
 
 Localmente, em dois terminais:
 
@@ -245,7 +252,7 @@ docker compose up --build
 
 Observações:
 
-- o `docker-compose.yml` sobe um contêiner com a API e o painel da Mira já construído;
+- o `docker-compose.yml` sobe um contêiner com a API e o painel da Luvela já construído;
 - por padrão o container usa SQLite no volume `mira-data`;
 - para PostgreSQL, ajuste `DATABASE_URL` e a infraestrutura correspondente.
 - o contêiner já roda `alembic upgrade head` ao subir; para ambiente mais próximo de produção, use `DB_AUTO_CREATE_TABLES=false`.

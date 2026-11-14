@@ -1,4 +1,5 @@
-// Planos e uso do mês (GET /plans e GET /usage): os números vêm sempre do servidor; aqui só se formata e se busca.
+// Planos e uso do mês (GET /plans e GET /usage): os números vêm sempre do servidor; aqui só se formata e se busca. A lua
+// do mês (o limite que a pessoa vê) tem as palavras dela em lib/meter.ts.
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api'
 import { planNames } from './plans'
@@ -29,17 +30,19 @@ export function formatPrice(cents: number): string {
 /** "1.000" no jeito brasileiro. */
 export const formatCount = (n: number) => n.toLocaleString('pt-BR')
 
-/** "1º de dezembro", a partir de "2026-12-01" (a data em que a franquia renova). */
+/** "1º de dezembro", a partir de "2026-12-01" (a data em que o mês renova, ou qualquer outro dia do ano). */
 export function formatResetDay(isoDay: string): string {
   const [, month, day] = isoDay.split('-').map(Number)
   const ordinal = day === 1 ? '1º' : String(day)
   return `${ordinal} de ${MONTHS[month - 1] ?? ''}`.trim()
 }
 
-/** Nome de cada franquia na tela, sem jargão. */
-export const meterLabels: Record<UsageMetric, string> = {
+/**
+ * Nome de cada medida na tela, sem jargão. Os pedidos não têm nome aqui: o que a pessoa vê é o uso do mês (a lua), e
+ * "Pedidos" é só uma das partes dele (lib/meter.ts).
+ */
+export const meterLabels: Record<Exclude<UsageMetric, 'owner_requests'>, string> = {
   customer_replies: 'Atendimentos',
-  owner_requests: 'Pedidos à Mira',
   carousels: 'Carrosséis',
   carousels_premium: 'Capricho máximo',
   documents: 'Notas fiscais',

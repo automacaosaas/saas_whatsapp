@@ -1,4 +1,10 @@
-"""Privacidade e segurança: histórico, baixar os dados, trocar a senha, sair de todos os aparelhos e apagar a conta."""
+"""Privacidade e segurança: histórico, baixar os dados, trocar a senha, sair de todos os aparelhos e apagar a conta.
+
+"Baixar os dados" (GET /api/account/export) leva o que é da empresa e serve a ela. Nunca leva dinheiro interno da
+Luvela: nem o custo de cada chamada de IA (micro-dólares, tokens), nem o valor que o plano inclui no mês, nem tetos de
+gasto. O uso de IA sai como datas, tipo de tarefa, resultado e contagens; o uso de cada mês, como as mesmas
+porcentagens que o app mostra. Apagar a conta continua passando por todas as tabelas (WORKSPACE_TABLES).
+"""
 
 import logging
 from pathlib import Path
@@ -27,7 +33,7 @@ from app.models.account import Account, AccountSession
 from app.models.agent_activity import AgentActivity
 from app.models.agent_notice import AgentNotice
 from app.models.ai_batch import AIBatchItem
-from app.models.ai_usage import AIUsage, UsageCounter
+from app.models.ai_usage import AIUsage, UsageCounter, WorkspaceSpendCounter
 from app.models.business_brain import (
     AgentAutomation,
     AgentMessage,
@@ -38,13 +44,16 @@ from app.models.business_brain import (
     Connection,
 )
 from app.models.carousel import Carousel
+from app.models.customer_conversation import CustomerConversation, CustomerMessage
 from app.models.document import Document
 from app.models.learning import LearningRun
+from app.models.message_usage import USAGE_COUNTERS, MessageUsageDaily
 from app.models.mira_action import MiraAction
 from app.models.mira_signal import MiraSignal
 from app.models.owner_reminder import OwnerReminder
+from app.models.whatsapp_account import WhatsAppAccount, WhatsAppEvent
 from app.models.workspace import Workspace
-from app.services.business import activity, carousels, learning
+from app.services.business import activity, carousels, learning, spend
 from app.services.business import workspace_state as ws
 from app.services.business.actions import action_out
 from app.services.business.agent_service import message_out
@@ -61,12 +70,18 @@ PASSWORD_TRIES = 5  # por conta, dentro da janela
 PASSWORD_WINDOW_SECONDS = 15 * 60
 WRONG_PASSWORD = "Essa não é a sua senha atual. Confira e tente de novo."
 # Tabelas da Mira presas à empresa. Não há ON DELETE CASCADE, então a exclusão da conta passa por cada uma. Quem
-# aponta para outra da lista vem antes dela: lembrete → ação → rodada do Sono → item de lote → conversa (e as
+# aponta para outra da lista vem antes dela: eventos do WhatsApp → mensagens de cliente (→ ação) → conversas com
+# cliente (→ conversa do dono) → número do WhatsApp; lembrete → ação → rodada do Sono → item de lote → conversa (e as
 # mensagens) → foto do cérebro.
 # access_logs fica de fora de propósito: o registro de acesso sobrevive à conta por 6 meses (Marco Civil, art. 15).
 # Também ficam de fora as tabelas sem empresa nem dado de empresa: ai_batches (o lote em si), ai_spend_counters (o gasto
 # do mês da conta da Anthropic) e as da Rede Mira (contagens com 5+ empresas, refeitas do zero toda semana).
 WORKSPACE_TABLES = (
+    WhatsAppEvent,
+    CustomerMessage,
+    CustomerConversation,
+    MessageUsageDaily,
+    WhatsAppAccount,
     OwnerReminder,
     MiraAction,
     LearningRun,
@@ -82,6 +97,7 @@ WORKSPACE_TABLES = (
     AgentActivity,
     AIUsage,
     UsageCounter,
+    WorkspaceSpendCounter,
     MiraSignal,
     Document,
 )
@@ -187,7 +203,11 @@ def _export_phase1(db: Session, account: Account) -> dict:
             {"period": u.period, "metric": u.metric, "used": u.used}
             for u in _rows(db, UsageCounter, wid, UsageCounter.period, UsageCounter.metric)
         ],
-        # Uso de IA, sem conteúdo nenhum: tarefa, modelo, tokens, custo e resultado.
+        # O uso de cada mês (a lua), como o app mostra: a porcentagem do mês e a de cada parte (Pedidos, Áudios, Notas
+        # fiscais, Leitura do site). Nunca micro-dólares, o valor incluído ou o custo da Luvela (spend.months_out).
+        "spend": spend.months_out(db, account),
+        # Cada chamada de IA feita para a empresa, sem conteúdo nenhum e sem dinheiro: quando, que tipo de tarefa, o
+        # modelo, o resultado, quanto demorou e quantas consultas ao conselheiro. Tokens e custo ficam de fora.
         "aiUsage": [
             {
                 "task": u.task,
@@ -195,26 +215,13 @@ def _export_phase1(db: Session, account: Account) -> dict:
                 "effort": u.effort,
                 "modelRequested": u.model_requested,
                 "modelServed": u.model_served,
-                "inputTokens": u.input_tokens,
-                "outputTokens": u.output_tokens,
-                "cacheReadTokens": u.cache_read_tokens,
-                "cacheWrite5mTokens": u.cache_write_5m_tokens,
-                "cacheWrite1hTokens": u.cache_write_1h_tokens,
                 "batch": u.batch,
-                "costMicroUsd": u.cost_micro_usd,
                 "stopReason": u.stop_reason,
                 "outcome": u.outcome,
                 "latencyMs": u.latency_ms,
                 "origin": u.origin,
-                # A parte do conselheiro ("advisor"), quando houve consulta (já somada em costMicroUsd).
                 "advisorModel": u.advisor_model,
                 "advisorCalls": u.advisor_calls,
-                "advisorInputTokens": u.advisor_input_tokens,
-                "advisorOutputTokens": u.advisor_output_tokens,
-                "advisorCacheReadTokens": u.advisor_cache_read_tokens,
-                "advisorCacheWriteTokens": u.advisor_cache_write_tokens,
-                "advisorCostMicroUsd": u.advisor_cost_micro_usd,
-                "iterations": u.iterations,
                 "createdAt": u.created_at.isoformat(),
             }
             for u in _rows(db, AIUsage, wid, AIUsage.created_at, AIUsage.id)
@@ -237,7 +244,7 @@ def _export_phase1(db: Session, account: Account) -> dict:
                 select(AccessLog).where(AccessLog.account_id == account.id).order_by(AccessLog.created_at, AccessLog.id)
             )
         ],
-        # Os avisos da Mira ("A Mira está de olho"), também os dispensados e os já resolvidos.
+        # Os avisos da Mira ("A Luvela está de olho"), também os dispensados e os já resolvidos.
         "notices": [
             {
                 "kind": n.kind,
@@ -255,12 +262,78 @@ def _export_phase1(db: Session, account: Account) -> dict:
             {"text": account.watch_brief, "writtenAt": _iso(account.watch_brief_at)} if account.watch_brief else None
         ),
         **_export_learning(db, account),
+        "whatsapp": _export_whatsapp(db, account),
     }
+
+
+def _export_whatsapp(db: Session, account: Account) -> dict:
+    """O WhatsApp da empresa (migração 0027): o número (nunca um token), as conversas com os clientes, cada mensagem e as
+    contagens por dia. Os eventos crus da Meta saem com a conta, mas não vêm aqui: o que eles tinham já está nas mensagens."""
+    wid = account.workspace_id
+    return {
+        "accounts": [
+            {
+                "phoneNumberId": a.phone_number_id,
+                "mode": a.mode,
+                "status": a.status,
+                "createdAt": a.created_at.isoformat(),
+            }
+            for a in _rows(db, WhatsAppAccount, wid, WhatsAppAccount.id)
+        ],
+        "conversations": [
+            {
+                "id": c.id,
+                "channel": c.channel,
+                "customerPhone": c.customer_phone,
+                "customerName": c.customer_name,
+                "ownerThreadId": c.owner_thread_id,
+                "lastCustomerMessageAt": _iso(c.last_customer_message_at),
+                "lastStandbyAt": _iso(c.last_standby_at),
+                "createdAt": c.created_at.isoformat(),
+                "updatedAt": c.updated_at.isoformat(),
+            }
+            for c in _rows(db, CustomerConversation, wid, CustomerConversation.id)
+        ],
+        "messages": [
+            {
+                "id": m.id,
+                "conversationId": m.conversation_id,
+                "direction": m.direction,
+                "sender": m.sender,
+                "kind": m.kind,
+                "route": m.route,
+                "text": m.text,
+                "mediaSeconds": m.media_seconds,
+                "templateName": m.template_name,
+                "status": m.status,
+                "statusAt": _iso(m.status_at),
+                "errorCode": m.error_code,
+                "billable": m.billable,
+                "pricingCategory": m.pricing_category,
+                "actionId": m.action_id,
+                "createdAt": m.created_at.isoformat(),
+            }
+            for m in _rows(db, CustomerMessage, wid, CustomerMessage.created_at, CustomerMessage.id)
+        ],
+        "usageDaily": [
+            {
+                "day": u.day.isoformat(),
+                "channel": u.channel,
+                **{_camel(name): getattr(u, name) for name in USAGE_COUNTERS},
+            }
+            for u in _rows(db, MessageUsageDaily, wid, MessageUsageDaily.day, MessageUsageDaily.channel)
+        ],
+    }
+
+
+def _camel(name: str) -> str:
+    head, *rest = name.split("_")
+    return head + "".join(part.capitalize() for part in rest)
 
 
 def _export_learning(db: Session, account: Account) -> dict:
     """A IA que evolui (migração 0025): as rodadas do Sono da Mira e os pedidos da empresa em lote. Nenhum dos dois
-    guarda texto: só ids, números, estados e custo."""
+    guarda texto: só ids, números e estados. O que cada pedido reservou ou custou é dinheiro interno e não sai."""
     wid = account.workspace_id
     return {
         "learningRuns": [
@@ -289,8 +362,6 @@ def _export_learning(db: Session, account: Account) -> dict:
                 "attempt": i.attempt,
                 "stopReason": i.stop_reason,
                 "errorType": i.error_type,
-                "reservedMicroUsd": i.reserved_micro_usd,
-                "costMicroUsd": i.cost_micro_usd,
                 "createdAt": i.created_at.isoformat(),
                 "submittedAt": _iso(i.submitted_at),
                 "finishedAt": _iso(i.finished_at),
@@ -331,7 +402,7 @@ def _export(db: Session, account: Account) -> dict:
             "learningNetwork": learning.network_on(account.workspace),
             "learningChangedAt": _iso(account.workspace.learning_changed_at),
             "learningPausedUntil": _iso(account.workspace.learning_paused_until),
-            "aiBackgroundDailyCapMicroUsd": account.workspace.ai_background_daily_cap_micro_usd,
+            # Os tetos e o valor incluído de IA da empresa (micro-dólares internos) não saem: é dinheiro da Luvela.
             "internal": account.workspace.internal,
         },
         # Todos os fatos, inclusive o histórico (substituídos, recusados) e o que espera o ok do dono.
@@ -385,7 +456,7 @@ def export_data(
     db.commit()
     return JSONResponse(
         data,
-        headers={"Content-Disposition": 'attachment; filename="mira-dados.json"', "Cache-Control": "no-store"},
+        headers={"Content-Disposition": 'attachment; filename="luvela-dados.json"', "Cache-Control": "no-store"},
     )
 
 

@@ -1,6 +1,6 @@
 # A marca da Luvela
 
-> Para o Luiz. Versão 1, 09/11/2026, **esperando o seu ok**. Para ver tudo numa página, abra
+> Para o Luiz. Versão 1, 09/11/2026, **aprovada pelo Luiz em 09/11/2026** (o nome e a identidade inteira). Para ver tudo numa página, abra
 > [`brand/board.html`](../brand/board.html) no navegador (dois cliques no arquivo). Os arquivos estão em
 > [`brand/`](../brand/README.md).
 
@@ -47,7 +47,7 @@ para leitura (contraste), e as que não servem estão marcadas em `brand/tokens/
 | Foto do perfil do WhatsApp da Luvela | `brand/icons/whatsapp-profile-640.png` |
 | Instagram, LinkedIn, perfil do Google | `brand/social/avatar-800.png` |
 | Prévia quando alguém compartilha o site | `brand/social/og-image.png` |
-| Ícone do app e do navegador | `brand/icons/` (eu coloco no app) |
+| Ícone do app e do navegador | `brand/icons/` (já no app) |
 
 Regras simples:
 
@@ -67,9 +67,9 @@ Regras simples:
 - Não usar o urucum no fundo escuro (lá a luz é chama).
 - Não pôr o logo em cima de foto agitada sem um fundo liso por trás.
 
-## O que precisa do seu OK
+## O que ainda falta
 
-1. **Aprovar o símbolo e o nome**, ou pedir ajuste. Se gostou, é só responder "aprovado".
+1. **Aprovar o símbolo e o nome.** Feito: você aprovou o nome e a identidade inteira em 09/11/2026.
 2. **Teste de 5 segundos (recomendado, uns 15 minutos)**: mostre o ícone a 5 a 8 donos de salão, restaurante e
    serviços e pergunte "O que você vê?". Bom: "uma lua", "uma lua com uma luzinha". Atenção se a maioria disser
    "tigela", "sorriso" ou "bonequinho". **Mostre também a versão em preto** (`brand/inpi/simbolo-inpi.jpg`): sem a
@@ -78,11 +78,12 @@ Regras simples:
    a luz menor e mais perto de uma das pontas). Depois mostre o robô piscando (`brand/persona/estados.png`) e
    pergunte "O que essa carinha está dizendo?". Bom: "pode deixar", "está tudo certo". Atenção: "paquera". Me conte
    as respostas.
-3. **As regras da piscadinha**: ela pisca ao se apresentar e ao terminar uma tarefa; nunca pisca ao pedir o seu ok
+3. **As regras da piscadinha** (aprovadas junto): ela pisca ao se apresentar e ao terminar uma tarefa; nunca pisca ao pedir o seu ok
    para algo sensível, ao mostrar dinheiro, imposto ou nota fiscal, nem quando algo deu errado.
 4. **O registro no INPI** (abaixo).
-5. **Depois do seu ok, eu faço a troca**: ícone e favicon do app, cores, o rosto novo do robô, o logo do site, a
-   imagem de compartilhamento e a foto do WhatsApp. Nada no app ou no site foi mudado ainda.
+5. **A troca no app e no site.** Feita: ícone e favicon do app, cores, o rosto novo do robô, o logo do site e a
+   imagem de compartilhamento. A foto do WhatsApp entra quando o número oficial for conectado (item 7 do
+   [`PROXIMOS_PASSOS_LUIZ.md`](PROXIMOS_PASSOS_LUIZ.md)).
 
 ## Registro no INPI: o melhor caminho
 
@@ -96,12 +97,11 @@ Regras simples:
   1. **O nome LUVELA** (marca nominativa), classes 42 e 9, do jeito que está no item 2b do
      [`PROXIMOS_PASSOS_LUIZ.md`](PROXIMOS_PASSOS_LUIZ.md): quando o CNPJ da LUVELA TECNOLOGIA LTDA sair, no nome da
      empresa. O nome é o mais importante e vale com qualquer desenho.
-  2. **O símbolo** (marca figurativa), depois do seu ok e do teste: um pedido novo, nas mesmas classes, com o
+  2. **O símbolo** (marca figurativa), depois do teste de 5 segundos (o seu ok já veio): um pedido novo, nas mesmas classes, com o
      arquivo `brand/inpi/simbolo-inpi.jpg` (preto no branco, o jeito mais comum: protege o desenho sem prender a uma
      cor; confira na tela do e-Marcas o tamanho aceito para a imagem). O símbolo vai aparecer sozinho no celular e no
      WhatsApp, então vale protegê-lo sozinho. O logo com o nome junto (marca mista, `brand/inpi/assinatura-inpi.jpg`)
-     é opcional. (O item 2b do `PROXIMOS_PASSOS_LUIZ.md` ainda fala só em marca mista para a logo; a recomendação
-     desta página é o símbolo sozinho primeiro.)
+     é opcional.
   3. **Antes do pedido do símbolo, uma busca por figura no INPI** (pela Classificação de Viena: 1.7.6, luas
      crescentes, e 26.1, círculos; e também a categoria 2, figuras humanas, porque em preto o símbolo pode lembrar
      um bonequinho; confira os códigos na tabela oficial), nas classes 9, 42, 35 e 38. Ainda não foi feita. Eu

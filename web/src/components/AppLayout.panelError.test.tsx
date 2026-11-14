@@ -39,17 +39,17 @@ describe('o painel que não chegou', () => {
       </StoreProvider>,
     )
 
-    await userEvent.click(await screen.findByRole('button', { name: /^Falar com a Mira/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /^Falar com a Luvela/ }))
 
-    const message = await screen.findByText('Não consegui abrir a Mira aqui agora.')
+    const message = await screen.findByText('Não consegui abrir a Luvela aqui agora.')
     expect(message.closest('[role=alert]')).not.toBeNull()
     expect(screen.getByRole('button', { name: 'Atualizar' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Conexões' })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Fechar' }))
 
-    await waitFor(() => expect(screen.queryByText('Não consegui abrir a Mira aqui agora.')).not.toBeInTheDocument())
-    expect(await screen.findByRole('button', { name: /^Falar com a Mira/ })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('Não consegui abrir a Luvela aqui agora.')).not.toBeInTheDocument())
+    expect(await screen.findByRole('button', { name: /^Falar com a Luvela/ })).toBeInTheDocument()
     vi.restoreAllMocks()
   })
 })

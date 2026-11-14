@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom'
 import { ApiError, OFFLINE_MESSAGE } from '../lib/api'
 import { useCompanyProfile, workspaceVersion } from '../lib/company'
 import { cardShows, dismissFirstSteps, firstStepsDismissed } from '../lib/firstSteps'
+import { composerPaused, laterLine } from '../lib/meter'
 import { transition } from '../lib/motion'
 import { useStore } from '../lib/store'
 import type { CompanyProfile, FirstStep, SegmentId } from '../lib/types'
@@ -131,7 +132,7 @@ function Progress({ done, total }: { done: number; total: number }) {
     <div className="mt-1 flex items-center gap-2">
       <span className="flex gap-1" aria-hidden="true">
         {Array.from({ length: total }, (_, i) => (
-          <span key={i} className={`h-1.5 w-6 rounded-full ${i < done ? 'brand-gradient' : 'bg-slate-200'}`} />
+          <span key={i} className={`h-1.5 w-6 rounded-full ${i < done ? 'bg-emerald-600' : 'bg-slate-200'}`} />
         ))}
       </span>
       <span className="text-sm text-mira-muted">
@@ -227,7 +228,7 @@ function SegmentQuestion({
             type="button"
             onClick={() => pick(option.id, 'owner')}
             disabled={busy !== null}
-            className="min-h-11 rounded-2xl bg-white px-3.5 py-2.5 text-left ring-1 ring-slate-200 transition duration-200 ease-mira hover:ring-mira-blue/40 disabled:opacity-60"
+            className="min-h-11 rounded-2xl bg-white px-3.5 py-2.5 text-left ring-1 ring-slate-200 transition duration-200 ease-mira hover:ring-mira-ink/25 disabled:opacity-60"
           >
             <span className="block text-sm font-semibold">{busy === option.id ? 'Salvando…' : option.label}</span>
             <span className="block text-xs text-mira-muted">{option.hint}</span>
@@ -260,7 +261,7 @@ function StepRow({
       ? 'brand-gradient text-white'
       : 'bg-slate-100 text-mira-muted'
   return (
-    <div className={`flex gap-3 rounded-2xl p-2.5 ${active ? 'bg-mira-bg ring-1 ring-mira-blue/15' : ''}`}>
+    <div className={`flex gap-3 rounded-2xl p-2.5 ${active ? 'bg-mira-bg ring-1 ring-mira-ink/10' : ''}`}>
       <span
         aria-hidden="true"
         className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${marker}`}
@@ -298,6 +299,7 @@ function StepAction({
   demo: boolean
   onAsk?: (text: string) => void
 }) {
+  const { meter } = useStore()
   const action = step.action
   if (action.type === 'site') return <SiteForm reading={reading} demo={demo} />
   if (action.type === 'teach') {
@@ -305,6 +307,14 @@ function StepAction({
       <Link to={`/cerebro?contar=${encodeURIComponent(action.place)}`} className="btn-primary mt-3 min-h-11 px-5 text-sm">
         Me contar
       </Link>
+    )
+  }
+  // O mês encheu e a caixa de mensagem virou o aviso: o pedido não tem onde ser escrito agora, e o passo diz quando volta.
+  if (meter && composerPaused(meter)) {
+    return (
+      <p data-testid="step-paused" className="mt-2 text-sm text-slate-700">
+        {laterLine(meter)}
+      </p>
     )
   }
   if (onAsk) {

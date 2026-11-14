@@ -20,8 +20,16 @@ class Base(DeclarativeBase):
     pass
 
 
+# Com o SQLite, quem quer escrever espera a vez até 30 segundos (o padrão do Python é 5). O app de sempre e a porta só
+# do webhook (app/webhook_only.py) são dois processos no mesmo arquivo: com 5 segundos, um "database is locked" de
+# passagem fazia a mensagem do cliente falhar.
+SQLITE_BUSY_TIMEOUT_SECONDS = 30
+
+
 def get_connect_args(database_url: str) -> dict[str, Any]:
-    return {"check_same_thread": False} if database_url.startswith("sqlite") else {}
+    if database_url.startswith("sqlite"):
+        return {"check_same_thread": False, "timeout": SQLITE_BUSY_TIMEOUT_SECONDS}
+    return {}
 
 
 def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:

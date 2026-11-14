@@ -7,6 +7,16 @@
     /* Altura da barra de abas do celular, sem a área segura do aparelho. */
     --tabbar-h: 4rem;
     --ease-mira: cubic-bezier(0.22, 1, 0.36, 1);
+
+    /*
+     * A lua do mês (só tema claro; o apagado e o atenção-texto já vêm do tailwind.config.js). Nunca urucum nem chama: a
+     * luz quente da tela é a antena do robô de cada resposta. Para o tema escuro, quando o app tiver: disco #2B3768,
+     * contorno #7380AE, cheia quieta #AEB3C7, cheia forte (luar) #F6EDD8, rótulo #F2C14E.
+     */
+    --luvela-noite: #0b1530; /* a parte cheia de 80% em diante (18,04:1 no branco) */
+    --luvela-linha-forte: #7a7970; /* o contorno da lua nova (4,38:1) */
+    --luvela-lua-disco: #ecebe5; /* o mês inteiro, entre o canvas e o papel (decorativo) */
+    --luvela-papel: #f2f1ec; /* o fundo do botão da lua ao passar o mouse e aberto */
   }
 
   html,
@@ -27,9 +37,14 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* O anel de foco é azul-texto (#1D4ED8, 6,7:1 no branco); sobre a noite e o anil-noite, o azul claro do escuro. */
   :focus-visible {
     outline: 2px solid var(--mira-blue);
     outline-offset: 2px;
+  }
+
+  .on-dark :focus-visible {
+    outline-color: var(--luvela-escuro-link);
   }
 
   /* O título que recebe o foco na troca de tela (não é um controle: o leitor de tela começa a ler dali). */
@@ -38,7 +53,7 @@
   }
 
   ::selection {
-    background: rgb(37 99 235 / 0.18);
+    background: rgb(29 78 216 / 0.18);
   }
 
   /*
@@ -58,25 +73,27 @@
 }
 
 @layer components {
+  /*
+   * A superfície da marca: anil-noite liso (a Luvela não tem degradê). O nome da classe ficou do degradê antigo; quem a
+   * usa (o selo da empresa, o halo do microfone, as peças da lâmina "Claro") põe texto branco por cima (15:1).
+   */
   .brand-gradient {
-    background: linear-gradient(135deg, var(--mira-blue), var(--mira-teal), var(--mira-green));
+    background: var(--luvela-anil-noite);
   }
 
-  /* Texto em degradê: os tons fundos da marca, para ler bem no branco (o pior ponto fica acima de 5:1). */
+  /* A palavra de destaque de um título: a tinta da marca (noite), sem degradê. */
   .brand-text {
-    background: linear-gradient(135deg, #1d4ed8, #0f766e 55%, #047857);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: var(--mira-ink);
   }
 
-  /* Botão principal: pílula escura que acende em azul ao passar o mouse. */
+  /* Botão principal: pílula noite que clareia para o anil ao passar o mouse. */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-mira-ink font-medium text-white transition duration-200 ease-mira hover:bg-mira-blue active:scale-[.98] disabled:pointer-events-none disabled:bg-slate-200 disabled:text-slate-400;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-mira-ink font-medium text-white transition duration-200 ease-mira hover:bg-luvela-anil active:scale-[.98] disabled:pointer-events-none disabled:bg-slate-200 disabled:text-slate-400;
   }
 
+  /* Botão secundário: pílula branca que ganha o fundo do app e um anel noite ao passar o mouse. */
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-white font-medium text-mira-ink ring-1 ring-slate-200 transition duration-200 ease-mira hover:ring-mira-blue/40 hover:text-mira-blue active:scale-[.98] disabled:pointer-events-none disabled:text-slate-400;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-white font-medium text-mira-ink ring-1 ring-slate-200 transition duration-200 ease-mira hover:bg-mira-bg hover:ring-mira-ink/25 active:scale-[.98] disabled:pointer-events-none disabled:text-slate-400;
   }
 
   /* Ação sem volta (apagar): vermelho, no mesmo formato de pílula. */
@@ -103,114 +120,98 @@
   .scrollbar-none::-webkit-scrollbar {
     display: none;
   }
+}
 
-  /*
-   * Aurora: degradê azul → verde com manchas que derivam devagar e seguem o ponteiro (--aurora-x/y de -1 a 1).
-   * Nunca menor que 860 px de altura: numa tela baixa (celular), o azul forte não sobe para trás do texto do topo.
-   * O pai corta o que sobra (overflow-hidden).
-   */
-  .aurora {
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: max(100%, 860px);
-    overflow: hidden;
-    pointer-events: none;
-    background: linear-gradient(180deg, #f8fcff 0%, #bae6fd 24%, #3b82f6 50%, #14b8a6 72%, #34d399 88%, #059669 100%);
+/*
+ * A lua do mês (components/Moon.tsx e MoonGauge.tsx), fora das camadas do Tailwind: estas classes ficam sempre no CSS,
+ * inclusive as que o código monta (`is-strong`) e as que só aparecem dentro de @media e @container.
+ */
+.moon-disc {
+  fill: var(--luvela-lua-disco);
+}
+
+.moon-rim {
+  stroke: var(--luvela-linha-forte);
+}
+
+/* Até 79% a parte cheia é cinza e quieta; de 80% em diante, a tinta noite (troca em 200 ms). */
+.moon-lit {
+  fill: var(--luvela-apagado);
+  transition: fill 200ms var(--ease-mira);
+}
+
+.moon-lit.is-strong {
+  fill: var(--luvela-noite);
+}
+
+/* Alto contraste do Windows: o disco no fundo do sistema, o contorno e a parte cheia na cor do texto. */
+@media (forced-colors: active) {
+  .moon-disc {
+    fill: Canvas;
   }
 
-  .aurora-blob {
-    position: absolute;
-    aspect-ratio: 1;
-    border-radius: 9999px;
-    translate: calc(var(--aurora-x, 0) * var(--depth)) calc(var(--aurora-y, 0) * var(--depth));
-    transition: translate 1.4s var(--ease-mira);
-    animation: var(--drift) ease-in-out infinite alternate;
-    will-change: transform, translate;
+  .moon-rim {
+    stroke: CanvasText;
+    stroke-opacity: 1;
   }
 
-  .aurora-sky {
-    --depth: 18px;
-    --drift: aurora-drift-a 26s;
-    left: -18%;
-    top: 4%;
-    width: 70%;
-    background: radial-gradient(closest-side, rgb(56 189 248 / 0.7), rgb(56 189 248 / 0));
-  }
-
-  .aurora-blue {
-    --depth: -26px;
-    --drift: aurora-drift-b 34s;
-    left: 22%;
-    top: 26%;
-    width: 72%;
-    background: radial-gradient(closest-side, rgb(37 99 235 / 0.55), rgb(37 99 235 / 0));
-  }
-
-  .aurora-teal {
-    --depth: 30px;
-    --drift: aurora-drift-c 30s;
-    right: -22%;
-    top: 46%;
-    width: 64%;
-    background: radial-gradient(closest-side, rgb(20 184 166 / 0.6), rgb(20 184 166 / 0));
-  }
-
-  .aurora-green {
-    --depth: -16px;
-    --drift: aurora-drift-a 38s;
-    left: -12%;
-    bottom: -24%;
-    width: 78%;
-    background: radial-gradient(closest-side, rgb(52 211 153 / 0.7), rgb(163 230 53 / 0.12) 70%, rgb(163 230 53 / 0));
-  }
-
-  .aurora-haze {
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(120% 55% at 50% 0%, rgb(255 255 255 / 0.96) 0%, rgb(255 255 255 / 0.7) 30%, rgb(255 255 255 / 0) 62%);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .aurora-blob {
-      animation: none;
-      transition: none;
-      translate: none;
-    }
+  .moon-lit,
+  .moon-lit.is-strong {
+    fill: CanvasText;
   }
 }
 
-@keyframes aurora-drift-a {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
+/* O rótulo ao lado da lua ("82%", "Modo econômico", "Volta dia 1º") aparece em 150 ms; nada pulsa nem pisca. */
+.moon-label {
+  animation: moon-label-in 150ms var(--ease-mira) both;
+}
+
+@keyframes moon-label-in {
+  from {
+    opacity: 0;
   }
-  50% {
-    transform: translate3d(8%, 5%, 0) scale(1.08);
-  }
-  100% {
-    transform: translate3d(-5%, 10%, 0) scale(0.96);
+
+  to {
+    opacity: 1;
   }
 }
 
-@keyframes aurora-drift-b {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1.04);
+/* Caixa com menos de 320 px por dentro (celulares de ~370 px ou menos): "Modo econômico" vira "Econômico". */
+.moon-label-short {
+  display: none;
+}
+
+@container (max-width: 319px) {
+  .moon-label-long {
+    display: none;
   }
-  50% {
-    transform: translate3d(-9%, 6%, 0) scale(0.95);
-  }
-  100% {
-    transform: translate3d(6%, -6%, 0) scale(1.1);
+
+  .moon-label-short {
+    display: inline;
   }
 }
 
-@keyframes aurora-drift-c {
-  0% {
-    transform: translate3d(0, 0, 0) scale(0.96);
+/*
+ * Caixa com menos de 280 px por dentro (celulares de 320 a ~335 px): nem "Econômico" cabe ao lado do "+", do microfone
+ * e do enviar (sobravam 8 px para fora). Fica só a lua cheia, na tinta noite; o nome do botão, a dica e o detalhe
+ * continuam dizendo "Modo econômico". "82%" e "Volta dia 1º" cabem e ficam.
+ */
+@container (max-width: 279px) {
+  .moon-label-fold {
+    display: none;
   }
-  50% {
-    transform: translate3d(-7%, -8%, 0) scale(1.06);
+
+  .moon-button:has(.moon-label-fold) {
+    padding-inline: 0;
   }
-  100% {
-    transform: translate3d(5%, 4%, 0) scale(1);
+}
+
+/*
+ * Gravando numa caixa com menos de 304 px por dentro (celulares com menos de 360 px): "Cancelar", o microfone e
+ * "Enviar" já ocupam a linha inteira, e com a lua o "Enviar" saía da caixa. A lua sai até a gravação terminar.
+ */
+@container (max-width: 303px) {
+  .moon-slot.is-compact {
+    display: none;
   }
 }

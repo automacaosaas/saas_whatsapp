@@ -4,8 +4,6 @@
   "founderMonths": 12,
   "subscriptionOpen": false,
   "meters": [
-    "customer_replies",
-    "owner_requests",
     "carousels"
   ],
   "liveMetrics": [
@@ -23,14 +21,15 @@
       "monthlyCents": 0,
       "annualCents": 0,
       "limits": {
-        "owner_requests": 30,
+        "owner_requests": 400,
         "customer_replies": 0,
         "carousels": 0,
         "carousels_premium": 0,
         "documents": 0,
-        "voice_seconds": 600,
+        "voice_seconds": 900,
         "site_reads": 1
-      }
+      },
+      "usageVsPrevious": null
     },
     {
       "id": "pro",
@@ -38,14 +37,15 @@
       "monthlyCents": 9700,
       "annualCents": 97000,
       "limits": {
-        "owner_requests": 300,
+        "owner_requests": 3000,
         "customer_replies": 400,
         "carousels": 0,
         "carousels_premium": 0,
-        "documents": 100,
-        "voice_seconds": 3600,
+        "documents": 1000,
+        "voice_seconds": 18000,
         "site_reads": 4
-      }
+      },
+      "usageVsPrevious": null
     },
     {
       "id": "studio",
@@ -53,14 +53,15 @@
       "monthlyCents": 19700,
       "annualCents": 197000,
       "limits": {
-        "owner_requests": 600,
+        "owner_requests": 5000,
         "customer_replies": 800,
         "carousels": 20,
         "carousels_premium": 5,
-        "documents": 200,
-        "voice_seconds": 7200,
+        "documents": 2000,
+        "voice_seconds": 36000,
         "site_reads": 6
-      }
+      },
+      "usageVsPrevious": 1.75
     }
   ]
 }

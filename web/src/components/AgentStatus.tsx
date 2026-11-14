@@ -2,7 +2,7 @@ import { timeAgo } from '../lib/time'
 import { useNow } from '../lib/useNow'
 
 interface Props {
-  /** Avisos abertos: aparece um número azul ao lado do selo. */
+  /** Avisos abertos: aparece um número (branco no noite) ao lado do selo. */
   count?: number
   /** Última verificação da empresa: mostra "verifiquei agora" / "verifiquei há 2 min". */
   lastCheck?: Date
@@ -15,7 +15,7 @@ interface Props {
 }
 
 /**
- * Selo "De olho": a Mira está vigiando a empresa. O ponto verde pulsa com um anel que se expande (parado para quem
+ * Selo "De olho": a Luvela está vigiando a empresa. O ponto verde pulsa com um anel que se expande (parado para quem
  * pede menos movimento). Com `onOpen`, um toque leva aos avisos, de qualquer tela.
  *
  * O nome do botão vem do próprio texto à vista, na mesma ordem (WCAG 2.5.3: quem fala "De olho" para o comando de voz
@@ -45,7 +45,7 @@ export function AgentStatus({ count = 0, lastCheck, onOpen, className = '' }: Pr
       {count > 0 && (
         <>
           <span className="sr-only">,</span>{' '}
-          <span className="ml-0.5 shrink-0 rounded-full bg-mira-blue px-1.5 text-[11px] leading-[18px] text-white">
+          <span className="ml-0.5 shrink-0 rounded-full bg-mira-ink px-1.5 text-[11px] leading-[18px] text-white">
             {count} <span className="sr-only">{count === 1 ? 'aviso' : 'avisos'}</span>
           </span>
         </>
@@ -65,7 +65,7 @@ export function AgentStatus({ count = 0, lastCheck, onOpen, className = '' }: Pr
       type="button"
       onClick={onOpen}
       // O ::before invisível leva a área de toque a 44 px de altura sem mudar o desenho da pílula.
-      className={`${pill} relative transition-colors duration-200 ease-mira before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-[''] hover:bg-white hover:ring-mira-blue/30`}
+      className={`${pill} relative transition-colors duration-200 ease-mira before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-[''] hover:bg-white hover:ring-mira-ink/25`}
     >
       {content}
     </button>

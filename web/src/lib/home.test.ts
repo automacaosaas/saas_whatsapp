@@ -68,8 +68,8 @@ describe('o que o Início mostra', () => {
 
   it('o estado de uma conversa é o mesmo da tela Conversas', () => {
     expect(conversationState(conversation({ control: 'human' }), false)).toBe('Precisa de você')
-    expect(conversationState(conversation({ control: 'agent' }), true)).toBe('Mira respondendo…')
-    expect(conversationState(conversation({ control: 'agent' }), false)).toBe('Mira cuidando')
+    expect(conversationState(conversation({ control: 'agent' }), true)).toBe('Luvela respondendo…')
+    expect(conversationState(conversation({ control: 'agent' }), false)).toBe('Luvela cuidando')
     const answered = conversation({
       control: 'human',
       messages: [

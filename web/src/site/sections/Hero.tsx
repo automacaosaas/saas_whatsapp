@@ -1,5 +1,6 @@
-/**
- * Herói (docs/MIRA_SITE.md, seção 4.2). Frente HERO: o componente inteiro (texto, botões, palco das partículas) mora
- * em `hero/HeroSection.tsx`; o palco ganha vida com o realce `hero` (hero/heroClient.ts), sem React no navegador.
- */
-export { HeroSection as Hero } from '../hero/HeroSection'
+import { HeroSection } from '../hero/HeroSection'
+
+/** O herói (`#inicio`): o céu da noite com o planeta e os cartões em órbita. A peça inteira mora em `hero/`. */
+export function Hero() {
+  return <HeroSection />
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { makeMeter } from '../test/fixtures'
 import type { MonthUsage, UsageItem } from './types'
-import { formatPrice, formatResetDay, meterSpoken, meterValue, premiumAllowance } from './usage'
+import { formatPrice, formatResetDay, meterLabels, meterSpoken, meterValue, premiumAllowance } from './usage'
 
 const item = (overrides: Partial<UsageItem>): UsageItem => ({
   metric: 'owner_requests',
@@ -25,7 +26,7 @@ describe('formatar planos e uso', () => {
     expect(formatPrice(cents)).toBe(text)
   })
 
-  it('diz o dia em que a franquia renova', () => {
+  it('diz o dia em que o mês renova', () => {
     expect(formatResetDay('2026-12-01')).toBe('1º de dezembro')
     expect(formatResetDay('2027-01-01')).toBe('1º de janeiro')
     expect(formatResetDay('2026-03-15')).toBe('15 de março')
@@ -47,14 +48,21 @@ describe('formatar planos e uso', () => {
     expect(meterSpoken(item({ metric: 'carousels', used: 3, limit: 20 }))).toBe('3 de 20 carrosséis usados')
   })
 
+  it('"Pedidos à Mira" (ou à Luvela) não tem mais nome na tela: o que se vê é o uso do mês (a lua)', () => {
+    expect(Object.keys(meterLabels)).not.toContain('owner_requests')
+    expect(Object.values(meterLabels).join(' ')).not.toMatch(/pedidos/i)
+    expect(meterLabels.carousels_premium).toBe('Capricho máximo')
+  })
+
   it('o capricho máximo sabe quando acabou', () => {
     const usage = (state: UsageItem['state']): MonthUsage => ({
       plan: 'studio',
       period: '2026-11',
       resetsOn: '2026-12-01',
-      meters: ['customer_replies', 'owner_requests', 'carousels'],
+      meters: ['carousels'],
       items: [item({ metric: 'carousels_premium', limit: 5, used: state === 'limit' ? 5 : 1, state })],
       demo: false,
+      meter: makeMeter({ plan: 'studio', carousels: { used: 1, limit: 20, premiumUsed: state === 'limit' ? 5 : 1, premiumLimit: 5 } }),
     })
     expect(premiumAllowance(null)).toBeNull()
     expect(premiumAllowance(usage('ok'))).toEqual({ limit: 5, exhausted: false, resetsOn: '2026-12-01' })

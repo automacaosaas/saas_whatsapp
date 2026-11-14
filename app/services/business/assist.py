@@ -3,7 +3,7 @@
 Com a IA: o Haiku 5.5 escreve primeiro e diz se tem certeza (`confident`). Sem certeza (reclamação, pedido com várias
 partes, assunto delicado), nos planos pagos o Sonnet 5.5 escreve de novo; se ele falhar, vale o texto do Haiku. No
 Grátis fica só o Haiku. A empresa entra pela foto pública do cérebro (só fatos públicos e confirmados: nada da camada
-Clientes, nada interno). As instruções estão em app/prompts/customer_reply.md: a Mira assume que é a assistente
+Clientes, nada interno). As instruções estão em app/prompts/customer_reply.md: a Luvela assume que é a assistente
 virtual (IA) da empresa se perguntarem, e nunca se passa por uma pessoa.
 
 O estudo do conselheiro (evals/ESTUDO_CONSELHEIRO.md) troca a escada por outras receitas, só pelo ambiente:
@@ -40,7 +40,7 @@ REPLY_SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
 }
 
-SENDER_LABELS = {"customer": "Cliente", "agent": "Atendimento (Mira)", "human": "Atendimento (equipe)"}
+SENDER_LABELS = {"customer": "Cliente", "agent": "Atendimento (Luvela)", "human": "Atendimento (equipe)"}
 
 
 class SuggestedReply(BaseModel):
@@ -56,15 +56,27 @@ CONVERSATION_INTRO = (
 )
 
 
-def conversation_prompt(customer_name: str, messages: list[AssistMessage]) -> str:
+# Quando quem chama já vai pôr uma frase antes do texto (no WhatsApp, a primeira resposta começa por "Sou a Luvela,
+# assistente virtual (uma IA) da <empresa>."), a IA fica sabendo: sem isso ela se apresenta de novo logo em seguida, e
+# o cliente lê a apresentação duas vezes (visto no primeiro teste ao vivo, em 14/11/2026).
+OPENING_NOTE = (
+    "A mensagem já começa por esta frase, que o sistema coloca antes do seu texto: {opening}. Não se apresente de novo "
+    "(essa frase já diz quem você é e que você é uma IA): escreva só a continuação, direto no assunto."
+)
+
+
+def conversation_prompt(customer_name: str, messages: list[AssistMessage], opening: str | None = None) -> str:
     """O pedido com a conversa (achado A8): cada mensagem é um item de JSON, então uma quebra de linha ou um
     "Atendimento (equipe): …" escrito pelo cliente continua sendo texto do cliente, e um </conversa> não fecha o
-    bloco (< e > vão como \\u003c e \\u003e)."""
+    bloco (< e > vão como \\u003c e \\u003e). Com `opening`, avisa a IA de que a mensagem já começa por aquela frase
+    (ela leva o nome da empresa, que é dado: vai citada como os outros)."""
     items = [{"de": SENDER_LABELS[m.sender], "texto": m.text} for m in messages]
+    note = f"{OPENING_NOTE.format(opening=untrusted.quote(opening))}\n" if opening else ""
     return (
         f"{CONVERSATION_INTRO}\n"
         f"Nome do cliente: {untrusted.quote(customer_name)}\n"
         f"<conversa>\n{untrusted.quote(items)}\n</conversa>\n"
+        f"{note}"
         "Escreva a próxima mensagem do atendimento para esse cliente."
     )
 
@@ -155,13 +167,17 @@ def risk_flags(messages: list[AssistMessage], snapshot: str | None = None) -> tu
     return tuple(flag for flag in RISK_FLAGS if found[flag])
 
 
-def suggest_reply(db: Session, account: Account, customer_name: str, messages: list[AssistMessage]) -> str:
+def suggest_reply(
+    db: Session, account: Account, customer_name: str, messages: list[AssistMessage], *, opening: str | None = None
+) -> str:
+    """`opening`: a frase que quem chama vai pôr antes do texto (a apresentação da primeira resposta no WhatsApp). A
+    IA é avisada para não se apresentar de novo; o texto devolvido nunca inclui essa frase."""
     company = account.workspace.name
     workspace_id, plan = account.workspace_id, account.plan
     if not settings.agent_ai_enabled:
         return demo_customer_reply(messages[-1].text, company, ws.brain_layers(db, workspace_id))
 
-    prompt = conversation_prompt(customer_name, messages)
+    prompt = conversation_prompt(customer_name, messages, opening)
     snapshot = public_snapshot(db, workspace_id, company)
     paid = plans.includes(plan, "pro")
     request: dict[str, Any] = {

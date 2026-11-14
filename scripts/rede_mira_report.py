@@ -1,4 +1,4 @@
-"""A Mira ficou mais inteligente esta semana? O relatório da equipe sobre a bola de neve e a Rede Mira (só para a
+"""A Luvela ficou mais inteligente esta semana? O relatório da equipe sobre a bola de neve e a Rede Luvela (só para a
 equipe; nunca para clientes). Sem IA e sem conteúdo: só números, com o id da empresa no lugar do nome.
 
     python scripts/rede_mira_report.py                          # a última semana completa (ISO, São Paulo)
@@ -8,14 +8,14 @@ equipe; nunca para clientes). Sem IA e sem conteúdo: só números, com o id da 
     python scripts/rede_mira_report.py --include-internal       # inclui as contas de teste e da equipe
     python scripts/rede_mira_report.py --database-url sqlite:///caminho/para/outro.db
     python scripts/rede_mira_report.py contagens                # as contagens da Rede em modo de teste (não grava)
-    python scripts/rede_mira_report.py fila                     # as sugestões da Rede Mira para a equipe decidir
+    python scripts/rede_mira_report.py fila                     # as sugestões da Rede Luvela para a equipe decidir
     python scripts/rede_mira_report.py ver <id>                 # uma sugestão, a evidência e o rascunho da mudança
     python scripts/rede_mira_report.py decidir <id> aceitar --por luiz [--nota "..."]
     python scripts/rede_mira_report.py decidir <id> publicar --versao 0.2.0 --por luiz
 
 As medidas da semana (mediana entre as empresas; cada empresa conta uma vez):
 - Aceite: dos cartões e propostas que o dono decidiu, quantos aprovou (e os motivos do "Agora não").
-- Desfeito: do que a Mira fez sozinha (nível N3), quanto o dono desfez.
+- Desfeito: do que a Luvela fez sozinha (nível N3), quanto o dono desfez.
 - Corrigido: das informações em uso no Cérebro, quantas o dono corrigiu ou apagou (fora as que ele mesmo digitou).
 - Lacunas: quanto do roteiro do ramo o Cérebro já cobre, quantos lugares foram preenchidos na semana e quantas vezes
   faltou informação numa conversa.
@@ -23,7 +23,7 @@ As medidas da semana (mediana entre as empresas; cada empresa conta uma vez):
 - Útil: "útil" ÷ ("útil" + "não ajudou").
 - Nota do cérebro (v0, interna): 50% cobertura + 25% precisão (1 − corrigido) + 25% aceite.
 A curva da bola de neve põe as mesmas medidas por semanas desde o cadastro. Ramos e pontos da curva só aparecem com 5
-empresas ou mais. Quem não ligou (ou desligou) "Ajudar a melhorar a Mira" fica fora das medianas, dos ramos e da curva
+empresas ou mais. Quem não ligou (ou desligou) "Ajudar a melhorar a Luvela" fica fora das medianas, dos ramos e da curva
 (aparece só na lista por empresa, para o atendimento); a chave só vale depois de o dono vê-la (learning.network_on). Nunca sai daqui texto de fato, mensagem, rótulo, citação ou nome de cliente.
 """
 
@@ -62,7 +62,7 @@ MIN_GROUP = 5  # ramos e pontos da curva: 5 empresas ou mais (o mínimo da Rede)
 CURVE_WEEKS = 12
 TTFV_TARGET_HOURS = 24
 SCORE_DROP_ALERT = 10.0  # pontos da nota do cérebro de uma semana para a outra
-OWNER_TYPED_SOURCES = frozenset({"owner_edit", "signup"})  # o dono digitou: corrigir não é erro da Mira
+OWNER_TYPED_SOURCES = frozenset({"owner_edit", "signup"})  # o dono digitou: corrigir não é erro da Luvela
 FIRST_VALUE_SKIP = frozenset({"show_requirements", "open_screen"})  # mostrar algo não é fazer algo
 ACCEPTED = ("action_accepted", "proposal_accepted")
 DISMISSED = ("action_dismissed", "proposal_dismissed")
@@ -231,7 +231,7 @@ def _dismiss_codes() -> frozenset[str]:
 
 
 def undo_rate(data: Data, wid: int, start: datetime, end: datetime) -> float | None:
-    """Do que a Mira fez sozinha (N3) na semana, quanto o dono desfez."""
+    """Do que a Luvela fez sozinha (N3) na semana, quanto o dono desfez."""
     done = [
         a for a in data.actions.get(wid, ())
         if a.level == "N3" and a.status in ("executed", "undone") and _in(a.executed_at, start, end)
@@ -365,7 +365,7 @@ def _smarter(db: Session, data: Data, cross: list[int], week: str) -> list[dict[
     (cur_start, cur_end), (prev_start, prev_end) = weeks
     rows = [
         _metric_row("acceptance", "Aceite dos cartões", "up", collect(lambda w, s, e: acceptance(data, w, s, e))),
-        _metric_row("undo", "Desfeito (o que a Mira fez sozinha)", "down", collect(lambda w, s, e: undo_rate(data, w, s, e))),
+        _metric_row("undo", "Desfeito (o que a Luvela fez sozinha)", "down", collect(lambda w, s, e: undo_rate(data, w, s, e))),
         _metric_row(
             "correction", "Corrigido ou apagado pelo dono", "down",
             collect(lambda w, s, e: correction_rate(data, w, s, e)),
@@ -549,7 +549,7 @@ def build_report(
     moment = now or now_utc()
     start, end = week_range(week)
     data = load(db, include_internal=include_internal, until=end, cost_range=(start, end))
-    # Quem não ligou (ou desligou) "Ajudar a melhorar a Mira" fica fora do que é somado entre empresas.
+    # Quem não ligou (ou desligou) "Ajudar a melhorar a Luvela" fica fora do que é somado entre empresas.
     cross = [wid for wid, info in sorted(data.companies.items()) if info.network]
     return {
         "week": week,
@@ -602,7 +602,7 @@ def _show(row: dict[str, Any]) -> str:
 
 def render(report: dict[str, Any]) -> str:
     lines = [
-        f"A Mira ficou mais inteligente? · semana {report['week']} ({_day(report['from'])} a {_day(report['to'])})",
+        f"A Luvela ficou mais inteligente? · semana {report['week']} ({_day(report['from'])} a {_day(report['to'])})",
         f"Empresas: {report['companies']} · nas medianas: {report['crossCompanies']}"
         + (" · com as contas internas" if report["includeInternal"] else " · sem as contas internas"),
         "",
@@ -659,7 +659,7 @@ def render(report: dict[str, Any]) -> str:
     queue = network["queue"]
     lines += [
         "",
-        "Rede Mira",
+        "Rede Luvela",
         f"  ligada: {'sim' if network['enabled'] else 'não'} · análise com IA: {'sim' if network['aiEnabled'] else 'não'}"
         f" · mínimo por contagem: {network['minWorkspaces']} empresas · elegíveis agora: {network['eligible']}",
         f"  contagens: {network['period'] or 'nenhuma'} · {network['rows']} linha(s)"
@@ -679,7 +679,7 @@ def render_counts(db: Session, week: str, now: datetime) -> str:
     result = rede.rollup(db, period=week, now=now)
     rows = rede.reference_rows(db, week)
     lines = [
-        f"Contagens da Rede Mira em modo de teste · semana {week} (nada é gravado)",
+        f"Contagens da Rede Luvela em modo de teste · semana {week} (nada é gravado)",
         f"  empresas elegíveis: {result.eligible} · ramos com linhas próprias: {', '.join(result.segments) or 'nenhum'}"
         f" · linhas: {result.rows} (cada uma com {rede.min_workspaces()} empresas ou mais)",
     ]
@@ -708,7 +708,7 @@ def _proposal_line(proposal: PlaybookProposal) -> list[str]:
 
 def render_queue(db: Session) -> str:
     proposals = rede.queue(db, statuses=("new", "reviewing", "accepted"))
-    lines = [f"Sugestões da Rede Mira para decidir ({len(proposals)})"]
+    lines = [f"Sugestões da Rede Luvela para decidir ({len(proposals)})"]
     for proposal in proposals:
         lines += _proposal_line(proposal)
     if not proposals:
@@ -750,7 +750,7 @@ def _engine(url: str | None):
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="A Mira ficou mais inteligente? Relatório da equipe e a fila de sugestões da Rede Mira."
+        description="A Luvela ficou mais inteligente? Relatório da equipe e a fila de sugestões da Rede Luvela."
     )
     parser.add_argument("command", nargs="?", default="relatorio", choices=COMMANDS, help="o que fazer")
     parser.add_argument("proposal", nargs="?", help="o id da sugestão (ver, decidir)")

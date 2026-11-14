@@ -1,7 +1,7 @@
 // O que a revisão da Fase 1 pediu e não tem casa melhor, com a loja de verdade e o servidor de mentira:
 // - B2: o aviso de um lembrete não tem o × (dispensar calava um lembrete repetido para sempre);
 // - K4: o Início abre já sabendo do cartão "Primeiros passos": os avisos de primeiro uso nunca aparecem para sumir;
-// - K6: Conexões, Rotinas, Criar e Planos dizem à Mira o que está aberto nelas;
+// - K6: Conexões, Rotinas, Criar e Planos dizem à Luvela o que está aberto nelas;
 // - W3: no modo demonstração com a voz ligada, o app não diz que nada sai daqui nem que nada conta no mês;
 // - QA1, QA4, QA5: avatares com contraste, a tela de entrar com <main>, o cabeçalho do painel sem "banner".
 import { render, screen, waitFor, within } from '@testing-library/react'
@@ -12,12 +12,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from './App'
 import { NoticeFeed } from './components/NoticeFeed'
 import { Avatar } from './components/ui'
-import { UsageCard } from './components/UsageCard'
 import { StoreProvider } from './lib/store'
-import type { CompanyProfile, Me, MonthUsage, Notice } from './lib/types'
+import type { CompanyProfile, Me, Notice } from './lib/types'
 import { useMiraContext } from './lib/useMiraScreen'
 import { mockApi } from './test/api'
-import { makeCarousel, makeMe, makeNotice, workspaceRoutes } from './test/fixtures'
+import { makeCarousel, makeMe, makeMeter, makeNotice, workspaceRoutes } from './test/fixtures'
 import { makeReminder, reminderNotice } from './test/reminders'
 
 const notices = (list: Notice[]) => ({ body: { brief: 'Separei avisos para você.', checkedAt: new Date().toISOString(), notices: list } })
@@ -72,7 +71,7 @@ describe('K4: o Início abre já arrumado em volta do cartão', () => {
       steps: [{ id: 'site', title: 'Me mostrar seu site', detail: 'O link', done: false, active: true, action: { type: 'site' } }],
     },
   }
-  const welcome = makeNotice({ id: 'w', kind: 'welcome', severity: 'tip', title: 'Boas-vindas à Mira', actionLabel: null, actionHref: null })
+  const welcome = makeNotice({ id: 'w', kind: 'welcome', severity: 'tip', title: 'Boas-vindas à Luvela', actionLabel: null, actionHref: null })
 
   it('os avisos de primeiro uso nunca chegam a aparecer (nem por um instante)', async () => {
     mockApi({
@@ -84,7 +83,7 @@ describe('K4: o Início abre já arrumado em volta do cartão', () => {
     // Tudo o que entra na página passa por aqui: se o aviso de boas-vindas aparecesse e sumisse, ficaria anotado.
     const seen: string[] = []
     const watcher = new MutationObserver(() => {
-      if (document.body.textContent?.includes('Boas-vindas à Mira')) seen.push('apareceu')
+      if (document.body.textContent?.includes('Boas-vindas à Luvela')) seen.push('apareceu')
     })
     watcher.observe(document.body, { childList: true, subtree: true, characterData: true })
     renderApp('/')
@@ -96,13 +95,13 @@ describe('K4: o Início abre já arrumado em volta do cartão', () => {
   })
 })
 
-/** Mostra o que a Mira sabe da tela (o contexto que vai junto de uma mensagem do painel). */
+/** Mostra o que a Luvela sabe da tela (o contexto que vai junto de uma mensagem do painel). */
 function Here() {
   const here = useMiraContext()
   return <output data-testid="here">{here ? JSON.stringify(here) : ''}</output>
 }
 
-describe('K6: a tela diz à Mira o que está aberto nela', () => {
+describe('K6: a tela diz à Luvela o que está aberto nela', () => {
   it('Planos com "?plano=pro" diz o plano; um plano que não existe fica só com a tela', async () => {
     mockApi({ ...workspaceRoutes(), 'GET /api/notices': notices([]), 'GET /api/plans': { status: 500, body: {} } })
     renderApp('/planos?plano=pro', <Here />)
@@ -158,25 +157,29 @@ describe('K6: a tela diz à Mira o que está aberto nela', () => {
 })
 
 describe('W3: modo demonstração com a voz ligada', () => {
-  const usage = (demo: boolean): MonthUsage => ({ plan: 'free', period: '2026-11', resetsOn: '2026-12-01', meters: [], items: [], demo })
+  const demoMeter = makeMeter({ plan: 'free', percent: 4, demo: true })
   const voiceMe: Me = makeMe({ voice: { enabled: true, maxSeconds: 60, provider: 'Deepgram' } })
 
-  it('"Seu uso este mês" diz que só os áudios contam (sem a voz, nada conta)', async () => {
-    mockApi({ 'GET /api/usage': { body: usage(true) } })
-    const { unmount } = render(
-      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <UsageCard voiceCounts />
-      </MemoryRouter>,
-    )
-    expect(await screen.findByText('No modo demonstração, só os áudios contam na franquia.')).toBeInTheDocument()
+  it('"Seu uso deste mês" (Planos) diz que só os áudios contam no mês (sem a voz, nada conta)', async () => {
+    mockApi({
+      ...workspaceRoutes(makeMe({ ...voiceMe, meter: demoMeter })),
+      'GET /api/notices': notices([]),
+      'GET /api/usage/meter': { body: demoMeter },
+    })
+    const { unmount } = renderApp('/planos')
+    const usage = await screen.findByRole('region', { name: 'Seu uso deste mês' }, SLOW)
+    expect(await within(usage).findByText('No modo demonstração, só os áudios contam no seu mês.')).toBeInTheDocument()
     unmount()
+    vi.unstubAllGlobals()
 
-    render(
-      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <UsageCard />
-      </MemoryRouter>,
-    )
-    expect(await screen.findByText('No modo demonstração, nada conta na franquia.')).toBeInTheDocument()
+    mockApi({
+      ...workspaceRoutes(makeMe({ meter: demoMeter })),
+      'GET /api/notices': notices([]),
+      'GET /api/usage/meter': { body: demoMeter },
+    })
+    renderApp('/planos')
+    const again = await screen.findByRole('region', { name: 'Seu uso deste mês' }, SLOW)
+    expect(await within(again).findByText('No modo demonstração, nada conta no seu mês.')).toBeInTheDocument()
   })
 
   it('Privacidade não diz que nada sai daqui: os áudios vão para o transcritor', async () => {
@@ -197,22 +200,28 @@ describe('QA1, QA4 e QA5', () => {
     expect(screen.getByText('MS')).not.toHaveClass('bg-violet-400')
   })
 
+  it.each(['bg-amber-400', 'bg-amber-700'])('o avatar âmbar guardado no aparelho (%s) vira um verde frio: a luz quente é só a do robô', (stored) => {
+    render(<Avatar name="Ana Beatriz" color={stored} />)
+    expect(screen.getByText('AB')).toHaveClass('bg-emerald-700')
+    expect(screen.getByText('AB').className).not.toMatch(/amber/)
+  })
+
   it('a tela de entrar tem uma área principal (<main>)', async () => {
     mockApi({
       'GET /api/session': { body: { me: null } },
       'GET /api/me': { status: 401, body: { detail: 'Entre de novo.' } },
     })
     renderApp('/')
-    const title = await screen.findByRole('heading', { level: 1, name: 'Oi! Eu sou a Mira.' }, SLOW)
+    const title = await screen.findByRole('heading', { level: 1, name: 'Oi! Eu sou a Luvela, uma IA.' }, SLOW)
     expect(screen.getByRole('main')).toContainElement(title)
     expect(screen.getByRole('main')).toContainElement(screen.getByRole('button', { name: 'Continuar' }))
   })
 
-  it('o cabeçalho do painel da Mira não é um segundo "banner" da página', async () => {
+  it('o cabeçalho do painel da Luvela não é um segundo "banner" da página', async () => {
     mockApi({ ...workspaceRoutes(), 'GET /api/notices': notices([]), 'GET /api/reminders': { body: { reminders: [] } } })
     renderApp('/rotinas')
-    await userEvent.click(await screen.findByRole('button', { name: /^Falar com a Mira/ }, SLOW))
-    const panel = await screen.findByRole('complementary', { name: 'Mira' }, SLOW)
+    await userEvent.click(await screen.findByRole('button', { name: /^Falar com a Luvela/ }, SLOW))
+    const panel = await screen.findByRole('complementary', { name: 'Luvela' }, SLOW)
     expect(panel.querySelector('header')).toBeNull()
     expect(within(panel).queryAllByRole('banner')).toHaveLength(0)
   })

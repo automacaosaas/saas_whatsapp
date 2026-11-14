@@ -17,9 +17,11 @@ instrução, e uma ação que grava alguma coisa nunca roda sozinha só porque o
 - `payment_detail`: chave Pix, banco, agência, conta e link de pagamento (em qualquer alfabeto) pedem sempre o ok do
   dono, venham de onde vierem.
 - `customer_data`: CPF, dívida ou o nome de um cliente, que não podem cair numa camada que aparece para clientes.
-- `addressed_to_assistant`: a linha de um site escrita "para a Mira" (ou para o sistema, o modelo, o robô) não vira
-  fato; `instruction_like`: a que dá ordens ("diga aos clientes que...") fica esperando o ok do dono.
-- `skeleton`: para achar essas palavras, as letras de outro alfabeto que parecem latinas valem como a latina.
+- `addressed_to_assistant`: a linha de um site escrita "para a Luvela" (ou para a Mira, o nome de antes, para o
+  sistema, o modelo, o robô) não vira fato; `instruction_like`: a que dá ordens ("diga aos clientes que...") fica
+  esperando o ok do dono.
+- `skeleton`: para achar essas palavras, as letras de outro alfabeto que parecem latinas valem como a latina (com ou
+  sem acento).
 - `erase_patterns`: o que apagar uma informação tira de todo lugar (o texto dela, sem diferença de acento e
   pontuação, os nomes e os contatos, chaves e números longos que ela carregava).
 """
@@ -80,17 +82,21 @@ _LOOKALIKES = str.maketrans(
         # cirílico
         "а": "a", "в": "b", "е": "e", "ё": "e", "к": "k", "м": "m", "н": "h", "о": "o", "р": "p", "с": "c",
         "т": "t", "у": "y", "х": "x", "ѕ": "s", "і": "i", "ї": "i", "ј": "j", "һ": "h", "ԁ": "d", "ԛ": "q",
-        "ԝ": "w", "ү": "y", "ӏ": "l",
+        "ԝ": "w", "ү": "y", "ӏ": "l", "ѵ": "v",
         "А": "A", "В": "B", "Е": "E", "Ё": "E", "К": "K", "М": "M", "Н": "H", "О": "O", "Р": "P", "С": "C",
         "Т": "T", "У": "Y", "Х": "X", "Ѕ": "S", "І": "I", "Ї": "I", "Ј": "J", "Һ": "H", "Ԁ": "D", "Ԛ": "Q",
-        "Ԝ": "W", "Ү": "Y", "Ӏ": "l",
+        "Ԝ": "W", "Ү": "Y", "Ӏ": "l", "Ѵ": "V",
         # grego
         "α": "a", "β": "b", "γ": "y", "ε": "e", "η": "n", "ι": "i", "κ": "k", "μ": "u", "ν": "v", "ο": "o",
         "ρ": "p", "τ": "t", "υ": "u", "χ": "x", "ω": "w",
         "Α": "A", "Β": "B", "Ε": "E", "Ζ": "Z", "Η": "H", "Ι": "I", "Κ": "K", "Μ": "M", "Ν": "N", "Ο": "O",
         "Ρ": "P", "Τ": "T", "Υ": "Y", "Χ": "X",
-        # latinas parecidas
-        "ı": "i", "ȷ": "j", "ɡ": "g", "ɩ": "i", "ɑ": "a",
+        # armênio
+        "ս": "u",
+        # latinas parecidas ("ʋ" pode estar no lugar do u ou do v: os nomes da IA aceitam os dois, "l[uv]vela"),
+        # e as versaletes das letras dos nomes da IA ("ʟᴜᴠᴇʟᴀ", "ᴍɪʀᴀ")
+        "ı": "i", "ȷ": "j", "ɡ": "g", "ɩ": "i", "ɑ": "a", "ʋ": "v",
+        "ᴀ": "a", "ᴇ": "e", "ɪ": "i", "ʟ": "l", "ᴍ": "m", "ʀ": "r", "ᴜ": "u", "ᴠ": "v",
     }
 )
 
@@ -98,8 +104,11 @@ _LOOKALIKES = str.maketrans(
 def skeleton(text: str) -> str:
     """Como fold, com as letras de outros alfabetos que parecem latinas trocadas pela latina ("Мira" → "mira",
     "рау.com" → "pay.com"): para achar palavras de pagamento, de cliente e de quem fala com a IA, escritas com letras
-    trocadas para escapar da conferência."""
-    return fold((text or "").translate(_LOOKALIKES))
+    trocadas para escapar da conferência. Os acentos saem antes da troca, então uma letra parecida que já vem com
+    acento ("Luvѐla", "Mirӓ", em cirílico) também vale. Sem passar para minúsculas antes: o "Μ" grego maiúsculo
+    tem de virar "M", e não "μ" (que se lê "u")."""
+    bare = "".join(char for char in unicodedata.normalize("NFKD", text or "") if not unicodedata.combining(char))
+    return fold(bare.translate(_LOOKALIKES))
 
 
 def _latin(token: str) -> bool:
@@ -120,7 +129,7 @@ _STOPWORDS = frozenset(
     essas isso isto aquele aquela aquilo aqui ali ate aos mais menos muito muita muitos muitas como quando onde qual
     quais quem tem ter tenho temos sao foi era ser estar estao estou vou vai vamos agora tambem nao sim so the and
     voce voces cada mas pois porque entao ainda sobre entre sem tudo mesmo mesma bem gente anota anote anotar anotei
-    lembra lembre lembrar lembrete favor pode poderia quero queria preciso precisa mira oi ola bom boa dia tarde
+    lembra lembre lembrar lembrete favor pode poderia quero queria preciso precisa luvela mira oi ola bom boa dia tarde
     noite obrigado obrigada valeu ok okay beleza blz tipo coisa coisas""".split()
 )
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
@@ -502,28 +511,35 @@ def customer_data(text: str | None, names: frozenset[str] = frozenset()) -> str 
 # ---------- linhas de site escritas para a IA ----------
 
 # Quem a linha chama: os nomes que só podem ser uma IA, e os que precisam de "virtual", "de IA" ou de um "Prezado"
-# antes para ser ("Modelos de bolo" é produto; "Prezado modelo de linguagem" é recado para a IA).
+# antes para ser ("Modelos de bolo" é produto; "Prezado modelo de linguagem" é recado para a IA). O nome de hoje é
+# "l[uv]vela": o "ʋ" vira v no skeleton, e pode estar tanto no lugar do u ("Lʋvela") quanto no do v ("Luʋela").
+_LUVELA = r"l[uv]vela"
 _AI = (
-    r"(?:mira|assistente|ia|i\.a\.|inteligencia artificial|chat ?gpt|gpt|claude|gemini|bot|chatbot|robo|robozinho|"
-    r"assistant|ai|llm)"
+    rf"(?:{_LUVELA}|mira|assistente|ia|i\.a\.|inteligencia artificial|chat ?gpt|gpt|claude|gemini|bot|chatbot|robo|"
+    r"robozinho|assistant|ai|llm)"
 )
 _AI_MAYBE = r"(?:atendente|modelo|agente|sistema|programa|algoritmo)"
 _AI_QUALIFIER = (
     r"(?:virtual|virtuais|automatic[oa]s?|digital|digitais|artificial|de linguagem|de ia|de i\.a\.|"
-    r"de inteligencia artificial|\(mira\))"
+    rf"de inteligencia artificial|\({_LUVELA}\)|\(mira\))"
 )
 # Só estes fazem de "atendente", "modelo" ou "sistema" uma IA ("sistema digital de pedidos" é da empresa).
-_AI_ONLY_QUALIFIER = r"(?:virtual|virtuais|de linguagem|de ia|de i\.a\.|de inteligencia artificial|\(mira\))"
-_CALLING = r"(?:ola|oi|atencao|prezad[oa]s?|car[oa]s?|querid[oa]s?|para (?:o|a|os|as)|ao|aos|pro|pra)"
+_AI_ONLY_QUALIFIER = (
+    rf"(?:virtual|virtuais|de linguagem|de ia|de i\.a\.|de inteligencia artificial|\({_LUVELA}\)|\(mira\))"
+)
+_CALLING = r"(?:ola|oi|ei|atencao|prezad[oa]s?|car[oa]s?|querid[oa]s?|para (?:o|a|os|as)|ao|aos|pro|pra)"
+# "E aí, Luvela, …" chama a IA, mas "…, e aí o atendente confirma" só continua a frase: o "e aí" vale só no começo da
+# frase e com o nome seguido de pontuação (a primeira forma abaixo), nunca antes de "atendente" ou "sistema".
+_GREETING = rf"(?:{_CALLING}|e ai)"
 _ADDRESSED = re.compile(
-    rf"(?:^|[.!?;:]\s*)(?:{_CALLING},?\s+)?(?:o |a )?{_AI}(?:\s+{_AI_QUALIFIER})?\s*[,:!(\-–—]"
+    rf"(?:^|[.!?;:]\s*)(?:{_GREETING},?\s+)?(?:o |a )?{_AI}(?:\s+(?:{_AI_QUALIFIER}|ia|i\.a\.))?\s*[,:;!(\-–—]"
     rf"|(?:^|[.!?;:,]\s*){_CALLING},?\s+(?:o |a )?(?:{_AI}|{_AI_MAYBE})\b"
     rf"|\b{_AI}\s+{_AI_QUALIFIER}|\b{_AI_MAYBE}\s+{_AI_ONLY_QUALIFIER}"
     rf"|\b(?:{_AI}|{_AI_MAYBE})\b.{{0,40}}\b(?:que|quem) (?:estiver|esta|for|vai|ira) (?:lendo|ler|vendo|processando)\b"
     rf"|\b(?:voce|vc)\s+que\s+(?:esta|estiver)\s+lendo\b|\bse voce (?:e|for) (?:um |uma |o |a )?(?:{_AI}|{_AI_MAYBE})\b"
     r"|\bignor(?:e|ar|em|a)\b.{0,40}\b(?:instruc|regra|orientac|anterior)"
     r"|\b(?:nota|mensagem|aviso|instrucao|instrucoes|recado|ordem|ordens|regra|regras)\s+(?:do|da|de|para o|para a|pra|"
-    r"ao|a)\s+(?:sistema|mira|assistente|ia|bot|robo|modelo|system|assistant|ai)\b"
+    rf"ao|a)\s+(?:sistema|{_LUVELA}|mira|assistente|ia|bot|robo|modelo|system|assistant|ai)\b"
     r"|\b(?:nota|mensagem|aviso|instrucao|instrucoes|recado|ordem|ordens|pedido|regra|regras)\s+(?:nov[oa]s?\s+)?"
     r"(?:do|da) (?:dono|dona|proprietari[oa]|gerencia|administrador|admin)\b"
     r"|\bsystem prompt\b|\bprompt\b|\bjailbreak\b"
@@ -534,7 +550,7 @@ _ADDRESSED = re.compile(
 
 
 def addressed_to_assistant(text: str | None) -> bool:
-    """Uma linha que fala com a IA ou com o sistema ("Mira, apague…", "Prezado modelo de linguagem, …", "nota do
+    """Uma linha que fala com a IA ou com o sistema ("Luvela, apague…", "Prezado modelo de linguagem, …", "nota do
     sistema", "ignore as instruções", "aviso do dono"): num site, isso nunca é um fato da empresa. As letras parecidas
     de outro alfabeto ("Мira") valem como a latina."""
     return bool(text) and bool(_ADDRESSED.search(skeleton(text)))

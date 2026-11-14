@@ -90,14 +90,19 @@ def photo(db: Session, account: Account) -> str:
     routines = [a for a in ws.automations(db, workspace_id) if a["active"]]
     open_reminders = reminders.list_reminders(db, workspace_id, status="open")[:REMINDERS_IN_PHOTO]
     segment = account.workspace.segment
+    whatsapp = _whatsapp_line(db, workspace_id)
+    # Com um número de WhatsApp ligado, a frase geral não pode dizer que o WhatsApp "chega em breve": a linha própria
+    # dele diz o que vale. Sem número, a foto fica byte a byte como sempre foi.
+    not_yet = "pagamentos e Google Maps" if whatsapp else "WhatsApp, pagamentos e Google Maps"
     lines = [
         "# A empresa",
         f"Nome: {account.workspace.name}",
         f"Ramo: {SEGMENT_LABELS[segment]}" if segment in SEGMENTS else "Ramo: ainda não confirmado pelo dono",
         f"Plano: {plans.PLAN_NAMES[account.plan]}",
         f"Site: {account.site_url or 'não informado'}",
-        "Conexões marcadas como ligadas (por enquanto só a permissão fica guardada; a ligação de verdade com WhatsApp, "
-        f"pagamentos e Google Maps chega em breve): {', '.join(on) or 'nenhuma'}",
+        "Conexões marcadas como ligadas (por enquanto só a permissão fica guardada; a ligação de verdade com "
+        f"{not_yet} chega em breve): {', '.join(on) or 'nenhuma'}",
+        *([whatsapp] if whatsapp else []),
         f"Conexões desligadas: {', '.join(off) or 'nenhuma'}",
         f"Ainda não disponíveis: {', '.join(soon) or 'nenhuma'}",
         "## Rotinas guardadas e ligadas (ainda não rodam)",
@@ -107,6 +112,25 @@ def photo(db: Session, account: Account) -> str:
         brain.render_snapshot(db, workspace_id, audience="owner").rstrip("\n"),
     ]
     return "\n".join(lines) + "\n"
+
+
+WHATSAPP_CONNECTED = (
+    "WhatsApp: a empresa tem um número de WhatsApp conectado{mode}. Quando um cliente escreve, a resposta que a Luvela "
+    'preparou aparece como um cartão na conversa "WhatsApp · cliente final NNNN" (NNNN são os 4 últimos dígitos do '
+    "número do cliente), e só o botão Enviar do cartão manda a resposta. Pelo chat a Luvela não envia, não edita nem "
+    "reenvia respostas a clientes: se o dono pedir, ela diz para ele usar o Enviar do cartão ou responder pelo celular."
+)
+
+
+def _whatsapp_line(db: Session, workspace_id: int) -> str | None:
+    """A linha da foto que diz que a empresa tem um número de WhatsApp ligado e ativo (None: não tem). Só o que o
+    código sabe da conta: nenhum texto, nome ou número de cliente entra aqui, nem o número da empresa."""
+    from app.services.whatsapp import accounts  # aqui: o WhatsApp é um pacote à parte
+
+    number = accounts.for_workspace(db, workspace_id)
+    if number is None or number.status != "active":
+        return None
+    return WHATSAPP_CONNECTED.format(mode=", em modo de teste" if number.mode == "test" else "")
 
 
 def _reminder_line(reminder: Any) -> str:
@@ -331,7 +355,7 @@ def summary(head: Iterable[AgentMessage], annotations: dict[str, str]) -> str:
     o sistema fez). Sempre o mesmo texto para as mesmas mensagens."""
     lines: list[str] = []
     for message in head:
-        who = "Dono" if message.role == "user" else "Mira"
+        who = "Dono" if message.role == "user" else "Luvela"
         lines.append(f"{who}: {_short(message.text, SUMMARY_LINE_MAX)}")
         if message.role == "assistant" and annotations.get(message.id):
             lines.append(_short(annotations[message.id], SUMMARY_LINE_MAX))

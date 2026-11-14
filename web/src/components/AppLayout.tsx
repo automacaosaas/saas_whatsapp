@@ -30,7 +30,7 @@ import { Alert } from './ui'
 // O painel (com a conversa inteira) chega sob demanda, como a tela do Chat: o primeiro carregamento do app fica leve.
 const loadPanel = () => import('./AssistantPanel')
 const AssistantPanel = lazy(() => loadPanel().then((m) => ({ default: m.AssistantPanel })))
-/** Depois que o app abre, o painel já é buscado com calma: o primeiro toque na Íris abre na hora. */
+/** Depois que o app abre, o painel já é buscado com calma: o primeiro toque no robô abre na hora. */
 const PRELOAD_PANEL_MS = 1500
 
 interface AssistantState {
@@ -43,23 +43,23 @@ interface AssistantState {
   asked: MiraContext | null
 }
 
-const NO_ACTIVITY: ThreadActivity = { waitingSince: null, failed: false }
+const NO_ACTIVITY: ThreadActivity = { waitingSince: null, failed: false, reply: null }
 
 // A lista de avisos dentro da folha: sem o cartão em volta (a folha já é o cartão).
 const NOTICES_IN_SHEET = '!max-w-none !rounded-none !bg-transparent !p-0 !shadow-none !ring-0 !backdrop-blur-none sm:!p-0'
 
 /** O título da aba fora das telas do app (o mesmo do index.html). */
-const APP_TITLE = 'Mira – o agente da sua empresa'
+const APP_TITLE = 'Luvela · a IA que aprende a sua empresa'
 /** Quanto tempo a troca de tela espera a tela nova chegar (a saída animada da velha e a parte dela, se vier sob demanda). */
 const NEW_PAGE_WAIT_MS = 4000
 
 export function AppLayout() {
-  const { me, watch, conversations } = useStore()
+  const { me, meter, watch, conversations } = useStore()
   const location = useLocation()
   const { pathname, search } = location
   const navigate = useNavigate()
   const desktop = useIsDesktop()
-  // A partir de 1280 px a conversa com um cliente fica no meio da coluna, longe do canto da Íris.
+  // A partir de 1280 px a conversa com um cliente fica no meio da coluna, longe do canto do robô.
   const wide = useMediaQuery('(min-width: 1280px)', true)
   const screen = screenFromPath(pathname)
   const here = useMiraContext()
@@ -70,12 +70,18 @@ export function AppLayout() {
   const [noticesOpen, setNoticesOpen] = useState(false)
   const [activity, setActivity] = useState<ThreadActivity>(NO_ACTIVITY)
   const [unread, setUnread] = useState(false)
+  // Duas marcas para a resposta que chega com o painel fechado. `arrived`: toda resposta, por um instante (o "Pronto:
+  // respondi sua mensagem." dito ao leitor de tela). `done`: o desenho do "feito" no robô, só quando a resposta
+  // concluiu uma tarefa (anotou, corrigiu ou marcou um lembrete); pedir um ok, falhar ou mexer com dinheiro, imposto ou
+  // notas nunca mostra o "feito".
+  const [arrived, setArrived] = useState(false)
   const [done, setDone] = useState(false)
   const [focusBack, setFocusBack] = useState(0)
 
   const openAssistant = useCallback((asked: MiraContext | null) => {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     setUnread(false)
+    setArrived(false)
     setDone(false)
     setAssistant((a) => ({ open: true, mounted: true, openId: a.openId + 1, asked }))
   }, [])
@@ -85,7 +91,7 @@ export function AppLayout() {
     setFocusBack((n) => n + 1)
   }, [])
 
-  // Qualquer tela pode chamar a Mira (`openMira`), com o contexto do que está aberto nela. Escuta antes de a tela
+  // Qualquer tela pode chamar a Luvela (`openMira`), com o contexto do que está aberto nela. Escuta antes de a tela
   // aparecer: um toque logo na abertura já encontra quem atenda.
   useLayoutEffect(() => onOpenMira((context) => openAssistant(context ?? null)), [openAssistant])
 
@@ -100,7 +106,7 @@ export function AppLayout() {
     return () => setAssistantPanelOpen(false)
   }, [assistant.open])
 
-  // Fechou pelo × ou pelo Esc: o foco volta para quem abriu ou, se ele sumiu, para a Íris.
+  // Fechou pelo × ou pelo Esc: o foco volta para quem abriu ou, se ele sumiu, para o robô.
   useEffect(() => {
     if (!focusBack) return
     const back = opener.current
@@ -123,7 +129,8 @@ export function AppLayout() {
     setAssistant((a) => ({ ...a, asked: null, open: a.open && keep }))
   }, [pathname, desktop])
 
-  // A resposta chegou com o painel fechado: a Íris mostra o ✓ por um instante e fica com o ponto até o dono abrir.
+  // A resposta chegou com o painel fechado: o robô fica com o ponto até o dono abrir, e o "Pronto" é dito uma vez. O
+  // "feito" (as pálpebras e a luz verde por um instante) só vem quando a resposta concluiu uma tarefa.
   const wasWaiting = useRef(false)
   useEffect(() => {
     const waitingNow = activity.waitingSince !== null
@@ -131,9 +138,16 @@ export function AppLayout() {
     wasWaiting.current = waitingNow
     if (finished && !assistant.open) {
       setUnread(true)
-      setDone(true)
+      setArrived(true)
+      if (activity.reply === 'task') setDone(true)
     }
   }, [activity, assistant.open])
+
+  useEffect(() => {
+    if (!arrived) return
+    const id = setTimeout(() => setArrived(false), IRIS_DONE_MS)
+    return () => clearTimeout(id)
+  }, [arrived])
 
   useEffect(() => {
     if (!done) return
@@ -141,7 +155,7 @@ export function AppLayout() {
     return () => clearTimeout(id)
   }, [done])
 
-  // O número da pílula e da Íris segue a lista de avisos (sem os de primeiro uso enquanto o cartão do Início aparece).
+  // O número da pílula e do robô segue a lista de avisos (sem os de primeiro uso enquanto o cartão do Início aparece).
   const noticeCount = useNoticeCount(watch?.notices)
   const count = noticeCount ?? 0
   const waiting = activity.waitingSince !== null
@@ -154,12 +168,12 @@ export function AppLayout() {
         : count > 0 || unread
           ? 'attention'
           : 'idle'
-  const mode = me?.agentMode === 'ai' ? chatLabel(me) : 'Preparando um exemplo'
+  const mode = me?.agentMode === 'ai' ? chatLabel(me, meter) : 'Preparando um exemplo'
   const label = launcherLabel({ count, unread, waiting, failed: activity.failed, mode })
-  const status = activity.failed ? irisText('error') : done ? irisText('done', { result: 'respondi sua mensagem.' }) : ''
+  const status = activity.failed ? irisText('error') : arrived ? irisText('done', { result: 'respondi sua mensagem.' }) : ''
 
   // No celular, a conversa com um cliente ocupa a tela toda: sem a barra do app em cima (ela já tem o seu cabeçalho).
-  // Até 1280 px, a Íris também sai, para não ficar por cima da caixa de mensagem da conversa.
+  // Até 1280 px, o robô também sai, para não ficar por cima da caixa de mensagem da conversa.
   const openConversation = pathname === '/conversas' ? new URLSearchParams(search).get('c') : null
   const conversationOpen = openConversation !== null && conversations.some((c) => c.id === openConversation)
 
@@ -171,7 +185,7 @@ export function AppLayout() {
 
   // No celular, o painel é a tela inteira: o resto do app fica parado atrás (nem foco, nem toque, nem leitor de tela).
   const modal = assistant.open && !desktop
-  const arrived = useScreenChange(screen)
+  const screenSaid = useScreenChange(screen)
 
   return (
     <div className="flex h-full bg-mira-bg">
@@ -189,7 +203,10 @@ export function AppLayout() {
       >
         {!conversationOpen && (
           <header className="flex items-center justify-between gap-3 px-4 pb-2.5 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
-            <Logo size={26} />
+            {/* A assinatura de 20 px; abaixo de 360 px, só o símbolo (a assinatura e o "De olho" não cabem juntos). Um dos
+                dois aparece em qualquer largura. */}
+            <Logo size={20} className="hidden min-[360px]:block" />
+            <Logo kind="symbol" size={24} className="min-[360px]:hidden" />
             <AgentStatus count={noticeCount} lastCheck={watch?.checkedAt} onOpen={openNotices} />
           </header>
         )}
@@ -231,7 +248,7 @@ export function AppLayout() {
         <BottomNav />
       </div>
 
-      {/* Aberta de outra tela, a folha mostra também o resumo da Mira (no Início ele fica sob a saudação). */}
+      {/* Aberta de outra tela, a folha mostra também o resumo da Luvela (no Início ele fica sob a saudação). */}
       <Sheet open={noticesOpen} onClose={() => setNoticesOpen(false)} title="Avisos">
         <NoticeFeed className={NOTICES_IN_SHEET} showBrief />
       </Sheet>
@@ -241,27 +258,27 @@ export function AppLayout() {
 
       {/* A tela nova, dita uma vez para o leitor de tela quando o foco ficou no menu (ou na barra de abas). */}
       <p aria-live="polite" aria-atomic="true" data-testid="screen-said" className="sr-only">
-        {arrived.text}
-        {arrived.n % 2 === 1 ? '\u00a0' : ''}
+        {screenSaid.text}
+        {screenSaid.n % 2 === 1 ? '\u00a0' : ''}
       </p>
     </div>
   )
 }
 
 /**
- * Trocou de tela: o título da aba diz qual é ("Rotinas · Mira", para o histórico e para o leitor de tela). Se o foco se
+ * Trocou de tela: o título da aba diz qual é ("Rotinas · Luvela", para o histórico e para o leitor de tela). Se o foco se
  * perdeu (o link tocado saiu junto com a tela velha), ele vai para o título da tela nova; se ficou num lugar que continua
- * na tela (o menu, a barra de abas, o painel da Mira), fica lá, e o nome da tela nova é dito numa região de status.
+ * na tela (o menu, a barra de abas, o painel da Luvela), fica lá, e o nome da tela nova é dito numa região de status.
  * Na abertura do app nada se mexe.
  */
 function useScreenChange(screen: Screen | null) {
   const { pathname } = useLocation()
   const section = pathname.split('/')[1] || 'inicio'
-  const [arrived, setArrived] = useState({ text: '', n: 0 })
+  const [said, setSaid] = useState({ text: '', n: 0 })
   const first = useRef(true)
 
   useEffect(() => {
-    document.title = screen ? `${screenNames[screen]} · Mira` : APP_TITLE
+    document.title = screen ? `${screenNames[screen]} · Luvela` : APP_TITLE
   }, [screen])
   useEffect(() => () => void (document.title = APP_TITLE), [])
 
@@ -287,7 +304,7 @@ function useScreenChange(screen: Screen | null) {
         if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1
         heading.focus({ preventScroll: true })
       } else if (name) {
-        setArrived((a) => ({ text: name, n: a.n + 1 }))
+        setSaid((s) => ({ text: name, n: s.n + 1 }))
       }
     }
     frame = requestAnimationFrame(look)
@@ -296,10 +313,10 @@ function useScreenChange(screen: Screen | null) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname])
 
-  return arrived
+  return said
 }
 
-/** O painel ainda chegando (só na primeira vez, e só se ele não veio antes): a mesma moldura, com a Íris. */
+/** O painel ainda chegando (só na primeira vez, e só se ele não veio antes): a mesma moldura, com o robô. */
 function PanelLoading() {
   return (
     <div className={`flex ${PANEL_FRAME} items-center justify-center gap-3`}>
@@ -312,7 +329,7 @@ function PanelLoading() {
 }
 
 /**
- * Se a parte do painel não chegar (sem internet, ou uma versão nova da Mira entrou no ar), o painel diz o que houve e
+ * Se a parte do painel não chegar (sem internet, ou uma versão nova da Luvela entrou no ar), o painel diz o que houve e
  * oferece atualizar, sem derrubar a tela que está aberta atrás dele.
  */
 class PanelErrorBoundary extends Component<{ open: boolean; onClose: () => void; children: ReactNode }, { failed: boolean }> {
@@ -327,9 +344,9 @@ class PanelErrorBoundary extends Component<{ open: boolean; onClose: () => void;
     if (!this.props.open) return null
     return (
       <div role="alert" className={`flex ${PANEL_FRAME} items-center justify-center gap-3 px-6 text-center`}>
-        <p className="font-semibold">Não consegui abrir a Mira aqui agora.</p>
+        <p className="font-semibold">Não consegui abrir a Luvela aqui agora.</p>
         <p className="max-w-xs text-sm text-mira-muted">
-          Confira sua internet. Se ela estiver boa, pode ser uma versão nova da Mira chegando: é só atualizar.
+          Confira sua internet. Se ela estiver boa, pode ser uma versão nova da Luvela chegando: é só atualizar.
         </p>
         <div className="flex gap-2">
           <button type="button" onClick={() => window.location.reload()} className="btn-primary min-h-11 px-5 text-sm">
@@ -416,7 +433,7 @@ function PageLoading() {
           animate={reduceMotion ? { opacity: 1 } : { opacity: [0.5, 1, 0.5] }}
           transition={reduceMotion ? { duration: 0 } : { duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
         >
-          <Logo size={32} withName={false} />
+          <Logo kind="symbol" size={32} label={null} />
           <span className="sr-only">Abrindo a tela…</span>
         </motion.span>
       )}
@@ -425,7 +442,7 @@ function PageLoading() {
 }
 
 /**
- * Se a parte de uma tela não chegar (sem internet, ou uma versão nova da Mira acabou de entrar no ar), mostra o que
+ * Se a parte de uma tela não chegar (sem internet, ou uma versão nova da Luvela acabou de entrar no ar), mostra o que
  * houve e um botão para atualizar, em vez de deixar o app em branco.
  */
 class PageErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -443,7 +460,7 @@ class PageErrorBoundary extends Component<{ children: ReactNode }, { failed: boo
           Não consegui abrir esta tela.
         </p>
         <p className="max-w-xs text-sm text-mira-muted">
-          Confira sua internet. Se ela estiver boa, pode ser uma versão nova da Mira chegando: é só atualizar.
+          Confira sua internet. Se ela estiver boa, pode ser uma versão nova da Luvela chegando: é só atualizar.
         </p>
         <button type="button" onClick={() => window.location.reload()} className="btn-primary min-h-11 px-5 text-sm">
           Atualizar

@@ -18,7 +18,7 @@ export function Sidebar() {
   const { me, conversations, threadList, watch } = useStore()
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  // Conversas em que um cliente espera por você (não as mensagens que a Mira já respondeu); as de exemplo não contam.
+  // Conversas em que um cliente espera por você (não as mensagens que a Luvela já respondeu); as de exemplo não contam.
   const forYou = waitingForYou(conversations)
   // O mesmo número da lista de avisos (sem os de primeiro uso enquanto o cartão "Primeiros passos" aparece).
   const noticeCount = useNoticeCount(watch?.notices)
@@ -31,7 +31,8 @@ export function Sidebar() {
     <div className="flex h-full flex-col px-3 py-4">
       {/* Sem a hora da verificação: não cabe na largura da barra (ela aparece nos avisos da tela inicial). */}
       <div className="mb-4 flex items-center justify-between gap-2 px-2">
-        <Logo />
+        {/* 20 px de altura: com 22, a assinatura não cabe na linha ao lado do "De olho". */}
+        <Logo size={20} />
         <AgentStatus count={noticeCount} onOpen={openNotices} />
       </div>
 
@@ -63,10 +64,10 @@ export function Sidebar() {
                     transition={{ duration: 0.3 }}
                   />
                 )}
-                <Icon size={18} strokeWidth={1.9} className={`relative ${isActive ? 'text-mira-blue' : ''}`} />
+                <Icon size={18} strokeWidth={1.9} className={`relative ${isActive ? 'text-mira-ink' : ''}`} />
                 <span className="relative flex-1">{label}</span>
                 {to === nav.conversations.to && forYou > 0 && (
-                  <span className="relative rounded-full bg-amber-700 px-1.5 text-xs font-semibold text-white">
+                  <span className="relative rounded-full bg-luvela-atencao-texto px-1.5 text-xs font-semibold text-white">
                     <span aria-hidden="true">{forYou}</span>
                     <span className="sr-only">, {waitingForYouLabel(forYou)}</span>
                   </span>
@@ -101,9 +102,9 @@ export function Sidebar() {
       {!hasPlan(me?.plan, 'pro') && (
         <Link
           to={nav.plans.to}
-          className="group relative mt-2 overflow-hidden rounded-2xl bg-white p-3.5 pr-14 shadow-soft ring-1 ring-black/5 transition hover:ring-mira-blue/30"
+          className="group relative mt-2 overflow-hidden rounded-2xl bg-white p-3.5 pr-14 shadow-soft ring-1 ring-black/5 transition hover:ring-mira-ink/25"
         >
-          <p className="text-sm font-semibold">Deixe a Mira cuidar</p>
+          <p className="text-sm font-semibold">Deixe a Luvela cuidar</p>
           <p className="mt-0.5 text-xs text-mira-muted">WhatsApp e rotinas chegando no Pro.</p>
           <span className="brand-gradient absolute inset-y-0 right-0 flex w-10 items-center justify-center text-white transition-all duration-300 ease-mira group-hover:w-12">
             <ArrowRight size={16} />
@@ -200,7 +201,7 @@ function AccountMenu() {
                     to={to}
                     onClick={() => setOpen(false)}
                     className={({ isActive }) =>
-                      `${item} ${isActive ? 'bg-mira-blue/5 text-mira-blue' : 'text-mira-ink hover:bg-slate-50'}`
+                      `${item} ${isActive ? 'bg-mira-ink/[.06] font-semibold text-mira-ink' : 'text-mira-ink hover:bg-slate-50'}`
                     }
                   >
                     <Icon size={17} strokeWidth={1.9} aria-hidden="true" />

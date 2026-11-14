@@ -62,9 +62,9 @@ interface Props {
   /** Outro motivo para sumir agora (a folha de avisos aberta, a conversa em tela cheia no celular). */
   hidden?: boolean
   state: IrisState
-  /** Avisos abertos, no ponto âmbar. */
+  /** Avisos abertos, no número do robô. */
   count: number
-  /** O nome do botão: "Falar com a Mira" e o estado ("· 2 avisos"). */
+  /** O nome do botão: "Falar com a Luvela" e o estado ("· 2 avisos"). */
   label: string
   /** O que muda e merece ser dito (pronto, não deu). Fica numa região `role="status"`. */
   status: string
@@ -76,7 +76,7 @@ interface Props {
 }
 
 /**
- * O robô da Mira flutuando no canto da tela (a "Íris" do app): o jeito de chamar a Mira de qualquer lugar. Some no
+ * O robô da Luvela flutuando no canto da tela (a "Íris" do app): o jeito de chamar a Luvela de qualquer lugar. Some no
  * Início e no Chat (eles já têm a caixa de mensagem), com o teclado aberto, com uma folha aberta e com o painel aberto.
  * Na primeira vez, um balão explica para que ela serve.
  */

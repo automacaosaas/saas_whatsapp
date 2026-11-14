@@ -12,7 +12,7 @@ from app.core.config import settings
 from app.models.account import Account
 from app.models.agent_notice import AgentNotice
 from app.models.business_brain import BrainFact
-from app.services.business import brain, plans, quota, reminders, watch
+from app.services.business import brain, plans, quota, reminders, spend, watch
 from app.services.business import workspace_state as ws
 from app.tests.business_support import ai_response, fake_ai, signup
 from app.tests.mira_phase1_support import UTC, sp
@@ -73,22 +73,38 @@ def same_text(notice: dict, alert: plans.UsageAlert) -> bool:
     return shown == (alert.severity, alert.title, alert.body, alert.action_label, alert.action_href)
 
 
+def moon_alerts(session_factory, clock: Clock, plan: str, email: str = EMAIL) -> dict[str, plans.UsageAlert]:
+    with session_factory() as db:
+        return {a.key: a for a in spend.alerts(db, workspace_of(session_factory, email), plan, now=clock.now)}
+
+
+def fill_moon(session_factory, clock: Clock, micro: int, email: str = EMAIL) -> None:
+    with session_factory() as db:
+        spend.add_cost(
+            db, workspace_id=workspace_of(session_factory, email), period=spend.period_for(clock.now), category="chat",
+            micro_usd=micro,
+        )
+        db.commit()
+
+
 def test_usage_warns_at_80_and_at_100_percent(client: TestClient, session_factory, clock) -> None:
-    signup(client)  # Grátis: 30 pedidos por mês
-    use(session_factory, clock, "owner_requests", 23, "free")
+    signup(client)  # Grátis: a lua do mês (o limite é por uso, nunca por contagem)
+    fill_moon(session_factory, clock, 38_000)
     assert by_kind(client, "usage_warning") == []  # 76%: ainda não
 
-    use(session_factory, clock, "owner_requests", 1, "free")
+    fill_moon(session_factory, clock, 2_000)
     [warning] = by_kind(client, "usage_warning")
     assert warning["severity"] == "tip" and warning["reminder"] is None
-    assert same_text(warning, alerts(session_factory, clock, "free")["usage_warning:owner_requests"])
+    assert warning["title"] == "Já usamos 80% do mês"
+    assert same_text(warning, moon_alerts(session_factory, clock, "free")["usage_warning:spend"])
 
     client.post(f"/api/notices/{warning['id']}/dismiss")
-    use(session_factory, clock, "owner_requests", 6, "free")
+    fill_moon(session_factory, clock, 10_000)  # 100%: o Grátis para até o dia 1º
     assert by_kind(client, "usage_warning") == []
     [limit] = by_kind(client, "usage_limit")  # outra chave: a dispensa dos 80% não esconde o limite
-    assert limit["severity"] == "warning"
-    assert same_text(limit, alerts(session_factory, clock, "free")["usage_limit:owner_requests"])
+    assert limit["severity"] == "warning" and limit["title"] == "O uso grátis do mês acabou"
+    assert same_text(limit, moon_alerts(session_factory, clock, "free")["usage_limit:spend"])
+    assert (limit["actionLabel"], limit["actionHref"]) == ("Conhecer o Pro", "/planos?plano=pro")
 
     clock.at(sp(2026, 12, 1, 0, 5))  # mês novo: a contagem zera e o aviso se resolve sozinho
     assert by_kind(client, "usage_limit") == [] and by_kind(client, "usage_warning") == []
@@ -105,7 +121,8 @@ def test_usage_notice_for_studio_carousels(client: TestClient, session_factory, 
 def test_no_usage_notice_for_what_the_screen_does_not_meter(client: TestClient, session_factory, clock) -> None:
     signup(client)
     use(session_factory, clock, "site_reads", 1, "free")  # a leitura do cadastro já usa a única do Grátis
-    use(session_factory, clock, "voice_seconds", 600, "free")  # "uso justo": o limite é explicado na hora
+    use(session_factory, clock, "voice_seconds", 600, "free")  # trilho de uso justo: o limite é explicado na hora
+    use(session_factory, clock, "owner_requests", 400, "free")  # idem: quem avisa é a lua, nunca uma contagem
     assert not [n for n in overview(client)["notices"] if n["kind"].startswith("usage")]
 
 

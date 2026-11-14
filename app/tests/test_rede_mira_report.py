@@ -1,6 +1,7 @@
-"""O relatório da equipe "a Mira ficou mais inteligente esta semana?" (scripts/rede_mira_report.py): aceite, desfeito,
-corrigido, lacunas preenchidas, primeiro valor e "útil", semana contra semana; ids no lugar de nomes; nunca texto de fato,
-rótulo ou mensagem; quem desligou "Ajudar a melhorar a Mira" fora das medianas; e a fila de sugestões da Rede Mira."""
+"""O relatório da equipe "a Luvela ficou mais inteligente esta semana?" (scripts/rede_mira_report.py): aceite,
+desfeito, corrigido, lacunas preenchidas, primeiro valor e "útil", semana contra semana; ids no lugar de nomes; nunca
+texto de fato, rótulo ou mensagem; quem desligou "Ajudar a melhorar a Luvela" fora das medianas; e a fila de sugestões
+da Rede Luvela."""
 
 import importlib.util
 import json
@@ -76,7 +77,7 @@ def fact(db, wid: int, key: str, text: str, when: datetime) -> None:
 
 @pytest.fixture()
 def week(session_factory):
-    """Seis salões na conta (um novo nesta semana), um interno e um que desligou "Ajudar a melhorar a Mira"."""
+    """Seis salões na conta (um novo nesta semana), um interno e um que desligou "Ajudar a melhorar a Luvela"."""
     with session_factory() as db:
         c1, c2, c3, c4, c5 = (company(db, n) for n in range(1, 6))
         c6 = company(db, 6, created=datetime(2026, 11, 10, 9, tzinfo=SP))
@@ -101,7 +102,7 @@ def week(session_factory):
             signal(db, c8, "action_dismissed", IN_WEEK, reason="wrong", value="remember_fact")
             signal(db, c7, "action_dismissed", IN_WEEK, reason="wrong", value="remember_fact")
 
-        # Desfeito: c1 1 de 4 e c2 0 de 2 nesta semana; c1 1 de 2 na passada. Mostrar algo não é ação da Mira sozinha.
+        # Desfeito: c1 1 de 4 e c2 0 de 2 nesta semana; c1 1 de 2 na passada. Mostrar algo não é ação da Luvela sozinha.
         for n in range(4):
             action(db, c1, n, IN_WEEK, status="undone" if n == 0 else "executed")
         action(db, c2, 1, IN_WEEK)
@@ -111,7 +112,7 @@ def week(session_factory):
         action(db, c3, 1, IN_WEEK, type_="show_requirements", level="N0")
 
         # Lacunas: c1 já sabia o horário (W44) e aprendeu preços e pagamento nesta semana; c2 aprendeu o horário na
-        # passada. Correção: c1 corrigiu uma informação que a Mira anotou (e uma que ele mesmo digitou, que não conta).
+        # passada. Correção: c1 corrigiu uma informação que a Luvela anotou (e uma que ele mesmo digitou, que não conta).
         fact(db, c1, "hours.week", "Atendemos de terça a sábado com o João Silva, (11) 99999-9999", OLD)
         fact(db, c1, "services.prices", "Corte e escova com o João", IN_WEEK)
         fact(db, c1, "payment.methods", "Aceitamos Pix e cartão", IN_WEEK)
@@ -124,7 +125,7 @@ def week(session_factory):
         signal(db, c1, "gap", LAST_WEEK, reason="knowledge", value="endereço")
         signal(db, c3, "gap", IN_WEEK, reason="integration", value="cobrar o João Silva")  # não é falta de informação
 
-        # Primeiro valor: c6 chegou na terça às 9h e a Mira anotou a primeira coisa às 14h.
+        # Primeiro valor: c6 chegou na terça às 9h e a Luvela anotou a primeira coisa às 14h.
         action(db, c6, 1, datetime(2026, 11, 10, 14, tzinfo=SP))
 
         # Útil: c1 3 de 4 e c2 1 de 1 nesta semana; c1 1 de 2 na passada.
@@ -198,8 +199,8 @@ def test_the_report_never_shows_content_or_names_unless_asked(session_factory, w
     url = str(session_factory.kw["bind"].url)
     assert report_script.main(["--database-url", url, "--week", WEEK]) == 0
     text = capsys.readouterr().out
-    assert text.startswith(f"A Mira ficou mais inteligente? · semana {WEEK} (9 de novembro de 2026 a 15 de novembro")
-    assert "✓ Aceite dos cartões: 62% (antes 50%)" in text and "Rede Mira" in text
+    assert text.startswith(f"A Luvela ficou mais inteligente? · semana {WEEK} (9 de novembro de 2026 a 15 de novembro")
+    assert "✓ Aceite dos cartões: 62% (antes 50%)" in text and "Rede Luvela" in text
     assert f"#{week['c1']} · beleza · pro" in text
     assert not any(secret in text for secret in SECRETS) and "Salão do" not in text
 
@@ -231,7 +232,7 @@ def test_the_network_counts_in_test_mode_never_write(session_factory, week, caps
     url = str(session_factory.kw["bind"].url)
     assert report_script.main(["contagens", "--week", WEEK, "--database-url", url]) == 0
     out = capsys.readouterr().out
-    assert out.startswith(f"Contagens da Rede Mira em modo de teste · semana {WEEK} (nada é gravado)")
+    assert out.startswith(f"Contagens da Rede Luvela em modo de teste · semana {WEEK} (nada é gravado)")
     assert "ramos com linhas próprias: beleza" in out and "R1 · beleza" in out
     assert not any(secret in out for secret in SECRETS) and "Salão do" not in out
     with session_factory() as db:
@@ -246,7 +247,7 @@ def test_the_team_reads_and_decides_the_queue_from_the_command_line(session_fact
             PlaybookProposal(
                 id="p1", period=WEEK, segment="beleza", kind="better_question",
                 dedupe_key=rede.proposal_dedupe_key("beleza", "better_question", "hours.week", None),
-                payload={"target": "hours.week", "newKey": None, "layer": None, "playbookVersion": "0.1.0",
+                payload={"target": "hours.week", "newKey": None, "layer": None, "playbookVersion": "0.1.1",
                          "text": "Perguntar sábado e domingo separado.", "rationale": "A maioria não tem o horário."},
                 evidence=[{"ref": "R3", "window": 4, "segment": "beleza", "metric": "place_coverage",
                            "dimension": "hours.week|missing", "n": 8, "denominator": 10, "value": "0.8000"}],
@@ -256,7 +257,7 @@ def test_the_team_reads_and_decides_the_queue_from_the_command_line(session_fact
 
     assert report_script.main(["fila", "--database-url", url]) == 0
     queue = capsys.readouterr().out
-    assert "Sugestões da Rede Mira para decidir (1)" in queue and "p1 · 2026-W46 · beleza · better_question" in queue
+    assert "Sugestões da Rede Luvela para decidir (1)" in queue and "p1 · 2026-W46 · beleza · better_question" in queue
 
     assert report_script.main(["ver", "p1", "--database-url", url]) == 0
     shown = capsys.readouterr().out
@@ -265,7 +266,7 @@ def test_the_team_reads_and_decides_the_queue_from_the_command_line(session_fact
     assert report_script.main(["decidir", "p1", "aceitar", "--por", "luiz", "--nota", "Testar", "--database-url", url]) == 0
     assert "aceita" in capsys.readouterr().out
     assert report_script.main(["decidir", "p1", "publicar", "--por", "luiz", "--versao", "0.2.0", "--database-url", url]) == 2
-    assert "0.1.0" in capsys.readouterr().err  # a versão 0.2.0 ainda não está no código
+    assert "0.1.1" in capsys.readouterr().err  # a versão 0.2.0 ainda não está no código
     assert report_script.main(["ver", "nada", "--database-url", url]) == 2
     with session_factory() as db:
         stored = db.get(PlaybookProposal, "p1")

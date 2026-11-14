@@ -1,68 +1,65 @@
-import type { RobotController, RobotControllerOptions } from '../../components/robot/robotController'
-import { fill } from '../brand'
+import { SITE_MODE } from '../brand'
 import type { EnhanceContext, Enhancer } from '../enhance/types'
 import type { EngineOptions, ParticleEngine } from '../particles/engine'
-import { INTRO_SEEN_KEY, PARTICLES, SEED, STAGE_BREAKPOINTS, TIMELINE } from './config'
-import type { StepId } from './config'
-import { GREETING, PHRASES, STEP_CAPTIONS, STEP_IDS, phraseText } from './phrases'
-import type { Phrase } from './phrases'
+import { INTRO_SEEN_KEY, PARTICLES, POINTER, SEED, STORY, TIMELINE } from './config'
+import type { CueId } from './config'
+import { sizeFor } from './system'
 
 /**
- * O realce do herói (docs/MIRA_SITE.md, seções 5 e 6), sem React. Frente HERO.
+ * O realce do herói (spec v2, 1.4 e 1.5), sem React: a história "o céu vira o planeta", uma vez.
  *
- * - Com movimento, sem saveData e com o palco à vista: importa `particles/engine` sob demanda (o `main.ts` já chama
- *   este realce depois do `load`, na folga do navegador) e cria o motor no `<canvas>` (WebGL → Canvas 2D → fica o SVG
- *   parado), com a quantidade de pontos do aparelho.
- * - A legenda acompanha `onStep`; os nomes do nexo aparecem no P3 e somem quando o rosto começa; Pausar congela o
- *   quadro; ao rolar 40% do herói antes do fim, pula para o rosto; fora da tela ou em aba escondida, pausa.
- * - No fim (`onDone`): troca de 350 ms para o `RobotFace`, `destroy()` do motor (devolve a GPU), piscadela e o balão
- *   digitado com a boca falando (`robotController`). Depois, os olhos seguem o ponteiro (mouse) ou olham para o toque,
- *   o robô pisca, e cada toque no rosto traz a próxima frase (o balão vira `aria-live` só depois do primeiro toque).
- * - Segunda visita na mesma aba: o rosto direto, com "Ver de novo". Menos movimento: o rosto parado, as frases trocam
- *   sem digitar, sem canvas e sem laços.
+ * - O HTML do servidor já é o fim (o sistema pronto). Com movimento, sem economia de dados e com 35% do palco à vista,
+ *   este realce importa `particles/engine` sob demanda (o `main.ts` o chama depois do `load`, na folga do navegador),
+ *   põe um `<canvas>` no céu do palco e toca: os dígitos viram pontos, os pontos viram o planeta e as órbitas, os
+ *   cartões pousam, o canvas dá lugar ao SVG nítido. O motor avisa as deixas (`CUES`); aqui elas só trocam atributos
+ *   do palco (`data-sky`, `data-cards`), e o CSS de site.css faz o resto.
+ * - No fim (3,4 s): o motor é destruído (ele já devolveu a GPU em 2,6 s, logo depois do último quadro), o canvas sai,
+ *   `data-phase="done"`, `data-done-at`, o ícone de ver de novo aparece e, no build do app, um brilho corre a borda
+ *   do botão uma vez.
+ * - Fora da tela ou em aba escondida, pausa. Se o fim do palco sobe acima de 30% da janela antes do fim, ou a janela
+ *   muda de faixa de largura, pula para o fim. O fim não depende de quadros: o motor solta as deixas que faltam quando
+ *   o tempo visível chega a 3,4 s (particles/core.ts), dentro do prazo de 3,6 s da spec.
+ * - Depois do fim, só a pessoa mexe: a rolagem é do realce `scrub`; aqui, com ponteiro fino (≥ 1024 px), a lanterna
+ *   segue o ponteiro sobre a poeira de dados (`--mx`, `--my`) e os cartões se deslocam por profundidade (`--ptx`,
+ *   `--pty`).
+ * - Menos movimento ou economia de dados: o quadro parado (`data-engine="static"`), sem canvas, sem ícone, sem
+ *   lanterna, sem brilho. Segunda visita na mesma aba (só no build do app): o sistema pronto, com o ícone.
  */
 
-type EngineModule = { createEngine(canvas: HTMLCanvasElement, options: EngineOptions): ParticleEngine | null }
+export type EngineModule = { createEngine(canvas: HTMLCanvasElement, options: EngineOptions): ParticleEngine | null }
+
+type Store = Pick<Storage, 'getItem' | 'setItem'>
 
 export interface HeroDeps {
   /** Importa o motor (só quando vai tocar). Os testes trocam. */
   loadEngine?: () => Promise<EngineModule>
-  /** O armazenamento da aba (a segunda visita). */
-  storage?: Pick<Storage, 'getItem' | 'setItem'> | null
-  /** O controlador do robô (os testes trocam). */
-  createRobot?: (svg: SVGSVGElement, options: RobotControllerOptions) => RobotController
+  /** O armazenamento da aba (a segunda visita). Padrão: `sessionStorage` no build do app, nada na vitrine. */
+  storage?: Store | null
+  /** O relógio das marcas `data-started-at` e `data-done-at` (ms desde o começo da navegação). */
+  now?: () => number
 }
 
-type Phase = 'poster' | 'live' | 'face'
-
-/** Quantos pontos, de quantos em quantos índices e o devicePixelRatio, conforme a tela e o aparelho (seção 5.2). */
-export function deviceProfile(viewportWidth: number, tier: EnhanceContext['tier'], ratio: number): Required<Pick<EngineOptions, 'count' | 'stride' | 'dpr'>> {
-  const base =
-    viewportWidth >= STAGE_BREAKPOINTS.laptop
-      ? PARTICLES.count.desktop
-      : viewportWidth >= STAGE_BREAKPOINTS.tablet
-        ? PARTICLES.count.tablet
-        : PARTICLES.count.phone
+/** Quantas partículas, de quantos em quantos índices, o devicePixelRatio e qual motor, conforme a tela e o aparelho. */
+export function deviceProfile(viewportWidth: number, tier: EnhanceContext['tier'], ratio: number): Required<Omit<EngineOptions, 'seed'>> {
+  const size = sizeFor(viewportWidth)
+  const base = size === 'phone' ? PARTICLES.count.phone : size === 'tablet' ? PARTICLES.count.tablet : PARTICLES.count.desktop
   const low = tier === 'low'
   return {
+    size,
     count: low ? Math.round(base * PARTICLES.lowFactor) : base,
     stride: low ? 2 : 1,
-    dpr: Math.max(1, Math.min(Number.isFinite(ratio) && ratio > 0 ? ratio : 1, low ? PARTICLES.dprLow : PARTICLES.dprMax)),
+    dpr: Math.max(1, Math.min(Number.isFinite(ratio) && ratio > 0 ? ratio : 1, PARTICLES.dprMax)),
+    // No celular (palco estreito), o Canvas 2D: sem o contexto WebGL, que trava a página ao abrir.
+    prefer: viewportWidth < PARTICLES.canvas2dBelow ? 'canvas2d' : 'webgl',
   }
 }
 
-/** A legenda curta do celular: "2/4 · sua empresa". */
-export function compactCaption(step: StepId): string {
-  const i = Math.max(0, STEP_IDS.indexOf(step))
-  return `${i + 1}/${STEP_IDS.length} · ${fill(STEP_CAPTIONS[i])}`
+/** O fim do palco subiu acima de `fraction` da altura da janela? (A pessoa já rolou para longe do herói.) */
+export function stageGone(rect: { bottom: number }, viewportHeight: number, fraction: number = STORY.skipAboveViewport): boolean {
+  return viewportHeight > 0 && rect.bottom < fraction * viewportHeight
 }
 
-/** Passou de `fraction` do herói rolando para baixo? */
-export function scrolledPast(rect: { top: number; height: number }, fraction: number = TIMELINE.jumpScrollFraction): boolean {
-  return rect.height > 0 && -rect.top / rect.height > fraction
-}
-
-const sessionStore = (): Pick<Storage, 'getItem' | 'setItem'> | null => {
+const sessionStore = (): Store | null => {
   try {
     return typeof sessionStorage === 'undefined' ? null : sessionStorage
   } catch {
@@ -70,7 +67,7 @@ const sessionStore = (): Pick<Storage, 'getItem' | 'setItem'> | null => {
   }
 }
 
-export function introSeen(storage: Pick<Storage, 'getItem'> | null): boolean {
+function introSeen(storage: Store | null): boolean {
   try {
     return storage?.getItem(INTRO_SEEN_KEY) === '1'
   } catch {
@@ -78,7 +75,7 @@ export function introSeen(storage: Pick<Storage, 'getItem'> | null): boolean {
   }
 }
 
-function markIntroSeen(storage: Pick<Storage, 'setItem'> | null): void {
+function markIntroSeen(storage: Store | null): void {
   try {
     storage?.setItem(INTRO_SEEN_KEY, '1')
   } catch {
@@ -86,73 +83,41 @@ function markIntroSeen(storage: Pick<Storage, 'setItem'> | null): void {
   }
 }
 
-/** Espera a próxima folga do navegador (sem `requestIdleCallback`, segue na hora). */
-function breathe(win: Window): Promise<void> {
-  return new Promise((resolve) => {
-    if (typeof win.requestIdleCallback === 'function') win.requestIdleCallback(() => resolve(), { timeout: 300 })
-    else resolve()
-  })
-}
+const FINE_POINTER = `(min-width: ${POINTER.minWidth}px) and (hover: hover) and (pointer: fine)`
 
-const LINK_CLASS =
-  'ml-1 rounded-sm font-semibold text-[#1D4ED8] underline decoration-1 underline-offset-[3px] hover:text-[#0B1530] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D4ED8]'
+const clampUnit = (value: number) => Math.min(1, Math.max(-1, value))
 
-export function enhanceHero(root: HTMLElement, ctx: EnhanceContext, deps: HeroDeps = {}): () => void {
-  const q = <T extends Element>(selector: string) => root.querySelector<T>(selector)
-  const draw = q<HTMLElement>('[data-hero="draw"]')
-  const svg = q<SVGSVGElement>('[data-hero="face"] svg[data-robot]')
-  const faceButton = q<HTMLButtonElement>('[data-hero="facebtn"]')
-  const bubble = q<HTMLElement>('[data-hero="bubble"]')
-  const live = bubble?.querySelector<HTMLElement>('[data-bubble="live"]') ?? null
-  const typed = bubble?.querySelector<HTMLElement>('[data-bubble="typed"]') ?? null
-  const controls = q<HTMLElement>('[data-hero="controls"]')
-  const pauseButton = q<HTMLButtonElement>('[data-control="pause"]')
-  const replayButton = q<HTMLButtonElement>('[data-control="replay"]')
-  const compact = q<HTMLElement>('[data-hero="caption-compact"]')
-  const steps = Array.from(root.querySelectorAll<HTMLElement>('[data-hero="caption"] [data-step]'))
-  if (!draw || !svg || !faceButton || !bubble || !live || !typed) return () => undefined
-
-  const win = root.ownerDocument.defaultView ?? window
-  const doc = root.ownerDocument
-  const storage = deps.storage === undefined ? sessionStore() : deps.storage
+export function enhanceHero(stage: HTMLElement, ctx: EnhanceContext, deps: HeroDeps = {}): () => void {
+  const doc = stage.ownerDocument
+  const win = doc.defaultView
+  if (!win) return () => undefined
+  const hero = stage.closest<HTMLElement>('section') ?? stage
+  const sky = stage.querySelector<HTMLElement>('[data-hero-sky]')
+  const replay = stage.querySelector<HTMLButtonElement>('[data-hero-replay]')
+  const now = deps.now ?? (() => win.performance.now())
   const loadEngine = deps.loadEngine ?? (() => import('../particles/engine'))
-  // O controlador do robô (e a geometria dele) só carrega quando vai ser preciso: durante a animação, antes do rosto
-  // (ou na hora, com menos movimento). Assim o realce do herói começa leve.
-  type MakeRobot = (svg: SVGSVGElement, options: RobotControllerOptions) => RobotController
-  let makeRobot: MakeRobot | null = deps.createRobot ?? null
-  let robotLoading: Promise<void> | null = null
-  const loadRobot = (): Promise<void> => {
-    if (makeRobot) return Promise.resolve()
-    robotLoading ??= import('../../components/robot/robotController')
-      .then((m) => {
-        makeRobot = m.createRobotController
-      })
-      .catch(() => undefined)
-    return robotLoading
-  }
-  const still = ctx.motion === 'reduced'
-  const canAnimate = !still && !ctx.saveData
+  // A vitrine não guarda nada: `SITE_MODE` é trocado por texto no build, e tudo o que depende de `remember` some do
+  // pacote dela (nem a chave nem o `sessionStorage` aparecem lá).
+  const remember = SITE_MODE === 'app'
+  const storage: Store | null = deps.storage !== undefined ? deps.storage : remember ? sessionStore() : null
 
   let disposed = false
   let engine: ParticleEngine | null = null
-  let robot: RobotController | null = null
-  let robotPaused = false
-  let userPaused = false
-  let onscreen = true
   let playing = false
+  let again = false
+  let run = 0
+  let onscreen = true
   let engineMissing = false
-  let liveOn = false
-  let phraseIndex = -1
-  let speech = 0
-  let link: HTMLAnchorElement | null = null
+  let playedSize = sizeFor(win.innerWidth)
   let scrollFrame = 0
+  let pointerFrame = 0
   let io: IntersectionObserver | null = null
   const timers = new Set<ReturnType<typeof setTimeout>>()
   const offs: (() => void)[] = []
 
-  const listen = (el: EventTarget, type: string, fn: (e: Event) => void, opts?: AddEventListenerOptions) => {
-    el.addEventListener(type, fn, opts)
-    offs.push(() => el.removeEventListener(type, fn, opts))
+  const listen = (target: EventTarget, type: string, fn: (event: Event) => void, options?: AddEventListenerOptions) => {
+    target.addEventListener(type, fn, options)
+    offs.push(() => target.removeEventListener(type, fn, options))
   }
   const later = (ms: number, fn: () => void) => {
     const id = setTimeout(() => {
@@ -162,338 +127,281 @@ export function enhanceHero(root: HTMLElement, ctx: EnhanceContext, deps: HeroDe
     timers.add(id)
   }
 
-  // ---------- estado visível ----------
-
-  const setPhase = (phase: Phase) => {
-    root.dataset.phase = phase
-  }
-  const setStep = (step: StepId) => {
-    root.dataset.step = step
-    for (const el of steps) {
-      if (el.dataset.step === step) el.dataset.active = 'true'
-      else delete el.dataset.active
-    }
-    if (compact) compact.textContent = compactCaption(step)
-  }
-  const setLabels = (on: boolean) => {
-    if (on) root.dataset.labels = 'on'
-    else delete root.dataset.labels
-  }
-  const setPressed = (pressed: boolean) => pauseButton?.setAttribute('aria-pressed', pressed ? 'true' : 'false')
-
-  // ---------- o robô ----------
-
-  const wander = () => {
-    const primary = root.closest('section')?.querySelector('a[data-handoff="criar-conta"]')
-    return primary ? [primary] : []
-  }
-  const robotOptions = (): RobotControllerOptions =>
-    still || robotPaused ? { motion: 'reduced' } : { motion: 'full', wander }
-  const ensureRobot = () => {
-    if (robot) return robot
-    if (makeRobot) {
-      robot = makeRobot(svg, robotOptions())
-      return robot
-    }
-    // Ainda carregando: o rosto já aparece (o desenho é do servidor) e ganha vida quando o controlador chegar.
-    void loadRobot().then(() => {
-      if (!disposed && !robot && makeRobot && root.dataset.phase === 'face') robot = makeRobot(svg, robotOptions())
-    })
-    return null
-  }
-  const restartRobot = () => {
-    if (!robot || !makeRobot) return
-    robot.destroy()
-    robot = makeRobot(svg, robotOptions())
-  }
-
-  // ---------- o balão ----------
-
-  const say = (phrase: Phrase, options: { announce: boolean; type: boolean }) => {
-    const text = fill(phrase.text)
-    const token = ++speech
-    link?.remove()
-    link = null
-    bubble.classList.remove('invisible')
-    const finish = () => {
-      if (token !== speech || disposed) return
-      typed.textContent = text
-      if (phrase.link) {
-        const a = doc.createElement('a')
-        a.href = phrase.link.href
-        a.className = LINK_CLASS
-        a.textContent = phrase.link.label
-        bubble.append(a)
-        link = a
-      }
-    }
-    const full = fill(phraseText(phrase))
-    if (options.announce && !liveOn) {
-      // A região vira viva antes do texto mudar (senão o leitor de tela não anuncia a primeira frase).
-      live.setAttribute('aria-live', 'polite')
-      liveOn = true
-      later(80, () => {
-        if (token === speech) live.textContent = full
-      })
-    } else {
-      live.textContent = full
-    }
-    if (!options.type || still || !robot) {
-      finish()
-      return
-    }
-    typed.textContent = ''
-    void robot
-      .speak(text, (part) => {
-        if (token === speech && !disposed) typed.textContent = part
-      })
-      .then(finish)
-  }
-
-  const nextPhrase = () => {
-    phraseIndex = (phraseIndex + 1) % PHRASES.length
-    say(PHRASES[phraseIndex], { announce: true, type: !still })
-  }
-
-  const hideBubble = () => {
-    speech += 1
-    link?.remove()
-    link = null
-    bubble.classList.add('invisible')
-    typed.textContent = ''
-    live.textContent = ''
-  }
-
-  // ---------- o rosto ----------
-
-  const showFace = (greet: 'type' | 'show' | 'none') => {
-    setPhase('face')
-    setStep('rosto')
-    setLabels(false)
-    faceButton.hidden = false
-    ensureRobot()
-    if (greet !== 'none') say({ text: GREETING }, { announce: false, type: greet === 'type' })
-  }
-
-  const showControls = (replay: boolean) => {
-    if (!controls) return
-    controls.hidden = !canAnimate
-    if (replayButton) replayButton.hidden = !replay || engineMissing
-  }
-
-  // ---------- o motor ----------
+  // ---------- o estado do palco ----------
 
   const dropEngine = () => {
     engine?.destroy()
     engine = null
+    // O canvas pode ter sido trocado pelo motor (a queda para o Canvas 2D): sai o que estiver no céu.
+    for (const canvas of sky?.querySelectorAll('canvas') ?? []) canvas.remove()
   }
+
+  /** O sistema pronto. `cut`: ele aparece sem ter havido história (uma entrada curta, só opacidade). */
+  const settle = (cut = false) => {
+    playing = false
+    dropEngine()
+    delete stage.dataset.sky
+    delete stage.dataset.cards
+    if (cut && stage.dataset.phase !== 'done') {
+      stage.dataset.end = 'cut'
+      later(600, () => delete stage.dataset.end)
+    }
+    stage.dataset.phase = 'done'
+  }
+
+  const showReplay = () => {
+    if (!replay || engineMissing) return
+    replay.hidden = false
+    replay.removeAttribute('aria-disabled')
+  }
+
+  /** Um brilho luar corre a borda do botão, uma vez (só existe `.lv-glint` no herói do build do app). */
+  const glint = () => {
+    const button = hero.querySelector<HTMLElement>('.lv-glint')
+    if (!button) return
+    button.classList.add('is-glinting')
+    later(TIMELINE.glintMs + 150, () => button.classList.remove('is-glinting'))
+  }
+
+  const finishStory = (natural: boolean) => {
+    // Se nada da história chegou a aparecer (o motor não veio, a pessoa já tinha rolado), o sistema entra suave.
+    const shown = stage.dataset.sky === 'fade' || stage.dataset.sky === 'live' || stage.dataset.sky === 'svg'
+    settle(!shown)
+    stage.dataset.doneAt = String(Math.round(now()))
+    if (remember) markIntroSeen(storage)
+    showReplay()
+    if (natural) glint()
+  }
+
+  // ---------- a história ----------
 
   const sync = () => {
     if (!engine) return
-    if (userPaused || !onscreen || doc.visibilityState === 'hidden') engine.pause()
+    if (!onscreen || doc.visibilityState === 'hidden') engine.pause()
     else engine.resume()
   }
 
-  const freshCanvas = (): HTMLCanvasElement | null => {
-    const current = q<HTMLCanvasElement>('canvas[data-hero="canvas"]')
-    if (!current) return null
-    if (current.dataset.used !== 'true') {
-      current.dataset.used = 'true'
-      return current
+  const gone = () => stageGone(stage.getBoundingClientRect(), win.innerHeight)
+
+  /** Pula para o fim: pelo motor (ele solta as deixas que faltam) ou, antes de ele existir, direto. */
+  const skip = () => {
+    if (!playing) return
+    if (engine) engine.finish()
+    else finishStory(false)
+  }
+
+  const onCue = (cue: CueId) => {
+    if (disposed || !engine) return
+    switch (cue) {
+      case 'sky':
+        stage.dataset.engine = engine.kind
+        stage.dataset.startedAt = String(Math.round(now()))
+        // No "ver de novo" não há cartaz: o canvas aparece sozinho.
+        stage.dataset.sky = again ? 'live' : 'fade'
+        break
+      case 'poster':
+        stage.dataset.sky = 'live'
+        break
+      case 'cards':
+        stage.dataset.cards = 'in'
+        break
+      case 'crossfade':
+        stage.dataset.sky = 'svg'
+        break
+      case 'done':
+        finishStory(engine.elapsed >= TIMELINE.stop - 1)
+        break
     }
-    // Um canvas que já devolveu a GPU não abre outro contexto: o "Ver de novo" desenha num novo, no mesmo lugar.
-    const clone = current.cloneNode(false) as HTMLCanvasElement
-    clone.dataset.used = 'true'
-    current.replaceWith(clone)
-    return clone
   }
 
-  const onScroll = () => {
-    if (scrollFrame) return
-    scrollFrame = win.requestAnimationFrame(() => {
-      scrollFrame = 0
-      if (!engine || !playing) return
-      const section = root.closest('section') ?? root
-      if (!scrolledPast(section.getBoundingClientRect())) return
-      const instant = userPaused || !onscreen || doc.visibilityState === 'hidden'
-      engine.jumpToFace(instant ? 0 : TIMELINE.jumpMs)
-    })
-  }
-
-  const finishIntro = () => {
-    markIntroSeen(storage)
-    later(TIMELINE.p4.crossfadeAfter, () => {
-      showFace('none')
-      later(TIMELINE.p4.crossfadeMs + 50, () => {
-        dropEngine()
-        playing = false
-        showControls(true)
-        // Pausado durante a troca: o robô também fica parado.
-        if (userPaused && !robotPaused) {
-          robotPaused = true
-          restartRobot()
-        }
-      })
-    })
-    later(TIMELINE.p4.winkAfter, () => {
-      if (!userPaused) robot?.wink()
-    })
-    later(TIMELINE.p4.bubbleAfter, () => {
-      // Quem já tocou no rosto já está ouvindo as frases: o cumprimento não passa por cima.
-      if (phraseIndex < 0) say({ text: GREETING }, { announce: false, type: !userPaused })
-    })
-  }
-
-  const fallBackToFace = () => {
-    dropEngine()
-    playing = false
-    engineMissing = true
-    showFace('show')
-    showControls(false)
-  }
-
-  const startIntro = async () => {
+  const play = (isReplay: boolean) => {
+    if (playing || disposed || !sky) return
     playing = true
-    setPhase('poster')
-    setStep('pontos')
-    setLabels(false)
-    faceButton.hidden = true
-    showControls(false)
-    let mod: EngineModule | null = null
-    try {
-      mod = await loadEngine()
-    } catch {
-      mod = null
-    }
-    // Uma folga entre carregar o motor e criá-lo (o contexto do canvas e os pontos): duas tarefas curtas no lugar de
-    // uma longa (seção 13.3).
-    await breathe(win)
+    again = isReplay
+    const token = ++run
+    playedSize = sizeFor(win.innerWidth)
+    delete stage.dataset.end
+    delete stage.dataset.cards
+    delete stage.dataset.doneAt
+    stage.dataset.sky = isReplay ? 'replay' : 'poster'
+    stage.dataset.phase = 'playing'
+    replay?.setAttribute('aria-disabled', 'true')
+    loadEngine()
+      .catch(() => null)
+      .then((mod) => {
+        if (disposed || token !== run || !playing) return
+        if (gone()) {
+          finishStory(false)
+          return
+        }
+        const canvas = doc.createElement('canvas')
+        canvas.className = 'hero__canvas'
+        canvas.setAttribute('aria-hidden', 'true')
+        sky.append(canvas)
+        const created = mod ? mod.createEngine(canvas, { ...deviceProfile(win.innerWidth, ctx.tier, win.devicePixelRatio), seed: SEED }) : null
+        if (!created) {
+          // Sem WebGL nem Canvas 2D: fica o SVG, e não há o que ver de novo.
+          engineMissing = true
+          stage.dataset.engine = 'static'
+          finishStory(false)
+          return
+        }
+        engine = created
+        created.onCue(onCue)
+        created.onLost(() => finishStory(false))
+        created.start()
+        sync()
+      })
+  }
+
+  // ---------- depois do fim: o ponteiro ----------
+
+  const pointer = { x: 0, y: 0, inside: false }
+  const writePointer = () => {
+    pointerFrame = 0
     if (disposed) return
-    const canvas = freshCanvas()
-    const profile = deviceProfile(win.innerWidth, ctx.tier, win.devicePixelRatio)
-    // No celular (palco estreito), o Canvas 2D: sem o contexto WebGL, que trava a página ao abrir (particles/engine.ts).
-    const prefer = win.innerWidth < STAGE_BREAKPOINTS.tablet ? 'canvas2d' : 'webgl'
-    const created = canvas && mod ? mod.createEngine(canvas, { ...profile, seed: SEED, prefer }) : null
-    if (!created) {
-      fallBackToFace()
+    if (!pointer.inside) {
+      delete hero.dataset.lantern
+      stage.style.setProperty('--ptx', '0')
+      stage.style.setProperty('--pty', '0')
       return
     }
-    engine = created
-    root.dataset.engine = created.kind
-    created.onStep((step) => {
-      setStep(step)
-      if (step === 'pontos') setPhase('live')
-      if (step === 'nexo') setLabels(true)
-      // O controlador do robô chega bem antes do rosto (na loja), numa tarefa à parte.
-      if (step === 'empresa') void loadRobot()
-    })
-    created.onMorph((to) => {
-      if (to === 'rosto') setLabels(false)
-    })
-    created.onDone(finishIntro)
-    created.onLost(fallBackToFace)
-    created.start()
-    sync()
-  }
-
-  // ---------- ouvintes ----------
-
-  listen(faceButton, 'click', nextPhrase)
-  if (pauseButton) {
-    listen(pauseButton, 'click', () => {
-      const pressed = pauseButton.getAttribute('aria-pressed') !== 'true'
-      setPressed(pressed)
-      userPaused = pressed
-      if (engine) sync()
-      if (!playing && robotPaused !== pressed) {
-        // Depois da animação, Pausar para o robô: sem piscar, sem olhar, sem laços (WCAG 2.2.2).
-        robotPaused = pressed
-        restartRobot()
-      }
-    })
-  }
-  if (replayButton) {
-    listen(replayButton, 'click', () => {
-      if (playing || !canAnimate) return
-      hideBubble()
-      phraseIndex = -1
-      robot?.setState('idle')
-      userPaused = false
-      setPressed(false)
-      if (robotPaused) {
-        robotPaused = false
-        restartRobot()
-      }
-      // O foco estava no "Ver de novo", que some: vai para o "Pausar", o controle que vale agora.
-      const hadFocus = doc.activeElement === replayButton
-      void startIntro()
-      if (hadFocus) pauseButton?.focus()
-    })
-  }
-  // No celular, o toque no palco faz o robô olhar para ele (os olhos só seguem o mouse sozinhos).
-  listen(draw, 'pointerdown', (e) => {
-    const event = e as PointerEvent
-    if (event.pointerType === 'mouse' || root.dataset.phase !== 'face' || !robot || still || robotPaused) return
-    robot.glance({ x: event.clientX, y: event.clientY }, 900)
-  })
-
-  // ---------- começo ----------
-
-  setPressed(false)
-  if (!canAnimate) {
-    // Menos movimento (ou economia de dados): o rosto parado, as frases sem digitação.
-    showFace('show')
-    showControls(false)
-  } else {
-    if (typeof win.IntersectionObserver === 'function') {
-      io = new win.IntersectionObserver(
-        (entries) => {
-          const last = entries.at(-1)
-          if (!last) return
-          onscreen = last.isIntersecting && last.intersectionRatio >= 0.01
-          sync()
-        },
-        { threshold: [0, 0.01, 0.1] },
-      )
-      io.observe(draw)
-    }
-    listen(doc, 'visibilitychange', sync)
-    listen(win, 'scroll', onScroll, { passive: true })
-    const rect = draw.getBoundingClientRect()
-    const inView = rect.bottom > 0 && rect.top < win.innerHeight
-    if (introSeen(storage) || !inView) {
-      // Segunda visita (ou o palco já fora da tela): o rosto direto, com "Ver de novo".
-      showFace('show')
-      showControls(true)
-    } else {
-      void startIntro()
+    const box = hero.getBoundingClientRect()
+    hero.style.setProperty('--mx', `${Math.round(pointer.x - box.left)}px`)
+    hero.style.setProperty('--my', `${Math.round(pointer.y - box.top)}px`)
+    hero.dataset.lantern = 'on'
+    const at = stage.getBoundingClientRect()
+    if (at.width > 0 && at.height > 0) {
+      stage.style.setProperty('--ptx', clampUnit((pointer.x - at.left - at.width / 2) / (at.width / 2)).toFixed(3))
+      stage.style.setProperty('--pty', clampUnit((pointer.y - at.top - at.height / 2) / (at.height / 2)).toFixed(3))
     }
   }
+  const schedulePointer = () => {
+    if (!pointerFrame) pointerFrame = win.requestAnimationFrame(writePointer)
+  }
+  const watchPointer = () => {
+    let fine = false
+    try {
+      fine = typeof win.matchMedia === 'function' && win.matchMedia(FINE_POINTER).matches
+    } catch {
+      fine = false
+    }
+    if (!fine || typeof win.requestAnimationFrame !== 'function') return
+    listen(
+      hero,
+      'pointermove',
+      (event) => {
+        const e = event as PointerEvent
+        if (e.pointerType === 'touch') return
+        pointer.x = e.clientX
+        pointer.y = e.clientY
+        pointer.inside = true
+        schedulePointer()
+      },
+      { passive: true },
+    )
+    listen(
+      hero,
+      'pointerleave',
+      () => {
+        pointer.inside = false
+        schedulePointer()
+      },
+      { passive: true },
+    )
+  }
 
-  return () => {
+  // ---------- ligar ----------
+
+  const cleanup = () => {
     disposed = true
+    io?.disconnect()
+    for (const off of offs.splice(0)) off()
     for (const id of timers) clearTimeout(id)
     timers.clear()
-    for (const off of offs.splice(0)) off()
     if (scrollFrame) win.cancelAnimationFrame(scrollFrame)
-    io?.disconnect()
-    dropEngine()
-    robot?.destroy()
-    robot = null
-    hideBubble()
-    live.removeAttribute('aria-live')
-    // De volta ao HTML do servidor: quem religar (o main.ts, quando "reduzir movimento" muda) começa do zero.
-    setPhase('poster')
-    setStep('pontos')
-    setLabels(false)
-    root.dataset.engine = 'static'
-    faceButton.hidden = true
-    if (controls) controls.hidden = true
-    if (replayButton) replayButton.hidden = true
-    setPressed(false)
+    if (pointerFrame) win.cancelAnimationFrame(pointerFrame)
+    // Desligado no meio (troca de "reduzir movimento"): o sistema fica pronto, sem nada pendurado.
+    settle()
+    delete stage.dataset.end
+    if (replay) {
+      replay.hidden = true
+      replay.removeAttribute('aria-disabled')
+    }
+    delete hero.dataset.lantern
+    hero.style.removeProperty('--mx')
+    hero.style.removeProperty('--my')
+    stage.style.removeProperty('--ptx')
+    stage.style.removeProperty('--pty')
   }
+
+  // O quadro parado: menos movimento, economia de dados, ou um navegador sem quadros de animação.
+  if (ctx.motion === 'reduced' || ctx.saveData || typeof win.requestAnimationFrame !== 'function' || !sky) {
+    stage.dataset.engine = 'static'
+    settle(ctx.motion !== 'reduced')
+    return cleanup
+  }
+
+  if (replay) {
+    listen(replay, 'click', () => {
+      if (!playing && !engineMissing) play(true)
+    })
+  }
+  listen(doc, 'visibilitychange', sync)
+  listen(
+    win,
+    'scroll',
+    () => {
+      if (!playing || scrollFrame) return
+      scrollFrame = win.requestAnimationFrame(() => {
+        scrollFrame = 0
+        if (playing && gone()) skip()
+      })
+    },
+    { passive: true },
+  )
+  listen(
+    win,
+    'resize',
+    () => {
+      // A janela mudou de faixa: o palco é outro (outra órbita, outros cartões). A história termina onde está.
+      if (playing && sizeFor(win.innerWidth) !== playedSize) skip()
+    },
+    { passive: true },
+  )
+  watchPointer()
+
+  const settled = stage.dataset.phase === 'done'
+  // Já pronto (uma volta deste realce), segunda visita na aba, ou o realce chegou depois de o CSS mostrar o sistema
+  // sozinho (6 s): nada de história por conta própria; o ícone de ver de novo fica à mão.
+  if (settled || (remember && introSeen(storage)) || now() > STORY.failSafeMs) {
+    settle(!settled && now() <= STORY.failSafeMs)
+    showReplay()
+    return cleanup
+  }
+
+  if (typeof IntersectionObserver !== 'function') {
+    play(false)
+    return cleanup
+  }
+  let started = false
+  io = new IntersectionObserver(
+    (entries) => {
+      const entry = entries[entries.length - 1]
+      if (!entry) return
+      onscreen = entry.intersectionRatio >= STORY.startVisible
+      if (onscreen && !started) {
+        started = true
+        play(false)
+      }
+      sync()
+    },
+    { threshold: [STORY.startVisible] },
+  )
+  io.observe(stage)
+  return cleanup
 }
 
-const enhance: Enhancer = (root, ctx) => enhanceHero(root, ctx)
+const enhance: Enhancer = (stage, ctx) => enhanceHero(stage, ctx)
 
 export default enhance

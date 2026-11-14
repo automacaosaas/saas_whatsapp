@@ -1,5 +1,5 @@
-// De onde o dono chama a Mira: cada tela diz quem ela é (e, se houver, a coisa aberta nela, como a conexão do
-// WhatsApp em Conexões). O painel da Mira lê daqui a etiqueta "Em Conexões" e o contexto que vai junto da mensagem.
+// De onde o dono chama a Luvela: cada tela diz quem ela é (e, se houver, a coisa aberta nela, como a conexão do
+// WhatsApp em Conexões). O painel da Luvela lê daqui a etiqueta "Em Conexões" e o contexto que vai junto da mensagem.
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { useLocation } from 'react-router-dom'
 import { screenOnly } from './assistant'

@@ -1,6 +1,11 @@
-"""Franquias mensais por plano (docs/MIRA_BRAIN_PLAN.md, seção 6): quanto cada empresa pode usar no mês.
+"""Os contadores do mês por plano: trilhos de uso justo e duas regras de produto (docs/MIRA_BRAIN_PLAN.md, seção 6).
 
-O mês é o de America/Sao_Paulo ("AAAA-MM"). `consume` é atômico no banco: com pedidos ao mesmo tempo, a franquia
+O limite do mês de verdade é a lua (app/services/business/spend.py, por gasto). Estes contadores continuam contando e
+virando relatório, mas com tetos altos e escondidos, que a lua alcança antes: só um abuso (ou uma conta errada) chega
+neles. Regras de produto, que a tela mostra: os carrosséis do Studio (20 por mês, até 5 no capricho máximo) e as
+leituras do site.
+
+O mês é o de America/Sao_Paulo ("AAAA-MM"). `consume` é atômico no banco: com pedidos ao mesmo tempo, o contador
 nunca passa do limite (um UPDATE condicional: só soma se ainda couber). Os limites por hora de app/api/limits.py
 continuam, só contra abuso.
 
@@ -13,7 +18,7 @@ from datetime import datetime
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import case, select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session
 
 from app.models.account import PLANS
@@ -23,13 +28,13 @@ from app.utils.datetime_utils import now_utc
 
 TIMEZONE = ZoneInfo("America/Sao_Paulo")
 Metric = Literal[
-    "owner_requests",  # pedidos à Mira (texto ou áudio)
-    "customer_replies",  # atendimentos a clientes (WhatsApp)
-    "carousels",  # carrosséis do Studio (o "capricho máximo" conta aqui também)
-    "carousels_premium",  # carrosséis "capricho máximo" (Fable), parte dos 20
-    "documents",  # notas fiscais lidas
-    "voice_seconds",  # áudio do dono transcrito, em segundos
-    "site_reads",  # leituras do site
+    "owner_requests",  # mensagens do dono (texto ou áudio) e sugestões de resposta: trilho de uso justo
+    "customer_replies",  # atendimentos a clientes (WhatsApp, Fase 2)
+    "carousels",  # carrosséis do Studio (o "capricho máximo" conta aqui também): regra de produto
+    "carousels_premium",  # carrosséis "capricho máximo" (Fable), parte dos 20: regra de produto
+    "documents",  # notas fiscais lidas: trilho de uso justo
+    "voice_seconds",  # áudio do dono transcrito, em segundos: trilho de uso justo (o Deepgram)
+    "site_reads",  # leituras do site: regra de produto
 ]
 METRICS: tuple[str, ...] = (
     "owner_requests",
@@ -41,33 +46,35 @@ METRICS: tuple[str, ...] = (
     "site_reads",
 )
 # None = sem teto mensal (uso justo, com os limites por hora contra abuso); 0 = não faz parte do plano
-# (na tabela do plano: "demonstração", "exemplo" ou "—").
+# (na tabela do plano: "demonstração", "exemplo" ou "—"). Os trilhos (pedidos, notas e áudio) ficam bem acima do que a
+# lua deixa usar (spec "A lua do mês", §3.1); no Grátis, a leitura do site é só a do cadastro, na vida da conta (a
+# releitura é do Pro: app/api/business.py).
 PLAN_LIMITS: dict[str, dict[str, int | None]] = {
     "free": {
-        "owner_requests": 30,
+        "owner_requests": 400,
         "customer_replies": 0,
         "carousels": 0,
         "carousels_premium": 0,
         "documents": 0,
-        "voice_seconds": 10 * 60,
+        "voice_seconds": 15 * 60,
         "site_reads": 1,
     },
     "pro": {
-        "owner_requests": 300,
+        "owner_requests": 3_000,
         "customer_replies": 400,
         "carousels": 0,
         "carousels_premium": 0,
-        "documents": 100,
-        "voice_seconds": 60 * 60,
+        "documents": 1_000,
+        "voice_seconds": 300 * 60,
         "site_reads": 4,
     },
     "studio": {
-        "owner_requests": 600,
+        "owner_requests": 5_000,
         "customer_replies": 800,
         "carousels": 20,
         "carousels_premium": 5,
-        "documents": 200,
-        "voice_seconds": 120 * 60,
+        "documents": 2_000,
+        "voice_seconds": 600 * 60,
         "site_reads": 6,
     },
 }
@@ -160,6 +167,19 @@ def refund(db: Session, workspace_id: int, metric: str, amount: int = 1, *, now:
         .execution_options(synchronize_session=False)
     )
     return _used(db, workspace_id, period, metric)
+
+
+def lifetime_used(db: Session, workspace_id: int, metric: str) -> int:
+    """Quanto a empresa já usou da medida em todos os meses, na vida da conta (usage_counters nunca é apagado enquanto
+    a conta existe). Zero leituras do site quer dizer que a próxima é a primeira, a do cadastro."""
+    if metric not in METRICS:
+        raise ValueError(f"medida inválida: {metric!r}")
+    total = db.scalar(
+        select(func.coalesce(func.sum(UsageCounter.used), 0)).where(
+            UsageCounter.workspace_id == workspace_id, UsageCounter.metric == metric
+        )
+    )
+    return int(total or 0)
 
 
 def usage(db: Session, workspace_id: int, plan: str, *, now: datetime | None = None) -> list[dict]:

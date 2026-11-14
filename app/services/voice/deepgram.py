@@ -76,6 +76,10 @@ class DeepgramSpeechToText:
         self._transport = transport
         self._timeout = timeout
 
+    def cost_micro_usd(self, seconds: float, *, keyterms: bool) -> int:
+        """O preço do Deepgram para `seconds` de áudio (veja `cost_micro_usd` do módulo)."""
+        return cost_micro_usd(seconds, keyterms=keyterms)
+
     def params(self, keyterms: Sequence[str] = ()) -> list[tuple[str, str]]:
         params = [
             ("model", self.model),

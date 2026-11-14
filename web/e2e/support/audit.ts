@@ -1,12 +1,12 @@
-// A varredura de cada tela: axe (WCAG 2.0/2.1/2.2 A e AA + boas práticas) e as checagens de layout, gravadas em
-// e2e/reports/a11y-raw/ para o resumo do fim da execução (support/report.ts).
+// A varredura de cada tela: axe (WCAG 2.0/2.1/2.2 A e AA + boas práticas), as checagens de layout e a varredura do nome
+// antigo do produto, gravadas em e2e/reports/a11y-raw/ para o resumo do fim da execução (support/report.ts).
 import AxeBuilder from '@axe-core/playwright'
 import type { Page, TestInfo } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
 import { A11Y_RAW_DIR } from './env.ts'
 import { expect } from './fixtures.ts'
-import { focusStopProbe, layoutIsStill, layoutProbe, unfocusedSignatures } from './probes.ts'
+import { floatingButtonCount, focusStopProbe, layoutIsStill, layoutProbe, oldNameProbe, unfocusedSignatures } from './probes.ts'
 import type { FocusStop, LayoutProblem } from './probes.ts'
 
 export const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
@@ -23,7 +23,7 @@ export interface AxeFinding {
   summaries: string[]
 }
 
-export type FindingKind = LayoutProblem['kind'] | 'no-focus-indicator' | 'focus-obscured' | 'focus-offscreen' | 'focus-outline-cut'
+export type FindingKind = LayoutProblem['kind'] | 'no-focus-indicator' | 'focus-obscured' | 'focus-offscreen' | 'focus-outline-cut' | 'old-name'
 
 export interface Finding {
   kind: FindingKind
@@ -68,13 +68,27 @@ function writeRecord(record: ScanRecord, testInfo: TestInfo) {
   void testInfo.attach('a11y.json', { body: JSON.stringify(record, null, 2), contentType: 'application/json' })
 }
 
+export interface ScanMeta {
+  state: string
+  viewport: string
+  /**
+   * Onde o ponteiro fica durante a varredura. O padrão (`corner`) leva o ponteiro para o canto (no app, o logo, que
+   * não é botão), para a varredura não pegar o estado de hover de quem ficou sob ele. `keep` não mexe no ponteiro: no
+   * site, o canto da janela é o herói, e o ponteiro em cima do herói acende a "lanterna" (um bloco claro que só
+   * aparece, por uma máscara, num círculo em volta do ponteiro). O axe não enxerga máscaras de CSS e leria o bloco
+   * inteiro como o fundo do H1.
+   */
+  pointer?: 'corner' | 'keep'
+}
+
 /** axe + layout da tela como ela está agora. */
-export async function scan(page: Page, testInfo: TestInfo, meta: { state: string; viewport: string }): Promise<ScanRecord> {
-  // O ponteiro vai para o canto (o logo, que não é botão): a varredura não pega o estado de hover de quem ficou sob ele.
-  await page.mouse.move(0, 0)
+export async function scan(page: Page, testInfo: TestInfo, meta: ScanMeta): Promise<ScanRecord> {
+  if (meta.pointer !== 'keep') await page.mouse.move(0, 0)
   const still = await settle(page)
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
-  const layout = await page.evaluate(layoutProbe)
+  const layout: Finding[] = await page.evaluate(layoutProbe)
+  // O nome antigo do produto ("Mira", "Íris") não aparece em lugar nenhum: título da aba, texto e nomes acessíveis.
+  for (const old of await page.evaluate(oldNameProbe)) layout.push({ kind: 'old-name', target: old.where, detail: old.text })
   const record: ScanRecord = {
     state: meta.state,
     route: new URL(page.url()).pathname + new URL(page.url()).search,
@@ -97,8 +111,11 @@ export async function scan(page: Page, testInfo: TestInfo, meta: { state: string
   return record
 }
 
-/** Varre e reprova (sem parar o teste) quando o axe ou o layout acham algo. */
-export async function audit(page: Page, testInfo: TestInfo, meta: { state: string; viewport: string }): Promise<ScanRecord> {
+/**
+ * Varre e reprova (sem parar o teste) quando o axe ou o layout acham algo, ou quando o nome antigo do produto aparece
+ * (no título da aba, no texto ou num nome acessível: os achados `old-name`).
+ */
+export async function audit(page: Page, testInfo: TestInfo, meta: ScanMeta): Promise<ScanRecord> {
   const record = await scan(page, testInfo, meta)
   expect
     .soft(
@@ -119,7 +136,8 @@ const NO_MOTION = '*, *::before, *::after { transition: none !important; animati
 
 /**
  * Passeio de Tab pela tela: em cada parada, o foco aparece? (algum estilo do elemento ou de quem está em volta muda
- * entre com e sem foco), fica coberto pela barra de abas ou pela Íris? some da tela? o contorno é cortado?
+ * entre com e sem foco), fica coberto pela barra de abas ou pelo botão flutuante da Luvela? some da tela? o contorno é
+ * cortado?
  * As transições são desligadas só durante a medida, para ler o estado final de cada estilo.
  */
 export async function focusWalk(
@@ -182,4 +200,13 @@ export async function focusWalk(
     )
     .toEqual([])
   return record
+}
+
+/**
+ * As checagens de layout acham o botão flutuante da Luvela pelo nome dele (support/probes.ts). Chamada nas telas em que
+ * o botão flutua: se o nome mudar no app e o seletor das checagens ficar para trás, isto reprova (em vez de as
+ * checagens passarem sem medir nada).
+ */
+export async function expectFloatingButtonProbed(page: Page): Promise<void> {
+  expect(await page.evaluate(floatingButtonCount), 'as checagens de layout enxergam o botão flutuante da Luvela').toBe(1)
 }

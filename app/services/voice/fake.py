@@ -6,6 +6,7 @@ palavras da empresa: nem o falso guarda o que o dono falou.
 
 from collections.abc import Callable, Sequence
 
+from app.services.voice import deepgram
 from app.services.voice.stt import LANGUAGE, Transcript
 
 
@@ -30,6 +31,10 @@ class FakeSpeechToText:
         # Roda uma vez, no meio da primeira transcrição: o que outra aba faz enquanto o áudio é transcrito.
         self.during = during
         self.calls: list[dict] = []
+
+    def cost_micro_usd(self, seconds: float, *, keyterms: bool) -> int:
+        """A mesma tabela do Deepgram (as contas dos testes são as de verdade)."""
+        return deepgram.cost_micro_usd(seconds, keyterms=keyterms)
 
     def transcribe(self, audio: bytes, *, content_type: str, keyterms: Sequence[str] = ()) -> Transcript:
         self.calls.append({"size": len(audio), "content_type": content_type, "keyterms": list(keyterms)})

@@ -7,7 +7,7 @@ import type { Carousel, Me } from '../lib/types'
 import { mockApi } from '../test/api'
 import type { Reply } from '../test/api'
 import { deferred, sleep } from '../test/deferred'
-import { makeCarousel, makeMe } from '../test/fixtures'
+import { makeCarousel, makeMe, makeMeter } from '../test/fixtures'
 import { LocationProbe } from '../test/LocationProbe'
 import { renderAt } from '../test/utils'
 import { Create } from './Create'
@@ -47,7 +47,7 @@ describe('Criar sem o Studio', () => {
     mockApi({ 'GET /api/carousels': { body: { carousels: [] } } })
     renderAt(<Create />, '/criar')
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Crie carrosséis com a Mira no plano Studio' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Crie carrosséis com a Luvela no plano Studio' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Conhecer o Studio/ })).toHaveAttribute('href', '/planos')
     const showcase = screen.getByRole('region', { name: sampleCarousel.title })
     expect(within(showcase).getAllByRole('group', { name: /de 5$/ })).toHaveLength(5)
@@ -85,7 +85,7 @@ describe('Criar sem o Studio', () => {
 })
 
 describe('Criar no Studio', () => {
-  it('só libera o pedido com um tema e manda as escolhas para a Mira; o estilo fica para o editor', async () => {
+  it('só libera o pedido com um tema e manda as escolhas para a Luvela; o estilo fica para o editor', async () => {
     store.me = makeMe({ plan: 'studio' })
     const api = mockApi({
       'GET /api/carousels': { body: { carousels: [] } },
@@ -610,12 +610,14 @@ describe('Criar: capricho máximo (Studio)', () => {
       plan: 'studio',
       period: '2026-11',
       resetsOn: '2026-12-01',
-      meters: ['customer_replies', 'owner_requests', 'carousels'],
+      meters: ['carousels'],
       items: [
         { metric: 'carousels', used, limit: 20, remaining: 20 - used, percent: used * 5, period: '2026-11', state: 'ok', includedIn: 'studio' },
         { metric: 'carousels_premium', used, limit: 5, remaining: 5 - used, percent: used * 20, period: '2026-11', state, includedIn: 'studio' },
       ],
       demo: false,
+      // A lua do mês vem junto (o Criar lê só o capricho máximo das medidas; os carrosséis não enchem a lua).
+      meter: makeMeter({ plan: 'studio', carousels: { used, limit: 20, premiumUsed: used, premiumLimit: 5 } }),
     },
   })
 

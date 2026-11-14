@@ -25,7 +25,7 @@ class Workspace(Base):
     # Ramo da Mira (restaurante_delivery, beleza, servicos, generico), sempre confirmado pelo dono. Nulo: ainda não sei.
     segment: Mapped[str | None] = mapped_column(String(30), nullable=True)
     # Como a Mira aprende com esta empresa (docs/MIRA_IA_EVOLUCAO.md). As chaves do dono, em Privacidade e segurança:
-    # "Organizar meu Cérebro à noite" e "Ajudar a melhorar a Mira". Nada acontece enquanto o recurso estiver desligado
+    # "Organizar meu Cérebro à noite" e "Ajudar a melhorar a Luvela". Nada acontece enquanto o recurso estiver desligado
     # no servidor (MIRA_SLEEP_ENABLED, MIRA_NETWORK_ENABLED).
     learning_sleep: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
     learning_network: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
@@ -35,6 +35,9 @@ class Workspace(Base):
     # Teto diário de IA em segundo plano desta empresa, em micro-dólares. Nulo: o do plano (AI_BACKGROUND_DAILY_CAP_*);
     # 0: nada em segundo plano.
     ai_background_daily_cap_micro_usd: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # O que a lua do mês inclui para esta empresa, em micro-dólares internos (contas da equipe, piloto). Nulo: o do
+    # plano (plans.PLAN_ALLOWANCE_MICRO_USD). Só a equipe muda (script ou SQL), nunca pela API; negativo vale 0.
+    ai_allowance_micro_usd: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     # Empresa de teste ou da equipe: fica fora da Rede Mira e das medidas gerais.
     internal: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=now_utc)

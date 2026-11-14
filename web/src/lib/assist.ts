@@ -1,4 +1,4 @@
-// Atendimento dos clientes no WhatsApp: quem espera resposta e a próxima mensagem para ele. A Mira escreve no servidor
+// Atendimento dos clientes no WhatsApp: quem espera resposta e a próxima mensagem para ele. A Luvela escreve no servidor
 // (modo "Resposta rápida") e, se não der, as regras locais respondem para a demonstração nunca travar.
 import { replyToCustomer } from './agent'
 import { api, ApiError } from './api'
@@ -17,14 +17,14 @@ export function waitingMessage(c: Conversation): PhoneMessage | undefined {
 
 /**
  * A conversa está com o dono e o cliente espera resposta: "Precisa de você", o único estado que chama a atenção.
- * Com a Mira no controle, quem responde é ela, então não entra aqui.
+ * Com a Luvela no controle, quem responde é ela, então não entra aqui.
  */
 export function needsOwner(c: Conversation): boolean {
   return c.control === 'human' && waitingMessage(c) !== undefined
 }
 
 /**
- * Número dos contadores do menu: conversas em que um cliente espera por você (nunca mensagens que a Mira já
+ * Número dos contadores do menu: conversas em que um cliente espera por você (nunca mensagens que a Luvela já
  * respondeu). As de exemplo não entram, para a demonstração não parecer cliente de verdade.
  */
 export function waitingForYou(conversations: Conversation[]): number {

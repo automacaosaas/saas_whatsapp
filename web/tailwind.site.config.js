@@ -1,9 +1,9 @@
-import appConfig from './tailwind.config.js'
-import { COLORS, FONTS, MOTION } from './src/site/brand.ts'
+import plugin from 'tailwindcss/plugin'
+import { COLORS, FONTS, MOTION, SHADOWS } from './src/site/brand.ts'
 
-// Tailwind do site de apresentação (docs/MIRA_SITE.md, anexo A.1.1). O site.css aponta para cá com `@config`; o app
-// continua com o tailwind.config.js (que ignora src/site). Reaproveita o tema do app (as cenas imitam o app com as
-// classes dele: mira-blue, shadow-float, ease-mira) e soma os tokens de brand.ts.
+// Tailwind do site de apresentação (v2). O site.css aponta para cá com `@config`; o app continua com o
+// tailwind.config.js (que ignora src/site). Só lê o site e o rosto do robô (a única peça do app que o site usa); os
+// tokens vêm de src/site/brand.ts.
 
 const kebab = (name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
 const stack = (font) => font.stack.split(',').map((family) => family.trim())
@@ -13,46 +13,32 @@ export default {
   content: [
     './src/site/**/*.{ts,tsx}',
     './src/components/robot/**/*.{ts,tsx}',
-    // Peças do app que as cenas podem usar (docs/MIRA_SITE.md, seção 9.1: o olho do app e a marca "por voz").
-    './src/components/MiraOrb.tsx',
-    './src/components/VoiceMark.tsx',
-    // Testes ficam de fora: classe que só aparece num teste não vai para o CSS da página.
+    // Testes e a folha do kit (uma página de conferência, fora do site) não põem classe no CSS da página.
     '!./src/**/*.test.{ts,tsx}',
+    '!./src/site/ui/kit/**',
   ],
   theme: {
     extend: {
-      ...appConfig.theme.extend,
-      colors: {
-        ...appConfig.theme.extend.colors,
-        // `bg-site-canvas`, `text-site-ink`, `border-site-line-strong`… As seções também podem escrever o valor
-        // direto (`bg-[#E8E7E1]`); os dois caminhos dão a mesma cor.
-        site: Object.fromEntries(Object.entries(COLORS).map(([name, value]) => [kebab(name), value])),
-      },
+      // `bg-noite`, `text-luar`, `text-escuro-apagado`, `bg-canvas-fundo`, `border-linha-forte`…
+      colors: Object.fromEntries(Object.entries(COLORS).map(([name, value]) => [kebab(name), value])),
       fontFamily: {
         serif: stack(FONTS.serif),
         sans: stack(FONTS.sans),
         mono: stack(FONTS.mono),
       },
-      transitionTimingFunction: {
-        ...appConfig.theme.extend.transitionTimingFunction,
-        morph: MOTION.morphCss,
-      },
-      keyframes: {
-        ...appConfig.theme.extend.keyframes,
-        // A luz da antena quando o robô ouve (docs/MIRA_SITE.md, seção 6.3): 1 → 1,35 → 1.
-        'site-pulse': { '0%, 100%': { transform: 'scale(1)' }, '50%': { transform: 'scale(1.35)' } },
-        // O anel de "attention": sai da luz e some (1 → 1,6).
-        'site-ring': { '0%': { transform: 'scale(1)', opacity: '.6' }, '100%': { transform: 'scale(1.6)', opacity: '0' } },
-        // Revelar ao entrar na tela (seção 2.5): opacidade + 8 px.
-        'site-reveal': { '0%': { opacity: '0', transform: 'translateY(8px)' }, '100%': { opacity: '1', transform: 'none' } },
-      },
-      animation: {
-        ...appConfig.theme.extend.animation,
-        'site-pulse': `site-pulse 900ms ${MOTION.easeCss} 1`,
-        'site-ring': `site-ring 1200ms ${MOTION.easeCss} 1`,
-        'site-reveal': `site-reveal 350ms ${MOTION.easeCss} both`,
-      },
+      // `shadow-1`, `shadow-2`, `shadow-3`, `shadow-noite` (spec 4.4). Os objetos do kit já trazem a sombra certa.
+      boxShadow: { 1: SHADOWS.s1, 2: SHADOWS.s2, 3: SHADOWS.s3, noite: SHADOWS.noite },
+      // `ease-ui`, `ease-morph`, `ease-pop`.
+      transitionTimingFunction: { ui: MOTION.easeCss, morph: MOTION.morphCss, pop: MOTION.popCss },
     },
   },
-  plugins: appConfig.plugins,
+  plugins: [
+    // `fino:` = ponteiro fino com hover (tilt, lanterna, paralaxe): `fino:hover:rotate-0`.
+    plugin(({ addVariant }) => {
+      addVariant('fino', '@media (hover: hover) and (pointer: fine)')
+      // `alto:` = janela larga E alta (a partir de 1024 × 950): só aí os celulares de "A Luvela em ação" crescem para
+      // 300 × 620. Numa janela mais baixa ficam em 262 × 540, e o seletor, os aparelhos e a legenda cabem numa tela.
+      addVariant('alto', '@media (min-width: 1024px) and (min-height: 950px)')
+    }),
+  ],
 }

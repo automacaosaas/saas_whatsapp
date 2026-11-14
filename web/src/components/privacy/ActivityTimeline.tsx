@@ -10,13 +10,17 @@ const FIRST_PAGE = 10
 const STEP = 20
 const MAX = 200
 
-const actorName: Record<Actor, string> = { owner: 'Você', agent: 'Mira', system: 'Sistema' }
+const actorName: Record<Actor, string> = { owner: 'Você', agent: 'Luvela', system: 'Sistema' }
 
 function ActorIcon({ actor }: { actor: Actor }) {
   if (actor === 'agent') {
     return (
-      <span aria-hidden="true" className="relative flex h-9 w-9 shrink-0 items-center justify-center">
-        <Logo size={32} withName={false} />
+      // O símbolo em noite, num círculo de luar (o mesmo tamanho dos ícones de Você e do Sistema).
+      <span
+        aria-hidden="true"
+        className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-luvela-luar text-mira-ink"
+      >
+        <Logo kind="symbol" size={20} label={null} />
       </span>
     )
   }
@@ -33,7 +37,7 @@ function ActorIcon({ actor }: { actor: Actor }) {
   )
 }
 
-/** Histórico: o que você, a Mira e o sistema fizeram, do mais novo para o mais antigo. Muda `version` para recarregar. */
+/** Histórico: o que você, a Luvela e o sistema fizeram, do mais novo para o mais antigo. Muda `version` para recarregar. */
 export function ActivityTimeline({ version }: { version: number }) {
   const [limit, setLimit] = useState(FIRST_PAGE)
   const [items, setItems] = useState<ActivityItem[] | null>(null)

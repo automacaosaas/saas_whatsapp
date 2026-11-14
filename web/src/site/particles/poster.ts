@@ -1,84 +1,72 @@
 /**
- * O cartaz do herói, gerado no servidor (docs/MIRA_SITE.md, seção 5.1): o SVG da F1 com 1 a cada 4 pontos, da mesma
- * semente do motor. O canvas aparece por cima (300 ms) exatamente no mesmo lugar e só ganha densidade. Também gera as
- * quatro miniaturas da versão parada (seção 5.6). Frente HERO.
+ * O cartaz do herói, gerado no servidor (spec v2, 1.4): o céu de dados com 1 a cada 4 partículas, da mesma semente do
+ * motor. É o que o palco mostra antes de o motor chegar; o canvas aparece por cima (300 ms) exatamente no mesmo lugar
+ * e só ganha densidade.
  *
- * Cada ponto é um subcaminho de comprimento zero com ponta redonda (`M x y h0`) num `<path>` por cor e profundidade:
- * com `vector-effect: non-scaling-stroke`, a espessura do traço é o diâmetro do ponto em px CSS, igual em qualquer
- * largura de palco (o quadro em unidades encolhe, os pontos não). Poucos nós e poucos bytes no HTML.
+ * As partículas do cartaz são sempre as espalhadas, sorteadas em fração do palco: as posições saem em % e os dígitos
+ * ficam em 12 px em qualquer largura, então UM cartaz serve às quatro. Ele vem em três levas (as que o celular mostra,
+ * as que entram a partir de 768 px e as que entram a partir de 1024 px, como as quantidades do motor) e cada leva em
+ * três passos de opacidade: um `<text>` com listas de posição por passo. Poucos nós e poucos bytes no HTML.
  */
-import { PARTICLE_CLASSES } from '../brand'
-import type { ParticleClass } from '../brand'
-import { PARTICLES } from '../hero/config'
-import type { FormationId } from './formations'
-import { CLASS_IDS, f1Points, particleIndices, sampleFormation } from './sampler'
-import type { F1Point } from './sampler'
+import { PARTICLES, SEED } from '../hero/config'
+import { referenceSystem } from '../hero/system'
+import type { SystemSize } from '../hero/system'
+import { skyPoint } from './formations'
+import type { SkyPoint } from './formations'
+import { particleIndices } from './sampler'
 
-export interface PosterOptions {
-  seed: number
-  /** Quantos pontos da F1 a base tem (a do celular: 520). */
-  base?: number
-  /** Um a cada tantos pontos vai para o cartaz (4). */
-  every?: number
-}
+/** A menor largura de palco que mostra a leva. */
+export type PosterTier = 'phone' | 'tablet' | 'laptop'
 
-/** Um grupo de pontos iguais: um `<path>` com o traço na cor da classe. */
-export interface DotPath {
-  readonly cls: ParticleClass
-  readonly color: string
-  /** Diâmetro em px CSS (a espessura do traço). */
-  readonly width: number
+export const POSTER_TIERS: readonly PosterTier[] = ['phone', 'tablet', 'laptop']
+
+export interface PosterGroup {
+  readonly tier: PosterTier
+  /** A opacidade do passo (a média das partículas dele). */
   readonly opacity: number
-  readonly d: string
+  /** Os dígitos, numa string só, e as listas `x` e `y` em % do palco (um valor por dígito). */
+  readonly text: string
+  readonly x: string
+  readonly y: string
   readonly count: number
 }
 
-/** Número curto para o SVG: até `digits` casas (2), sem zeros à toa ("-0.5" → "-.5"). */
-export function short(value: number, digits = 2): string {
-  const f = 10 ** digits
-  const r = Math.round(value * f) / f
-  const text = String(Object.is(r, -0) ? 0 : r)
-  return text.replace(/^(-?)0\./, '$1.')
+/** Onde cada passo de opacidade termina. */
+const ALPHA_STEPS = [0.5, 0.7, Number.POSITIVE_INFINITY]
+
+/** Abaixo disto o dígito não se vê (as bordas do palco apagam): fica fora do cartaz. */
+const MIN_ALPHA = 0.04
+
+const tierOf = (index: number): PosterTier => (index < PARTICLES.count.phone ? 'phone' : index < PARTICLES.count.tablet ? 'tablet' : 'laptop')
+
+/** As partículas do cartaz: os índices 4, 8, 12… até a quantidade do desktop (o 0 é a estrela quente, à parte). */
+export function posterPoints(seed: number = SEED): SkyPoint[] {
+  const every = PARTICLES.posterEvery
+  // As espalhadas não dependem do palco: qualquer um serve para sortear.
+  const system = referenceSystem('desktop')
+  return particleIndices(Math.ceil(PARTICLES.count.desktop / every), every)
+    .map((index) => skyPoint(index, seed, system))
+    .filter((p) => p.kind === 'scatter' && p.a >= MIN_ALPHA)
 }
 
-/** Os pontos como subcaminhos de comprimento zero: "M52.13 54.46h0M…". */
-export function dotsPath(points: readonly { x: number; y: number }[], digits = 2): string {
-  return points.map((p) => `M${short(p.x, digits)} ${short(p.y, digits)}h0`).join('')
-}
+const pct = (value: number) => `${Math.round(value * 1000) / 10}%`
 
-const colorOf = (cls: ParticleClass) => PARTICLE_CLASSES[CLASS_IDS.indexOf(cls)].color
-
-/** Os pontos da F1 que vão para o cartaz: `base` pontos, um a cada `every` (os índices 0, 4, 8…). */
-export function posterPoints(options: PosterOptions): F1Point[] {
-  const base = options.base ?? PARTICLES.posterBase
-  const every = options.every ?? PARTICLES.posterEvery
-  return f1Points(particleIndices(Math.ceil(base / every), every), options.seed)
-}
-
-/**
- * O cartaz em grupos (classe × três profundidades): o tamanho e a opacidade de cada grupo são a média dos pontos dele,
- * os mesmos números que o motor usa ponto a ponto.
- */
-export function posterPaths(options: PosterOptions): DotPath[] {
-  const groups = new Map<string, F1Point[]>()
-  for (const p of posterPoints(options)) {
-    const key = `${p.cls}:${Math.min(2, Math.floor(p.z * 3))}`
-    const list = groups.get(key) ?? []
-    list.push(p)
-    groups.set(key, list)
-  }
-  const out: DotPath[] = []
-  for (const cls of CLASS_IDS) {
-    for (let depth = 0; depth < 3; depth += 1) {
-      const list = groups.get(`${cls}:${depth}`)
-      if (!list?.length) continue
-      const mean = (pick: (p: F1Point) => number) => list.reduce((sum, p) => sum + pick(p), 0) / list.length
+/** O cartaz em grupos (leva × passo de opacidade), na ordem em que o HTML os escreve. */
+export function posterGroups(seed: number = SEED): PosterGroup[] {
+  const points = posterPoints(seed)
+  const out: PosterGroup[] = []
+  for (const tier of POSTER_TIERS) {
+    let from = 0
+    for (const until of ALPHA_STEPS) {
+      const list = points.filter((p) => tierOf(p.index) === tier && p.a >= from && p.a < until)
+      from = until
+      if (!list.length) continue
       out.push({
-        cls,
-        color: colorOf(cls),
-        width: Math.round(mean((p) => p.px) * 2 * 100) / 100,
-        opacity: Math.round(mean((p) => p.a) * 100) / 100,
-        d: dotsPath(list),
+        tier,
+        opacity: Math.round((list.reduce((sum, p) => sum + p.a, 0) / list.length) * 100) / 100,
+        text: list.map((p) => p.glyph).join(''),
+        x: list.map((p) => pct(p.u)).join(' '),
+        y: list.map((p) => pct(p.v)).join(' '),
         count: list.length,
       })
     }
@@ -86,43 +74,8 @@ export function posterPaths(options: PosterOptions): DotPath[] {
   return out
 }
 
-/** O cartaz como texto SVG (o quadro 120 × 120, com a poeira vazando para o palco todo). */
-export function posterSvg(options: PosterOptions): string {
-  const paths = posterPaths(options)
-    .map(
-      (p) =>
-        `<path d="${p.d}" fill="none" stroke="${p.color}" stroke-opacity="${p.opacity}" stroke-width="${p.width}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`,
-    )
-    .join('')
-  return `<svg viewBox="0 0 120 120" overflow="visible" aria-hidden="true" focusable="false">${paths}</svg>`
+/** A estrela quente do céu (a partícula 0) em % do palco de referência de cada largura. */
+export function posterStar(size: SystemSize, seed: number = SEED): { xPct: number; yPct: number } {
+  const star = skyPoint(0, seed, referenceSystem(size))
+  return { xPct: Math.round(star.u * 10000) / 100, yPct: Math.round(star.v * 10000) / 100 }
 }
-
-// ---------- miniaturas da versão parada ----------
-
-/** As miniaturas (64 × 44): o quadro do robô no meio, mais largo dos lados (a poeira da F1 vaza). */
-export const THUMB = { width: 64, height: 44, viewBox: '-27.3 0 174.6 120' } as const
-
-const THUMB_LIMIT: Readonly<Record<FormationId, number>> = { f1: 48, f2: 70, f3: 56, f4: 72 }
-
-/**
- * Os pontos de uma miniatura, por classe: a mesma formação numa grade grossa, com no máximo `THUMB_LIMIT` pontos
- * (subamostrados por igual, na ordem da forma). Diâmetro fixo, em px.
- */
-export function thumbPaths(id: FormationId, seed: number): DotPath[] {
-  const targets = sampleFormation(id, { gridUnits: id === 'f4' ? 3.4 : 7, seed, count: 260, stride: 2 })
-  const total = CLASS_IDS.reduce((sum, cls) => sum + targets[cls].length, 0)
-  const keep = Math.min(1, THUMB_LIMIT[id] / Math.max(1, total))
-  const out: DotPath[] = []
-  for (const cls of CLASS_IDS) {
-    const list = targets[cls]
-    if (!list.length) continue
-    const n = Math.max(1, Math.round(list.length * keep))
-    const picked = Array.from({ length: n }, (_, k) => list[Math.floor((k * list.length) / n)])
-    // Na F2 e na F3, a tinta das linhas fica mais clara (como no palco).
-    const opacity = cls === 'ink' && id !== 'f4' ? 0.6 : 0.9
-    // Na miniatura, 1 unidade ≈ 0,37 px: posições inteiras bastam (e o HTML fica menor).
-    out.push({ cls, color: colorOf(cls), width: cls === 'accent' ? 2.4 : 1.6, opacity, d: dotsPath(picked, 0), count: n })
-  }
-  return out
-}
-
