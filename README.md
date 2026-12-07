@@ -495,3 +495,7 @@ Consulte `docs/WHATSAPP_REAL_SETUP.md`.
 - status callbacks agora correlacionam `provider_message_id` com a outbox local.
 - ainda nao existe worker dedicado, lock distribuido ou reconciliacao completa entre callback e outbox.
 
+## Colaboradores 
+
+- [Luiz Felipe](https://github.com/automacaosaas)
+- [Benicio Santos](https://github.com/BenicioSantos444)
